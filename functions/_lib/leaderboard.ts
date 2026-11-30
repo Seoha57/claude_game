@@ -36,6 +36,8 @@ export interface LeaderboardEntry {
   wave: number;
   characterClass: string;
   title?: string;
+  /** 등반 단계. 점수에 (1 + 0.1 × 단계) 배율이 붙으므로 화면에 같이 보여준다. 예전 기록에는 없다. */
+  ascension?: number;
   timestamp: number;
 }
 
@@ -51,8 +53,9 @@ export function validateSubmission(
 
   if (!isInt(b.wave) || b.wave < 1 || b.wave > MAX_WAVE) return { error: 'invalid wave' };
   if (!isInt(b.score) || b.score < 1) return { error: 'invalid score' };
-  // 예전 클라이언트가 등반 단계를 안 보내면 가장 너그러운 값으로 본다.
-  const ascension = b.ascension === undefined ? MAX_ASCENSION : b.ascension;
+  // 예전 클라이언트가 등반 단계를 안 보내면 상한은 가장 너그러운 값으로 보고, 저장은 안 한다.
+  const sentAscension = b.ascension !== undefined;
+  const ascension = sentAscension ? b.ascension : MAX_ASCENSION;
   if (!isInt(ascension) || ascension < 0 || ascension > MAX_ASCENSION) return { error: 'invalid ascension' };
   if (b.score > maxPlausibleScore(b.wave, ascension)) return { error: 'implausible score' };
 
@@ -63,6 +66,13 @@ export function validateSubmission(
   const title = String(b.title ?? '').trim().slice(0, 20);
 
   return {
-    entry: { nickname, score: b.score, wave: b.wave, characterClass, ...(title && { title }), timestamp: now },
+    entry: {
+      nickname, score: b.score, wave: b.wave, characterClass,
+      ...(title && { title }),
+      // 화면(endless-ui의 리더보드)은 예전부터 이 값을 "W50 · A10"으로 그리게 돼 있었는데,
+      // 서버가 저장할 때 버려서 한 번도 나온 적이 없다 (2026-11-30에 고침).
+      ...(sentAscension && { ascension: ascension as number }),
+      timestamp: now,
+    },
   };
 }

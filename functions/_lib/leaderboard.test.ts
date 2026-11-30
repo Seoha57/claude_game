@@ -12,8 +12,14 @@ const check = (over: Record<string, unknown>) => validateSubmission({ ...ok, ...
 describe('리더보드 제출 검사', () => {
   it('정상 기록은 그대로 저장된다', () => {
     expect(check({})).toEqual({
-      entry: { nickname: '모험가', score: 3000, wave: 20, characterClass: 'gunner', timestamp: 1 },
+      entry: { nickname: '모험가', score: 3000, wave: 20, characterClass: 'gunner', ascension: 0, timestamp: 1 },
     });
+  });
+
+  it('등반 단계를 저장한다 — 안 보낸 예전 클라이언트 기록에는 넣지 않는다', () => {
+    expect(check({ ascension: 10 })).toMatchObject({ entry: { ascension: 10 } });
+    const old = check({ ascension: undefined }) as { entry: Record<string, unknown> };
+    expect('ascension' in old.entry).toBe(false);
   });
 
   it('2026-11-30 실제 리더보드 기록은 A0이라고 쳐도 전부 통과한다', () => {

@@ -164,3 +164,26 @@ describe('동기화 화면', () => {
     }
   });
 });
+
+describe('리더보드 화면', () => {
+  it('등반 단계가 있는 기록은 "A10"처럼 표시하고, 없거나 A0이면 붙이지 않는다', async () => {
+    const { renderLeaderboard } = await import('./endless-ui');
+    const { vi } = await import('vitest');
+    const entries = [
+      { nickname: 'a', score: 9000, wave: 30, characterClass: 'gunner', ascension: 10, timestamp: 1 },
+      { nickname: 'b', score: 5000, wave: 25, characterClass: 'priest', ascension: 0, timestamp: 1 },
+      { nickname: 'c', score: 4000, wave: 20, characterClass: 'thief', timestamp: 1 },
+      { nickname: 'd', score: 3000, wave: 15, characterClass: 'summoner', ascension: 5, timestamp: 1 },
+    ];
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ entries }), { status: 200 })));
+    try {
+      const root = renderLeaderboard();
+      await vi.waitFor(() => expect(root.querySelector('.lb-podium')).not.toBeNull());
+      const metas = [...root.querySelectorAll('.lb-podium-meta')].map((m) => m.textContent);
+      expect(metas.sort()).toEqual(['W20', 'W25', 'W30 · A10']);
+      expect(root.querySelector('.lb-row .lb-wave')?.textContent).toBe('W15 A5');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
