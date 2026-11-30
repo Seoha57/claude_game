@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// 구글 로그인 세이브의 접근 규칙. 실제 적용은 Firebase 콘솔에서 한다
+// (Firestore Database → 규칙). 적용하는 법은 SYNC_SETUP.md의 "구글 로그인 세이브".
+//
+// 앱이 쓰는 곳은 saves/{uid} 하나뿐이다 (src/sync/firebase.ts):
+//   불러오기 getDoc(saves/내 uid), 저장 setDoc(saves/내 uid)
+// 그래서 로그인한 본인 문서만 읽고 쓰게 하고, 나머지는 전부 막는다.
+// 목록 조회(list)는 앱이 안 쓰므로 열지 않는다 — 열면 남의 세이브 id가 보인다.
+//
+// 2026-11-30에 Firestore 에뮬레이터로 확인했다: 본인 저장·덮어쓰기·불러오기는 허용,
+// 남의 읽기·쓰기, 로그인 없는 읽기·쓰기, 목록 조회, 삭제, 다른 경로 쓰기는 거부.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{uid} {
+      allow get, create, update: if request.auth != null && request.auth.uid == uid;
+    }
+    // 그 밖의 경로는 규칙이 없으므로 모두 거부된다.
+  }
+}

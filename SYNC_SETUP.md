@@ -67,6 +67,23 @@ Cloudflare KV 무료 티어:
 - 앱 안에서 "동기화 끄기" → 현재 기기에서만 비활성화. 클라우드 데이터는 남음.
 - 완전 삭제는 Cloudflare 대시보드 → KV → 해당 키 수동 삭제.
 
+## 구글 로그인 세이브 (Firebase)
+
+코드 동기화와 별개로, 구글 로그인 세이브는 Firebase Firestore의 `saves/{uid}` 문서에 저장된다. 누가 어떤 문서를 읽고 쓸 수 있는지는 Firestore 규칙이 정하고, 그 규칙은 저장소의 [firestore.rules](firestore.rules)에 있다.
+
+규칙은 배포에 자동으로 실리지 않는다. 처음 한 번, 그리고 이 파일을 바꿀 때마다 콘솔에 직접 적용한다.
+
+1. [Firebase 콘솔](https://console.firebase.google.com) → `deck-of-dungeon` 프로젝트 → Firestore Database → **규칙** 탭
+2. 지금 적힌 규칙을 `firestore.rules`와 비교한다. 아래처럼 로그인만 확인하는 규칙이면 로그인한 누구나 남의 세이브를 읽고 덮어쓸 수 있다.
+   ```
+   allow read, write: if request.auth != null;
+   ```
+3. `firestore.rules` 내용을 붙여 넣고 **게시**한다.
+4. 규칙 탭의 **규칙 플레이그라운드**에서 확인한다.
+   - 위치 `saves/abc`, 인증됨, uid `abc` → get 허용
+   - 위치 `saves/abc`, 인증됨, uid `xyz` → get 거부
+   - 위치 `saves/abc`, 인증 안 됨 → get 거부
+
 ## 트러블슈팅
 
 **"500 Internal Server Error"**: KV 바인딩이 안 되어 있음. 위 2번 단계 확인.
