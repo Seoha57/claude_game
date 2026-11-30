@@ -110,3 +110,37 @@ for (const lang of ['ko', 'en'] as const) {
 
   });
 }
+
+// 휴대폰에서는 캐릭터 목록이 옆으로 넘기는 한 줄이 된다. 고를 때마다 화면을 통째로
+// 다시 그려서, 뒤쪽 캐릭터를 누르면 목록이 맨 앞으로 튕겼다 (고른 캐릭터가 화면 밖으로 사라졌다).
+test('캐릭터를 고르면 목록이 맨 앞으로 튕기지 않는다', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('dod_lang', 'ko');
+    for (const k of ['dod_rebrand_seen', 'dod_tut_combat']) localStorage.setItem(k, '1');
+    localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
+  });
+  await page.goto('/', { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  const newGame = page.getByRole('button', { name: '새 게임 시작' });
+  if (await newGame.count()) { await newGame.click(); await page.waitForTimeout(600); }
+  const list = page.locator('.cs-list');
+  await expect(list).toBeVisible();
+
+  const items = page.locator('.cs-item');
+  const last = items.last();
+  await last.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  const before = await list.evaluate((e) => e.scrollLeft);
+  expect(before, '목록이 옆으로 넘어가지 않는다 (테스트 전제)').toBeGreaterThan(0);
+  const name = (await last.locator('.cs-item-name').textContent())!;
+  await last.click();
+  await page.waitForTimeout(300);
+
+  const after = await page.evaluate(() => {
+    const l = document.querySelector('.cs-list')!.getBoundingClientRect();
+    const a = document.querySelector('.cs-item--active')!.getBoundingClientRect();
+    return { scrollLeft: document.querySelector('.cs-list')!.scrollLeft, inView: a.left >= l.left - 1 && a.right <= l.right + 1 };
+  });
+  await expect(page.locator('.cs-item--active .cs-item-name')).toHaveText(name);
+  expect(after.inView, `고른 캐릭터가 목록 밖에 있다 (scrollLeft ${before} → ${after.scrollLeft})`).toBe(true);
+});

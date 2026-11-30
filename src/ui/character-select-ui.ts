@@ -158,9 +158,17 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
 
   const wrapper = el('div', { class: 'character-select-screen' });
 
+  // 고를 때마다 통째로 다시 그린다. 휴대폰에서는 목록이 옆으로 넘기는 한 줄이라
+  // 그냥 다시 그리면 맨 앞으로 튕겨서, 뒤쪽 캐릭터를 고르자마자 화면 밖으로 사라졌다.
+  // 목록과 페이지의 스크롤 자리를 지켜 둔다.
   const rebuild = () => {
+    const listLeft = wrapper.querySelector('.cs-list')?.scrollLeft ?? 0;
+    const pageY = window.scrollY;
     wrapper.innerHTML = '';
     append();
+    const list = wrapper.querySelector('.cs-list');
+    if (list) list.scrollLeft = listLeft;
+    if (window.scrollY !== pageY) window.scrollTo(0, pageY);
   };
 
   const append = () => {
