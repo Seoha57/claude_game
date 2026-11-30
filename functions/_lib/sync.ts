@@ -49,15 +49,50 @@ export function randomId(byteLength = 16): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Generate a human-friendly pairing code like "DNC-4F2X"
-export function generatePairingCode(): string {
-  // 4 alphanumeric chars from a safe alphabet (no 0/O/1/I confusion)
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(4);
+// ── 페어링 코드 ───────────────────────────────────────────────────
+// 코드를 맞히면 그 계정의 userId·secret을 통째로 받는다. 그래서 (2026-11-30)
+//  - 4글자(32^4 ≈ 100만) → 6글자(32^6 ≈ 10억)
+//  - 유효 1시간 → 15분
+//  - 한 번 연결에 성공하면 바로 지운다 (예전엔 1시간 동안 몇 번이고 쓸 수 있었다)
+// 4글자 형식은 배포 전에 발급된 코드(최대 1시간)를 위해서만 받아 준다. 새로 만들지
+// 않으니 그 뒤로는 맞힐 대상이 없다.
+
+export const PAIRING_CODE_TTL_SECONDS = 15 * 60;
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0/O, 1/I 헷갈림 없음
+export const PAIRING_CODE_RE = /^DNC-(?:[A-Z0-9]{6}|[A-Z0-9]{4})$/;
+
+/** "DNC-4F2X9K" 같은 코드. 32는 256의 약수라 b % 32는 치우치지 않는다. */
+export function generatePairingCode(length = 6): string {
+  const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
   let code = '';
-  for (const b of bytes) code += alphabet[b % alphabet.length];
+  for (const b of bytes) code += CODE_ALPHABET[b % CODE_ALPHABET.length];
   return `DNC-${code}`;
+}
+
+/** 입력을 서버 형식으로. 공백·소문자를 정리하고, "4F2X9K"처럼 접두어를 빼먹어도 붙여 준다. */
+export function normalizePairingCode(raw: string): string {
+  const s = raw.replace(/\s+/g, '').toUpperCase();
+  if (s.startsWith('DNC-')) return s;
+  // "DNC4F2X9K"처럼 하이픈만 빠진 것. 코드 자체가 DNC로 시작할 수 있어서 길이로 가린다.
+  if (/^DNC(?:[A-Z0-9]{6}|[A-Z0-9]{4})$/.test(s)) return `DNC-${s.slice(3)}`;
+  return `DNC-${s}`;
+}
+
+/** 이 계정으로 들어오는 새 코드를 발급한다. create와 "다른 기기 추가"가 같이 쓴다. */
+export async function issuePairingCode(
+  env: Env, userId: string, secret: string,
+): Promise<{ code: string; expiresAt: number }> {
+  let code = generatePairingCode();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (!(await env.SYNC_KV.get(`code:${code}`))) break;
+    code = generatePairingCode();
+  }
+  const expiresAt = Date.now() + PAIRING_CODE_TTL_SECONDS * 1000;
+  await env.SYNC_KV.put(`code:${code}`, JSON.stringify({ userId, secret, expiresAt }), {
+    expirationTtl: PAIRING_CODE_TTL_SECONDS,
+  });
+  return { code, expiresAt };
 }
 
 // Authenticate request via Authorization: Bearer <userId>:<secret>

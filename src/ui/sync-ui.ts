@@ -17,6 +17,9 @@ import {
   restoreWithKey,
   exportBackup,
   importBackup,
+  issuePairingCode,
+  normalizePairingCode,
+  PAIRING_CODE_RE,
 } from '../sync/sync';
 import {
   isFirebaseConfigured,
@@ -251,7 +254,8 @@ export function renderSync(): HTMLElement {
             busyText = t('새 코드 생성 중...');
             mode = 'busy'; rebuild();
             try {
-              const r = await createSync();
+              // 같은 계정의 새 코드. createSync를 부르면 계정이 새로 생겨 기존 기기와 갈라진다.
+              const r = await issuePairingCode();
               activeCode = r.code;
               mode = 'showcode';
               okText = t('코드 생성 완료');
@@ -337,7 +341,7 @@ export function renderSync(): HTMLElement {
             },
             activeCode,
           ),
-          el('div', { style: { color: 'var(--muted)', fontSize: '11px' } }, t('1시간 동안 유효')),
+          el('div', { style: { color: 'var(--muted)', fontSize: '11px' } }, t('15분 동안 유효 · 기기 하나에 한 번만 쓸 수 있음')),
         ),
       );
       const row = el('div', { style: { display: 'flex', gap: '8px' } });
@@ -365,7 +369,7 @@ export function renderSync(): HTMLElement {
     if (mode === 'enter') {
       const codeInput = el('input', {
         type: 'text',
-        placeholder: 'DNC-XXXX',
+        placeholder: 'DNC-XXXXXX',
         style: {
           fontSize: '20px', padding: '12px 16px', textAlign: 'center',
           letterSpacing: '3px', fontFamily: 'monospace', textTransform: 'uppercase',
@@ -374,16 +378,16 @@ export function renderSync(): HTMLElement {
         },
       }) as HTMLInputElement;
       wrapper.appendChild(
-        el('div', { style: { color: 'var(--muted)', marginBottom: '12px', fontSize: '13px' } }, t('다른 기기의 8자리 코드 입력')),
+        el('div', { style: { color: 'var(--muted)', marginBottom: '12px', fontSize: '13px' } }, t('다른 기기에 뜬 코드 입력')),
       );
       wrapper.appendChild(codeInput);
       const row = el('div', { style: { display: 'flex', gap: '8px', marginTop: '12px' } });
       row.appendChild(
         el('button', {
           onClick: async () => {
-            const code = codeInput.value.trim().toUpperCase();
-            if (!/^DNC-[A-Z0-9]{4}$/.test(code)) {
-              errorText = t('형식이 맞지 않습니다. 예: DNC-4F2X');
+            const code = normalizePairingCode(codeInput.value);
+            if (!PAIRING_CODE_RE.test(code)) {
+              errorText = t('형식이 맞지 않습니다. 예: DNC-4F2X9K');
               rebuild(); return;
             }
             errorText = null; okText = null;

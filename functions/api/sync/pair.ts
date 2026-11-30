@@ -1,9 +1,10 @@
 // POST /api/sync/pair
-// Body: { code: "DNC-XXXX" }
+// Body: { code: "DNC-XXXXXX" }
 // Looks up the pairing code and returns the credentials + current data.
+// The code is deleted on success — each code pairs exactly one device.
 // Response: { userId, secret, data, version }
 
-import { checkKv, Env, errorResponse, jsonResponse, UserRecord } from '../../_lib/sync';
+import { checkKv, Env, errorResponse, jsonResponse, normalizePairingCode, PAIRING_CODE_RE, UserRecord } from '../../_lib/sync';
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const { request, env } = ctx;
@@ -15,8 +16,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   } catch {
     return errorResponse('invalid json', 400);
   }
-  const code = (body.code ?? '').trim().toUpperCase();
-  if (!/^DNC-[A-Z0-9]{4}$/.test(code)) {
+  const code = normalizePairingCode(String(body.code ?? ''));
+  if (!PAIRING_CODE_RE.test(code)) {
     return errorResponse('invalid code format', 400);
   }
   const stored = await env.SYNC_KV.get(`code:${code}`);
@@ -33,6 +34,9 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     await env.SYNC_KV.delete(`code:${code}`);
     return errorResponse('code expired', 410);
   }
+
+  // 한 번 쓰면 끝. 맞힌 코드를 다시 쓰거나 남이 이어서 쓰지 못하게 바로 지운다.
+  await env.SYNC_KV.delete(`code:${code}`);
 
   // Fetch current user data (if any)
   let data: unknown = null;

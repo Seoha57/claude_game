@@ -137,3 +137,30 @@ describe('캐릭터 선택 화면', () => {
     }
   });
 });
+
+describe('동기화 화면', () => {
+  it('연결된 기기의 "다른 기기 추가"는 같은 계정의 새 코드를 받는다', async () => {
+    // 예전에는 계정 생성(/api/sync/create)을 불러 이 기기만 새 계정으로 옮겨 갔다.
+    const { setCredentials } = await import('../sync/sync');
+    const { renderSync } = await import('./sync-ui');
+    const { vi } = await import('vitest');
+    setCredentials({ userId: 'u1', secret: 's1' });
+    const calls: { url: string; auth?: string }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, auth: (init?.headers as Record<string, string>)?.Authorization });
+      return new Response(JSON.stringify({ code: 'DNC-4F2X9K', expiresAt: Date.now() + 900_000 }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const root = renderSync();
+      document.getElementById('app')!.appendChild(root);
+      const btn = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('다른 기기 추가'))!;
+      btn.click();
+      await vi.waitFor(() => expect(root.textContent).toContain('DNC-4F2X9K'));
+      expect(calls).toEqual([{ url: '/api/sync/code', auth: 'Bearer u1:s1' }]);
+      expect(JSON.parse(localStorage.getItem('dod_sync_creds')!)).toEqual({ userId: 'u1', secret: 's1' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

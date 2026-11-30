@@ -310,6 +310,28 @@ export async function createSync(): Promise<{ code: string; expiresAt: number }>
   return { code: resp.code, expiresAt: resp.expiresAt };
 }
 
+/**
+ * 이미 연결된 계정으로 들어오는 새 코드를 받는다 ("다른 기기 추가").
+ * createSync를 부르면 계정이 새로 생겨 이 기기만 다른 계정으로 옮겨 간다.
+ */
+export async function issuePairingCode(): Promise<{ code: string; expiresAt: number }> {
+  const creds = getCredentials();
+  if (!creds) throw new Error('not linked');
+  return api<{ code: string; expiresAt: number }>('/api/sync/code', { method: 'POST' }, creds);
+}
+
+/** 입력한 코드를 서버 형식으로. 공백·소문자를 정리하고 "DNC-"를 빼먹어도 붙인다. (서버와 같은 규칙) */
+export function normalizePairingCode(raw: string): string {
+  const s = raw.replace(/\s+/g, '').toUpperCase();
+  if (s.startsWith('DNC-')) return s;
+  // "DNC4F2X9K"처럼 하이픈만 빠진 것. 코드 자체가 DNC로 시작할 수 있어서 길이로 가린다.
+  if (/^DNC(?:[A-Z0-9]{6}|[A-Z0-9]{4})$/.test(s)) return `DNC-${s.slice(3)}`;
+  return `DNC-${s}`;
+}
+
+/** 새 코드는 6글자. 4글자는 배포 전에 받은 코드(최대 1시간)를 위해서만 받는다. */
+export const PAIRING_CODE_RE = /^DNC-(?:[A-Z0-9]{6}|[A-Z0-9]{4})$/;
+
 export async function pairSync(code: string): Promise<{ merged: boolean }> {
   const resp = await api<{
     userId: string;
@@ -475,7 +497,7 @@ export function initializeSync(): void {
 }
 
 // ── 복구 키 / 백업 ───────────────────────────────────────────────
-// 페어링 코드(DNC-XXXX)는 1시간이면 만료되므로 복구 수단이 못 된다.
+// 페어링 코드(DNC-XXXXXX)는 15분이면 만료되고 한 번 쓰면 사라지므로 복구 수단이 못 된다.
 // 실제 신원인 userId:secret을 사용자가 보관할 수 있게 노출한다.
 
 export function getRecoveryKey(): string | null {
