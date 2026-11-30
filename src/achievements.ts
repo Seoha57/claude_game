@@ -11,7 +11,7 @@ const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magi
  * enemies → combat/effects → achievements)라 상수로 둔다 — 적을 추가하면 바꾼다.
  * progression.test가 ENEMY_DEFS 수와 같은지 본다.
  */
-export const TOTAL_ENEMIES = 53;
+export const TOTAL_ENEMIES = 58;
 /** 시너지 세트 수 (relics.ts는 순환이 없어 바로 센다). */
 export const TOTAL_SYNERGIES = SYNERGY_SETS.length;
 

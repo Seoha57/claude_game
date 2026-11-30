@@ -545,3 +545,63 @@ describe('새 시너지·이벤트 (2026-11-30)', () => {
     expect(getActiveSynergies(run.player.relics).length).toBe(before + 1);
   });
 });
+
+describe('새 적 (2026-11-30)', () => {
+  const fightAgainst = (ids: string[]) => {
+    startNewRun(1, 0, 'swordmaster');
+    return startCombat(getRun().player, ids, 1);
+  };
+  const act = async (s: CombatState, i = 0) => {
+    const { ENEMY_DEFS } = await import('../content/enemies');
+    const e = s.enemies[i];
+    ENEMY_DEFS[e.defId].act(s, e);
+  };
+
+  it('가시 두꺼비: 짝수 턴엔 때리면서 가시가 붙는다', async () => {
+    const s = fightAgainst(['thorn_toad']);
+    expect(s.enemies[0].intent.label).toBe('6 + 가시 +2');
+    await act(s);
+    expect(getStatus(s.enemies[0].statuses, 'thorns')).toBe(2);
+  });
+
+  it('영혼 거머리: 실제로 들어간 피해만큼 회복한다 (방어도로 막은 건 빼고)', async () => {
+    const s = fightAgainst(['soul_leech']);
+    const e = s.enemies[0];
+    e.hp = e.maxHp - 20;
+    s.player.block = 5;
+    const hp = s.player.hp;
+    await act(s);
+    const dealt = hp - s.player.hp;
+    expect(dealt).toBe(11 - 5);
+    expect(e.hp).toBe(e.maxHp - 20 + dealt);
+  });
+
+  it('거울 여왕: 반피에 디버프를 털고 힘 +4', async () => {
+    const { ENEMY_DEFS } = await import('../content/enemies');
+    const s = fightAgainst(['mirror_queen']);
+    const q = s.enemies[0];
+    applyStatus(q, 'weak', 3); applyStatus(q, 'vulnerable', 2); applyStatus(q, 'poison', 5);
+    const line = ENEMY_DEFS.mirror_queen.onHalfHp!(s, q);
+    expect(getStatus(q.statuses, 'weak') + getStatus(q.statuses, 'vulnerable') + getStatus(q.statuses, 'poison')).toBe(0);
+    expect(getStatus(q.statuses, 'strength')).toBe(4);
+    expect(line).toContain('거울');
+  });
+
+  it('새 적은 모두 조우표에 있어 도감 챕터가 정해진다', async () => {
+    const { ENEMY_INDEX } = await import('../content/enemies');
+    for (const id of ['thorn_toad', 'bone_archer', 'soul_leech', 'iron_warden', 'mirror_queen']) {
+      expect(ENEMY_INDEX[id].chapter, id).toBeGreaterThan(0);
+    }
+    expect(ENEMY_INDEX.mirror_queen.kind).toBe('boss');
+    expect(ENEMY_INDEX.iron_warden.kind).toBe('elite');
+  });
+});
+
+describe('무한 던전 보스 웨이브', () => {
+  it('거울 여왕은 본편 챕터 2 보스지만 무한 던전 보스 웨이브에는 안 나온다', async () => {
+    const { endlessEncounterTable } = await import('../run/rules');
+    const { CH2_BOSS_ENCOUNTERS } = await import('../content/enemies');
+    expect(CH2_BOSS_ENCOUNTERS.flat()).toContain('mirror_queen');
+    for (const w of [10, 20, 30, 40, 50]) expect(endlessEncounterTable(w).flat(), `W${w}`).not.toContain('mirror_queen');
+  });
+});

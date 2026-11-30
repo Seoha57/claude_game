@@ -1488,10 +1488,124 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       }
     },
   },
+
+  // ── 2026-11-30 추가 ──
+  // 챕터 1 일반: 공격과 함께 가시가 쌓인다. 다단 공격 카드를 많이 쓰면 아프다.
+  thorn_toad: {
+    id: 'thorn_toad',
+    name: '가시 두꺼비',
+    hpRange: [34, 38],
+    decideIntent(_state, _self, turn) {
+      if (turn % 2 === 0) return { kind: 'attack_buff', damage: 6, hits: 1, label: '6 + 가시 +2' };
+      return attack(9, 1);
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.damage) dealDamage(state, self, state.player, it.damage, true);
+      if (it.kind === 'attack_buff') applyStatus(self, 'thorns', 2);
+    },
+  },
+  // 챕터 2 일반: 화살 세 발 → 취약 → 큰 한 발.
+  bone_archer: {
+    id: 'bone_archer',
+    name: '해골 궁수',
+    hpRange: [50, 56],
+    decideIntent(_state, _self, turn) {
+      const i = turn % 3;
+      if (i === 0) return attack(4, 3);
+      if (i === 1) return { kind: 'debuff', label: '취약 +2' };
+      return attack(13, 1);
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'debuff') { applyStatus(state.player, 'vulnerable', 2); return; }
+      if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
+    },
+  },
+  // 챕터 3 일반: 때린 만큼 자기 HP를 채운다. 방어로 막으면 회복도 줄어든다.
+  soul_leech: {
+    id: 'soul_leech',
+    name: '영혼 거머리',
+    hpRange: [70, 78],
+    decideIntent(_state, _self, turn) {
+      const i = turn % 3;
+      if (i === 0) return { kind: 'attack', damage: 11, hits: 1, label: '11 + 흡혈' };
+      if (i === 1) return { kind: 'block', label: '방어 12' };
+      return { kind: 'debuff', label: '쇠약+2' };
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'block') { gainBlock(self, 12); return; }
+      if (it.kind === 'debuff') { applyStatus(state.player, 'frail', 2); return; }
+      if (it.damage) {
+        const before = state.player.hp;
+        dealDamage(state, self, state.player, it.damage, true);
+        self.hp = Math.min(self.maxHp, self.hp + (before - state.player.hp));
+      }
+    },
+  },
+  // 챕터 2 엘리트: 금속화로 시작해 매 턴 방어도가 쌓인다. 빨리 깎아야 한다.
+  // 처음 값(HP 108~116, 금속화 4, 16·10)은 A10 3000판에서 1번 죽였다 — 같은 챕터
+  // 엘리트(태스크마스터 46, 스타빙의 서 43)에 한참 못 미쳐 올렸다.
+  iron_warden: {
+    id: 'iron_warden',
+    name: '강철 간수',
+    hpRange: [128, 136],
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'buff', label: '금속화 +5' };
+      const i = (turn - 1) % 3;
+      if (i === 0) return attack(19, 1);
+      if (i === 1) return { kind: 'attack_block', damage: 12, block: 12, label: '12 / 방어 12' };
+      return { kind: 'debuff', label: '약화+2 취약+1' };
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'buff') { applyStatus(self, 'metallicize', 5); return; }
+      if (it.kind === 'debuff') { applyStatus(state.player, 'weak', 2); applyStatus(state.player, 'vulnerable', 1); return; }
+      if (it.damage) dealDamage(state, self, state.player, it.damage, true);
+      if (it.kind === 'attack_block' && it.block) gainBlock(self, it.block);
+    },
+  },
+  // 챕터 2 보스: 가시와 방어로 버티다가, 반피에 거울이 깨지면 디버프를 털고 힘을 얻는다.
+  // 1:1로 잰 값 (챕터 2쯤 덱 = 시작 덱 + 카드 8장·최대 HP +15, 10직업 × 200판):
+  //               A0 승률  A10 승률
+  //   수집가        67.4%    23.2%
+  //   시로코        27.1%     5.5%
+  //   거울 여왕     13.5%     1.1%   ← 카르낙(11.5 / 1.5%)과 같은 어려운 쪽
+  //   카르낙        11.5%     1.5%
+  // 같은 방법으로 강철 간수(올린 뒤) 98.9 / 91.3% — 태스크마스터(100 / 100)와
+  // 스타빙의 서(94.2 / 47.3) 사이.
+  mirror_queen: {
+    id: 'mirror_queen',
+    name: '거울 여왕',
+    hpRange: [232, 246],
+    isBoss: true,
+    onHalfHp(_state, self) {
+      for (const k of ['weak', 'vulnerable', 'frail', 'poison', 'burn'] as const) delete (self.statuses as Record<string, number>)[k];
+      applyStatus(self, 'strength', 4);
+      return '거울이 깨지며 여왕이 분노한다! (디버프 정화, 힘 +4)';
+    },
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'buff', label: '가시 +3, 방어 15' };
+      const i = (turn - 1) % 4;
+      if (i === 0) return attack(19, 1);
+      if (i === 1) return attack(6, 3);
+      if (i === 2) return { kind: 'debuff', label: '약화+2 쇠약+2' };
+      return { kind: 'block', label: '방어 18 + 가시 +2' };
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'buff') { applyStatus(self, 'thorns', 3); gainBlock(self, 15); return; }
+      if (it.kind === 'debuff') { applyStatus(state.player, 'weak', 2); applyStatus(state.player, 'frail', 2); return; }
+      if (it.kind === 'block') { gainBlock(self, 18); applyStatus(self, 'thorns', 2); return; }
+      if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
+    },
+  },
 };
 
 // ── Encounter tables ──
 export const EASY_ENCOUNTERS: string[][] = [
+  ['thorn_toad'],
   ['jaw_worm'],
   ['cultist'],
   ['fungi_beast', 'fungi_beast'],
@@ -1504,6 +1618,7 @@ export const EASY_ENCOUNTERS: string[][] = [
 ];
 
 export const NORMAL_ENCOUNTERS: string[][] = [
+  ['thorn_toad', 'jaw_worm'],
   ['jaw_worm', 'fungi_beast'],
   ['cultist', 'fungi_beast'],
   ['sentinel'],
@@ -1529,6 +1644,8 @@ export const BOSS_ENCOUNTERS: string[][] = [['hexaghost'], ['mad_butcher'], ['ob
 
 // Chapter 2
 export const CH2_NORMAL_ENCOUNTERS: string[][] = [
+  ['bone_archer'],
+  ['bone_archer', 'shield_gremlin'],
   ['blue_slaver'],
   ['red_slaver'],
   ['blue_slaver', 'shield_gremlin'],
@@ -1548,6 +1665,7 @@ export const CH2_NORMAL_ENCOUNTERS: string[][] = [
 ];
 
 export const CH2_ELITE_ENCOUNTERS: string[][] = [
+  ['iron_warden'],
   ['taskmaster'],
   ['book_of_stabbing'],
   ['taskmaster', 'shield_gremlin'],
@@ -1556,10 +1674,12 @@ export const CH2_ELITE_ENCOUNTERS: string[][] = [
   ['dimension_sorcerer'],
 ];
 
-export const CH2_BOSS_ENCOUNTERS: string[][] = [['the_collector'], ['karnak_runemaster'], ['sirocco_phantom']];
+export const CH2_BOSS_ENCOUNTERS: string[][] = [['the_collector'], ['karnak_runemaster'], ['sirocco_phantom'], ['mirror_queen']];
 
 // Chapter 3
 export const CH3_NORMAL_ENCOUNTERS: string[][] = [
+  ['soul_leech'],
+  ['soul_leech', 'looter'],
   ['looter'],
   ['dark_slime'],
   ['centurion'],

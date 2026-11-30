@@ -25,7 +25,11 @@ test('적을 쓰러뜨리면 도감에 처치 기록이 남는다', { tag: '@slo
   expect(Array.isArray(after.relics)).toBe(true);
 });
 
-test('도감 적 탭이 전체 53종을 보여준다', async ({ page }) => {
+// 적 수는 src/achievements.ts의 TOTAL_ENEMIES와 같다 (progression.test가 ENEMY_DEFS와 맞춘다).
+// 적을 추가하면 여기도 바꾼다. 2026-11-30: 53 → 58.
+const TOTAL_ENEMIES = 58;
+
+test('도감 적 탭이 전체 적을 보여준다', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' });
   await page.waitForTimeout(1200);
   await dismissNotices(page);
@@ -37,8 +41,8 @@ test('도감 적 탭이 전체 53종을 보여준다', async ({ page }) => {
   await page.locator('.codex-tab', { hasText: '적' }).first().click();
   await page.waitForTimeout(500);
 
-  await expect(page.locator('.codex-relic-slot')).toHaveCount(53);
-  await expect(page.locator('.codex-stats')).toContainText('/ 53');
+  await expect(page.locator('.codex-relic-slot')).toHaveCount(TOTAL_ENEMIES);
+  await expect(page.locator('.codex-stats')).toContainText(`/ ${TOTAL_ENEMIES}`);
 });
 
 test('제목 화면에서 칭호와 카드 프레임을 고를 수 있다', async ({ page }) => {

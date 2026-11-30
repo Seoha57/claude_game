@@ -521,11 +521,20 @@ export function usePotion(
 // 원래 endless-ui.ts 안에 있어서 시뮬레이터가 이 모드를 전혀 볼 수 없었다.
 // 웨이브 구성·스케일링·보상만 여기로 옮기고, 화면 전환과 효과음은 UI에 남긴다.
 
+/**
+ * 무한 던전 보스 웨이브에서 빼는 보스. 거울 여왕(2026-11-30 추가)은 본편에서는 다른
+ * 챕터 2 보스와 같은 난이도인데, 무한 던전에서는 가시가 다단 공격 직업(도적)만
+ * 때리고 흡혈(혈술사)은 받아내서 직업 편차를 벌렸다 (300런, 두 시드에서
+ * 4.2 → 6.8, 5.1 → 6.9웨이브. 빼면 5.1, 5.6).
+ */
+const ENDLESS_EXCLUDED_BOSSES = ['mirror_queen'];
+
 export function endlessEncounterTable(wave: number): string[][] {
   if (wave % 10 === 0) {
-    if (wave >= 40) return CH3_BOSS_ENCOUNTERS.concat(CH4_BOSS_ENCOUNTERS);
-    if (wave >= 30) return CH2_BOSS_ENCOUNTERS.concat(CH3_BOSS_ENCOUNTERS);
-    return BOSS_ENCOUNTERS.concat(CH2_BOSS_ENCOUNTERS);
+    const bosses = wave >= 40 ? CH3_BOSS_ENCOUNTERS.concat(CH4_BOSS_ENCOUNTERS)
+      : wave >= 30 ? CH2_BOSS_ENCOUNTERS.concat(CH3_BOSS_ENCOUNTERS)
+        : BOSS_ENCOUNTERS.concat(CH2_BOSS_ENCOUNTERS);
+    return bosses.filter((e) => !e.some((id) => ENDLESS_EXCLUDED_BOSSES.includes(id)));
   }
   if (wave % 5 === 0) {
     if (wave >= 25) return CH3_ELITE_ENCOUNTERS.concat(CH4_ELITE_ENCOUNTERS);

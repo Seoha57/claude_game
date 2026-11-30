@@ -1396,6 +1396,14 @@ const EN: Record<string, string> = {
   '광기의 속삭임: 카드 1장 강제 버림': 'Whisper of Madness: forced you to discard 1 card',
   '흡혈 박쥐: HP +3 회복': 'Vampire Bat: healed 3 HP',
 
+  // 2026-11-30 추가 적
+  '가시 두꺼비': 'Thorn Toad',
+  '해골 궁수': 'Bone Archer',
+  '영혼 거머리': 'Soul Leech',
+  '강철 간수': 'Iron Warden',
+  '거울 여왕': 'Mirror Queen',
+  '거울이 깨지며 여왕이 분노한다! (디버프 정화, 힘 +4)': 'The mirror shatters and the Queen rages! (Debuffs cleansed, Strength +4)',
+
   // 유물 시너지 안내
   '첫 조합': 'First Combo',
   '유물 두 개를 함께 가지면 시너지가 완성됩니다. 완성한 시너지만 효과가 공개됩니다.': 'Own both relics of a pair to complete a synergy. Effects are revealed once completed.',
@@ -1636,7 +1644,7 @@ const EN: Record<string, string> = {
   '업적 3개': '3 achievements',
   '업적 8개': '8 achievements',
   '적 30종 처치': 'Defeat 30 enemy types',
-  '적 53종 처치': 'Defeat 53 enemy types',
+  '적 {n}종 처치': 'Defeat {n} enemy types',
   '카드·유물 93종': '93 cards & relics',
   '숙련도 Lv.5 달성': 'Reach Mastery Lv.5',
   '전 캐릭터 Lv.3': 'All characters at Lv.3',
