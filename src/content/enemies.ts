@@ -1601,6 +1601,100 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
     },
   },
+  // ── 2026-11-30 추가 보스: 챕터마다 4종이 되게. 거울 여왕 일로 가시는 뺐다 ──
+  // 같은 챕터 보스와 1:1로 맞췄다 (10직업 × 150판, 챕터에 맞춘 덱·HP, A0 / A10 승률).
+  // 처음 값은 셋 다 한참 쉬웠다 (고블린 왕 86.7%, 나머지는 동료 보스의 3~10배).
+  //   챕터 1 (+카드 4·HP 5)    헥사고스트 29.9/4.2  도살자 58.7/19.7  골렘 51.9/18.9
+  //                           고블린 왕 — 아래처럼 런 전체로 다시 맞췄다
+  //   고블린 왕은 처음에 도살자(58.7)에 맞췄더니 본편 A0 평균이 51.9 → 54.3%로 올랐다.
+  //   새 보스는 보스 뽑기의 1/4을 차지하므로 한 보스가 아니라 챕터 평균에 맞춰야 한다.
+  //   1:1에서 챕터 평균(46.8%)에 맞춰도 53.8%여서, 런 전체 사망 수로 맞췄다
+  //   (3000판, A0): 헥사고스트 158 · 도살자 49 · 골렘 127 (평균 111) → 고블린 왕 108.
+  //   1:1 덱(시작 덱 + 4장)이 실제 런의 챕터 1 덱과 달라서 1:1만으로는 모자랐다.
+  //   챕터 3 (+카드 30·HP 60)  공허의 심장 11.5/3.1  사도 10.5/2.0  군주 7.8/3.3
+  //                           역병 의사 11.7/1.5 (그때 HP 340~355)
+  //   본편 A0가 여전히 1.3%p 쉬워서 런 전체 사망 수로 다시 맞췄다 (3000판, A0):
+  //   공허의 심장 289 · 사도 108 · 군주 254 (평균 217) → 역병 의사 180 → HP 385~400에서 224.
+  //   챕터 4 (+카드 40·HP 90)  심연의 군림자 0/0  시간의 군주 5.5/0.9  공허의 화신 0/0
+  //                           별을 삼키는 자 4.5/0.2
+  goblin_king: {
+    id: 'goblin_king',
+    name: '고블린 왕',
+    hpRange: [250, 260],
+    isBoss: true,
+    onHalfHp(_state, self) {
+      applyStatus(self, 'strength', 5);
+      return '왕관이 떨어지자 왕이 분노한다! (힘 +5)';
+    },
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'buff', label: '힘 +2' };
+      const i = (turn - 1) % 4;
+      if (i === 0) return attack(18, 1);
+      if (i === 1) return { kind: 'attack_block', damage: 12, block: 12, label: '12 / 방어 12' };
+      if (i === 2) return { kind: 'debuff', label: '약화 +2' };
+      return attack(7, 3);
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'buff') { applyStatus(self, 'strength', 2); return; }
+      if (it.kind === 'debuff') { applyStatus(state.player, 'weak', 2); return; }
+      if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
+      if (it.kind === 'attack_block' && it.block) gainBlock(self, it.block);
+    },
+  },
+  plague_doctor: {
+    id: 'plague_doctor',
+    name: '역병 의사',
+    hpRange: [385, 400],
+    isBoss: true,
+    onHalfHp(state, self) {
+      applyStatus(state.player, 'poison', 6);
+      applyStatus(self, 'regen', 4);
+      return '역병이 번진다! (플레이어 중독 +6, 재생 +4)';
+    },
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'buff', label: '재생 +6' };
+      const i = (turn - 1) % 4;
+      if (i === 0) return { kind: 'attack', damage: 14, hits: 1, label: '14 + 중독 +5' };
+      if (i === 1) return { kind: 'debuff', label: '중독 +10' };
+      if (i === 2) return attack(30, 1);
+      return { kind: 'block', label: '방어 16' };
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'buff') { applyStatus(self, 'regen', 6); return; }
+      if (it.kind === 'debuff') { applyStatus(state.player, 'poison', 10); return; }
+      if (it.kind === 'block') { gainBlock(self, 16); return; }
+      if (it.damage) dealDamage(state, self, state.player, it.damage, true);
+      if (it.label === '14 + 중독 +5') applyStatus(state.player, 'poison', 5);
+    },
+  },
+  star_devourer: {
+    id: 'star_devourer',
+    name: '별을 삼키는 자',
+    hpRange: [500, 520],
+    isBoss: true,
+    onHalfHp(_state, self) {
+      applyStatus(self, 'strength', 5);
+      gainBlock(self, 30);
+      return '별빛을 삼켜 몸집이 불어난다! (힘 +5, 방어 30)';
+    },
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'buff', label: '힘 +3' };
+      const i = (turn - 1) % 4;
+      if (i === 0) return attack(40, 1);
+      if (i === 1) return attack(11, 4);
+      if (i === 2) return { kind: 'debuff', label: '약화+2 쇠약+2' };
+      return { kind: 'block', label: '방어 28 + 힘+3' };
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'buff') { applyStatus(self, 'strength', 3); return; }
+      if (it.kind === 'debuff') { applyStatus(state.player, 'weak', 2); applyStatus(state.player, 'frail', 2); return; }
+      if (it.kind === 'block') { gainBlock(self, 28); applyStatus(self, 'strength', 3); return; }
+      if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
+    },
+  },
 };
 
 // ── Encounter tables ──
@@ -1640,7 +1734,7 @@ export const ELITE_ENCOUNTERS: string[][] = [
   ['forest_spirit'],
 ];
 
-export const BOSS_ENCOUNTERS: string[][] = [['hexaghost'], ['mad_butcher'], ['obsidian_golem']];
+export const BOSS_ENCOUNTERS: string[][] = [['hexaghost'], ['mad_butcher'], ['obsidian_golem'], ['goblin_king']];
 
 // Chapter 2
 export const CH2_NORMAL_ENCOUNTERS: string[][] = [
@@ -1704,7 +1798,7 @@ export const CH3_ELITE_ENCOUNTERS: string[][] = [
   ['titan_golem'],
 ];
 
-export const CH3_BOSS_ENCOUNTERS: string[][] = [['void_heart'], ['death_apostle'], ['isaris_overlord']];
+export const CH3_BOSS_ENCOUNTERS: string[][] = [['void_heart'], ['death_apostle'], ['isaris_overlord'], ['plague_doctor']];
 
 // Chapter 4 (true ending route) — 보스 직전 강화 기회
 export const CH4_NORMAL_ENCOUNTERS: string[][] = [
@@ -1730,6 +1824,7 @@ export const CH4_ELITE_ENCOUNTERS: string[][] = [
 
 export const CH4_BOSS_ENCOUNTERS: string[][] = [
   ['abyss_lord'],
+  ['star_devourer'],
   ['time_sovereign'],
   ['void_avatar'],
 ];

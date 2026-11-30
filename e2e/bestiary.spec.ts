@@ -26,8 +26,8 @@ test('적을 쓰러뜨리면 도감에 처치 기록이 남는다', { tag: '@slo
 });
 
 // 적 수는 src/achievements.ts의 TOTAL_ENEMIES와 같다 (progression.test가 ENEMY_DEFS와 맞춘다).
-// 적을 추가하면 여기도 바꾼다. 2026-11-30: 53 → 58.
-const TOTAL_ENEMIES = 58;
+// 적을 추가하면 여기도 바꾼다. 2026-11-30: 53 → 58 → 61.
+const TOTAL_ENEMIES = 61;
 
 test('도감 적 탭이 전체 적을 보여준다', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' });

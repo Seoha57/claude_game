@@ -21,6 +21,9 @@ export const BOSS_INTRO_FLAVOR: Record<string, string> = {
   // Chapter 2
   the_collector: '"네 영혼도 내 수집품이 되겠군." 수집가가 손짓한다.',
   mirror_queen: '"거울 속의 너는 이미 졌다." 수많은 거울이 당신을 비춘다.',
+  goblin_king: '"감히 내 왕국에 발을 들이다니!" 고블린 왕이 왕홀을 치켜든다.',
+  plague_doctor: '"걱정 마시오, 치료는 금방 끝나니." 부리 가면 너머로 웃음소리가 새어 나온다.',
+  star_devourer: '하늘의 별이 하나씩 꺼진다. 어둠이 입을 벌렸다.',
   karnak_runemaster: '룬이 허공에 떠오른다. "고대의 힘 앞에 무릎 꿇어라."',
   sirocco_phantom: '모래폭풍 속에서 태고의 환영이 일렁인다.',
   // Chapter 3
@@ -40,6 +43,9 @@ export const BOSS_DEFEAT_FLAVOR: Record<string, string> = {
   obsidian_golem: '거인이 무너져 흑요암 조각으로 부서진다.',
   the_collector: '수집품들이 빛이 되어 흩어진다. 갇혔던 영혼들이 해방되었다.',
   mirror_queen: '마지막 거울이 깨지며, 비치던 수많은 당신이 하나로 돌아왔다.',
+  goblin_king: '왕관이 굴러떨어진다. 고블린들이 뿔뿔이 흩어졌다.',
+  plague_doctor: '가면이 깨지자 독한 연기가 바람에 흩어진다.',
+  star_devourer: '삼켜졌던 별빛이 한꺼번에 쏟아져 나와 밤하늘을 다시 밝힌다.',
   karnak_runemaster: '룬이 산산이 부서지고, 고대의 힘은 침묵 속에 묻힌다.',
   sirocco_phantom: '모래폭풍이 잦아들고, 태고의 환영이 사라진다.',
   void_heart: '공허의 심장이 멈춘다. 일그러진 공간이 제자리를 찾는다.',

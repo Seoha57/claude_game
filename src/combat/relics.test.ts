@@ -605,3 +605,53 @@ describe('무한 던전 보스 웨이브', () => {
     for (const w of [10, 20, 30, 40, 50]) expect(endlessEncounterTable(w).flat(), `W${w}`).not.toContain('mirror_queen');
   });
 });
+
+describe('새 보스 셋 (2026-11-30)', () => {
+  const fightAgainst = (ids: string[]) => {
+    startNewRun(1, 0, 'swordmaster');
+    return startCombat(getRun().player, ids, 1);
+  };
+  const actAt = async (s: CombatState, turn: number) => {
+    const { ENEMY_DEFS } = await import('../content/enemies');
+    const e = s.enemies[0];
+    e.turn = turn;
+    e.intent = ENEMY_DEFS[e.defId].decideIntent(s, e, turn);
+    ENEMY_DEFS[e.defId].act(s, e);
+    return e;
+  };
+
+  it('역병 의사: 때리는 턴에 중독 +5, 독 턴에 중독 +10', async () => {
+    const s = fightAgainst(['plague_doctor']);
+    await actAt(s, 1);
+    expect(getStatus(s.player.statuses, 'poison')).toBe(5);
+    await actAt(s, 2);
+    expect(getStatus(s.player.statuses, 'poison')).toBe(15);
+  });
+
+  it('별을 삼키는 자: 방어 턴마다 힘 +3이 쌓인다', async () => {
+    const s = fightAgainst(['star_devourer']);
+    await actAt(s, 4);
+    await actAt(s, 8);
+    expect(getStatus(s.enemies[0].statuses, 'strength')).toBe(6);
+  });
+
+  it('반피 대사와 효과', async () => {
+    const { ENEMY_DEFS } = await import('../content/enemies');
+    for (const [id, check] of [
+      ['goblin_king', (s: CombatState) => getStatus(s.enemies[0].statuses, 'strength') === 5],
+      ['plague_doctor', (s: CombatState) => getStatus(s.player.statuses, 'poison') === 6 && getStatus(s.enemies[0].statuses, 'regen') >= 4],
+      ['star_devourer', (s: CombatState) => getStatus(s.enemies[0].statuses, 'strength') === 5 && s.enemies[0].block >= 30],
+    ] as const) {
+      const s = fightAgainst([id]);
+      s.enemies[0].block = 0;
+      const line = ENEMY_DEFS[id].onHalfHp!(s, s.enemies[0]);
+      expect(line.length, id).toBeGreaterThan(5);
+      expect(check(s), id).toBe(true);
+    }
+  });
+
+  it('챕터마다 보스가 4종이다', async () => {
+    const e = await import('../content/enemies');
+    for (const t of [e.BOSS_ENCOUNTERS, e.CH2_BOSS_ENCOUNTERS, e.CH3_BOSS_ENCOUNTERS, e.CH4_BOSS_ENCOUNTERS]) expect(t).toHaveLength(4);
+  });
+});

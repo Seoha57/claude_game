@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { BOSS_ENCOUNTERS } from '../content/enemies';
 import { startNewRun, getRun } from '../state';
 import { startCombat } from '../combat/combat';
 import { getStatus } from '../combat/statuses';
@@ -149,7 +150,7 @@ describe('노드 진입', () => {
     const boss = encounterFor(run, node('boss', 12));
     expect(easy.length).toBeGreaterThan(0);
     expect(boss).toHaveLength(1);
-    expect(['hexaghost', 'mad_butcher', 'obsidian_golem']).toContain(boss[0]);
+    expect(BOSS_ENCOUNTERS.flat()).toContain(boss[0]); // 보스가 늘어도 목록을 다시 적지 않게
   });
 
   it('같은 노드는 늘 같은 적 조합이다', () => {

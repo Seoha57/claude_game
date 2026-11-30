@@ -1402,6 +1402,12 @@ const EN: Record<string, string> = {
   '영혼 거머리': 'Soul Leech',
   '강철 간수': 'Iron Warden',
   '거울 여왕': 'Mirror Queen',
+  '고블린 왕': 'Goblin King',
+  '역병 의사': 'Plague Doctor',
+  '별을 삼키는 자': 'Star Devourer',
+  '왕관이 떨어지자 왕이 분노한다! (힘 +5)': 'His crown falls and the King rages! (Strength +5)',
+  '역병이 번진다! (플레이어 중독 +6, 재생 +4)': 'The plague spreads! (Player Poison +6, Regen +4)',
+  '별빛을 삼켜 몸집이 불어난다! (힘 +5, 방어 30)': 'It devours the starlight and swells! (Strength +5, Block 30)',
   '거울이 깨지며 여왕이 분노한다! (디버프 정화, 힘 +4)': 'The mirror shatters and the Queen rages! (Debuffs cleansed, Strength +4)',
 
   // 유물 시너지 안내
