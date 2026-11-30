@@ -29,6 +29,13 @@ export function dealDamage(
   if (fromAttack) {
     dmg = modifiedAttackDamage(rawAmount, attacker as any, target as any);
   }
+  // 거울 파편 — 전투마다 플레이어가 처음 받는 공격 한 대를 0으로 (가시는 그대로 반사)
+  if (fromAttack && dmg > 0 && target === state.player && !state.flags.mirrorShardUsed
+      && getRunOrNull()?.player.relics.includes('mirror_shard')) {
+    state.flags.mirrorShardUsed = true;
+    state.log.push(`${t('거울 파편')} → ${dmg} ${t('데미지')} ${t('막음')}`);
+    dmg = 0;
+  }
   const absorbed = Math.min(target.block, dmg);
   target.block -= absorbed;
   const hpDmg = dmg - absorbed;
@@ -477,8 +484,19 @@ export function playCard(
     log(`${t('드론 코어')} → ${t('방어도')} +4`);
   }
 
+  // 단단한 장갑 — 방어 카드마다 방어도 +1 (민첩과 무관한 고정값)
+  if (run?.player.relics.includes('steady_gloves') && def.type === 'skill') {
+    p.block += 2;
+    log(`${t('단단한 장갑')} → ${t('방어도')} +2`);
+  }
+
   // Track cards played this turn for 일심
   state.flags.cardsPlayedThisTurn = (state.flags.cardsPlayedThisTurn ?? 0) + 1;
+  // 박자기 — 한 턴의 4번째 카드에 에너지 +1 (턴마다 한 번)
+  if (run?.player.relics.includes('metronome') && state.flags.cardsPlayedThisTurn === 4) {
+    p.energy += 1;
+    log(`${t('박자기')} → ${t('에너지')} +1`);
+  }
   if (run?.player.relics.includes('one_mind_belt')
       && (state.flags.cardsPlayedThisTurn ?? 0) >= 3
       && !state.flags.fighterProcThisTurn) {

@@ -651,6 +651,16 @@ export const MAP_NODE_SVG: Record<string, string> = {
 
 // ─── POTION ICONS ────────────────────────────────────────────
 
+/** 물약 병 — 기존 물약과 같은 병 모양에 색과 가운데 기호만 바꾼다 (2026-11-30 추가분). */
+const bottle = (body: string, light: string, neck: string, symbol: string) => C(
+  p('M22 26 L22 50 Q22 56 32 56 Q42 56 42 50 L42 26Z', body) +
+  p('M26 28 L26 48 Q26 52 32 52 Q38 52 38 48 L38 28Z', light) +
+  rc(28, 18, 8, 10, neck) +
+  rc(27, 14, 10, 6, '#8b6914') +
+  p('M24 28 L25 28 L25 48 L24 48Z', '#ffffff55') +
+  symbol
+);
+
 export const POTION_SVG: Record<string, string> = {
   health_potion: C(
     // Bottle body
@@ -798,6 +808,18 @@ export const POTION_SVG: Record<string, string> = {
     ci(37, 48, 1, '#aaeeff') +
     rc(22, 38, 20, 2, '#1166aa')
   ),
+  draw_potion: bottle('#5b3fa8', '#7a5cd0', '#c9b8ff',
+    rc(27, 33, 9, 12, '#ffffff') + rc(29, 31, 9, 12, '#e8e0ff') + rc(31, 35, 3, 1.5, '#7a5cd0')),
+  dex_potion: bottle('#1f8a6a', '#2bb38a', '#a8f0d8',
+    p('M26 44 Q30 32 38 30 Q36 36 32 40 Q30 42 26 44Z', '#ffffff') + p('M29 40 L35 33', '#2bb38a')),
+  regen_potion: bottle('#2e8b2e', '#44b044', '#b8f0b8',
+    rc(30, 32, 4, 12, '#ffffff') + rc(26, 36, 12, 4, '#ffffff')),
+  thorns_potion: bottle('#6b4a1f', '#8f6630', '#e0c89a',
+    p('M32 30 L34 37 L41 38 L34 40 L32 47 L30 40 L23 38 L30 37Z', '#ffffff')),
+  cleanse_potion: bottle('#4aa8d8', '#7cc8f0', '#e0f6ff',
+    p('M32 30 Q37 37 37 41 Q37 46 32 46 Q27 46 27 41 Q27 37 32 30Z', '#ffffff') + ci(30, 41, 1.5, '#7cc8f0')),
+  explosive_potion: bottle('#b8321e', '#e04a2a', '#ffc0a8',
+    p('M32 29 L34 35 L40 33 L36 38 L41 42 L35 42 L33 48 L31 42 L25 43 L29 38 L24 33 L30 35Z', '#ffdd44') + ci(32, 39, 2.5, '#ffffff')),
 };
 
 // ─── NEOW ICONS ──────────────────────────────────────────────

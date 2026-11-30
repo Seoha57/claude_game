@@ -77,8 +77,10 @@ function pickTarget(state: CombatState): Enemy | null {
  * 드는 일이 있었다. 지금은 상황에 맞는 포션을 고르고, 긴 싸움(보스·엘리트처럼
  * 적 HP가 많이 남은 경우)에는 공격 포션도 쓴다.
  */
-const DEFENSIVE_POTIONS = new Set(['health_potion', 'block_potion', 'weak_potion', 'vulnerable_potion', 'freeze_potion']);
-const OFFENSIVE_POTIONS = new Set(['fire_potion', 'poison_potion', 'burn_potion', 'strength_potion', 'energy_potion']);
+const DEFENSIVE_POTIONS = new Set(['health_potion', 'block_potion', 'weak_potion', 'vulnerable_potion', 'freeze_potion',
+  'dex_potion', 'regen_potion', 'thorns_potion']);
+const OFFENSIVE_POTIONS = new Set(['fire_potion', 'poison_potion', 'burn_potion', 'strength_potion', 'energy_potion',
+  'explosive_potion', 'draw_potion']);
 
 function maybeDrinkPotion(state: CombatState): void {
   const run = getRunOrNull();
@@ -91,7 +93,9 @@ function maybeDrinkPotion(state: CombatState): void {
   if (!inDanger && !longFight) return;
 
   const wanted = inDanger ? DEFENSIVE_POTIONS : OFFENSIVE_POTIONS;
-  const potionId = run.player.potions.find((id) => wanted.has(id));
+  // 정화 물약은 디버프가 걸려 있을 때만 (사람도 그렇게 쓴다)
+  const debuffed = ['weak', 'vulnerable', 'frail', 'poison', 'burn'].some((k) => (state.player.statuses as Record<string, number>)[k] > 0);
+  const potionId = run.player.potions.find((id) => wanted.has(id) || (inDanger && debuffed && id === 'cleanse_potion'));
   // 쓸 만한 게 없으면 아낀다 — 가방이 꽉 찼을 때만 아무거나 비운다.
   const id = potionId ?? (run.player.potions.length >= 3 ? run.player.potions[0] : null);
   if (!id) return;

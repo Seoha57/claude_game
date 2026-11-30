@@ -165,6 +165,8 @@ export interface CombatState {
     firstAttackThisTurn?: boolean;
     /** 무한 던전 전투: 흡혈 회복에 상한이 붙는다 (rules.ts applyEndlessScaling) */
     endlessLifestealCap?: number;
+    /** 거울 파편: 이번 전투에 이미 막았는지 */
+    mirrorShardUsed?: boolean;
     // Signature relic counters (per combat unless noted)
     attackCount?: number;             // 공격 카드 사용 수 (per-card: pen_nib, 검혼, 탄창)
     cardsPlayedThisTurn?: number;     // resets each turn (일심)

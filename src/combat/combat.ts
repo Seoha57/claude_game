@@ -171,6 +171,14 @@ export function beginPlayerTurn(state: CombatState): void {
       }
     }
     if (run.player.relics.includes('storm_banner')) p.block += 4;
+    if (run.player.relics.includes('ember_charm')) {
+      const alive = state.enemies.filter((e) => e.hp > 0);
+      if (alive.length > 0) {
+        const tgt = alive[Math.floor(state.rng() * alive.length)];
+        applyStatus(tgt, 'burn', 2);
+        state.log.push(`${t('불씨 부적')} → ${enemyName(tgt.defId)} ${t('화상')} +2`);
+      }
+    }
     if (run.player.relics.includes('bag_of_marbles')) {
       for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'vulnerable', 1);
     }
@@ -448,6 +456,15 @@ export function canPlayCard(state: CombatState, costAfterMods: number): boolean 
   return state.player.energy >= costAfterMods;
 }
 
+/** 지금 전투가 엘리트·보스인가. 무한 던전은 5의 배수 웨이브(엘리트·보스)다. */
+function isEliteOrBossFight(): boolean {
+  const run = getRunOrNull();
+  if (!run) return false;
+  if (run.endless) return run.endless.wave > 0 && run.endless.wave % 5 === 0;
+  const node = run.map.find((n) => n.id === run.currentNodeId);
+  return node?.kind === 'elite' || node?.kind === 'boss';
+}
+
 export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
   if (relics.includes('vajra')) applyStatus(cs.player, 'strength', 1);
   if (relics.includes('fighting_spirit')) applyStatus(cs.player, 'strength', 1);
@@ -511,6 +528,11 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
   if (relics.includes('golden_chip')) cs.player.block += 12;
   if (relics.includes('gamblers_instinct')) {
     drawCards(cs, 1); applyStatus(cs.player, 'strength', 1);
+  }
+  // 사냥꾼의 표식: 엘리트·보스 전투만. 무한 던전은 5의 배수 웨이브가 엘리트·보스다.
+  if (relics.includes('hunters_mark') && isEliteOrBossFight()) {
+    for (const e of cs.enemies) applyStatus(e, 'vulnerable', 3);
+    cs.log.push(`${t('사냥꾼의 표식')} → ${t('취약')} +3`);
   }
   if (relics.includes('loaded_die')) {
     applyStatus(cs.player, 'strength', 2); cs.player.block += 4;

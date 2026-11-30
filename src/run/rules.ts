@@ -33,6 +33,7 @@ import {
   pickEncounter,
 } from '../content/enemies';
 import { applyStatus } from '../combat/statuses';
+import { drawCards } from '../combat/effects';
 import { EVENT_DEFS } from '../content/events';
 import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
@@ -160,7 +161,8 @@ export interface ShopItem {
 /** 카드 3장(등급별 1장) + 유물 2개 + 포션 2개 + 카드 제거 서비스. */
 export function buildShopItems(run: RunState): ShopItem[] {
   const rng = makeRng(run.seed * 13 + run.floor * 37 + 1);
-  const mult = getModifiers(run.ascension).shopPriceMult;
+  const discount = run.player.relics.includes('regulars_token') ? 0.7 : 1; // 단골 증표
+  const mult = getModifiers(run.ascension).shopPriceMult * discount;
   const price = (base: number) => Math.round(base * mult);
   const items: ShopItem[] = [];
 
@@ -226,6 +228,7 @@ export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
   if (p.relics.includes('meat_on_the_bone') && p.hp / p.maxHp <= 0.5) heal(12);
   if (p.relics.includes('rich_seal')) p.gold += 8;
   if (p.relics.includes('trophy_necklace')) { heal(8); p.gold += 12; }
+  if (p.relics.includes('war_chronicle')) { p.maxHp += 1; p.hp += 1; }
   for (const syn of getActiveSynergies(p.relics)) {
     if (syn.timing === 'combat_end' && syn.id === 'undying') heal(10);
   }
@@ -474,6 +477,37 @@ export function usePotion(
       applyStatus(target!, 'freeze', 1);
       applyStatus(target!, 'weak', 2);
       break;
+    case 'draw_potion':
+      state.player.energy += 1;
+      drawCards(state, 3);
+      break;
+    case 'dex_potion':
+      applyStatus(state.player, 'dexterity', 5);
+      break;
+    case 'regen_potion':
+      applyStatus(state.player, 'regen', 6);
+      break;
+    case 'thorns_potion':
+      applyStatus(state.player, 'thorns', 6);
+      state.player.block += 8;
+      break;
+    case 'cleanse_potion':
+      for (const k of ['weak', 'vulnerable', 'frail', 'poison', 'burn'] as const) delete state.player.statuses[k];
+      run.player.hp = Math.min(run.player.maxHp, run.player.hp + 10);
+      break;
+    case 'explosive_potion':
+      for (const e of state.enemies) {
+        if (e.hp <= 0) continue;
+        const absorbed = Math.min(e.block, 18);
+        e.block -= absorbed;
+        e.hp = Math.max(0, e.hp - (18 - absorbed));
+      }
+      break;
+  }
+  // 물약 벨트 — 어떤 물약이든 마시면 방어도 +5, 카드 1장
+  if (run.player.relics.includes('potion_belt')) {
+    state.player.block += 10;
+    drawCards(state, 2);
   }
   return true;
 }

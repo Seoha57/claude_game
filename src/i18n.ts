@@ -1396,6 +1396,29 @@ const EN: Record<string, string> = {
   '광기의 속삭임: 카드 1장 강제 버림': 'Whisper of Madness: forced you to discard 1 card',
   '흡혈 박쥐: HP +3 회복': 'Vampire Bat: healed 3 HP',
 
+  // 2026-11-30 공용 유물·물약
+  '불씨 부적': 'Ember Charm',
+  '단단한 장갑': 'Steady Gloves',
+  '단골 증표': "Regular's Token",
+  '박자기': 'Metronome',
+  '물약 벨트': 'Potion Belt',
+  '사냥꾼의 표식': "Hunter's Mark",
+  '전쟁 연대기': 'War Chronicle',
+  '거울 파편': 'Mirror Shard',
+  '지혜의 물약': 'Wisdom Potion',
+  '민첩의 물약': 'Agility Potion',
+  '재생 물약': 'Regen Potion',
+  '가시 물약': 'Thorns Potion',
+  '정화 물약': 'Cleansing Potion',
+  '폭발 물약': 'Explosive Potion',
+  '에너지 +1, 카드 3장 드로우': 'Energy +1, draw 3 cards',
+  '이번 전투 민첩 +5': 'Dexterity +5 this combat',
+  '재생 +6': 'Regen +6',
+  '가시 +6, 방어도 +8': 'Thorns +6, Block +8',
+  '약화·취약·쇠약·중독·화상 제거, HP 10 회복': 'Remove Weak, Vulnerable, Frail, Poison and Burn, heal 10 HP',
+  '모든 적에게 18 데미지': '18 damage to ALL enemies',
+  '막음': 'blocked',
+
   // 무한 던전 규칙
   '무한 던전에서는 흡혈 회복이 카드에 적힌 수치까지만입니다.': 'In the Endless Dungeon, lifesteal heals no more than the number on the card.',
 

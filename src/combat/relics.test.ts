@@ -365,3 +365,136 @@ describe('흑요암 골렘 가시', () => {
     expect(intent.kind).toBe('block');
   });
 });
+
+describe('공용 유물·물약 (2026-11-30)', () => {
+  function fightWith(extra: string[], enemies = ['jaw_worm']): CombatState {
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push(...extra);
+    return startCombat(run.player, enemies, 1);
+  }
+  const giveHand = (s: CombatState, ids: string[]) => {
+    s.player.hand = ids.map((id) => makeCard(id));
+    s.player.energy = 10;
+  };
+
+  it('불씨 부적: 턴마다 무작위 적 하나에 화상 +2', () => {
+    const s = fightWith(['ember_charm'], ['jaw_worm', 'cultist']);
+    const burn = () => s.enemies.reduce((n, e) => n + getStatus(e.statuses, 'burn'), 0);
+    const before = burn();
+    beginPlayerTurn(s);
+    expect(burn() - before).toBe(2);
+  });
+
+  it('단단한 장갑: 방어 카드마다 방어도 +2, 공격 카드는 아니다', () => {
+    // 유물 없이 같은 카드를 낸 방어도와 비교한다.
+    const plain = fightWith([]);
+    giveHand(plain, ['defend']);
+    plain.player.block = 0;
+    playCard(plain, plain.player.hand[0], null, () => {});
+    const s = fightWith(['steady_gloves']);
+    giveHand(s, ['defend', 'strike']);
+    s.player.block = 0;
+    playCard(s, s.player.hand[0], null, () => {});
+    expect(s.player.block).toBe(plain.player.block + 2);
+    s.player.block = 0;
+    playCard(s, s.player.hand[0], s.enemies[0], () => {});
+    expect(s.player.block).toBe(0);
+  });
+
+  it('박자기: 한 턴의 4번째 카드에만 에너지 +1', () => {
+    const s = fightWith(['metronome']);
+    giveHand(s, ['defend', 'defend', 'defend', 'defend', 'defend']);
+    const energyAfter: number[] = [];
+    for (let i = 0; i < 5; i++) { playCard(s, s.player.hand[0], null, () => {}); energyAfter.push(s.player.energy); }
+    // playCard는 에너지를 쓰지 않는다 (호출하는 쪽이 뺀다). 박자기가 더한 것만 보인다.
+    expect(energyAfter).toEqual([10, 10, 10, 11, 11]);
+  });
+
+  it('사냥꾼의 표식: 엘리트·보스 전투에서만 취약 +3', async () => {
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push('hunters_mark');
+    const node = run.map.find((n) => n.kind === 'combat')!;
+    run.currentNodeId = node.id;
+    expect(getStatus(startCombat(run.player, ['jaw_worm'], 1).enemies[0].statuses, 'vulnerable')).toBe(0);
+    node.kind = 'elite';
+    expect(getStatus(startCombat(run.player, ['jaw_worm'], 1).enemies[0].statuses, 'vulnerable')).toBe(3);
+    run.endless = { wave: 10, score: 0 };
+    expect(getStatus(startCombat(run.player, ['jaw_worm'], 1).enemies[0].statuses, 'vulnerable')).toBe(3);
+    run.endless = { wave: 11, score: 0 };
+    expect(getStatus(startCombat(run.player, ['jaw_worm'], 1).enemies[0].statuses, 'vulnerable')).toBe(0);
+  });
+
+  it('거울 파편: 전투마다 처음 받는 공격 한 대만 0', async () => {
+    const { dealDamage } = await import('./effects');
+    const s = fightWith(['mirror_shard']);
+    s.player.block = 0;
+    const hp = s.player.hp;
+    dealDamage(s, s.enemies[0], s.player, 10, true);
+    expect(s.player.hp).toBe(hp);
+    dealDamage(s, s.enemies[0], s.player, 10, true);
+    expect(s.player.hp).toBe(hp - 10);
+    const next = startCombat(getRun().player, ['jaw_worm'], 2);
+    next.player.block = 0;
+    const hp2 = next.player.hp;
+    dealDamage(next, next.enemies[0], next.player, 7, true);
+    expect(next.player.hp, '다음 전투에서 다시 막는다').toBe(hp2);
+  });
+
+  it('전쟁 연대기: 이길 때마다 최대 HP +1', async () => {
+    const { applyVictoryRewards } = await import('../run/rules');
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push('war_chronicle');
+    const max = run.player.maxHp;
+    applyVictoryRewards(run, null);
+    applyVictoryRewards(run, null);
+    expect(run.player.maxHp).toBe(max + 2);
+  });
+
+  it('단골 증표: 상점 가격 30% 할인', async () => {
+    const { buildShopItems } = await import('../run/rules');
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    const full = buildShopItems(run).map((i) => i.price);
+    run.player.relics.push('regulars_token');
+    const cheap = buildShopItems(run).map((i) => i.price);
+    expect(cheap).toEqual(full.map((p) => Math.round(p * 0.7)));
+  });
+
+  it('새 물약 여섯 가지와 물약 벨트', async () => {
+    const { usePotion } = await import('../run/rules');
+    const s = fightWith(['potion_belt'], ['jaw_worm', 'cultist']);
+    const run = getRun();
+    const drink = (id: string) => { run.player.potions = [id]; expect(usePotion(s, run, id, null), id).toBe(true); };
+
+    const hand = s.player.hand.length;
+    const energy = s.player.energy;
+    s.player.block = 0;
+    drink('draw_potion');
+    expect(s.player.hand.length, '지혜: 3장 + 벨트 2장').toBe(hand + 5);
+    expect(s.player.energy, '지혜: 에너지 +1').toBe(energy + 1);
+    expect(s.player.block, '벨트 방어도').toBe(10);
+
+    drink('dex_potion'); expect(getStatus(s.player.statuses, 'dexterity')).toBe(5);
+    drink('regen_potion'); expect(getStatus(s.player.statuses, 'regen')).toBe(6);
+    s.player.block = 0;
+    drink('thorns_potion');
+    expect(getStatus(s.player.statuses, 'thorns')).toBe(6);
+    expect(s.player.block, '가시 물약 8 + 벨트 10').toBe(18);
+
+    for (const k of ['weak', 'vulnerable', 'frail', 'poison', 'burn'] as const) applyStatus(s.player, k, 2);
+    applyStatus(s.player, 'strength', 2);
+    run.player.hp = 20;
+    drink('cleanse_potion');
+    expect(run.player.hp, '정화: HP 10').toBe(30);
+    for (const k of ['weak', 'vulnerable', 'frail', 'poison', 'burn'] as const) expect(getStatus(s.player.statuses, k), k).toBe(0);
+    expect(getStatus(s.player.statuses, 'strength'), '버프는 남긴다').toBe(2);
+
+    s.enemies[0].block = 5;
+    const hps = s.enemies.map((e) => e.hp);
+    drink('explosive_potion');
+    expect(s.enemies.map((e) => e.hp)).toEqual([hps[0] - 13, hps[1] - 18]);
+  });
+});

@@ -447,6 +447,71 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
     description: '전투 시작 시 모든 적에게 화상 +3.',
     rarity: 'uncommon',
   },
+  // ── 2026-11-30 추가: 공용 유물 8개 ──
+  // "전투 시작 시 +X"가 대부분이라, 다른 시점(턴 시작·카드 사용·물약·전투 종료·
+  // 피격·상점)에 걸리는 것으로 만들었다.
+  //
+  // 유물은 등급과 상관없이 공용 풀에서 고르게 뽑힌다. 그래서 풀 평균보다 약한
+  // 유물을 넣으면 강한 유물(격노의 깃발 +25%p, 악마의 인장 +20%p)이 덜 나와 게임이
+  // 어려워진다. 처음 넣었을 때 A0 평균이 53.2 → 50.6%였다 (유물만, 2000판).
+  // 유물 값 = 그 유물을 모든 런에 처음부터 쥐여 준 A0 승률 − 안 쥐여 준 승률
+  // (600판×10직업, 시드 9000000). 기존 풀 평균 +7.9%p (일반 5.7, 고급 8.7, 희귀 10.0).
+  //   유물          처음 값  →  올린 뒤
+  //   불씨 부적      +3.9   →  +11.1  (화상 1 → 2)
+  //   단단한 장갑    +5.3   →  +11.5  (방어도 1 → 2)
+  //   단골 증표      +4.0   →   +8.0  (할인 20 → 30%)
+  //   물약 벨트      +3.5   →   +9.3  (방어도 5 → 10, 드로우 1 → 2)
+  //   사냥꾼의 표식  +5.0   →  +11.0  (취약 2 → 3)
+  //   박자기 +10.0, 거울 파편 +10.9, 전쟁 연대기 +15.1 — 처음부터 평균 이상.
+  // 강한 셋만 넣으면 풀 영향이 없었고(53.57 → 53.55%), 약한 다섯이 낙폭 전부였다.
+  ember_charm: {
+    id: 'ember_charm',
+    name: '불씨 부적',
+    description: '매 턴 시작 시 무작위 적에게 화상 +2.',
+    rarity: 'common',
+  },
+  steady_gloves: {
+    id: 'steady_gloves',
+    name: '단단한 장갑',
+    description: '방어 카드를 사용할 때마다 방어도 +2.',
+    rarity: 'common',
+  },
+  regulars_token: {
+    id: 'regulars_token',
+    name: '단골 증표',
+    description: '상점 가격 30% 할인.',
+    rarity: 'common',
+  },
+  metronome: {
+    id: 'metronome',
+    name: '박자기',
+    description: '한 턴에 카드를 4장째 사용하면 에너지 +1.',
+    rarity: 'uncommon',
+  },
+  potion_belt: {
+    id: 'potion_belt',
+    name: '물약 벨트',
+    description: '물약을 사용할 때마다 방어도 +10, 카드 2장 드로우.',
+    rarity: 'uncommon',
+  },
+  hunters_mark: {
+    id: 'hunters_mark',
+    name: '사냥꾼의 표식',
+    description: '엘리트·보스 전투 시작 시 모든 적에게 취약 +3.',
+    rarity: 'uncommon',
+  },
+  war_chronicle: {
+    id: 'war_chronicle',
+    name: '전쟁 연대기',
+    description: '전투에서 이길 때마다 최대 HP +1.',
+    rarity: 'rare',
+  },
+  mirror_shard: {
+    id: 'mirror_shard',
+    name: '거울 파편',
+    description: '전투마다 처음 받는 공격 데미지를 0으로.',
+    rarity: 'rare',
+  },
 };
 
 // ── 시너지 세트 ──

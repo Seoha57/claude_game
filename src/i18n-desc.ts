@@ -7,6 +7,15 @@
 import { getLang } from './i18n';
 
 const FRAGMENTS: Record<string, string> = {
+  // 2026-11-30 공용 유물
+  '매 턴 시작 시 무작위 적에게 화상 +{n}.': 'At the start of each turn, apply {n} Burn to a random enemy.',
+  '방어 카드를 사용할 때마다 방어도 +{n}.': 'Whenever you play a Skill, gain {n} Block.',
+  '상점 가격 {n}% 할인.': 'Shop prices are {n}% lower.',
+  '한 턴에 카드를 {n}장째 사용하면 에너지 +{n}.': 'When you play your {n}th card in a turn, gain {n} Energy.',
+  '물약을 사용할 때마다 방어도 +{n}, 카드 {n}장 드로우.': 'Whenever you use a potion, gain {n} Block and draw {n}.',
+  '엘리트·보스 전투 시작 시 모든 적에게 취약 +{n}.': 'At the start of Elite and Boss combats, apply {n} Vulnerable to ALL enemies.',
+  '전투에서 이길 때마다 최대 HP +{n}.': 'Whenever you win a combat, gain {n} Max HP.',
+  '전투마다 처음 받는 공격 데미지를 {n}으로.': 'Each combat, the first attack damage you take becomes {n}.',
   '{n} 데미지.': 'Deal {n} damage.',
   '소멸.': 'Exhaust.',
   '방어도 +{n}.': 'Gain {n} Block.',
