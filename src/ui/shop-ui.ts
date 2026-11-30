@@ -27,6 +27,7 @@ function buildShop(): ShopItem[] {
 }
 
 type RemovalState = 'none' | 'picking';
+let scrollBeforeRemoval = 0;
 let removalState: RemovalState = 'none';
 
 export function renderShop(): HTMLElement {
@@ -90,8 +91,12 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
         {
           disabled: removalItem.sold || !canAfford || !hasDeck ? true : undefined,
           onClick: () => {
+            // 제거 서비스는 상점 맨 아래에 있다. 고르는 목록은 위에서부터 보여주고,
+            // 고르거나 취소하고 돌아오면 원래 보던 자리로 돌려놓는다 (맨 위로 튕겼다).
+            scrollBeforeRemoval = wrapper.scrollTop;
             removalState = 'picking';
             rebuild();
+            wrapper.scrollTop = 0;
           },
         },
         removalItem.sold ? t('이용 완료') : `${removalItem.price} ${t('골드')}`,
@@ -285,6 +290,7 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
             removal.sold = true;
             removalState = 'none';
             rebuild();
+            wrapper.scrollTop = scrollBeforeRemoval;
           },
         },
         el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
@@ -297,7 +303,7 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
 
   wrapper.appendChild(cardRow);
   wrapper.appendChild(
-    el('button', { style: { marginTop: '16px' }, onClick: () => { removalState = 'none'; rebuild(); } }, t('← 취소')),
+    el('button', { style: { marginTop: '16px' }, onClick: () => { removalState = 'none'; rebuild(); wrapper.scrollTop = scrollBeforeRemoval; } }, t('← 취소')),
   );
 }
 

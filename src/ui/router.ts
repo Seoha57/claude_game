@@ -35,6 +35,12 @@ function getTransitionClass(from: Screen | null, to: Screen): string {
 export function render(): void {
   const root = document.getElementById('app');
   if (!root) return;
+  // 같은 화면을 다시 그릴 때(언어 바꾸기 등)는 보던 자리를 지킨다. 화면마다 바깥 상자가
+  // 스크롤되는데, 새로 만든 상자는 맨 위에서 시작해서 누를 때마다 위로 튕겼다.
+  const same = prevScreen === getScreen();
+  const kept = same
+    ? { win: window.scrollY, root: root.scrollTop, view: (root.firstElementChild as HTMLElement | null)?.scrollTop ?? 0 }
+    : null;
   clear(root);
 
   const screen = getScreen();
@@ -136,4 +142,9 @@ export function render(): void {
   prevScreen = screen;
 
   root.appendChild(view);
+  if (kept) {
+    view.scrollTop = kept.view;
+    root.scrollTop = kept.root;
+    if (window.scrollY !== kept.win) window.scrollTo(0, kept.win);
+  }
 }

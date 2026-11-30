@@ -144,3 +144,30 @@ test('캐릭터를 고르면 목록이 맨 앞으로 튕기지 않는다', async
   await expect(page.locator('.cs-item--active .cs-item-name')).toHaveText(name);
   expect(after.inView, `고른 캐릭터가 목록 밖에 있다 (scrollLeft ${before} → ${after.scrollLeft})`).toBe(true);
 });
+
+// 같은 화면을 다시 그리면 바깥 상자가 새로 생겨 맨 위로 튕겼다. 설정 화면에서 언어를 바꾸면
+// (맨 아래 버튼) 위로 올라가 버렸다. 2026-11-30에 화면 19개의 선택지를 두 단계 깊이까지
+// 눌러 보며 찾았고, 나머지는 문제가 없었다.
+test('설정에서 언어를 바꿔도 보던 자리에 남는다', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('dod_lang', 'ko');
+    for (const k of ['dod_rebrand_seen', 'dod_tut_combat']) localStorage.setItem(k, '1');
+    localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
+  });
+  await page.goto('/', { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  await page.locator('.hb-toggle').click();
+  await page.getByRole('button', { name: /설정/ }).click();
+  await page.waitForTimeout(500);
+  const en = page.getByRole('button', { name: 'English' });
+  await en.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  const scrolled = () => page.evaluate(() =>
+    Math.max(window.scrollY, ...[...document.querySelectorAll('#app, #app *')].map((e) => e.scrollTop)));
+  const before = await scrolled();
+  expect(before, '설정 화면이 휴대폰에서 스크롤되지 않는다 (테스트 전제)').toBeGreaterThan(20);
+  await en.click();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('button', { name: '한국어' })).toBeInViewport();
+  expect(await scrolled()).toBeGreaterThan(before - 20);
+});
