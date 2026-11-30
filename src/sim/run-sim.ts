@@ -427,13 +427,14 @@ export interface EndlessReport {
   reach: number[];
 }
 
-export function reportEndless(cls: CharacterClass, runs: number, ascension = 0): EndlessReport {
+/** seedBase를 바꾸면 처음 보는 시드로 잰다 (손잡이를 맞춘 시드로 검증하지 않는다). */
+export function reportEndless(cls: CharacterClass, runs: number, ascension = 0, seedBase = 13): EndlessReport {
   unlockEverythingForSim();
   const waves: number[] = [];
   let scoreSum = 0;
 
   for (let i = 0; i < runs; i++) {
-    if (simulateRun(cls, i * 7919 + 13, ascension).result !== 'won') continue;
+    if (simulateRun(cls, i * 7919 + seedBase, ascension).result !== 'won') continue;
     const out = simulateEndless(getRun());
     waves.push(out.wavesCleared);
     scoreSum += out.score;

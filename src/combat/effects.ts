@@ -314,9 +314,10 @@ export function applyEffect(
       if (!tgt) return;
       const times = effect.times ?? 1;
       let totalHealed = 0;
+      const cap = state.flags.endlessLifestealCap;
       for (let i = 0; i < times; i++) {
         const dmgDealt = applyAttackDamage(state, source, tgt, effect.amount, log);
-        totalHealed += dmgDealt;
+        totalHealed += cap === undefined ? dmgDealt : Math.min(dmgDealt, Math.ceil(effect.amount * cap));
       }
       if (totalHealed > 0) {
         player.hp = Math.min(player.maxHp, player.hp + totalHealed);
@@ -327,10 +328,11 @@ export function applyEffect(
     }
     case 'lifesteal_all': {
       let totalHealed = 0;
+      const capAll = state.flags.endlessLifestealCap;
       for (const e of state.enemies) {
         if (e.hp <= 0) continue;
         const dmgDealt = applyAttackDamage(state, source, e, effect.amount, log);
-        totalHealed += dmgDealt;
+        totalHealed += capAll === undefined ? dmgDealt : Math.min(dmgDealt, Math.ceil(effect.amount * capAll));
       }
       if (totalHealed > 0) {
         player.hp = Math.min(player.maxHp, player.hp + totalHealed);

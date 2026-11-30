@@ -1396,6 +1396,9 @@ const EN: Record<string, string> = {
   '광기의 속삭임: 카드 1장 강제 버림': 'Whisper of Madness: forced you to discard 1 card',
   '흡혈 박쥐: HP +3 회복': 'Vampire Bat: healed 3 HP',
 
+  // 무한 던전 규칙
+  '무한 던전에서는 흡혈 회복이 카드에 적힌 수치까지만입니다.': 'In the Endless Dungeon, lifesteal heals no more than the number on the card.',
+
   // 휴대폰 화면
   '← 스와이프': '← Swipe',
   '도전과제 달성!': 'Achievement unlocked!',

@@ -527,7 +527,20 @@ export function endlessCombatSeed(run: RunState, wave: number): number {
 }
 
 /** 웨이브 배수를 적에게, 누적 보너스를 플레이어에게 입힌다. */
+/**
+ * 무한 던전에서 흡혈 회복 상한 = 카드 수치 × 이 값 (2026-11-30).
+ *
+ * 흡혈은 입힌 데미지만큼 회복하는데, 무한 던전의 힘 보상이 데미지를 올리니 혈술사만
+ * 회복까지 같이 불어났다 (tools/endless-sim.ts 머리 주석). 11-10에는 흡혈을 전체에서
+ * 줄이는 안만 재서 A0까지 깎이는 바람에 접었는데, 이 상한은 무한 던전 전투에만
+ * 걸리므로 본편은 한 판도 안 바뀐다 (혈술사 A0 51.00% · A10 11.83% 그대로).
+ * 300런, 처음 보는 시드(9000000): 직업 편차 11.6 → 6.4웨이브, 혈술사 32.7 → 27.4,
+ * 나머지 아홉 직업은 한 칸도 안 움직인다. 1.5배로는 편차 7.7.
+ */
+export const ENDLESS_LIFESTEAL_CAP = 1;
+
 export function applyEndlessScaling(run: RunState, state: CombatState, wave: number): void {
+  state.flags.endlessLifestealCap = ENDLESS_LIFESTEAL_CAP;
   const hpMult = endlessHpMult(wave);
   const strBonus = endlessStrBonus(wave);
   for (const e of state.enemies) {

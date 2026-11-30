@@ -202,3 +202,15 @@ describe('설치 안내 배너', () => {
     expect(document.querySelectorAll('.pwa-install-banner')).toHaveLength(0);
   });
 });
+
+describe('무한 던전 입구', () => {
+  it('흡혈 카드가 있으면 무한 던전 전용 흡혈 상한을 알린다', async () => {
+    const { renderEndlessWaveClear } = await import('./endless-ui');
+    for (const [cls, shown] of [['blood_mage', true], ['swordmaster', false]] as const) {
+      startNewRun(1234, 0, cls);
+      getRun().endless = { wave: 0, score: 0 };
+      const root = renderEndlessWaveClear();
+      expect(root.querySelector('.endless-rule-note') !== null, cls).toBe(shown);
+    }
+  });
+});

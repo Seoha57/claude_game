@@ -17,6 +17,7 @@ import { POTION_DEFS } from '../content/potions';
 import { shareRun } from './share-run';
 import type { RunState } from '../types';
 import { t } from '../i18n';
+import { getEffectiveDef } from '../content/cards';
 
 const LB_NICK_KEY = 'dod_lb_nickname';
 
@@ -108,6 +109,13 @@ export function renderEndlessWaveClear(): HTMLElement {
       el('div', { style: { color: 'var(--muted)', maxWidth: '400px', textAlign: 'center', lineHeight: '1.7', marginBottom: '20px' } },
         t('끝없는 적의 물결이 밀려옵니다. 얼마나 오래 버틸 수 있을까요? 웨이브가 올라갈수록 적이 강해지지만, 매 웨이브 보상으로 성장할 수 있습니다.')),
     );
+    // 무한 던전 전용 규칙(rules.ts ENDLESS_LIFESTEAL_CAP). 흡혈 카드가 있을 때만 알린다.
+    const hasLifesteal = run.player.deck.some((c) =>
+      getEffectiveDef(c).effects.some((e) => e.kind === 'lifesteal' || e.kind === 'lifesteal_all'));
+    if (hasLifesteal) {
+      wrapper.appendChild(el('div', { class: 'endless-rule-note', style: { color: 'var(--accent)', fontSize: '13px', maxWidth: '400px', textAlign: 'center', marginBottom: '16px' } },
+        `🩸 ${t('무한 던전에서는 흡혈 회복이 카드에 적힌 수치까지만입니다.')}`));
+    }
     const startBtn = el('button', {
       style: { fontSize: '16px' },
       onClick: () => startNextWave(),

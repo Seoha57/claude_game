@@ -210,3 +210,37 @@ describe('카드 사용', () => {
     expect(e.hp).toBe(hp);
   });
 });
+
+describe('무한 던전의 흡혈 상한', () => {
+  // 힘이 붙어 데미지가 카드 수치보다 커져도, 무한 던전에서는 회복이 카드 수치까지다.
+  // 본편 전투에는 상한이 없다 (rules.ts ENDLESS_LIFESTEAL_CAP).
+  const steal = (s: CombatState) => {
+    applyStatus(s.player, 'strength', 10);
+    s.player.hp = 10;
+    apply(s, { kind: 'lifesteal', amount: 5 });
+    return s.player.hp - 10;
+  };
+
+  it('본편: 입힌 데미지만큼 회복한다', () => {
+    expect(steal(fight('blood_mage'))).toBe(15);
+  });
+
+  it('무한 던전: 카드 수치(5)까지만 회복한다', async () => {
+    const { applyEndlessScaling } = await import('../run/rules');
+    const s = fight('blood_mage');
+    const run = getRun();
+    run.endless = { wave: 1, score: 0 };
+    applyEndlessScaling(run, s, 1);
+    expect(steal(s)).toBe(5);
+  });
+
+  it('무한 던전: 여러 적 흡혈도 적마다 카드 수치까지', async () => {
+    const { applyEndlessScaling } = await import('../run/rules');
+    const s = fight('blood_mage', ['jaw_worm', 'cultist']);
+    applyEndlessScaling(getRun(), s, 1);
+    applyStatus(s.player, 'strength', 10);
+    s.player.hp = 10;
+    apply(s, { kind: 'lifesteal_all', amount: 4 });
+    expect(s.player.hp - 10).toBe(8);
+  });
+});

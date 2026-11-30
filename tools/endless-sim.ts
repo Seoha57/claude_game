@@ -3,6 +3,7 @@
 //   npm run sim:endless          # 기본 100판
 //   npm run sim:endless -- 300   # 판수 지정
 //   npm run sim:endless -- 100 5 # 판수 + 등반 단계
+//   npm run sim:endless -- 300 0 9000000 # + 시드 시작값 (검증은 처음 보는 시드로)
 //
 // 무한 던전은 클리어한 런에서 이어지므로, 여기 쓰는 판수는 "돌린 런"이고
 // 그중 이긴 런만 웨이브로 이어진다. 승률이 절반쯤이니 표본은 그 절반이다.
@@ -47,6 +48,19 @@
 //   효과가 없던 것: 휴식 회복 30%→50% (총잡이 20.1 → 20.2), 보상 AI가 회복을
 //   더 일찍 집게 하기 (20.1 → 20.5), 적 힘 성장 늦추기 (편차 12.5 → 15.1로 악화
 //   — 쉬워지면 강한 직업이 더 멀리 간다).
+//
+//   2026-11-30 — 흡혈 상한을 **무한 던전에서만** 걸었다 (rules.ts ENDLESS_LIFESTEAL_CAP).
+//   위 표는 전부 흡혈을 본편까지 같이 바꾼 안이라 A0가 깎였다. 무한 던전 전투에만
+//   걸면 본편은 한 판도 안 바뀐다 (혈술사 A0 51.00% · A10 11.83%, 600런, 전후 동일).
+//     상한 (회복 ≤ 카드 수치 ×)   혈술사    편차      시드
+//     없음                      31.7     10.4      기본
+//     1.5                       29.0      7.7      기본
+//     1                         26.8      5.5      기본
+//     없음                      32.7     11.6      9000000 (처음 보는 시드)
+//     1  ← 채택                 27.4      6.4      9000000
+//   혈술사는 성직자(26.2)와 나란한 상위권으로 내려오고, 나머지 아홉 직업은 한 칸도
+//   안 움직인다. 남은 편차는 하위 넷(총잡이·마법사·도적·공학자 ~21.3)이다 — 이들은
+//   공통 원인이 없어서 무한 던전 공통 버프로는 격차가 안 준다.
 //
 //   같은 웨이브·만피로 세우면 격차가 작다 (W20 승률 69~93%). 두 가지가 섞여
 //   있었다: 격투가는 만피면 84%를 이기는데 실제로는 HP 45%로 들어가 죽고
@@ -127,14 +141,15 @@ const { ALL_CLASSES } = await import('../src/sim/simulator');
 
 const runs = Number(process.argv[2] ?? 100);
 const ascension = Number(process.argv[3] ?? 0);
+const seedBase = Number(process.argv[4] ?? 13);
 
-console.log(`\n무한 던전 · 캐릭터당 ${runs}런 · 등반 A${ascension}\n`);
+console.log(`\n무한 던전 · 캐릭터당 ${runs}런 · 등반 A${ascension}${seedBase !== 13 ? ` · 시드 ${seedBase}부터` : ''}\n`);
 const head = ENDLESS_MILESTONES.map((m) => `W${m}`.padStart(6)).join('');
 console.log(`${pad('캐릭터', 12)}  ${'표본'.padStart(5)}  ${'평균'.padStart(6)}  ${'중앙'.padStart(5)}  ${'최고'.padStart(5)}  ${'점수'.padStart(7)}  ${head}`);
 const width = 54 + ENDLESS_MILESTONES.length * 6;
 console.log('─'.repeat(width));
 
-const rows = ALL_CLASSES.map((cls) => reportEndless(cls, runs, ascension))
+const rows = ALL_CLASSES.map((cls) => reportEndless(cls, runs, ascension, seedBase))
   .sort((a, b) => b.avgWave - a.avgWave);
 
 for (const r of rows) {
