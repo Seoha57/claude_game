@@ -74,7 +74,7 @@ export function renderTitle(): HTMLElement {
           '',
         ),
       );
-      wrapper.lastElementChild!.innerHTML = `${ic('unlock')} ${t('컨텐츠')} ${pct}% ${t('해제')} · ${t('카드')} ${prog.cards.unlocked}/${prog.cards.total} · ${t('유물')} ${prog.relics.unlocked}/${prog.relics.total}`;
+      wrapper.lastElementChild!.innerHTML = `${ic('unlock')} ${t('컨텐츠')} ${pct}% ${t('해금됨')} · ${t('카드')} ${prog.cards.unlocked}/${prog.cards.total} · ${t('유물')} ${prog.relics.unlocked}/${prog.relics.total}`;
     }
 
     if (unlockedMax > 0) {

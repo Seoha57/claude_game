@@ -111,6 +111,69 @@ for (const lang of ['ko', 'en'] as const) {
   });
 }
 
+// 2026-12-01: 적 2~3마리에 상태가 서너 개씩 붙으면 적이 세로로 쌓여(줄바꿈) 손패와 턴 종료 버튼이
+// 화면 밖으로 사라졌다 (전투 화면은 스크롤이 안 된다). 실제 빌드에서는 전투 상태를 못 만지니,
+// 들어간 전투의 적 칸을 복제하고 상태 칩을 붙여 붐비는 전투 모양을 만든다.
+test('[en] 적 셋에 상태가 잔뜩 붙어도 손패와 턴 종료가 화면 안이다', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, 'en');
+  await page.getByRole('button', { name: /^Continue$/ }).click();
+  await page.waitForTimeout(800);
+  expect(await enterCombat(page), '전투에 들어가지 못했다').toBe(true);
+  await page.waitForTimeout(1500);
+  const m = await page.evaluate(() => {
+    const row = document.querySelector('.enemies > div')!;
+    const first = row.querySelector('.enemy')!;
+    while (row.querySelectorAll('.enemy').length < 3) row.appendChild(first.cloneNode(true));
+    const chips = ['st-vulnerable|Vulnerable 3 turns|3', 'st-poison|Poison 12 (Total 78)|12', 'st-weak|Weak 2 turns|2', 'st-burn|Burn 4 (Total 10)|4', 'st-strength|Strength 5|5'];
+    for (const st of document.querySelectorAll('.enemy .statuses, .player-stats .statuses')) {
+      for (const c of chips) {
+        const [cls, full, short] = c.split('|');
+        const d = document.createElement('div');
+        d.className = `status debuff ${cls}`;
+        d.innerHTML = `<span class="st-full">${full}</span><span class="st-short">${short}</span>`;
+        st.appendChild(d);
+      }
+    }
+    const vh = window.innerHeight;
+    const vis = (e: Element) => { const r = e.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height; };
+    // 복제한 칸은 등장 애니메이션(translateY)이 처음부터 다시 돈다 — 변형을 안 타는 offsetTop으로 본다
+    const enemyTops = [...document.querySelectorAll<HTMLElement>('.enemies .enemy')].map((e) => e.offsetTop);
+    return {
+      cards: [...document.querySelectorAll('.hand-cards .card')].map(vis),
+      endTurn: vis(document.querySelector('.end-turn-btn')!),
+      rows: new Set(enemyTops).size,
+    };
+  });
+  expect(m.rows, '적이 한 줄에 서지 않고 쌓였다').toBe(1);
+  expect(m.endTurn, '턴 종료 버튼이 화면 밖').toBeGreaterThanOrEqual(0.99);
+  for (const [i, v] of m.cards.entries()) expect(v, `${i + 1}번째 카드가 ${Math.round(v * 100)}%만 보인다`).toBeGreaterThanOrEqual(0.85);
+  expect(await sideScroll(page)).toBeLessThanOrEqual(1);
+});
+
+// 유물·상태 설명이 요소 가운데 위에 뜨는 CSS 말풍선이라 화면 왼쪽 끝 유물의 설명이 잘렸다.
+test('[en] 화면 끝 유물 설명이 화면 안에 뜬다', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, 'en');
+  await page.getByRole('button', { name: /^Continue$/ }).click();
+  await page.waitForTimeout(800);
+  expect(await enterCombat(page), '전투에 들어가지 못했다').toBe(true);
+  await page.waitForTimeout(1200);
+  await page.locator('.relic-chip').first().hover();
+  await page.waitForTimeout(200);
+  const r = await page.evaluate(() => {
+    const tip = document.querySelector('.float-tip');
+    if (!tip || getComputedStyle(tip).display === 'none') return null;
+    const b = tip.getBoundingClientRect();
+    return { left: b.left, right: b.right, top: b.top, vw: window.innerWidth, over: tip.scrollWidth - tip.clientWidth };
+  });
+  expect(r, '설명이 안 떴다').not.toBeNull();
+  expect(r!.left).toBeGreaterThanOrEqual(0);
+  expect(r!.right).toBeLessThanOrEqual(r!.vw);
+  expect(r!.top).toBeGreaterThanOrEqual(0);
+  expect(r!.over, '글자가 상자 밖으로 넘친다').toBeLessThanOrEqual(1);
+});
+
 // 휴대폰에서는 캐릭터 목록이 옆으로 넘기는 한 줄이 된다. 고를 때마다 화면을 통째로
 // 다시 그려서, 뒤쪽 캐릭터를 누르면 목록이 맨 앞으로 튕겼다 (고른 캐릭터가 화면 밖으로 사라졌다).
 test('캐릭터를 고르면 목록이 맨 앞으로 튕기지 않는다', async ({ page }) => {

@@ -12,6 +12,8 @@
   --energy: #d8a040;
   --good: #80c060;
   --bad: #d05060;
+  /* 튜토리얼 말풍선·지도 안내가 쓰는데 정의가 없어서 배경이 투명했다 — 보상 튜토리얼 뒤로 제목이 비쳤다 */
+  --surface: #241c22;
   --anim-mult: 1;
   font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
 }
@@ -793,6 +795,7 @@ button:disabled {
   border-radius: 3px;
   transition: transform 0.15s, box-shadow 0.15s;
 }
+.status .st-short { display: none; }
 .status.buff {
   color: var(--good);
   border-color: rgba(80, 200, 120, 0.4);
@@ -1808,7 +1811,12 @@ button:disabled {
   font-weight: bold;
   padding: 2px 8px;
   border-radius: 4px;
-  white-space: nowrap;
+  /* 휴대폰 카드 폭에서 한 줄로 두면 카드 밖으로 삐져나가 앞뒤 카드를 덮었다 */
+  white-space: normal;
+  width: max-content;
+  max-width: calc(100% + 8px);
+  text-align: center;
+  line-height: 1.25;
   box-shadow: 0 2px 6px rgba(0,0,0,0.5);
   z-index: 5;
 }
@@ -2932,6 +2940,8 @@ button:disabled {
 }
 .event-title {
   margin: 0;
+  text-align: center;  /* 영어 긴 제목이 두 줄이 되면 둘째 줄이 왼쪽에 붙었다 */
+  line-height: 1.2;
   font-size: 28px;
   color: var(--accent);
   text-shadow: 0 0 12px rgba(212, 160, 91, 0.4);
@@ -3547,8 +3557,27 @@ button:disabled {
   .relic-chip { font-size: 10px; padding: 1px 5px; }
   .pile-link { padding: 2px 7px; min-height: 28px; display: inline-flex; align-items: center; }
 
-  /* Enemies row may overflow horizontally */
-  .enemies > div { gap: 12px !important; flex-wrap: wrap; justify-content: center; }
+  /* 적은 몇 마리든 한 줄에 나눠 선다. 예전엔 줄바꿈(wrap)이라 적 2~3마리에 상태가 서너 개씩
+     붙으면 적이 세로로 쌓였고, 전투 화면은 스크롤이 안 돼서 손패와 턴 종료 버튼이 화면 밖으로
+     사라졌다 (2026-12-01 휴대폰 전수 점검). 그래도 넘치면 적 영역만 스크롤된다. */
+  .combat-top {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+  /* 가운데 맞춤을 margin:auto로 — 넘칠 때 위쪽이 잘려 스크롤로도 못 보는 일이 없다 */
+  .enemies { margin: auto; width: 100%; }
+  .enemies > div { gap: 4px !important; flex-wrap: nowrap; justify-content: center; }
+  .enemies .enemy { flex: 0 1 140px; min-width: 0; padding: 4px 2px; gap: 4px; }
+  .enemies .enemy .hp-bar { width: 100%; max-width: 120px; }
+  .enemies .enemy .intent { max-width: 100%; padding: 3px 6px; font-size: 12px; }
+  .enemies .enemy .enemy-name { max-width: 100%; text-align: center; line-height: 1.2; }
+  .statuses { gap: 3px; }
+  .status { padding: 1px 4px; font-size: 11px; }
+  .status .st-full { display: none; }
+  .status .st-short { display: inline; }
   .enemy-art { width: 44px !important; height: 44px !important; }
   .enemy.is-boss .enemy-art { width: 72px !important; height: 72px !important; }
   .enemy-name { font-size: 12px; }
@@ -4055,7 +4084,7 @@ button:disabled {
 .tutorial-overlay.tutorial-passthrough {
   pointer-events: none;
 }
-.tutorial-overlay.tutorial-passthrough .tutorial-tooltip {
+.tutorial-tooltip {
   pointer-events: auto;
 }
 .tutorial-tooltip {
@@ -4065,7 +4094,9 @@ button:disabled {
   border: 2px solid var(--accent);
   border-radius: 10px;
   padding: 14px 16px;
-  z-index: 9001;
+  /* 강조된 요소(.tutorial-highlight, 9002)보다 위 — 강조 대상이 화면 전체(모닥불)면 말풍선이 그 위에
+     겹치는데, 아래에 깔려 "시작하기"·"건너뛰기"가 눌리지 않았다 */
+  z-index: 9003;
   box-shadow: 0 4px 24px rgba(0,0,0,0.5);
   animation: tutorial-in 0.3s ease-out;
 }
@@ -4164,8 +4195,30 @@ button:disabled {
   50% { box-shadow: 0 0 0 6px var(--accent), 0 0 24px rgba(217,178,111,0.6); }
 }
 
-/* ── Touch tooltip (mobile) ── */
-[data-tooltip].tooltip-active::after { opacity: 1 !important; }
+/* ── 설명 상자 (touch-tooltip.ts) ──
+   data-tooltip 설명은 화면 안에 맞춰 띄우는 .float-tip 하나로 보여준다. 요소별 ::after 말풍선은
+   화면 가장자리에서 잘려서 끈다 (위쪽의 [data-tooltip]::after 규칙들은 이제 안 보인다). */
+[data-tooltip]::after { display: none !important; }
+.float-tip {
+  position: fixed;
+  z-index: 3000;
+  display: none;
+  max-width: min(260px, calc(100vw - 16px));
+  width: max-content;
+  padding: 7px 10px;
+  background: #1a1a2e;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  pointer-events: none;
+  text-align: left;
+}
 
 /* ── Card detail popup (long-press on mobile) ── */
 .card-detail-popup {

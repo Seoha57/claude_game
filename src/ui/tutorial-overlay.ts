@@ -103,13 +103,15 @@ function showGuide(steps: TutorialStep[], storageKey: string): void {
   tooltip.appendChild(dotsEl);
   tooltip.appendChild(btnRow);
   tooltip.appendChild(actionHint);
-  overlay.appendChild(tooltip);
+  // 말풍선은 어두운 막(overlay) 밖, 그 옆에 붙인다. 막 안에 두면 막의 z-index(9000) 안에 갇혀서
+  // 강조된 요소(9002)가 말풍선을 덮었다 — 모닥불처럼 강조 대상이 화면 전체면 버튼이 안 눌렸다.
 
   function finish(): void {
     if (actionCleanup) { actionCleanup(); actionCleanup = null; }
     markKey(storageKey);
     document.querySelectorAll('.tutorial-highlight').forEach((e) => e.classList.remove('tutorial-highlight'));
     overlay.remove();
+    tooltip.remove();
   }
 
   function render(): void {
@@ -168,13 +170,19 @@ function showGuide(steps: TutorialStep[], storageKey: string): void {
       const arrowLeft = rect.left + rect.width / 2 - tooltipLeft;
       tooltip.style.setProperty('--arrow-left', `${Math.max(16, Math.min(arrowLeft, 264))}px`);
 
-      if (s.position === 'bottom') {
-        tooltip.style.top = `${rect.bottom + 16}px`;
-        tooltip.style.bottom = '';
-      } else {
-        tooltip.style.top = '';
-        tooltip.style.bottom = `${window.innerHeight - rect.top + 16}px`;
-      }
+      // 정한 쪽에 자리가 없으면 반대쪽, 양쪽 다 없으면 화면 안에 붙인다. 휴대폰 모닥불 튜토리얼은
+      // 화면 전체를 가리키고 아래에 띄워서 상자가 화면 밖에 나갔고, 어두운 화면에서 넘길 버튼이 안 보였다.
+      const vh = window.innerHeight;
+      const h = tooltip.offsetHeight;
+      const M = 8;
+      const fitsBelow = rect.bottom + 16 + h <= vh - M;
+      const fitsAbove = rect.top - 16 - h >= M;
+      const below = s.position === 'bottom' ? (fitsBelow || !fitsAbove) : (!fitsAbove && fitsBelow);
+      let top = below ? rect.bottom + 16 : rect.top - 16 - h;
+      if (!fitsBelow && !fitsAbove) top = vh - h - M;
+      tooltip.style.top = `${Math.max(M, Math.min(top, vh - h - M))}px`;
+      tooltip.style.bottom = '';
+      tooltip.setAttribute('data-pos', below ? 'bottom' : 'top');
     }
 
     // Re-trigger entrance animation
@@ -187,5 +195,6 @@ function showGuide(steps: TutorialStep[], storageKey: string): void {
   });
 
   document.getElementById('app')!.appendChild(overlay);
+  document.getElementById('app')!.appendChild(tooltip);
   requestAnimationFrame(render);
 }

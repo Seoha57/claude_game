@@ -41,3 +41,8 @@ if (typeof document !== 'undefined') {
     }
   }, true);
 }
+
+/** 마우스 없이 손가락만 쓰는 기기인가 (휴대폰). 문구를 "클릭"/"탭", Esc 안내 여부로 가를 때 쓴다. */
+export function isTouchOnly(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
+}

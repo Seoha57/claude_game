@@ -1,5 +1,5 @@
 import type { Combatant, StatusKey, Statuses } from '../types';
-import { t } from '../i18n';
+import { t, getLang } from '../i18n';
 
 export interface StatusInfo {
   key: StatusKey;
@@ -207,7 +207,8 @@ export function getStatusValueLabel(key: StatusKey, value: number): string {
     case 'vulnerable':
     case 'weak':
     case 'frail':
-      return `${value}${t('턴')}`;
+      // 영어는 "3Turn"으로 붙어 나왔다
+      return getLang() === 'en' ? `${value} ${value === 1 ? 'turn' : 'turns'}` : `${value}턴`;
     case 'drone_basic':
     case 'drone_heavy':
     case 'drone_aoe':

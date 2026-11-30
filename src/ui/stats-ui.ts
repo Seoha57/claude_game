@@ -6,7 +6,7 @@ import type { RunHistoryEntry } from '../run-history';
 import { getUnlockedMax } from '../ascension';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, artEl } from './art';
-import { t, tNames } from '../i18n';
+import { t, tNames, getLang } from '../i18n';
 
 const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   swordmaster: { name: '검사' },
@@ -62,8 +62,8 @@ export function renderStats(): HTMLElement {
     if (history.length > 0) {
       const streaks = calcStreaks(history);
       const streakRow = el('div', { class: 'stats-summary' });
-      streakRow.appendChild(statBox(t('현재 연승'), streaks.current > 0 ? `${streaks.current}${t('연승')}` : '-', streaks.current > 0 ? 'good' : undefined));
-      streakRow.appendChild(statBox(t('최고 연승'), streaks.best > 0 ? `${streaks.best}${t('연승')}` : '-', streaks.best > 0 ? 'accent' : undefined));
+      streakRow.appendChild(statBox(t('현재 연승'), streaks.current > 0 ? `${streaks.current}${getLang() === 'en' && streaks.current === 1 ? ' win' : t('연승')}` : '-', streaks.current > 0 ? 'good' : undefined));
+      streakRow.appendChild(statBox(t('최고 연승'), streaks.best > 0 ? `${streaks.best}${getLang() === 'en' && streaks.best === 1 ? ' win' : t('연승')}` : '-', streaks.best > 0 ? 'accent' : undefined));
       streakRow.appendChild(statBox(t('현재 연패'), streaks.currentLoss > 0 ? `${streaks.currentLoss}${t('연패')}` : '-', streaks.currentLoss > 0 ? 'bad' : undefined));
       wrapper.appendChild(streakRow);
     }

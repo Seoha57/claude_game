@@ -353,7 +353,9 @@ function renderStatuses(s: Record<string, number | undefined>, ownerId = '_playe
         'data-tooltip': getStatusTooltip(key, v),
       },
     );
-    statusEl.innerHTML = `${icon} ${info.name} ${getStatusValueLabel(key, v)}`;
+    // 휴대폰에서는 아이콘과 숫자만 보인다(style.css .st-short). 이름·남은 턴·누적 합은 누르면 뜨는 설명에 있다.
+    // 전부 적으면 적 2~3마리에 상태가 서너 개씩 붙었을 때 적이 세로로 쌓여 손패가 화면 밖으로 밀려났다.
+    statusEl.innerHTML = `${icon} <span class="st-full">${info.name} ${getStatusValueLabel(key, v)}</span><span class="st-short">${v}</span>`;
     row.appendChild(statusEl);
   }
   prevStatusKeys.set(ownerId, cur);

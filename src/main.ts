@@ -8,7 +8,7 @@ import { showAchievementToast } from './ui/achievement-toast';
 import { initializeSync } from './sync/sync';
 import { showRebrandNotice } from './ui/rebrand-notice';
 import { initPwaInstall } from './ui/pwa-install';
-import { initTouchTooltip } from './ui/touch-tooltip';
+import { initTooltips } from './ui/touch-tooltip';
 import { applyToDOM } from './game-settings';
 import { setPendingRunParams } from './ui/title-ui';
 import { setScreen, hasSave } from './state';
@@ -61,7 +61,7 @@ if (seedParam) {
 
 showRebrandNotice();
 initPwaInstall();
-initTouchTooltip();
+initTooltips();
 
 // Re-render when sync pulls in remote changes
 window.addEventListener('dod:sync-applied', () => {

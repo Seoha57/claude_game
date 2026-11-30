@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, isTouchOnly } from './dom';
 import { t } from '../i18n';
 import { playSfx } from '../audio';
 import { getRun, setScreen, setCombat, getScreen } from '../state';
@@ -220,7 +220,7 @@ export function renderMap(): HTMLElement {
       item.innerHTML = `<span class="map-guide-icon">${svg}</span>${label}`;
       legend.appendChild(item);
     }
-    guide.appendChild(el('div', { style: { fontWeight: 'bold', color: 'var(--accent)', marginBottom: '6px' } }, t('노드를 클릭해서 이동하세요')));
+    guide.appendChild(el('div', { style: { fontWeight: 'bold', color: 'var(--accent)', marginBottom: '6px' } }, t(isTouchOnly() ? '노드를 눌러 이동하세요' : '노드를 클릭해서 이동하세요')));
     guide.appendChild(legend);
     const dismiss = el('button', {
       class: 'map-guide-close',

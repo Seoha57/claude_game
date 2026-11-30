@@ -312,7 +312,7 @@ export function renderLose(): HTMLElement {
       'div',
       { class: 'lose-summary' },
       (() => { const s = el('div', { class: 'lose-stat', style: { display: 'inline-flex', alignItems: 'center', gap: '4px' } }); s.appendChild(artEl(CHARACTER_SVG[run.characterClass], 18)); s.appendChild(document.createTextNode(CHAR_NAMES[run.characterClass] ?? run.characterClass)); return s; })(),
-      (() => { const d = el('div', { class: 'lose-stat' }); d.innerHTML = `${ic('skull')} ${run.player.maxHp} max HP`; return d; })(),
+      (() => { const d = el('div', { class: 'lose-stat' }); d.innerHTML = `${ic('skull')} ${t('최대 HP')} ${run.player.maxHp}`; return d; })(),
       (() => { const d = el('div', { class: 'lose-stat' }); d.innerHTML = `${ic('card')} ${run.player.deck.length}${t('장')}`; return d; })(),
       (() => { const d = el('div', { class: 'lose-stat' }); d.innerHTML = `${ic('gold')} ${run.player.gold}`; return d; })(),
       (() => { const d = el('div', { class: 'lose-stat' }); d.innerHTML = `${ic('gem')} ${run.player.relics.length} ${t('유물')}`; return d; })(),

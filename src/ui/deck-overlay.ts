@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, isTouchOnly } from './dom';
 import { getEffectiveDef } from '../content/cards';
 import { cardFlavor } from '../content/lore';
 import type { CardInstance } from '../types';
@@ -25,7 +25,7 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
   const overlay = el('div', {
     class: 'card-list-overlay',
     style: {
-      position: 'fixed', inset: '0', background: 'rgba(0,0,0,0.78)',
+      position: 'fixed', inset: '0', background: 'rgba(8,6,10,0.94)',
       display: 'flex', flexDirection: 'column', alignItems: 'center',
       justifyContent: 'flex-start', padding: '32px 16px', zIndex: '100',
       overflowY: 'auto',
@@ -37,7 +37,8 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
     style: { display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px', width: '100%', maxWidth: '900px' },
   });
   header.appendChild(el('h2', { style: { margin: '0', color: 'var(--accent)' } }, `${title} (${deck.length}${t('장')})`));
-  header.appendChild(el('button', { onClick: () => overlay.remove() }, `${t('닫기')} (Esc)`));
+  // 휴대폰에는 Esc 키가 없다
+  header.appendChild(el('button', { onClick: () => overlay.remove() }, isTouchOnly() ? t('닫기') : `${t('닫기')} (Esc)`));
   overlay.appendChild(header);
 
   if (options.shuffleHint) {

@@ -248,6 +248,7 @@ const EN: Record<string, string> = {
   '감정의 열쇠': 'Key of Emotion',
   '육체의 열쇠': 'Key of Body',
   '노드를 클릭해서 이동하세요': 'Click a node to move',
+  '노드를 눌러 이동하세요': 'Tap a node to move',
   '상점 폐쇄': 'Shop Closed',
   '상점 이용 불가': 'Shop unavailable',
   '몬스터와 싸워 골드와 카드 보상을 획득합니다.': 'Fight monsters for gold and card rewards.',
@@ -1516,6 +1517,7 @@ const EN: Record<string, string> = {
   '플레이어': 'Player',
   '해금': 'Unlock',
   '해금!': 'Unlocked!',
+  '해금됨': 'unlocked',
   '해제': 'Disabled',
 
   // ── Blood Mage ──
