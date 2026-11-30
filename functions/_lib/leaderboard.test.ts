@@ -1,0 +1,77 @@
+// 리더보드 제출 검사 — 진짜 기록은 통과하고 말이 안 되는 기록만 걸러지는지 본다.
+
+import { describe, it, expect } from 'vitest';
+import { validateSubmission, maxPlausibleScore, LB_CLASSES, MAX_WAVE } from './leaderboard';
+import { ALL_CLASSES } from '../../src/sim/simulator';
+import { calcEndlessScore } from '../../src/run/rules';
+import type { RunState } from '../../src/types';
+
+const ok = { nickname: '모험가', score: 3000, wave: 20, characterClass: 'gunner', title: '', ascension: 0 };
+const check = (over: Record<string, unknown>) => validateSubmission({ ...ok, ...over }, 1);
+
+describe('리더보드 제출 검사', () => {
+  it('정상 기록은 그대로 저장된다', () => {
+    expect(check({})).toEqual({
+      entry: { nickname: '모험가', score: 3000, wave: 20, characterClass: 'gunner', timestamp: 1 },
+    });
+  });
+
+  it('2026-11-30 실제 리더보드 기록은 A0이라고 쳐도 전부 통과한다', () => {
+    for (const [score, wave] of [[12020, 50], [6054, 21], [5976, 50], [5810, 25], [4352, 24], [3390, 9], [2739, 10], [2618, 18], [1713, 15], [1423, 13]]) {
+      expect(check({ score, wave, ascension: 0 }), `${score}점 ${wave}웨이브`).toHaveProperty('entry');
+    }
+  });
+
+  it('게임 점수 공식이 넉넉한 상황에서도 상한을 넘지 않는다', () => {
+    // 봇 최댓값(웨이브 외 1804)의 몇 배인 HP 300·골드 3000·유물 40개를 줘 본다.
+    for (const wave of [1, 5, 20, 50, 100]) {
+      for (const ascension of [0, 5, 10]) {
+        const run = { endless: { wave }, ascension, player: { hp: 300, gold: 3000, relics: new Array(40).fill('x') } } as unknown as RunState;
+        expect(calcEndlessScore(run), `${wave}웨이브 A${ascension}`).toBeLessThanOrEqual(maxPlausibleScore(wave, ascension));
+      }
+    }
+  });
+
+  it('공식으로 나올 수 없는 점수는 거른다', () => {
+    expect(check({ score: 9_000_000_000_000 })).toEqual({ error: 'implausible score' });
+    expect(check({ score: maxPlausibleScore(20, 0) + 1 })).toEqual({ error: 'implausible score' });
+    expect(check({ score: maxPlausibleScore(20, 0) })).toHaveProperty('entry');
+  });
+
+  it('등반 단계가 높으면 상한도 그만큼 오른다', () => {
+    const high = maxPlausibleScore(20, 0) + 1;
+    expect(check({ score: high, ascension: 0 })).toEqual({ error: 'implausible score' });
+    expect(check({ score: high, ascension: 10 })).toHaveProperty('entry');
+    // 등반 단계를 안 보내는 예전 클라이언트는 A10으로 본다.
+    expect(check({ score: high, ascension: undefined })).toHaveProperty('entry');
+  });
+
+  it('숫자가 아니거나 범위를 벗어난 값을 거른다', () => {
+    expect(check({ score: '3000' })).toEqual({ error: 'invalid score' });
+    expect(check({ score: 2.5 })).toEqual({ error: 'invalid score' });
+    expect(check({ score: 0 })).toEqual({ error: 'invalid score' });
+    expect(check({ score: 1e300 })).toEqual({ error: 'invalid score' });
+    expect(check({ wave: 0 })).toEqual({ error: 'invalid wave' });
+    expect(check({ wave: MAX_WAVE + 1 })).toEqual({ error: 'invalid wave' });
+    expect(check({ ascension: 11 })).toEqual({ error: 'invalid ascension' });
+    expect(check({ ascension: -1 })).toEqual({ error: 'invalid ascension' });
+    expect(validateSubmission(null, 1)).toEqual({ error: 'invalid body' });
+    expect(validateSubmission('x', 1)).toEqual({ error: 'invalid body' });
+  });
+
+  it('없는 직업은 거른다', () => {
+    expect(check({ characterClass: 'admin' })).toEqual({ error: 'invalid class' });
+    expect(check({ characterClass: undefined })).toEqual({ error: 'invalid class' });
+  });
+
+  it('닉네임·칭호는 자르고, 비면 기본 닉네임을 쓴다', () => {
+    const r = check({ nickname: '  가나다라마바사아자차카타파하  ', title: '칭'.repeat(30) }) as { entry: { nickname: string; title: string } };
+    expect(r.entry.nickname).toBe('가나다라마바사아자차카타');
+    expect(r.entry.title).toHaveLength(20);
+    expect((check({ nickname: '   ' }) as { entry: { nickname: string } }).entry.nickname).toBe('익명 모험가');
+  });
+
+  it('서버의 직업 목록이 게임과 같다', () => {
+    expect([...LB_CLASSES]).toEqual(ALL_CLASSES);
+  });
+});

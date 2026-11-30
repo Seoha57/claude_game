@@ -1,13 +1,5 @@
 import { Env, jsonResponse, errorResponse, checkKv } from '../../_lib/sync';
-
-interface LeaderboardEntry {
-  nickname: string;
-  score: number;
-  wave: number;
-  characterClass: string;
-  title?: string;
-  timestamp: number;
-}
+import { validateSubmission, type LeaderboardEntry } from '../../_lib/leaderboard';
 
 const LB_KEY = 'leaderboard:top';
 const MAX_ENTRIES = 50;
@@ -23,15 +15,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return errorResponse('invalid json');
   }
 
-  const nickname = String(body.nickname ?? '').trim().slice(0, 12) || '익명 모험가';
-  const score = typeof body.score === 'number' ? Math.floor(body.score) : 0;
-  const wave = typeof body.wave === 'number' ? Math.floor(body.wave) : 0;
-  const characterClass = String(body.characterClass ?? '').slice(0, 20);
-  const title = String(body.title ?? '').slice(0, 20);
-
-  if (score <= 0 || wave <= 0) return errorResponse('invalid score/wave');
-
-  const entry: LeaderboardEntry = { nickname, score, wave, characterClass, ...(title && { title }), timestamp: Date.now() };
+  // 점수 공식으로 나올 수 없는 값, 없는 직업, 숫자가 아닌 값을 거른다.
+  const checked = validateSubmission(body, Date.now());
+  if ('error' in checked) return errorResponse(checked.error);
+  const entry = checked.entry;
 
   const raw = await env.SYNC_KV.get(LB_KEY);
   const entries: LeaderboardEntry[] = raw ? JSON.parse(raw) : [];

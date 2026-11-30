@@ -1,0 +1,68 @@
+// 무한 던전 리더보드 제출 검사.
+//
+// 점수는 클라이언트가 계산해 보낸다 (src/run/rules.ts의 calcEndlessScore):
+//   floor((웨이브 × 100 + HP + 골드 + 유물 수 × 25) × (1 + 등반 × 0.1))
+// 서버는 게임을 다시 돌려 볼 수 없어서, 그 공식으로 나올 수 없는 값만 거른다.
+// 그럴듯한 범위 안의 조작까지는 못 막는다.
+//
+// 상한을 정한 근거 (2026-11-30):
+// - 시뮬 봇 270판(직업당 60판 중 진엔딩까지 간 런)으로 무한 던전을 200웨이브까지
+//   돌리면 최고 49웨이브, "웨이브 외 점수"(HP+골드+유물×25) 최댓값 1804였다.
+// - 사람은 봇보다 골드를 훨씬 많이 모은다. 실제 리더보드 기록 중에는 A0이라면
+//   21웨이브에 3950이 필요한 것도 있다 (높은 등반 단계였을 수도 있다).
+// - 무한 던전은 본편에서 모은 골드·유물을 들고 시작하므로 1웨이브에서도 웨이브 외
+//   점수가 클 수 있다.
+// - 그래서 웨이브 외 점수를 5000 + 웨이브 × 200까지 넉넉하게 허용한다. 21웨이브면
+//   9200으로 실제 기록의 두 배를 넘고, 봇 최댓값의 몇 배다. 9조 같은 값만 걸러진다.
+
+/** 서버가 받는 직업 id. src/sim/simulator.ts의 ALL_CLASSES와 같아야 한다 (유닛 테스트가 본다). */
+export const LB_CLASSES = [
+  'swordmaster', 'gunner', 'fighter', 'magician', 'priest',
+  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage',
+] as const;
+
+export const MAX_WAVE = 500;
+export const MAX_ASCENSION = 10;
+
+/** 이 웨이브·등반 단계에서 받아 줄 최고 점수. */
+export function maxPlausibleScore(wave: number, ascension: number): number {
+  const extra = 5000 + wave * 200;
+  return Math.floor((wave * 100 + extra) * (1 + ascension * 0.1));
+}
+
+export interface LeaderboardEntry {
+  nickname: string;
+  score: number;
+  wave: number;
+  characterClass: string;
+  title?: string;
+  timestamp: number;
+}
+
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
+
+/** 제출 본문을 검사해 저장할 항목을 만든다. 거를 때는 이유를 돌려준다. */
+export function validateSubmission(
+  body: unknown,
+  now: number,
+): { entry: LeaderboardEntry } | { error: string } {
+  if (!body || typeof body !== 'object') return { error: 'invalid body' };
+  const b = body as Record<string, unknown>;
+
+  if (!isInt(b.wave) || b.wave < 1 || b.wave > MAX_WAVE) return { error: 'invalid wave' };
+  if (!isInt(b.score) || b.score < 1) return { error: 'invalid score' };
+  // 예전 클라이언트가 등반 단계를 안 보내면 가장 너그러운 값으로 본다.
+  const ascension = b.ascension === undefined ? MAX_ASCENSION : b.ascension;
+  if (!isInt(ascension) || ascension < 0 || ascension > MAX_ASCENSION) return { error: 'invalid ascension' };
+  if (b.score > maxPlausibleScore(b.wave, ascension)) return { error: 'implausible score' };
+
+  const characterClass = String(b.characterClass ?? '');
+  if (!(LB_CLASSES as readonly string[]).includes(characterClass)) return { error: 'invalid class' };
+
+  const nickname = String(b.nickname ?? '').trim().slice(0, 12) || '익명 모험가';
+  const title = String(b.title ?? '').trim().slice(0, 20);
+
+  return {
+    entry: { nickname, score: b.score, wave: b.wave, characterClass, ...(title && { title }), timestamp: now },
+  };
+}
