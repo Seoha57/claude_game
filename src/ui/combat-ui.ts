@@ -4,7 +4,7 @@ import { getActiveSynergies, relicDef, relicName } from '../content/relics';
 import { getCombat, setScreen, rerender } from '../state';
 import { getEffectiveDef } from '../content/cards';
 import { openDeckOverlay } from './deck-overlay';
-import { ENEMY_DEFS } from '../content/enemies';
+import { ENEMY_DEFS, enemyName } from '../content/enemies';
 import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip } from '../combat/statuses';
 import { kwDesc, STATUS_ICON } from './keywords';
@@ -240,7 +240,6 @@ function renderTop(state: CombatState): HTMLElement {
 }
 
 function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
-  const def = ENEMY_DEFS[e.defId];
   const dead = e.hp <= 0;
   const targetable =
     !dead &&
@@ -321,7 +320,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
     },
     intentEl,
     art,
-    el('div', { class: 'enemy-name' }, def.name),
+    el('div', { class: 'enemy-name' }, enemyName(e.defId)),
     hpBar,
     statuses,
   );

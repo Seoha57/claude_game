@@ -4,7 +4,7 @@ import { getRunHistory, clearRunHistory } from '../run-history';
 import type { RunHistoryEntry } from '../run-history';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, artEl, ic } from './art';
-import { t } from '../i18n';
+import { t, tNames } from '../i18n';
 
 const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   swordmaster: { name: '검사' },
@@ -107,7 +107,7 @@ function renderEntry(e: RunHistoryEntry): HTMLElement {
     el('span', {}, formatTime(e.timestamp)),
     (() => { const s = el('span', {}); s.innerHTML = `${ic('card')} ${e.deckSize}${t('장')}`; return s; })(),
     (() => { const s = el('span', {}); s.innerHTML = `${ic('gold')} ${e.gold}`; return s; })(),
-    ...(e.killerName ? [(() => { const s = el('span', { style: { color: 'var(--bad)' } }); s.innerHTML = `${ic('poison')} ${e.killerName}`; return s; })()] : []),
+    ...(e.killerName ? [(() => { const s = el('span', { style: { color: 'var(--bad)' } }); s.innerHTML = `${ic('poison')} ${tNames(e.killerName!)}`; return s; })()] : []),
   );
 
   return el(

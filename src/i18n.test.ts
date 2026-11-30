@@ -11,6 +11,25 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 
 const HANGUL = /[가-힣]/;
+// 언어 선택 버튼의 '한국어'만 일부러 남는다.
+const ALLOWED = new Set(['한국어']);
+
+/** 화면 하나를 그려 한글이 남은 글자 조각과 속성을 모은다. */
+function hangulIn(root: HTMLElement): string[] {
+  const found = new Set<string>();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const text = n.textContent!.trim();
+    if (HANGUL.test(text) && !ALLOWED.has(text)) found.add(text);
+  }
+  for (const e of root.querySelectorAll('[title],[placeholder],[aria-label]')) {
+    for (const a of ['title', 'placeholder', 'aria-label']) {
+      const v = e.getAttribute(a);
+      if (v && HANGUL.test(v)) found.add(`@${a}: ${v}`);
+    }
+  }
+  return [...found];
+}
 
 /** 한국어가 남은 항목만 모은다. 실패 메시지에 그대로 찍힌다. */
 function leaks(entries: [string, string][]): string[] {
@@ -105,25 +124,7 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
   // 번역 표가 다 차 있어도 화면이 CARD_DEFS[id]처럼 원본 정의를 바로 그리면
   // 한국어가 나온다. 2026-11-30에 보상·상점·도감·보스 유물 선택이 그랬고,
   // 유물 시너지 이름은 번역 경로 자체가 없었다.
-  // 언어 선택 버튼의 '한국어'만 일부러 남는다.
-  const ALLOWED = new Set(['한국어']);
 
-  /** 화면 하나를 그려 한글이 남은 글자 조각과 속성을 모은다. */
-  function hangulIn(root: HTMLElement): string[] {
-    const found = new Set<string>();
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      const text = n.textContent!.trim();
-      if (HANGUL.test(text) && !ALLOWED.has(text)) found.add(text);
-    }
-    for (const e of root.querySelectorAll('[title],[placeholder],[aria-label]')) {
-      for (const a of ['title', 'placeholder', 'aria-label']) {
-        const v = e.getAttribute(a);
-        if (v && HANGUL.test(v)) found.add(`@${a}: ${v}`);
-      }
-    }
-    return [...found];
-  }
 
   const SCREENS: [string, string, (node?: 'reward' | 'shop' | 'rest') => void][] = [
     ['title-ui', 'renderTitle', () => {}],
@@ -177,6 +178,73 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
       expect([...new Set(found)]).toEqual([]);
     });
   }
+});
+
+describe('영어 모드의 전투에 한국어가 남지 않는다', () => {
+  // 2026-11-30: 전투 코드가 적 이름을 원본에서 바로 읽고, 행동 예고에는 번역
+  // 경로가 없었다. 화면 테스트가 전투를 안 그려서 몰랐다.
+
+  it('전투 화면과 로그 (전 직업 · 전체 적, 세 턴씩)', async () => {
+    const state = await import('./state');
+    const { startCombat, endPlayerTurn } = await import('./combat/combat');
+    const { STATUS_INFO } = await import('./combat/statuses');
+    const { ALL_CLASSES } = await import('./sim/simulator');
+    const { renderCombat } = await import('./ui/combat-ui');
+    const ids = Object.keys(enemies.ENEMY_DEFS);
+    const found = new Set<string>();
+    for (let g = 0, k = 0; g < ids.length; g += 3, k++) {
+      const cls = ALL_CLASSES[k % ALL_CLASSES.length];
+      state.startNewRun(1000 + k, 0, cls);
+      const run = state.getRun();
+      // 유물 발동 로그(드론·마탑의 결정·폭풍의 핵…)까지 나오게 전부 쥐여 준다.
+      run.player.relics = relics.RELIC_LIST.map((r) => r.id);
+      const cs = startCombat(run.player, ids.slice(g, g + 3), 77 + k);
+      for (const key of Object.keys(STATUS_INFO)) {
+        (cs.player.statuses as Record<string, number>)[key] = 2;
+        for (const e of cs.enemies) (e.statuses as Record<string, number>)[key] = 2;
+      }
+      state.setCombat(cs);
+      for (let turn = 0; turn < 3 && cs.phase === 'player'; turn++) {
+        document.body.innerHTML = '<div id="app"></div>';
+        const root = renderCombat();
+        for (const text of hangulIn(root)) found.add(text);
+        for (const e of root.querySelectorAll('[data-tooltip]')) {
+          const v = e.getAttribute('data-tooltip')!;
+          if (HANGUL.test(v)) found.add(`@data-tooltip: ${v}`);
+        }
+        for (const line of cs.log.splice(0)) if (HANGUL.test(line)) found.add(`log: ${line}`);
+        endPlayerTurn(cs);
+      }
+    }
+    expect([...found]).toEqual([]);
+  });
+
+  it('적 행동 예고 문구 전부 (세 턴 안에 안 나오는 것까지)', async () => {
+    const { tIntent } = await import('./i18n-desc');
+    const { readFileSync } = await import('node:fs');
+    // jsdom 환경이라 import.meta.url이 file:이 아니다. vitest는 저장소 루트에서 돈다.
+    const src = readFileSync('src/content/enemies.ts', 'utf8');
+    const labels = [...src.matchAll(/label:\s*(['`])((?:(?!\1).)*)\1/g)]
+      .map((m) => m[2].replace(/\$\{[^}]*\}/g, '3'))
+      .filter((l) => HANGUL.test(l));
+    expect(labels.length).toBeGreaterThan(50);
+    expect(labels.map((l) => `${l} → ${tIntent(l)}`).filter((l) => HANGUL.test(l.split(' → ').pop()!))).toEqual([]);
+  });
+
+  it('보스 HP 절반 대사', async () => {
+    const state = await import('./state');
+    const { startCombat } = await import('./combat/combat');
+    const i18n = await import('./i18n');
+    const lines: [string, string][] = [];
+    for (const [id, def] of Object.entries(enemies.ENEMY_DEFS)) {
+      if (!def.onHalfHp) continue;
+      state.startNewRun(1, 0, 'swordmaster');
+      const cs = startCombat(state.getRun().player, [id], 1);
+      lines.push([id, i18n.t(def.onHalfHp(cs, cs.enemies[0]))]);
+    }
+    expect(lines.length).toBeGreaterThan(10);
+    expect(leaks(lines)).toEqual([]);
+  });
 });
 
 describe('설명 문장 다듬기', () => {

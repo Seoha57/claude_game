@@ -1,5 +1,5 @@
 import type { CombatState, Enemy, Player } from '../types';
-import { ENEMY_DEFS } from '../content/enemies';
+import { ENEMY_DEFS, enemyName } from '../content/enemies';
 import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus } from './effects';
 import { applyStatus, getStatus } from './statuses';
 import { makeRng, randInt, uid } from '../rng';
@@ -8,7 +8,7 @@ import { getRunOrNull } from '../state';
 import { checkBurnKill } from '../achievements';
 import { getEffectiveDef } from '../content/cards';
 import { getActiveSynergies, RELIC_DEFS } from '../content/relics';
-import { t } from '../i18n';
+import { t, tTarget } from '../i18n';
 
 const PLAYER_DRAW = 5;
 // 매 턴 2 회복으로 전환된 캐릭터 시작 유물
@@ -147,7 +147,7 @@ export function beginPlayerTurn(state: CombatState): void {
         // 런 시뮬에서 회복을 가진 직업들이 상위를 쓸고 있었고, 마법사는 보스도
         // 못 보고 평균 8.6노드에서 끝났다. 결정이 때린 만큼 조금 돌려받는다.
         p.hp = Math.min(p.maxHp, p.hp + 2);
-        state.log.push(`${t('마탑의 결정')} → ${ENEMY_DEFS[target.defId]?.name ?? target.defId}${t('에게')} ${orb} ${t('데미지')}`);
+        state.log.push(`${t('마탑의 결정')} → ${tTarget(enemyName(target.defId))} ${orb} ${t('데미지')}`);
         maybeTriggerPhase(state, target);
       }
     }
@@ -158,7 +158,7 @@ export function beginPlayerTurn(state: CombatState): void {
         const absorbed = Math.min(target.block, 6);
         target.block -= absorbed;
         target.hp = Math.max(0, target.hp - (6 - absorbed));
-        state.log.push(`${t('폭풍의 핵')} → ${ENEMY_DEFS[target.defId]?.name ?? target.defId}${t('에게')} 6 ${t('데미지')}`);
+        state.log.push(`${t('폭풍의 핵')} → ${tTarget(enemyName(target.defId))} 6 ${t('데미지')}`);
         maybeTriggerPhase(state, target);
       }
     }
@@ -167,7 +167,7 @@ export function beginPlayerTurn(state: CombatState): void {
       if (alive.length > 0) {
         const target = alive[Math.floor(state.rng() * alive.length)];
         applyStatus(target, 'weak', 1);
-        state.log.push(`${t('서리의 핵')} → ${ENEMY_DEFS[target.defId]?.name ?? target.defId} ${t('약화')} +1`);
+        state.log.push(`${t('서리의 핵')} → ${enemyName(target.defId)} ${t('약화')} +1`);
       }
     }
     if (run.player.relics.includes('storm_banner')) p.block += 4;
@@ -244,7 +244,7 @@ export function fireDrones(state: CombatState): void {
       const absorbed = Math.min(tgt.block, dmg);
       tgt.block -= absorbed;
       tgt.hp = Math.max(0, tgt.hp - (dmg - absorbed));
-      state.log.push(`${t('경량 드론')} → ${ENEMY_DEFS[tgt.defId]?.name ?? tgt.defId}${t('에게')} ${dmg} ${t('데미지')}`);
+      state.log.push(`${t('경량 드론')} → ${tTarget(enemyName(tgt.defId))} ${dmg} ${t('데미지')}`);
       maybeTriggerPhase(state, tgt);
     }
   }
@@ -257,7 +257,7 @@ export function fireDrones(state: CombatState): void {
       const absorbed = Math.min(tgt.block, dmg);
       tgt.block -= absorbed;
       tgt.hp = Math.max(0, tgt.hp - (dmg - absorbed));
-      state.log.push(`${t('중형 드론')} → ${ENEMY_DEFS[tgt.defId]?.name ?? tgt.defId}${t('에게')} ${dmg} ${t('데미지')}`);
+      state.log.push(`${t('중형 드론')} → ${tTarget(enemyName(tgt.defId))} ${dmg} ${t('데미지')}`);
       maybeTriggerPhase(state, tgt);
     }
   }
@@ -269,7 +269,7 @@ export function fireDrones(state: CombatState): void {
       const absorbed = Math.min(e.block, dmg);
       e.block -= absorbed;
       e.hp = Math.max(0, e.hp - (dmg - absorbed));
-      state.log.push(`${t('공성 드론')} → ${ENEMY_DEFS[e.defId]?.name ?? e.defId}${t('에게')} ${dmg} ${t('데미지')}`);
+      state.log.push(`${t('공성 드론')} → ${tTarget(enemyName(e.defId))} ${dmg} ${t('데미지')}`);
       maybeTriggerPhase(state, e);
     }
   }
@@ -288,7 +288,7 @@ export function fireDrones(state: CombatState): void {
     const tgt = pick();
     if (tgt) {
       applyStatus(tgt, 'burn', droneBurn);
-      state.log.push(`${t('화염 드론')} → ${ENEMY_DEFS[tgt.defId]?.name ?? tgt.defId}${t('에게')} ${t('화상')} +${droneBurn}`);
+      state.log.push(`${t('화염 드론')} → ${tTarget(enemyName(tgt.defId))} ${t('화상')} +${droneBurn}`);
     }
   }
 
@@ -357,18 +357,18 @@ export function endPlayerTurn(state: CombatState): void {
   for (const e of state.enemies) {
     if (e.hp <= 0) continue;
     e.block = 0;
-    const enemyName = ENEMY_DEFS[e.defId]?.name ?? e.defId;
-    applyStartOfTurnStatuses(e, state, enemyName);
+    const eName = enemyName(e.defId);
+    applyStartOfTurnStatuses(e, state, eName);
     if (e.hp <= 0) continue;
     // Freeze — skip enemy action, consume one stack
     const frozen = getStatus(e.statuses, 'freeze');
     if (frozen > 0) {
-      state.log.push(`${enemyName} ${t('빙결 — 행동 불가')}`);
+      state.log.push(`${eName} ${t('빙결 — 행동 불가')}`);
       applyStatus(e, 'freeze', -1);
       // 빙결이 완전히 풀리면 보스에게 2턴 면역 부여
       if (getStatus(e.statuses, 'freeze') <= 0 && ENEMY_DEFS[e.defId]?.isBoss) {
         e.freezeImmuneTurns = 2;
-        state.log.push(`${enemyName} ${t('빙결 저항 — 2턴간 면역')}`);
+        state.log.push(`${eName} ${t('빙결 저항 — 2턴간 면역')}`);
       }
     } else {
       ENEMY_DEFS[e.defId].act(state, e);
@@ -383,7 +383,7 @@ export function endPlayerTurn(state: CombatState): void {
     }
     // 적이 자기 공격 중 가시 등으로 죽었으면 턴종료 상태처리(재생 부활 등) 스킵
     if (e.hp <= 0) continue;
-    endOfTurnStatuses(e, state, enemyName);
+    endOfTurnStatuses(e, state, eName);
     e.turn += 1;
     e.intent = ENEMY_DEFS[e.defId].decideIntent(state, e, e.turn);
   }

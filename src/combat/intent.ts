@@ -1,6 +1,7 @@
 import type { Combatant, Intent } from '../types';
 import { modifiedAttackDamage } from './statuses';
 import { t } from '../i18n';
+import { tIntent } from '../i18n-desc';
 
 // Compute the damage shown in intent (per hit, against player)
 export function intentDisplayDamage(intent: Intent, attacker: Combatant, defender: Combatant): number {
@@ -50,7 +51,7 @@ export function buildIntentDisplay(intent: Intent, attacker: Combatant, defender
 
   const isAttack = intent.kind === 'attack' || intent.kind === 'attack_block' || intent.kind === 'attack_buff';
   if (!isAttack || intent.damage === undefined) {
-    out.fallbackLabel = intent.label ?? '';
+    out.fallbackLabel = tIntent(intent.label ?? '');
     return out;
   }
 
@@ -76,7 +77,7 @@ export function buildIntentDisplay(intent: Intent, attacker: Combatant, defender
     // Extract the buff portion from label (e.g. "16 + 힘+2" → "+ 힘+2")
     const lbl = intent.label ?? '';
     const plus = lbl.indexOf('+');
-    if (plus > 0) out.suffix = ` ${lbl.slice(plus).trim()}`;
+    if (plus > 0) out.suffix = ` ${tIntent(lbl.slice(plus).trim())}`;
   }
 
   return out;

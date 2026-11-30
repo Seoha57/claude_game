@@ -1379,6 +1379,23 @@ const EN: Record<string, string> = {
   '파멸의 반지': 'Ring of Ruin',
   '아드레날린': 'Adrenaline',
 
+  // 전투 로그 — 보스 HP 절반 대사, 적 행동
+  '6개의 영혼이 깨어났다! (힘 +3, 의식 +1)': 'Six souls awaken! (Strength +3, Ritual +1)',
+  '광기가 폭주한다! (의식 +2)': 'Madness runs wild! (Ritual +2)',
+  '균열에서 빛이 솟구친다! (가시 +2, 금속화 +3)': 'Light erupts from the rift! (Thorns +2, Metallicize +3)',
+  '수집의 광기! (힘 +3, 플레이어 약화 +2)': 'Collector\'s frenzy! (Strength +3, player Weak +2)',
+  '고대 룬이 폭주한다! (힘 +4, 플레이어 취약 +2)': 'The ancient runes surge! (Strength +4, player Vulnerable +2)',
+  '태고의 본 모습이 드러난다! (힘 +4, 의식 +2)': 'Its primal form is revealed! (Strength +4, Ritual +2)',
+  '공허가 깨어났다! 디버프 정화 + 힘 +5 / 금속화 +3 / 플레이어 취약 +2': 'The Void awakens! Debuffs cleansed + Strength +5 / Metallicize +3 / player Vulnerable +2',
+  '광기의 정점! (힘 +5, 의식 +2)': 'The peak of madness! (Strength +5, Ritual +2)',
+  '심연의 군림! (금속화 +5, 가시 +5, 힘 +2)': 'The Abyss reigns! (Metallicize +5, Thorns +5, Strength +2)',
+  '차원이 비명을 지른다! 모든 디버프 정화 + 광폭화': 'The dimension screams! All debuffs cleansed + Berserk',
+  '시간이 가속한다! (힘 +6, 의식 +2)': 'Time accelerates! (Strength +6, Ritual +2)',
+  '공허가 응답한다! 모든 디버프 정화 + 가시+10, 플레이어 쇠약+3': 'The Void answers! All debuffs cleansed + Thorns +10, player Frail +3',
+  '차원 술사: 카드 1장 강제 버림': 'Dimension Caster: forced you to discard 1 card',
+  '광기의 속삭임: 카드 1장 강제 버림': 'Whisper of Madness: forced you to discard 1 card',
+  '흡혈 박쥐: HP +3 회복': 'Vampire Bat: healed 3 HP',
+
   // 유물 시너지 세트
   '폭풍의 눈': 'Eye of the Storm',
   '시간 초월': 'Beyond Time',
@@ -1659,6 +1676,19 @@ const EN: Record<string, string> = {
   '손패 -2': 'Hand -2',
   '힘 +3, HP -30%': 'Str +3, HP -30%',
 };
+
+/**
+ * 로그의 "대상에게 N 데미지"용. 조사가 붙는 한국어와 어순이 달라서 따로 둔다
+ * (예전에는 t('에게')='to'를 이름 뒤에 붙여 "Jaw Wormto 4 Damage"가 나왔다).
+ */
+export function tTarget(name: string): string {
+  return currentLang === 'ko' ? `${name}에게` : `${name}:`;
+}
+
+/** 저장해 둔 "적1 · 적2" 같은 한국어 이름 묶음을 화면 언어로. (런 기록의 사망 원인) */
+export function tNames(joined: string): string {
+  return joined.split(' · ').map((n) => t(n)).join(' · ');
+}
 
 export function t(korean: string): string {
   if (currentLang === 'ko') return korean;

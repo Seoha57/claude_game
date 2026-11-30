@@ -192,3 +192,54 @@ export function tDesc(korean: string): string {
     .replace(/\b1 (random |extra )?(card|time|hit)s\b/g, '1 $1$2')
     .replace(/\b(?!1 )(\d+) extra card\b/g, '$1 extra cards');
 }
+
+// ── 적 행동 예고 ─────────────────────────────────────────────────
+// 예고 문구("힘+3, 가시+4", "10 + 취약 +1", "격노: 힘 +2")는 숫자와 상태 이름의
+// 조합이라 문장 표 대신 낱말 표로 옮긴다. 긴 말부터 바꿔야 "광기의 힘"이
+// "광기"+"힘"으로 쪼개지지 않는다. 숫자·기호·구두점은 그대로 둔다.
+
+const INTENT_PHRASES: [RegExp, string][] = [
+  [/카드 (\d+)장 버림/g, 'discard $1'],
+  [/저주 (\d+)장 → 버림/g, 'discard $1'],
+  [/\(매 턴 힘 누적\)/g, '(Strength each turn)'],
+];
+
+const INTENT_WORDS: Record<string, string> = {
+  '태고의 분노': 'Primal Rage',
+  '광기의 힘': 'Mad Strength',
+  '용의 분노': "Dragon's Fury",
+  '가시 준비': 'Thorns ready',
+  '불꽃숨결': 'Fire Breath',
+  '대마법': 'Grand Spell',
+  '금속화': 'Metallicize',
+  '데미지': 'damage',
+  '가속': 'Haste',
+  '광기': 'Frenzy',
+  '격노': 'Enrage',
+  '분노': 'Rage',
+  '예열': 'Warm-up',
+  '충전': 'charging',
+  '정화': 'Cleanse',
+  '시작': 'Opening',
+  '흡혈': 'Lifesteal',
+  '방어': 'Block',
+  '가시': 'Thorns',
+  '의식': 'Ritual',
+  '약화': 'Weak',
+  '취약': 'Vulnerable',
+  '쇠약': 'Frail',
+  '약함': 'Frail',
+  '중독': 'Poison',
+  '재생': 'Regen',
+  '화상': 'Burn',
+  '힘': 'Strength',
+};
+const INTENT_WORD_RE = new RegExp(
+  Object.keys(INTENT_WORDS).sort((a, b) => b.length - a.length).join('|'), 'g');
+
+export function tIntent(korean: string): string {
+  if (getLang() === 'ko') return korean;
+  let s = korean;
+  for (const [re, en] of INTENT_PHRASES) s = s.replace(re, en);
+  return s.replace(INTENT_WORD_RE, (w) => INTENT_WORDS[w]);
+}

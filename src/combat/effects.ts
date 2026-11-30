@@ -8,11 +8,11 @@ import type {
 import { modifiedAttackDamage, modifiedBlockGain, applyStatus, getStatus, STATUS_INFO } from './statuses';
 import { fireDrones } from './combat';
 import { getEffectiveDef } from '../content/cards';
-import { ENEMY_DEFS } from '../content/enemies';
+import { ENEMY_DEFS, enemyName } from '../content/enemies';
 import { getRunOrNull } from '../state';
 import { playSfx } from '../audio';
 import { checkRitual } from '../achievements';
-import { t } from '../i18n';
+import { t, tTarget } from '../i18n';
 
 // Apply raw damage to a combatant, accounting for block. Returns hp damage dealt (post-block).
 export function dealDamage(
@@ -53,15 +53,15 @@ export function dealDamage(
 
 // 적이 HP 절반 이하로 떨어지면 onHalfHp 페이즈 전환을 한 번 발동.
 // 직접 데미지(도트/유물)에서도 호출되도록 export.
-export function maybeTriggerPhase(state: CombatState, t: Partial<Enemy>): void {
-  if (t.defId === undefined || t.hp === undefined || t.maxHp === undefined) return;
-  if (t.hp <= 0 || t.phaseTriggered) return;
-  if (t.hp <= t.maxHp / 2) {
-    const def = ENEMY_DEFS[t.defId];
+export function maybeTriggerPhase(state: CombatState, target: Partial<Enemy>): void {
+  if (target.defId === undefined || target.hp === undefined || target.maxHp === undefined) return;
+  if (target.hp <= 0 || target.phaseTriggered) return;
+  if (target.hp <= target.maxHp / 2) {
+    const def = ENEMY_DEFS[target.defId];
     if (def?.onHalfHp) {
-      t.phaseTriggered = true;
-      const flavor = def.onHalfHp(state, t as Enemy);
-      state.log.push(`⚡ ${def.name}: ${flavor}`);
+      target.phaseTriggered = true;
+      const flavor = def.onHalfHp(state, target as Enemy);
+      state.log.push(`⚡ ${enemyName(target.defId)}: ${t(flavor)}`);
       playSfx('boss_phase');
     }
   }
@@ -357,7 +357,7 @@ function evalCondition(state: CombatState, cond: import('../types').EffectCondit
 function nameOf(c: Player | Enemy, _state: CombatState): string {
   if ((c as Player).deck !== undefined) return t('플레이어');
   const e = c as Enemy;
-  return ENEMY_DEFS[e.defId]?.name ?? e.defId;
+  return enemyName(e.defId);
 }
 
 function statusName(key: string): string {
@@ -370,21 +370,21 @@ export function applyEnemyStatus(e: Enemy, status: any, amount: number, log: (s:
   const def = ENEMY_DEFS[e.defId];
   if (status === 'freeze' && def?.isBoss && amount > 0) {
     if ((e.freezeImmuneTurns ?? 0) > 0) {
-      log(`${def.name} ${t('빙결 면역')} — ${e.freezeImmuneTurns}${t('턴 남음')}`);
+      log(`${enemyName(e.defId)} ${t('빙결 면역')} — ${e.freezeImmuneTurns}${t('턴 남음')}`);
       return;
     }
     const cur = getStatus(e.statuses, 'freeze');
     const allowed = Math.max(0, 1 - cur);
     if (allowed <= 0) {
-      log(`${def.name} ${t('빙결 저항 — 더 얼지 않음')}`);
+      log(`${enemyName(e.defId)} ${t('빙결 저항 — 더 얼지 않음')}`);
       return;
     }
     applyStatus(e, 'freeze', allowed);
-    log(`${def.name} ${t('빙결')} +${allowed} (${t('보스 저항')})`);
+    log(`${enemyName(e.defId)} ${t('빙결')} +${allowed} (${t('보스 저항')})`);
     return;
   }
   applyStatus(e, status, amount);
-  log(`${ENEMY_DEFS[e.defId]?.name ?? e.defId} ${statusName(status)} +${amount}`);
+  log(`${enemyName(e.defId)} ${statusName(status)} +${amount}`);
 }
 
 // 상태이상 적용 시 알맞은 SFX 재생.
@@ -468,7 +468,7 @@ export function playCard(
       const absorbed = Math.min(droneTarget.block, 4);
       droneTarget.block -= absorbed;
       droneTarget.hp = Math.max(0, droneTarget.hp - (4 - absorbed));
-      log(`${t('드론 코어')} → ${ENEMY_DEFS[droneTarget.defId]?.name ?? droneTarget.defId}${t('에게')} 4 ${t('데미지')}`);
+      log(`${t('드론 코어')} → ${tTarget(enemyName(droneTarget.defId))} 4 ${t('데미지')}`);
       maybeTriggerPhase(state, droneTarget);
     }
     p.block += 4;

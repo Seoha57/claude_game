@@ -8,6 +8,7 @@ import {
   CH3_BOSS_ENCOUNTERS,
   CH4_BOSS_ENCOUNTERS,
   ENEMY_DEFS,
+  enemyName,
 } from '../content/enemies';
 import { ENEMY_ART } from './combat-ui';
 import { chapterLore } from '../content/lore';
@@ -145,7 +146,7 @@ export function showChapterIntro(chapter: number, onDismiss?: () => void): void 
     subtitle: info.subtitle,
     emoji: info.emoji,
     flavor: info.flavor,
-    nextBoss: bossPreview ? { name: bossPreview.name, emoji: bossPreview.emoji } : undefined,
+    nextBoss: bossPreview ? { name: enemyName(bossPreview.id), emoji: bossPreview.emoji } : undefined,
     duration: 2600, // slightly longer so player has time to read the boss preview
     onDismiss,
   });

@@ -6,7 +6,7 @@ import type { RunHistoryEntry } from '../run-history';
 import { getUnlockedMax } from '../ascension';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, artEl } from './art';
-import { t } from '../i18n';
+import { t, tNames } from '../i18n';
 
 const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   swordmaster: { name: '검사' },
@@ -242,7 +242,7 @@ function renderKillerChart(killers: { name: string; count: number }[]): HTMLElem
 
   for (const k of killers) {
     const row = el('div', { class: 'stats-killer-row' });
-    row.appendChild(el('div', { class: 'stats-killer-name' }, k.name));
+    row.appendChild(el('div', { class: 'stats-killer-name' }, tNames(k.name)));
     const barBg = el('div', { class: 'stats-bar-bg' });
     const pct = Math.round((k.count / maxCount) * 100);
     barBg.appendChild(el('div', { class: 'stats-bar-fill loss', style: { width: `${pct}%` } }));
