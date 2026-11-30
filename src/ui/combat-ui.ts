@@ -428,6 +428,9 @@ function renderMid(state: CombatState): HTMLElement {
     'button',
     {
       class: `end-turn-btn ${hasPlayable && state.player.energy > 0 ? 'warn' : ''}`,
+      // 휴대폰에서 버튼 아래 "← 스와이프" 안내로 보인다 (style.css의 ::after). CSS에 글자를
+      // 적어 두면 번역이 안 돼서 영어 모드에도 한국어가 나왔다.
+      'data-hint': t('← 스와이프'),
       onClick: (ev: MouseEvent) => {
         const btn = ev.currentTarget as HTMLElement;
         // First click on a wasteful turn: shake + arm; second click within 2s: proceed

@@ -22,8 +22,9 @@ function hangulIn(root: HTMLElement): string[] {
     const text = n.textContent!.trim();
     if (HANGUL.test(text) && !ALLOWED.has(text)) found.add(text);
   }
-  for (const e of root.querySelectorAll('[title],[placeholder],[aria-label]')) {
-    for (const a of ['title', 'placeholder', 'aria-label']) {
+  // data-hint는 휴대폰에서 CSS ::after로 그려지는 안내 글자다 (전투의 "← 스와이프").
+  for (const e of root.querySelectorAll('[title],[placeholder],[aria-label],[data-hint]')) {
+    for (const a of ['title', 'placeholder', 'aria-label', 'data-hint']) {
       const v = e.getAttribute(a);
       if (v && HANGUL.test(v)) found.add(`@${a}: ${v}`);
     }
@@ -244,6 +245,19 @@ describe('영어 모드의 전투에 한국어가 남지 않는다', () => {
     }
     expect(lines.length).toBeGreaterThan(10);
     expect(leaks(lines)).toEqual([]);
+  });
+});
+
+describe('화면 밖에 뜨는 것', () => {
+  it('업적 달성 알림', async () => {
+    // #app 밖(body)에 붙어서 화면 테스트가 못 봤다. 머리글이 한국어로 박혀 있었다.
+    const { showAchievementToast } = await import('./ui/achievement-toast');
+    const { ACHIEVEMENTS } = await import('./achievements');
+    document.body.innerHTML = '<div id="app"></div>';
+    for (const def of ACHIEVEMENTS.slice(0, 5)) showAchievementToast(def);
+    const toasts = [...document.querySelectorAll<HTMLElement>('.achievement-toast')];
+    expect(toasts.length).toBe(5);
+    expect(toasts.flatMap((el) => hangulIn(el))).toEqual([]);
   });
 });
 

@@ -1396,6 +1396,10 @@ const EN: Record<string, string> = {
   '광기의 속삭임: 카드 1장 강제 버림': 'Whisper of Madness: forced you to discard 1 card',
   '흡혈 박쥐: HP +3 회복': 'Vampire Bat: healed 3 HP',
 
+  // 휴대폰 화면
+  '← 스와이프': '← Swipe',
+  '도전과제 달성!': 'Achievement unlocked!',
+
   // 유물 시너지 세트
   '폭풍의 눈': 'Eye of the Storm',
   '시간 초월': 'Beyond Time',

@@ -3446,6 +3446,14 @@ button:disabled {
     width: 26px; height: 26px; font-size: 15px;
     top: 4px; left: 4px;
   }
+  /* 비용 원이 카드 안쪽 왼쪽 위로 들어오므로 이름이 그 밑으로 가지 않게 비켜 준다.
+     안 그러면 영어처럼 긴 이름은 앞 글자가 가려진다 ("Chain Slash" → "ain Slash").
+     원은 안쪽 4~30px, 이름 글자는 카드 여백 8 + 종류 띠 3 + 이 값에서 시작한다.
+     한국어는 낱말 가운데서 끊기지 않게 띄어쓰기에서만 줄을 바꾼다 ("연계 베 / 기"). */
+  .card .card-name,
+  .card.attack .card-name,
+  .card.skill .card-name,
+  .card.power .card-name { padding-left: 22px; word-break: keep-all; }
   .card-hotkey {
     width: 18px; height: 18px; font-size: 10px;
     top: 4px; right: 4px;
@@ -3581,7 +3589,7 @@ button:disabled {
   }
   .end-turn-btn { min-height: 44px; }
   .end-turn-btn::after {
-    content: '← 스와이프';
+    content: attr(data-hint);
     display: block;
     font-size: 9px;
     opacity: 0.5;
