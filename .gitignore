@@ -42,3 +42,4 @@ TODO.local.md
 # playwright
 test-results/
 playwright-report/
+.phone-check/

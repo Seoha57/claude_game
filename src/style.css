@@ -3539,7 +3539,7 @@ button:disabled {
   }
   .combat-log .entry { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .combat-log .entry:not(:nth-last-child(-n+2)) { display: none; }
-  .combat-top { padding-top: 42px; }
+  .combat-top { padding-top: 48px; }  /* 설정 버튼 아래 끝(44px) + 여유 */
   .deck-pile { width: 54px; }
   .deck-pile-card { width: 54px; height: 74px; border-radius: 6px; }
   .deck-pile-card::before { font-size: 20px; }
@@ -3556,9 +3556,9 @@ button:disabled {
   /* Title screen */
   /* 세로로 가운데 맞추면 키 작은 폰(iPhone SE 667px)에서 제목이 왼쪽 위 ☰ 버튼
      밑으로 올라가 "Deck of Dungeon"의 첫 글자가 가렸다. 휴대폰에서는 위에서부터
-     쌓고 버튼 자리를 비운다. (스크롤 상자 안의 가운데 정렬은 넘칠 때 위쪽이
+     쌓고 버튼 자리(버튼 아래 끝 62~65px + 여유)를 비운다. (스크롤 상자 안의 가운데 정렬은 넘칠 때 위쪽이
      잘려 스크롤로도 못 본다.) */
-  .title-screen { justify-content: flex-start; padding-top: 64px; }
+  .title-screen { justify-content: flex-start; padding-top: 72px; }
   .title-screen h1 { font-size: 32px; }
   .title-screen .subtitle { font-size: 13px; }
 

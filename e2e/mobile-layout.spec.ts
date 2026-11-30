@@ -1,0 +1,112 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { enterCombat } from './helpers';
+
+// 휴대폰 화면 회귀 테스트 — iPhone SE 크기(375×667, 지금 팔리는 폰 중 가장 작다).
+//
+// 2026-11-30에 휴대폰 흉내로 화면을 찍어 보고 고친 것들이 다시 깨지지 않는지 본다.
+//  - 영어 전투에서 더미 버튼("Discard: 0")이 네 줄로 쌓여 손패가 화면 밖으로 밀렸다
+//    (카드 가운데를 눌러도 아무 일 없었다).
+//  - 전투 로그와 "?" 버튼이 적의 행동 예고를 덮었다.
+//  - 키 작은 폰에서 제목이 ☰ 버튼 밑으로 올라갔다.
+// 영어가 한국어보다 길어서 깨지는 일이 많아 두 언어를 다 본다.
+// CI에는 firefox만 있어서 데스크톱 firefox 창을 폰 크기로 줄여 본다. 안드로이드·아이폰
+// 엔진으로 전체 화면을 찍는 건 `npm run check:phones` (CLAUDE.md 참고).
+
+const SAVE = readFileSync(new URL('./fixtures/en-save.json', import.meta.url), 'utf-8');
+test.use({ viewport: { width: 375, height: 667 } });
+
+async function open(page: Page, lang: 'ko' | 'en') {
+  await page.addInitScript(([l, s]) => {
+    localStorage.setItem('dod_lang', l);
+    localStorage.setItem('dod_save', s);
+    for (const k of ['dod_rebrand_seen', 'dod_tut_combat']) localStorage.setItem(k, '1');
+    localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
+  }, [lang, SAVE] as const);
+  await page.goto('/', { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+}
+
+/** 옆으로 스크롤되지 않는지. */
+const sideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+for (const lang of ['ko', 'en'] as const) {
+  test(`[${lang}] 제목이 메뉴 버튼에 가리지 않는다`, async ({ page }) => {
+    await open(page, lang);
+    const r = await page.evaluate(() => {
+      const h = document.querySelector('.title-screen h1')!.getBoundingClientRect();
+      const m = document.querySelector('.hb-toggle')!.getBoundingClientRect();
+      return { overlap: h.top < m.bottom && h.left < m.right && h.bottom > m.top, h1Top: h.top, menuBottom: m.bottom };
+    });
+    expect(r.overlap, JSON.stringify(r)).toBe(false);
+    expect(await sideScroll(page)).toBeLessThanOrEqual(1);
+  });
+
+  test(`[${lang}] 전투에서 손패와 적의 행동 예고가 보인다`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await open(page, lang);
+    await page.getByRole('button', { name: /^(Continue|이어하기)$/ }).click();
+    await page.waitForTimeout(800);
+    expect(await enterCombat(page), '전투에 들어가지 못했다').toBe(true);
+    await page.waitForTimeout(800);
+
+    // 먼저 눌러서 한 장 낸다 (카드 → 적). 로그는 첫 행동 뒤에야 보이므로, 예고가
+    // 가려지는지는 이 다음에 봐야 한다.
+    const energyBefore = await page.locator('.energy-orb').first().textContent();
+    const card = page.locator('.hand-cards .card.attack:not(.disabled)').first();
+    if (await card.count()) {
+      await card.click();
+      await page.waitForTimeout(300);
+      await page.locator('[data-enemy-uid]').first().click();
+      await page.waitForTimeout(800);
+      expect(await page.locator('.energy-orb').first().textContent(), '카드가 나가지 않았다').not.toBe(energyBefore);
+    }
+
+    const m = await page.evaluate(() => {
+      const vh = window.innerHeight;
+      const cards = [...document.querySelectorAll('.hand-cards .card')].map((c) => {
+        const r = c.getBoundingClientRect();
+        return Math.max(0, Math.min(r.bottom, vh) - r.top) / r.height;
+      });
+      const pileRows = new Set([...document.querySelectorAll('.pile-link')]
+        .map((e) => Math.round(e.getBoundingClientRect().top))).size;
+      // 예고 칸 가운데를 눌렀을 때 그 칸이 잡히는지 (로그·버튼이 덮고 있으면 다른 게 잡힌다)
+      const covered = [...document.querySelectorAll<HTMLElement>('.intent')].filter((it) => {
+        const r = it.getBoundingClientRect();
+        for (const [fx, fy] of [[0.15, 0.5], [0.5, 0.5], [0.85, 0.5]]) {
+          const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+          if (!hit || !it.contains(hit)) return true;
+        }
+        return false;
+      }).map((it) => `${it.textContent} ← ${(() => {
+        const r = it.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width * 0.15, r.top + r.height / 2);
+        return hit ? hit.className || hit.tagName : 'none';
+      })()}`);
+      // 적 수와 상관없이: 예고는 위쪽 띠(로그·?·설정 버튼) 아래에서 시작해야 한다.
+      // 적이 하나면 가운데라 안 겹쳐 보여도, 둘이면 왼쪽 적이 로그 밑에 깔린다.
+      const band = Math.max(...['.combat-log', '.combat-help', '.combat-gear']
+        .map((sel) => document.querySelector(sel))
+        .filter((e): e is Element => !!e && getComputedStyle(e).display !== 'none')
+        .map((e) => e.getBoundingClientRect().bottom), 0);
+      const intentTops = [...document.querySelectorAll('.intent')].map((e) => e.getBoundingClientRect().top);
+      // 적이 몇이든 성립해야 하는 약속: 적 영역의 윗여백이 그 띠를 비워 둔다.
+      const top = document.querySelector('.combat-top')!;
+      const reserved = top.getBoundingClientRect().top + parseFloat(getComputedStyle(top).paddingTop);
+      return { cards, pileRows, covered, band, intentTops, reserved };
+    });
+
+    expect(m.cards.length).toBeGreaterThan(0);
+    // 손패는 옆으로 밀어 넘기지만, 세로로는 카드 대부분이 화면 안에 있어야 한다.
+    for (const [i, visible] of m.cards.entries()) {
+      expect(visible, `${i + 1}번째 카드가 ${Math.round(visible * 100)}%만 보인다`).toBeGreaterThanOrEqual(0.85);
+    }
+    expect(m.pileRows, '덱·버림·소멸 버튼 줄 수').toBeLessThanOrEqual(2);
+    expect(m.covered, '가려진 행동 예고').toEqual([]);
+    for (const top of m.intentTops) expect(top, `예고(${top}px)가 위쪽 띠(${m.band}px) 안에 있다`).toBeGreaterThanOrEqual(m.band);
+    expect(m.reserved, `적 영역 윗여백(${m.reserved}px)이 위쪽 띠(${m.band}px)보다 얕다`).toBeGreaterThanOrEqual(m.band - 1);
+    expect(await sideScroll(page)).toBeLessThanOrEqual(1);
+
+  });
+}

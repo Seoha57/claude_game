@@ -20,6 +20,7 @@ npm run dev      # 개발 서버
 npm run build    # 타입 검사 + 프로덕션 빌드
 npm test         # 유닛 테스트 (vitest)
 npm run test:e2e # 브라우저 테스트 (playwright, firefox)
+npm run check:phones # 안드로이드·아이폰 기기 흉내로 화면 전체 스크린샷
 ```
 
 ## 밸런스 시뮬레이터
