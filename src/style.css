@@ -2005,6 +2005,10 @@ button:disabled {
   display: flex;
   gap: 16px;
 }
+/* 화면 높이가 고정이라 기본값(flex-shrink: 1)이면 휴대폰에서 줄이 눌려 유물 버튼 글자가 칸 밖으로 넘쳤다. 넘치면 스크롤한다. */
+.reward-screen > * { flex-shrink: 0; }
+/* 유물을 집거나 카드를 고른 뒤 다시 그릴 때는 카드를 또 뒤집지 않는다. */
+.reward-cards.no-flip .card { animation: none; }
 
 /* Reward card flip animation */
 .card-flip-container {

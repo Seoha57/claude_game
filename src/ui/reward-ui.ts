@@ -20,6 +20,8 @@ interface RewardChoiceUI {
   relicId: string | null;
   picked: boolean;
   rerollCount: number;
+  /** 카드를 이미 한 번 뒤집어 보였나 */
+  shown?: boolean;
 }
 
 let cachedReward: RewardChoiceUI | null = null;
@@ -36,6 +38,7 @@ function rerollCards(): void {
   const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
   cachedReward.cardChoices = rerollRewardCards(run, cur?.kind === 'elite', cachedReward.rerollCount);
   cachedReward.picked = false;
+  cachedReward.shown = false; // 새 카드는 다시 뒤집으며 보여 준다
   recordCards(cachedReward.cardChoices);
   holdTaps(); // 두 번 눌러 골드를 두 번 쓰지 않게
   rerender();
@@ -62,7 +65,8 @@ export function renderReward(): HTMLElement {
   const run = getRun();
   const reward = ensureReward();
 
-  const cardsRow = el('div', { class: 'reward-cards' });
+  const cardsRow = el('div', { class: reward.shown ? 'reward-cards no-flip' : 'reward-cards' });
+  reward.shown = true;
   const deckDefIds = new Set(run.player.deck.map((c) => c.defId));
   for (const id of reward.cardChoices) {
     const def = cardDef(id);
