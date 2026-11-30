@@ -3519,16 +3519,24 @@ button:disabled {
   .enemy-art { width: 44px !important; height: 44px !important; }
   .enemy.is-boss .enemy-art { width: 72px !important; height: 72px !important; }
   .enemy-name { font-size: 12px; }
-  /* Combat log: smaller and out of the way */
+  /* Combat log: smaller and out of the way.
+     로그·도움말·설정 버튼이 전투 위쪽 띠에 떠 있어서, 예전에는 첫 적의 행동 예고
+     (몇 데미지로 때리는지)를 로그가, 둘째 적의 예고 끝을 "?" 버튼이 덮었다.
+     휴대폰에서는 로그를 최근 두 줄짜리 띠로 줄이고 적들을 그 아래에서 시작한다. */
   .combat-log {
-    width: 150px;
-    max-height: 70px;
+    width: auto;
+    right: 84px;
+    max-height: none;
+    overflow: hidden;
     font-size: 9px;
     left: 6px;
     top: 6px;
-    padding: 4px 6px;
+    padding: 2px 6px;
     opacity: 0.85;
   }
+  .combat-log .entry { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .combat-log .entry:not(:nth-last-child(-n+2)) { display: none; }
+  .combat-top { padding-top: 42px; }
   .deck-pile { width: 54px; }
   .deck-pile-card { width: 54px; height: 74px; border-radius: 6px; }
   .deck-pile-card::before { font-size: 20px; }

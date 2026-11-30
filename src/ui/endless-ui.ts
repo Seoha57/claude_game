@@ -304,7 +304,9 @@ export function renderEndlessResult(): HTMLElement {
     value: savedNick,
     style: {
       background: 'var(--panel)', color: 'var(--fg)', border: '1px solid var(--accent)',
-      borderRadius: '6px', padding: '8px 12px', fontSize: '14px', width: '160px',
+      // 160px이면 영어 안내("Nickname (max 12 chars)")와 한글 12자 닉네임이 잘렸다.
+      // 휴대폰에서는 제출 버튼과 한 줄에 들어가도록 화면 폭의 60%까지만.
+      borderRadius: '6px', padding: '8px 12px', fontSize: '14px', width: '200px', maxWidth: '60vw',
     },
   }) as HTMLInputElement;
 
