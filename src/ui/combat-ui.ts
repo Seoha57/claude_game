@@ -249,6 +249,9 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
 
   const art = el('div', { class: 'enemy-art' });
   art.innerHTML = ENEMY_SVG[e.defId] ?? '👤';
+  // 프레임 애니메이션 박자. 화면을 다시 그려도 처음부터 다시 돌지 않게 지금 시각만큼 앞당기고,
+  // 같은 적 둘이 똑같이 움직이지 않게 자리마다 조금씩 어긋나게 한다.
+  art.style.setProperty('--afo', `-${Math.round(performance.now() + state.enemies.indexOf(e) * 437)}ms`);
 
   const enemyHpPct = e.hp / e.maxHp;
   const hpFill = el('div', { class: 'fill', style: { width: `${enemyHpPct * 100}%` } });
