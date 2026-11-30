@@ -6,6 +6,7 @@ import { cardDef } from '../content/cards';
 import { kwDesc } from './keywords';
 
 import { relicDef } from '../content/relics';
+import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { rollReward, rerollRewardCards } from '../run/rules';
 import { nodeById } from '../map/map';
 import { playSfx } from '../audio';
@@ -100,14 +101,17 @@ export function renderReward(): HTMLElement {
   const relicEl = reward.relicId
     ? (() => {
         const def = relicDef(reward.relicId!);
-        return el(
+        const hint = (reward as any)._relicTaken ? null : synergyHintEl(def.id, run.player.relics);
+        const btn = el(
           'button',
           {
             onClick: () => {
               if (!run.player.relics.includes(def.id)) {
+                const before = run.player.relics.slice();
                 run.player.relics.push(def.id);
                 playSfx('relic');
                 flashRelicAcquire();
+                announceNewSynergies(before, run.player.relics);
               }
               (reward as any)._relicTaken = true;
               close();
@@ -116,6 +120,7 @@ export function renderReward(): HTMLElement {
           },
           `${t('유물 획득')}: ${def.name} — ${def.description}`,
         );
+        return hint ? el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' } }, btn, hint) : btn;
       })()
     : null;
 

@@ -6,6 +6,7 @@ import { recordRelics } from '../codex';
 import { unlockNextAscension, getUnlockedMax } from '../ascension';
 import { enemyName } from '../content/enemies';
 import { relicDef } from '../content/relics';
+import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { getEffectiveDef } from '../content/cards';
 import { isCurseLike } from './deck-overlay';
 import type { RunState } from '../types';
@@ -87,6 +88,7 @@ export function renderChapterClear(): HTMLElement {
         },
         el('div', { style: { fontWeight: 'bold', marginBottom: '8px' } }, relic.name),
         el('div', { style: { fontSize: '12px', color: 'var(--muted)', lineHeight: '1.5' } }, relic.description),
+        ...(isOwned ? [] : [synergyHintEl(relic.id, run.player.relics)].filter((x): x is HTMLElement => !!x)),
         isOwned
           ? el('div', { style: { color: 'var(--good)', fontSize: '12px', marginTop: '8px' } }, `✓ ${t('획득')}`)
           : isTentative
@@ -113,7 +115,9 @@ export function renderChapterClear(): HTMLElement {
             if (getScreen() !== 'chapter_clear') return;
             // Finalize tentative pick (if any) before moving on
             if (!alreadyConfirmed && tentativeId) {
+              const before = run.player.relics.slice();
               run.player.relics.push(tentativeId);
+              announceNewSynergies(before, run.player.relics);
               applyBossRelicOnPickup(tentativeId);
               playSfx('relic');
               const list: number[] = (run as any)._bossRelicPickedChapters ?? [];

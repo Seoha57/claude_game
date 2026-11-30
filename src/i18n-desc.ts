@@ -8,6 +8,8 @@ import { getLang } from './i18n';
 
 const FRAGMENTS: Record<string, string> = {
   // 2026-11-30 공용 유물
+  '전투 시작 시 물약 칸이 비어 있으면 무작위 물약 {n}개.': 'At combat start, gain {n} random potion if you have a free slot.',
+  '전투 시작 시 카드 {n}장 드로우.': 'At combat start, draw {n}.',
   '매 턴 시작 시 무작위 적에게 화상 +{n}.': 'At the start of each turn, apply {n} Burn to a random enemy.',
   '방어 카드를 사용할 때마다 방어도 +{n}.': 'Whenever you play a Skill, gain {n} Block.',
   '상점 가격 {n}% 할인.': 'Shop prices are {n}% lower.',

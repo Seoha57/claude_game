@@ -8,6 +8,7 @@ import { getRunOrNull } from '../state';
 import { checkBurnKill } from '../achievements';
 import { getEffectiveDef } from '../content/cards';
 import { getActiveSynergies, RELIC_DEFS } from '../content/relics';
+import { POTION_LIST } from '../content/potions';
 import { t, tTarget } from '../i18n';
 
 const PLAYER_DRAW = 5;
@@ -562,6 +563,23 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
         break;
       case 'gamblers_fortune':
         cs.flags.diceMinimum = Math.max(cs.flags.diceMinimum ?? 0, 2);
+        break;
+      case 'master_alchemist': {
+        const run = getRunOrNull();
+        if (run && run.player.potions.length < 3) {
+          const list = POTION_LIST;
+          run.player.potions.push(list[Math.floor(cs.rng() * list.length)].id);
+        }
+        break;
+      }
+      case 'perfect_rhythm':
+        drawCards(cs, 2);
+        break;
+      case 'apex_hunter':
+        for (const e of cs.enemies) applyStatus(e, 'weak', 2);
+        break;
+      case 'wildfire':
+        for (const e of cs.enemies) applyStatus(e, 'burn', 4);
         break;
     }
   }

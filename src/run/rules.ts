@@ -20,7 +20,7 @@ import {
   BLOOD_MAGE_COMMON_CARDS, BLOOD_MAGE_UNCOMMON_CARDS, BLOOD_MAGE_RARE_CARDS,
   canUpgrade,
 } from '../content/cards';
-import { PICKABLE_RELICS, ELITE_RELICS, BOSS_RELICS, getActiveSynergies } from '../content/relics';
+import { PICKABLE_RELICS, ELITE_RELICS, BOSS_RELICS, getActiveSynergies, synergyHintsFor } from '../content/relics';
 import { POTION_LIST, POTION_DEFS } from '../content/potions';
 import { isCardUnlocked, isRelicUnlocked } from '../unlocks';
 import { getModifiers } from '../ascension';
@@ -377,13 +377,18 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
         if (target.length > 0) sfx('upgrade');
         break;
       }
-      case 'add_random_relic': {
+      case 'add_random_relic':
+      case 'add_synergy_relic': {
         const ignoreLocks = !!run.dailyConfig;
         const allowed = ignoreLocks ? PICKABLE_RELICS : PICKABLE_RELICS.filter((r) => isRelicUnlocked(r));
         const source = allowed.length > 0 ? allowed : PICKABLE_RELICS;
         const unowned = source.filter((r) => !p.relics.includes(r.id));
+        // 감정사: 가진 유물과 짝이 맞는 것부터. 없으면 무작위와 같다.
+        const matching = effect.kind === 'add_synergy_relic'
+          ? unowned.filter((r) => synergyHintsFor(r.id, p.relics).some((h) => h.complete))
+          : [];
         if (unowned.length > 0) {
-          const chosen = pick(rng, unowned);
+          const chosen = pick(rng, matching.length > 0 ? matching : unowned);
           p.relics.push(chosen.id);
           gains.relicId = chosen.id;
           sfx('relic');

@@ -4,6 +4,7 @@ import { kwDesc } from './keywords';
 import { getRun, makeCard, setScreen, canAddCard } from '../state';
 import { cardDef, getEffectiveDef } from '../content/cards';
 import { relicDef } from '../content/relics';
+import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { POTION_DEFS } from '../content/potions';
 import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
@@ -193,6 +194,7 @@ function renderRelicItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild
     (() => { const ri = el('div', { style: { width: '32px', height: '32px' } }); const rs = RELIC_SVG[item.id!]; ri.innerHTML = rs || ic('gem'); return ri; })(),
     el('div', { style: { fontWeight: 'bold' } }, def.name),
     el('div', { style: { fontSize: '12px', color: 'var(--muted)', textAlign: 'center' } }, kwDesc(def.description)),
+    ...(item.sold ? [] : [synergyHintEl(def.id, run.player.relics)].filter((x): x is HTMLElement => !!x)),
     item.sold || alreadyOwned
       ? el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, alreadyOwned ? t('이미 보유') : t('판매 완료'))
       : (() => { const b = el('button', {
@@ -200,8 +202,10 @@ function renderRelicItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild
             onClick: () => {
               if (item.sold || run.player.gold < item.price) return;
               run.player.gold -= item.price;
+              const before = run.player.relics.slice();
               run.player.relics.push(def.id);
               playSfx('relic');
+              announceNewSynergies(before, run.player.relics);
               item.sold = true;
               rebuild();
             },

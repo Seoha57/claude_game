@@ -580,11 +580,55 @@ export const SYNERGY_SETS: SynergySet[] = [
     description: '전투 시작 시 주사위 최솟값 2 (첫 전투 턴).',
     timing: 'combat_start',
   },
+  // ── 2026-11-30 추가: 새 유물과 기존 유물을 잇는다 ──
+  // 이벤트 5개(유물 감정사 등)와 함께 넣고 쟀다. 처음 보는 시드(5000000), 2000판:
+  // A0 평균 51.4 → 51.6% · 편차 6.3 → 5.5%p, A10 평균 9.8 → 9.8% · 편차 2.8 → 3.6%p.
+  // 난이도는 그대로다. (같은 기준 코드가 시드 7000000에서는 A0 편차 3.5%p였다 —
+  // 직업 편차 숫자 자체가 시드에 따라 3%p쯤 흔들린다.)
+  {
+    id: 'master_alchemist',
+    name: '연금술의 대가',
+    relics: ['potion_belt', 'alchemist_kit'],
+    description: '전투 시작 시 물약 칸이 비어 있으면 무작위 물약 1개.',
+    timing: 'combat_start',
+  },
+  {
+    id: 'perfect_rhythm',
+    name: '완벽한 박자',
+    relics: ['metronome', 'pen_nib'],
+    description: '전투 시작 시 카드 2장 드로우.',
+    timing: 'combat_start',
+  },
+  {
+    id: 'apex_hunter',
+    name: '최상위 포식자',
+    relics: ['hunters_mark', 'war_drum'],
+    description: '전투 시작 시 모든 적에게 약화 +2.',
+    timing: 'combat_start',
+  },
+  {
+    id: 'wildfire',
+    name: '들불',
+    relics: ['ember_charm', 'ember_stone'],
+    description: '전투 시작 시 모든 적에게 화상 +4.',
+    timing: 'combat_start',
+  },
 ];
 
 /** 화면에 내보낼 시너지 — 이름·설명을 현재 언어로. */
 export function localizeSynergy(s: SynergySet): SynergySet {
   return { ...s, name: tName(s.name), description: tDesc(s.description) };
+}
+
+/**
+ * 이 유물이 들어가는 시너지와, 이미 가진 유물로 완성되는지.
+ * 유물을 고르는 화면(보상·상점·보스 유물)이 "이걸 고르면 시너지"를 보여 주는 데 쓴다.
+ */
+export function synergyHintsFor(relicId: string, owned: string[]): { set: SynergySet; partner: string; complete: boolean }[] {
+  return SYNERGY_SETS.filter((s) => s.relics.includes(relicId)).map((s) => {
+    const partner = s.relics[0] === relicId ? s.relics[1] : s.relics[0];
+    return { set: localizeSynergy(s), partner, complete: owned.includes(partner) };
+  });
 }
 
 /** 갖춘 시너지 목록. 이름이 화면·전투 기록에 그대로 나가므로 번역해서 준다. */

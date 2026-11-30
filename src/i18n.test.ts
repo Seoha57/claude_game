@@ -77,6 +77,14 @@ describe('영어 모드에 한국어가 남지 않는다', () => {
     expect(leaks(relics.getActiveSynergies(relics.RELIC_LIST.map((r) => r.id)).map((x) => [x.id, x.name]))).toEqual([]);
   });
 
+  it('이벤트 제목·본문·선택지·결과', async () => {
+    const { EVENT_DEFS } = await import('./content/events');
+    const { t } = await import('./i18n');
+    const entries: [string, string][] = EVENT_DEFS.flatMap((e) =>
+      [e.title, e.description, ...e.choices.flatMap((c) => [c.label, c.result])].map((s) => [e.id, t(s)] as [string, string]));
+    expect(leaks(entries)).toEqual([]);
+  });
+
   it('적 이름', () => {
     const entries: [string, string][] = Object.keys(enemies.ENEMY_DEFS).map((id) => [id, enemies.enemyName(id)]);
     expect(leaks(entries)).toEqual([]);

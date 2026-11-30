@@ -1396,6 +1396,14 @@ const EN: Record<string, string> = {
   '광기의 속삭임: 카드 1장 강제 버림': 'Whisper of Madness: forced you to discard 1 card',
   '흡혈 박쥐: HP +3 회복': 'Vampire Bat: healed 3 HP',
 
+  // 유물 시너지 안내
+  '시너지 완성': 'Synergy complete',
+  '시너지 완성!': 'Synergy complete!',
+  '연금술의 대가': 'Master Alchemist',
+  '완벽한 박자': 'Perfect Rhythm',
+  '최상위 포식자': 'Apex Hunter',
+  '들불': 'Wildfire',
+
   // 2026-11-30 공용 유물·물약
   '불씨 부적': 'Ember Charm',
   '단단한 장갑': 'Steady Gloves',

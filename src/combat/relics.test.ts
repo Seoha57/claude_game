@@ -498,3 +498,50 @@ describe('공용 유물·물약 (2026-11-30)', () => {
     expect(s.enemies.map((e) => e.hp)).toEqual([hps[0] - 13, hps[1] - 18]);
   });
 });
+
+describe('새 시너지·이벤트 (2026-11-30)', () => {
+  function fightWith(extra: string[], enemies = ['jaw_worm']): CombatState {
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push(...extra);
+    return startCombat(run.player, enemies, 1);
+  }
+
+  it('완벽한 박자: 카드 2장 더 뽑는다', () => {
+    const plain = fightWith(['metronome']).player.hand.length;
+    expect(fightWith(['metronome', 'pen_nib']).player.hand.length).toBe(plain + 2);
+  });
+
+  it('최상위 포식자·들불: 모든 적에게 약화 +2 / 화상 +4', () => {
+    const s = fightWith(['hunters_mark', 'war_drum', 'ember_charm', 'ember_stone'], ['jaw_worm', 'cultist']);
+    for (const e of s.enemies) expect(getStatus(e.statuses, 'weak')).toBe(1 + 2); // 전쟁의 북 1 + 시너지 2
+    // 불씨 돌 3 + 시너지 4를 둘 다, 불씨 부적 2는 1턴 시작에 한 마리만
+    expect(s.enemies.reduce((n, e) => n + getStatus(e.statuses, 'burn'), 0)).toBe((3 + 4) * 2 + 2);
+  });
+
+  it('연금술의 대가: 물약 칸이 비어 있으면 하나 채운다', () => {
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push('potion_belt', 'alchemist_kit');
+    run.player.potions = [];
+    startCombat(run.player, ['jaw_worm'], 1);
+    expect(run.player.potions.length).toBe(1);
+    run.player.potions = ['health_potion', 'health_potion', 'health_potion'];
+    startCombat(run.player, ['jaw_worm'], 1);
+    expect(run.player.potions.length, '가득 차 있으면 그대로').toBe(3);
+  });
+
+  it('유물 감정사: 가진 유물과 짝이 맞는 유물을 준다', async () => {
+    const { applyEventEffects } = await import('../run/rules');
+    const { getActiveSynergies } = await import('../content/relics');
+    // 격노의 깃발은 고급 유물이라 첫 승리 뒤에 풀린다. 잠긴 유물은 감정사도 안 준다.
+    localStorage.setItem('dod_stats', JSON.stringify({ version: 1, totalRuns: 3, totalWins: 3, totalTrueWins: 0, totalLosses: 0, perCharacter: {} }));
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push('vajra'); // 짝: 격노의 깃발. 검사의 불타는 피도 뼈에 붙은 고기와 짝이다.
+    const before = getActiveSynergies(run.player.relics).length;
+    const gains = applyEventEffects(run, [{ kind: 'add_synergy_relic' }]);
+    expect(['fury_banner', 'meat_on_the_bone']).toContain(gains.relicId);
+    expect(getActiveSynergies(run.player.relics).length).toBe(before + 1);
+  });
+});

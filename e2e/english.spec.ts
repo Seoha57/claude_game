@@ -51,8 +51,9 @@ test('영어 모드에서 이벤트가 영어로 보인다', async ({ page }) =>
   await page.locator('.map-node.event.accessible').first().click();
   await page.waitForTimeout(900);
   await expect(page.locator('.event-screen')).toBeVisible();
-  const body = await page.locator('body').innerText();
-  expect(body, '이벤트 제목').toContain('Dimensional Rift');
-  expect(body, '이벤트 본문').toContain('violet light');
-  expect(body, '선택지').toContain('Step back');
+  // 어떤 이벤트가 나올지는 이벤트 목록에 따라 바뀐다 (2026-11-30에 5개를 넣자 seed 1의
+  // 이벤트가 바뀌었다). 특정 문장 대신, 나온 이벤트 화면에 한글이 없는지 본다.
+  const text = await page.locator('.event-screen').innerText();
+  expect(text.length, '이벤트 화면이 비었다').toBeGreaterThan(40);
+  expect(text.match(/[가-힣]+/g) ?? [], '이벤트 화면에 남은 한국어').toEqual([]);
 });

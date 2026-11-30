@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { announceNewSynergies } from './synergy-hint';
 import { t } from '../i18n';
 import { getRun, setScreen } from '../state';
 import type { EventEffect, EventChoice } from '../content/events';
@@ -97,7 +98,9 @@ export function renderEvent(): HTMLElement {
   }
 
   function applyEffects(effects: EventEffect[]): void {
+    const relicsBefore = run.player.relics.slice();
     const gains = applyEventEffects(run, effects);
+    announceNewSynergies(relicsBefore, run.player.relics);
     for (const name of gains.sfx) playSfx(name as Parameters<typeof playSfx>[0]);
     if (gains.relicId) recordRelic(gains.relicId);
     for (const id of gains.cardIds) recordCard(id);
@@ -118,7 +121,7 @@ function choiceTone(choice: EventChoice): ChoiceTone {
   for (const e of choice.effects) {
     if (e.kind === 'lose_hp' || e.kind === 'lose_gold' || e.kind === 'add_curse') hasCost = true;
     if (e.kind === 'max_hp' && e.amount < 0) hasCost = true;
-    if (e.kind === 'heal' || e.kind === 'gold' || e.kind === 'add_random_relic'
+    if (e.kind === 'heal' || e.kind === 'gold' || e.kind === 'add_random_relic' || e.kind === 'add_synergy_relic'
         || e.kind === 'add_card' || e.kind === 'add_potion'
         || e.kind === 'upgrade_random') hasGain = true;
     if (e.kind === 'max_hp' && e.amount > 0) hasGain = true;
@@ -152,6 +155,7 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'add_card':       label = `${ic('card')} ${t('카드')} (${e.rarity})`;      cls += ' gain'; break;
     case 'add_potion':     label = `${ic('potion_small')} ${t('물약')}`;            cls += ' gain'; break;
     case 'add_random_relic': label = `${ic('gem')} ${t('유물')}`;                   cls += ' gain'; break;
+    case 'add_synergy_relic': label = `⚡ ${t('시너지 유물')}`;                 cls += ' gain'; break;
     case 'upgrade_random': label = `${ic('star')} ${t('강화')} ×${e.count}`;        cls += ' gain'; break;
     case 'add_curse':      label = `${ic('poison')} ${t('저주')} ×${e.count}`;      cls += ' cost'; break;
     case 'add_blessing':   label = `${ic('sparkle')} ${t('축복')} ×${e.count}`;     cls += ' gain'; break;

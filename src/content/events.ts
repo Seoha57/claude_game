@@ -7,6 +7,8 @@ export type EventEffect =
   | { kind: 'add_blessing'; count: number }
   | { kind: 'upgrade_random'; count: number }
   | { kind: 'add_random_relic' }
+  /** 가진 유물과 시너지를 완성하는 유물. 그런 게 없으면 무작위 유물. */
+  | { kind: 'add_synergy_relic' }
   | { kind: 'add_card'; rarity: 'common' | 'uncommon' | 'rare' }
   | { kind: 'add_potion' }
   | { kind: 'max_hp'; amount: number };
@@ -595,6 +597,66 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '균열에 손을 뻗는다 (HP -12)', result: '차원의 에너지가 몸에 스며들었다. 더 강해진 느낌이다.', effects: [{ kind: 'lose_hp', amount: 12 }, { kind: 'upgrade_random', count: 2 }, { kind: 'max_hp', amount: 5 }] },
       { label: '균열에 금화를 던진다 (30골드)', result: '금화가 빛나며 희귀한 유물로 변했다!', condition: { kind: 'min_gold', amount: 30 }, effects: [{ kind: 'lose_gold', amount: 30 }, { kind: 'add_random_relic' }] },
       { label: '관찰만 한다', result: '균열의 패턴을 관찰해 비전 지식을 얻었다.', effects: [{ kind: 'add_card', rarity: 'rare' }] },
+    ],
+  },
+  // ── 2026-11-30 추가: 새 유물·물약·시너지로 이어지는 이벤트 ──
+  {
+    id: 'wandering_apothecary',
+    title: '떠돌이 약제사',
+    emoji: '🧪',
+    mood: 'warm',
+    description: '약초 냄새를 풍기는 약제사가 수레를 세웠다. 병마다 다른 빛깔의 물약이 출렁인다.',
+    choices: [
+      { label: '물약을 산다 (40골드)', result: '약제사가 병 두 개를 골라 건넸다.', condition: { kind: 'min_gold', amount: 40 }, effects: [{ kind: 'lose_gold', amount: 40 }, { kind: 'add_potion' }, { kind: 'add_potion' }] },
+      { label: '시음해 본다 (HP -4)', result: '속이 뒤집혔지만, 약제사가 미안하다며 한 병을 쥐여 주었다.', effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'add_potion' }] },
+      { label: '지나친다', result: '약제사는 다음 손님을 기다렸다.', effects: [] },
+    ],
+  },
+  {
+    id: 'relic_appraiser',
+    title: '유물 감정사',
+    emoji: '🔍',
+    mood: 'gold',
+    description: '돋보기를 낀 감정사가 당신의 유물을 훑어본다. "이 녀석과 짝이 맞는 물건이 있지요."',
+    choices: [
+      { label: '짝을 찾아 달라고 한다 (60골드)', result: '감정사가 창고에서 꼭 맞는 짝을 꺼내 왔다.', condition: { kind: 'min_gold', amount: 60 }, effects: [{ kind: 'lose_gold', amount: 60 }, { kind: 'add_synergy_relic' }] },
+      { label: '감정만 받는다', result: '"좋은 물건들이군요." 감정사는 고개를 끄덕였다.', effects: [] },
+    ],
+  },
+  {
+    id: 'hunters_camp',
+    title: '사냥꾼 야영지',
+    emoji: '🏕️',
+    mood: 'nature',
+    description: '모닥불 곁에 사냥꾼들이 모여 있다. 오늘 밤 큰 짐승을 잡으러 간다고 한다.',
+    choices: [
+      { label: '사냥에 따라나선다 (HP -10)', result: '짐승을 쓰러뜨렸다. 사냥꾼들이 전리품을 나눠 주었다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'add_random_relic' }, { kind: 'gold', amount: 20 }] },
+      { label: '구운 고기를 얻어먹는다', result: '배를 든든히 채우고 기운을 되찾았다.', effects: [{ kind: 'heal', amount: 15 }] },
+      { label: '지나친다', result: '사냥꾼들에게 행운을 빌어 주고 떠났다.', effects: [] },
+    ],
+  },
+  {
+    id: 'war_archive',
+    title: '전쟁 기록 보관소',
+    emoji: '📜',
+    mood: 'mystic',
+    description: '먼지 쌓인 서가에 옛 전쟁의 기록이 빼곡하다. 이름 모를 영웅들의 싸움이 적혀 있다.',
+    choices: [
+      { label: '옛 전투를 연구한다', result: '영웅들의 전술에서 배울 것이 많았다.', effects: [{ kind: 'upgrade_random', count: 2 }] },
+      { label: '기록을 몰래 팔아넘긴다', result: '값은 꽤 받았지만, 영웅들의 원망이 따라붙는다.', effects: [{ kind: 'gold', amount: 70 }, { kind: 'add_curse', count: 1 }] },
+      { label: '떠난다', result: '기록을 제자리에 두고 나왔다.', effects: [] },
+    ],
+  },
+  {
+    id: 'wandering_drummer',
+    title: '떠돌이 악사',
+    emoji: '🥁',
+    mood: 'warm',
+    description: '북을 멘 악사가 신나는 박자를 두드린다. 발이 저절로 움직인다.',
+    choices: [
+      { label: '박자에 맞춰 춤춘다', result: '한참을 춤추고 나니 몸이 가벼워졌다.', effects: [{ kind: 'max_hp', amount: 4 }] },
+      { label: '팁을 준다 (25골드)', result: '악사가 답례로 비장의 악보를 건넸다.', condition: { kind: 'min_gold', amount: 25 }, effects: [{ kind: 'lose_gold', amount: 25 }, { kind: 'add_card', rarity: 'uncommon' }] },
+      { label: '지나친다', result: '박자가 멀어져 갔다.', effects: [] },
     ],
   },
   {

@@ -214,3 +214,50 @@ describe('무한 던전 입구', () => {
     }
   });
 });
+
+describe('유물 시너지가 고르는 순간에 보인다', () => {
+  it('상점: 짝을 가졌으면 "시너지 완성", 아니면 짝 이름을 흐리게', async () => {
+    const { buildShopItems } = await import('../run/rules');
+    const run = standOn('shop');
+    const relicIds = buildShopItems(run).filter((i) => i.kind === 'relic').map((i) => i.id!);
+    const { SYNERGY_SETS } = await import('../content/relics');
+    const set = SYNERGY_SETS.find((s) => s.relics.some((r) => relicIds.includes(r)));
+    if (!set) return; // 이 시드의 상점에 시너지 유물이 없으면 넘어간다 (아래 단위 검사가 본다)
+    const offered = set.relics.find((r) => relicIds.includes(r))!;
+    const partner = set.relics.find((r) => r !== offered)!;
+
+    let root = renderShop();
+    let line = [...root.querySelectorAll('.synergy-hint-line')].map((e) => e.className);
+    expect(line.some((c) => !c.includes('complete'))).toBe(true);
+
+    run.player.relics.push(partner);
+    root = renderShop();
+    expect(root.querySelector('.synergy-hint-line.complete')?.textContent).toContain('시너지 완성');
+  });
+
+  it('짝 힌트: 받침에 따라 와·과, 영어는 어순을 바꾼다', async () => {
+    const { synergyHintEl } = await import('./synergy-hint');
+    const i18n = await import('../i18n');
+    // 바즈라(받침 없음) → 와, 닻(받침) → 과
+    expect(synergyHintEl('fury_banner', [])!.textContent).toContain('바즈라와 시너지');
+    expect(synergyHintEl('dragon_scale', [])!.textContent).toContain('닻과 시너지');
+    expect(synergyHintEl('fury_banner', ['vajra'])!.textContent).toContain('시너지 완성');
+    i18n.setLang('en');
+    try {
+      expect(synergyHintEl('fury_banner', [])!.textContent).toContain('Synergy with Vajra');
+    } finally {
+      i18n.setLang('ko');
+    }
+    expect(synergyHintEl('anchor', ['anchor'])).toBeNull();
+  });
+
+  it('짝이 맞춰지는 순간 알림이 뜬다', async () => {
+    const { announceNewSynergies } = await import('./synergy-hint');
+    document.body.innerHTML = '<div id="app"></div>';
+    announceNewSynergies(['vajra'], ['vajra', 'fury_banner']);
+    expect(document.querySelector('.synergy-toast')?.textContent).toContain('전쟁의 군주');
+    document.body.innerHTML = '<div id="app"></div>';
+    announceNewSynergies(['vajra', 'fury_banner'], ['vajra', 'fury_banner', 'anchor']);
+    expect(document.querySelector('.synergy-toast'), '이미 있던 시너지는 다시 안 알린다').toBeNull();
+  });
+});
