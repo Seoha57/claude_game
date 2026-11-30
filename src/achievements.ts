@@ -31,53 +31,53 @@ export interface AchievementDef {
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   // ── Progression ──
-  { id: 'first_win',    title: t('첫 영웅'),   description: t('일반 엔딩(챕터 3 클리어)을 한 번 달성.'),     emoji: '🏆', category: 'progression' },
-  { id: 'true_win',     title: t('진정한 영웅'), description: t('진엔딩(차원의 지배자 처치)을 달성.'),        emoji: '✨', category: 'progression' },
-  { id: 'all_classes_win',  title: t('만능 모험가'),  description: tn('{n} 캐릭터 모두로 일반 엔딩 달성.', ALL_CLASSES.length),     emoji: '🎭', category: 'progression' },
-  { id: 'all_classes_true', title: t('경지에 오르다'), description: tn('{n} 캐릭터 모두로 진엔딩 달성.', ALL_CLASSES.length),         emoji: '👑', category: 'progression' },
+  { id: 'first_win',    get title() { return t('첫 영웅'); },   get description() { return t('일반 엔딩(챕터 3 클리어)을 한 번 달성.'); },     emoji: '🏆', category: 'progression' },
+  { id: 'true_win',     get title() { return t('진정한 영웅'); }, get description() { return t('진엔딩(차원의 지배자 처치)을 달성.'); },        emoji: '✨', category: 'progression' },
+  { id: 'all_classes_win',  get title() { return t('만능 모험가'); },  get description() { return tn('{n} 캐릭터 모두로 일반 엔딩 달성.', ALL_CLASSES.length); },     emoji: '🎭', category: 'progression' },
+  { id: 'all_classes_true', get title() { return t('경지에 오르다'); }, get description() { return tn('{n} 캐릭터 모두로 진엔딩 달성.', ALL_CLASSES.length); },         emoji: '👑', category: 'progression' },
 
   // ── Character ──
-  { id: 'sword_clear',  title: t('검사 클리어'),    description: t('검사로 일반 엔딩 달성.'),    emoji: '⚔️', category: 'character' },
-  { id: 'gun_clear',    title: t('총잡이 클리어'),    description: t('총잡이로 일반 엔딩 달성.'),    emoji: '🔫', category: 'character' },
-  { id: 'fight_clear',  title: t('격투가 클리어'),  description: t('격투가로 일반 엔딩 달성.'),  emoji: '🥊', category: 'character' },
-  { id: 'mage_clear',   title: t('마법사 클리어'),  description: t('마법사로 일반 엔딩 달성.'),  emoji: '🔮', category: 'character' },
-  { id: 'priest_clear', title: t('성직자 클리어'),  description: t('성직자로 일반 엔딩 달성.'),  emoji: '⛪', category: 'character' },
-  { id: 'thief_clear',  title: t('도적 클리어'),    description: t('도적으로 일반 엔딩 달성.'),  emoji: '🗡️', category: 'character' },
-  { id: 'summoner_clear', title: t('정령술사 클리어'), description: t('정령술사로 일반 엔딩 달성.'), emoji: '🪬', category: 'character' },
-  { id: 'engineer_clear', title: t('공학자 클리어'), description: t('공학자로 일반 엔딩 달성.'), emoji: '🔧', category: 'character' },
-  { id: 'gambler_clear', title: t('갬블러 클리어'), description: t('갬블러로 일반 엔딩 달성.'), emoji: '🎲', category: 'character' },
-  { id: 'blood_mage_clear', title: t('혈술사 클리어'), description: t('혈술사로 일반 엔딩 달성.'), emoji: '🩸', category: 'character' },
+  { id: 'sword_clear',  get title() { return t('검사 클리어'); },    get description() { return t('검사로 일반 엔딩 달성.'); },    emoji: '⚔️', category: 'character' },
+  { id: 'gun_clear',    get title() { return t('총잡이 클리어'); },    get description() { return t('총잡이로 일반 엔딩 달성.'); },    emoji: '🔫', category: 'character' },
+  { id: 'fight_clear',  get title() { return t('격투가 클리어'); },  get description() { return t('격투가로 일반 엔딩 달성.'); },  emoji: '🥊', category: 'character' },
+  { id: 'mage_clear',   get title() { return t('마법사 클리어'); },  get description() { return t('마법사로 일반 엔딩 달성.'); },  emoji: '🔮', category: 'character' },
+  { id: 'priest_clear', get title() { return t('성직자 클리어'); },  get description() { return t('성직자로 일반 엔딩 달성.'); },  emoji: '⛪', category: 'character' },
+  { id: 'thief_clear',  get title() { return t('도적 클리어'); },    get description() { return t('도적으로 일반 엔딩 달성.'); },  emoji: '🗡️', category: 'character' },
+  { id: 'summoner_clear', get title() { return t('정령술사 클리어'); }, get description() { return t('정령술사로 일반 엔딩 달성.'); }, emoji: '🪬', category: 'character' },
+  { id: 'engineer_clear', get title() { return t('공학자 클리어'); }, get description() { return t('공학자로 일반 엔딩 달성.'); }, emoji: '🔧', category: 'character' },
+  { id: 'gambler_clear', get title() { return t('갬블러 클리어'); }, get description() { return t('갬블러로 일반 엔딩 달성.'); }, emoji: '🎲', category: 'character' },
+  { id: 'blood_mage_clear', get title() { return t('혈술사 클리어'); }, get description() { return t('혈술사로 일반 엔딩 달성.'); }, emoji: '🩸', category: 'character' },
 
   // ── Difficulty ──
-  { id: 'asc5',  title: t('등반자'),  description: t('등반 A5 이상에서 일반 엔딩 달성.'),  emoji: '⛰', category: 'difficulty' },
-  { id: 'asc10', title: t('정상 정복'), description: t('등반 A10에서 일반 엔딩 달성.'),     emoji: '🏔', category: 'difficulty' },
+  { id: 'asc5',  get title() { return t('등반자'); },  get description() { return t('등반 A5 이상에서 일반 엔딩 달성.'); },  emoji: '⛰', category: 'difficulty' },
+  { id: 'asc10', get title() { return t('정상 정복'); }, get description() { return t('등반 A10에서 일반 엔딩 달성.'); },     emoji: '🏔', category: 'difficulty' },
 
   // ── Combat ──
-  { id: 'one_shot',   title: t('일격필살'),  description: t('단일 카드로 30 이상 데미지.'), emoji: '💥', category: 'combat' },
-  { id: 'iron_wall',  title: t('철벽'),      description: t('한 전투에서 방어도 50 이상 누적.'), emoji: '🛡', category: 'combat' },
-  { id: 'quick_kill', title: t('신속 처리'), description: t('3턴 이내로 전투 승리.'),       emoji: '💨', category: 'combat' },
-  { id: 'mighty',     title: t('강해지다'),  description: t('힘 +8 이상 보유.'),            emoji: '💪', category: 'combat' },
-  { id: 'pyromaniac', title: t('불의 마스터'), description: t('화상으로 적을 처치.'),         emoji: '🔥', category: 'combat' },
-  { id: 'cryomancer', title: t('얼음의 지배자'), description: t('빙결로 적 행동을 4턴 연속 봉인.'), emoji: '❄', category: 'combat' },
-  { id: 'venomous',   title: t('맹독술사'),  description: t('한 적에게 중독 20 이상 누적.'), emoji: '☠️', category: 'combat' },
-  { id: 'big_hit',    title: t('필살의 일격'), description: t('단일 카드로 60 이상 데미지.'), emoji: '🌟', category: 'combat' },
-  { id: 'spirit_master', title: t('정령의 주인'), description: t('한 전투에서 의식(ritual) 10 이상 누적.'), emoji: '🪬', category: 'combat' },
-  { id: 'glass_cannon',  title: t('유리 대포'),   description: t('HP 1인 상태에서 전투 승리.'), emoji: '💀', category: 'combat' },
-  { id: 'soul_eater',    title: t('영혼 포식자'), description: t('한 전투에서 카드 10장 이상 소멸.'), emoji: '🌀', category: 'combat' },
+  { id: 'one_shot',   get title() { return t('일격필살'); },  get description() { return t('단일 카드로 30 이상 데미지.'); }, emoji: '💥', category: 'combat' },
+  { id: 'iron_wall',  get title() { return t('철벽'); },      get description() { return t('한 전투에서 방어도 50 이상 누적.'); }, emoji: '🛡', category: 'combat' },
+  { id: 'quick_kill', get title() { return t('신속 처리'); }, get description() { return t('3턴 이내로 전투 승리.'); },       emoji: '💨', category: 'combat' },
+  { id: 'mighty',     get title() { return t('강해지다'); },  get description() { return t('힘 +8 이상 보유.'); },            emoji: '💪', category: 'combat' },
+  { id: 'pyromaniac', get title() { return t('불의 마스터'); }, get description() { return t('화상으로 적을 처치.'); },         emoji: '🔥', category: 'combat' },
+  { id: 'cryomancer', get title() { return t('얼음의 지배자'); }, get description() { return t('빙결로 적 행동을 4턴 연속 봉인.'); }, emoji: '❄', category: 'combat' },
+  { id: 'venomous',   get title() { return t('맹독술사'); },  get description() { return t('한 적에게 중독 20 이상 누적.'); }, emoji: '☠️', category: 'combat' },
+  { id: 'big_hit',    get title() { return t('필살의 일격'); }, get description() { return t('단일 카드로 60 이상 데미지.'); }, emoji: '🌟', category: 'combat' },
+  { id: 'spirit_master', get title() { return t('정령의 주인'); }, get description() { return t('한 전투에서 의식(ritual) 10 이상 누적.'); }, emoji: '🪬', category: 'combat' },
+  { id: 'glass_cannon',  get title() { return t('유리 대포'); },   get description() { return t('HP 1인 상태에서 전투 승리.'); }, emoji: '💀', category: 'combat' },
+  { id: 'soul_eater',    get title() { return t('영혼 포식자'); }, get description() { return t('한 전투에서 카드 10장 이상 소멸.'); }, emoji: '🌀', category: 'combat' },
 
   // ── Collection ──
-  { id: 'cards_30',  title: t('카드 수집가'), description: t('30종 카드 발견.'),  emoji: '📖', category: 'collection' },
-  { id: 'cards_60',  title: t('카드 박사'),   description: t('60종 카드 발견.'),  emoji: '📚', category: 'collection' },
-  { id: 'cards_120', title: t('카드 마스터'), description: t('120종 카드 발견.'), emoji: '🃏', category: 'collection' },
-  { id: 'relics_5',  title: t('유물 탐험가'), description: t('5종 유물 발견.'),   emoji: '💎', category: 'collection' },
-  { id: 'relics_15', title: t('유물 수집가'), description: t('15종 유물 발견.'),  emoji: '👑', category: 'collection' },
-  { id: 'relics_30', title: t('유물의 군주'), description: t('30종 유물 발견.'),  emoji: '🏛️', category: 'collection' },
-  { id: 'enemies_15',  title: t('사냥 입문'),   description: t('15종 적 처치.'),      emoji: '🐾', category: 'collection' },
-  { id: 'enemies_30',  title: t('현상금 사냥꾼'), description: t('30종 적 처치.'),      emoji: '🎯', category: 'collection' },
-  { id: 'synergy_1',   title: t('첫 조합'),     description: t('유물 시너지를 처음 완성.'),  emoji: '⚡', category: 'collection' },
-  { id: 'synergy_6',   title: t('조합의 달인'), description: tn('유물 시너지 {n}종 완성.', 6), emoji: '🔗', category: 'collection' },
-  { id: 'synergy_all', title: t('완벽한 조합'), description: tn('모든 유물 시너지 {n}종 완성.', TOTAL_SYNERGIES), emoji: '🌟', category: 'collection' },
-  { id: 'enemies_all', title: t('도감 완성'),   description: tn('모든 적 {n}종 처치.', TOTAL_ENEMIES), emoji: '📕', category: 'collection' },
+  { id: 'cards_30',  get title() { return t('카드 수집가'); }, get description() { return t('30종 카드 발견.'); },  emoji: '📖', category: 'collection' },
+  { id: 'cards_60',  get title() { return t('카드 박사'); },   get description() { return t('60종 카드 발견.'); },  emoji: '📚', category: 'collection' },
+  { id: 'cards_120', get title() { return t('카드 마스터'); }, get description() { return t('120종 카드 발견.'); }, emoji: '🃏', category: 'collection' },
+  { id: 'relics_5',  get title() { return t('유물 탐험가'); }, get description() { return t('5종 유물 발견.'); },   emoji: '💎', category: 'collection' },
+  { id: 'relics_15', get title() { return t('유물 수집가'); }, get description() { return t('15종 유물 발견.'); },  emoji: '👑', category: 'collection' },
+  { id: 'relics_30', get title() { return t('유물의 군주'); }, get description() { return t('30종 유물 발견.'); },  emoji: '🏛️', category: 'collection' },
+  { id: 'enemies_15',  get title() { return t('사냥 입문'); },   get description() { return t('15종 적 처치.'); },      emoji: '🐾', category: 'collection' },
+  { id: 'enemies_30',  get title() { return t('현상금 사냥꾼'); }, get description() { return t('30종 적 처치.'); },      emoji: '🎯', category: 'collection' },
+  { id: 'synergy_1',   get title() { return t('첫 조합'); },     get description() { return t('유물 시너지를 처음 완성.'); },  emoji: '⚡', category: 'collection' },
+  { id: 'synergy_6',   get title() { return t('조합의 달인'); }, get description() { return tn('유물 시너지 {n}종 완성.', 6); }, emoji: '🔗', category: 'collection' },
+  { id: 'synergy_all', get title() { return t('완벽한 조합'); }, get description() { return tn('모든 유물 시너지 {n}종 완성.', TOTAL_SYNERGIES); }, emoji: '🌟', category: 'collection' },
+  { id: 'enemies_all', get title() { return t('도감 완성'); },   get description() { return tn('모든 적 {n}종 처치.', TOTAL_ENEMIES); }, emoji: '📕', category: 'collection' },
 ];
 
 interface AchData {
@@ -128,10 +128,10 @@ export function getUnlockedCount(): number {
 export interface AchievementTitle { name: string; emoji: string; threshold: number }
 
 export const ACHIEVEMENT_TITLES: AchievementTitle[] = [
-  { threshold: 3, emoji: '🌱', name: t('이제 좀 알겠어') },
-  { threshold: 8, emoji: '⚔️', name: t('몇 번 죽어봤지') },
-  { threshold: 15, emoji: '🔥', name: t('여긴 내 앞마당이야') },
-  { threshold: 22, emoji: '👑', name: t('이름은 남는다') },
+  { threshold: 3, emoji: '🌱', get name() { return t('이제 좀 알겠어'); } },
+  { threshold: 8, emoji: '⚔️', get name() { return t('몇 번 죽어봤지'); } },
+  { threshold: 15, emoji: '🔥', get name() { return t('여긴 내 앞마당이야'); } },
+  { threshold: 22, emoji: '👑', get name() { return t('이름은 남는다'); } },
 ];
 
 export function getAchievementTitle(): AchievementTitle | null {

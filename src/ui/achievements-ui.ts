@@ -8,23 +8,23 @@ import { CHARACTER_SVG, ACHIEVEMENT_SVG, TITLE_SVG, artEl, ic } from './art';
 import { t } from '../i18n';
 
 const CHAR_LABEL: Record<CharacterClass, string> = {
-  swordmaster: t('검사'),
-  gunner: t('총잡이'),
-  fighter: t('격투가'),
-  magician: t('마법사'),
-  priest: t('성직자'),
-  thief: t('도적'),
-  summoner: t('정령술사'),
-  engineer: t('공학자'),
-  gambler: t('갬블러'),
-  blood_mage: t('혈술사'),
+  get swordmaster() { return t('검사'); },
+  get gunner() { return t('총잡이'); },
+  get fighter() { return t('격투가'); },
+  get magician() { return t('마법사'); },
+  get priest() { return t('성직자'); },
+  get thief() { return t('도적'); },
+  get summoner() { return t('정령술사'); },
+  get engineer() { return t('공학자'); },
+  get gambler() { return t('갬블러'); },
+  get blood_mage() { return t('혈술사'); },
 };
 
 const CATEGORY_ICON: Record<AchievementDef['category'], string> = {
   progression: 'progress', character: 'mask', difficulty: 'mountain', combat: 'sword', collection: 'box',
 };
 const CATEGORY_TEXT: Record<AchievementDef['category'], string> = {
-  progression: t('진행'), character: t('캐릭터'), difficulty: t('등반'), combat: t('전투'), collection: t('수집'),
+  get progression() { return t('진행'); }, get character() { return t('캐릭터'); }, get difficulty() { return t('등반'); }, get combat() { return t('전투'); }, get collection() { return t('수집'); },
 };
 
 export function renderAchievements(): HTMLElement {

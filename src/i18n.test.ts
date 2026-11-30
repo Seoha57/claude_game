@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // 영어 모드에서 한국어가 새어 나오지 않는지 본다.
 //
 // 번역은 한국어 문장을 키로 영어 표를 찾고, 키가 없으면 에러 없이 한국어를
@@ -5,8 +6,10 @@
 // 터진다. 2026-11-19에 재보니 카드 이름 297개, 유물 이름 38개가 이렇게
 // 한국어로 나오고 있었다 (e2e는 기본 카드 하나와 유물 두 개만 봤다).
 //
-// 물약과 캐릭터 정보는 모듈을 불러올 때 t()를 한 번 부르므로, 언어를 먼저
-// 영어로 바꾼 뒤 동적 import로 불러온다.
+// 모듈은 한국어 상태로 전부 불러온 뒤 영어로 바꾼다. 게임 중에 설정에서 언어를
+// 바꾸는 것과 같은 순서다. 2026-12-01: 물약·상태·칭호·업적 같은 정의가 모듈을
+// 불러올 때 t()를 불러 그때 언어로 굳어 있었다. 영어로 켜고 한국어로 바꾸면
+// 상점 물약이 영어로 남았다. 예전 이 테스트는 영어로 바꾼 뒤 불러와서 못 봤다.
 
 import { describe, it, expect, beforeAll } from 'vitest';
 
@@ -42,8 +45,11 @@ let relics: typeof import('./content/relics');
 let enemies: typeof import('./content/enemies');
 
 beforeAll(async () => {
-  localStorage.setItem('dod_lang', 'en');
+  localStorage.setItem('dod_lang', 'ko');
   const i18n = await import('./i18n');
+  // main.ts(앱 시작)와 sync(파이어베이스)만 빼고 전부 한국어로 먼저 불러온다.
+  const all = import.meta.glob(['./**/*.ts', '!./**/*.test.ts', '!./main.ts', '!./sync/**']);
+  for (const load of Object.values(all)) await load();
   i18n.setLang('en');
   cards = await import('./content/cards');
   relics = await import('./content/relics');
@@ -296,6 +302,36 @@ describe('강화 카드 이름', () => {
         }
       }
       expect(wrong).toEqual([]);
+    } finally {
+      i18n.setLang('en');
+    }
+  });
+});
+
+describe('게임 중 영어에서 한국어로 바꾸기', () => {
+  it('상점 물약과 상태 이름이 한국어로 돌아온다', async () => {
+    // 2026-12-01 아이폰에서 영어로 하다 한국어로 바꾸니 상점 물약이 영어로 남았다.
+    // 위에서 한국어로 불러둔 모듈을 버리고 영어로 새로 불러온다.
+    const { vi } = await import('vitest');
+    vi.resetModules();
+    localStorage.setItem('dod_lang', 'en');
+    const i18n = await import('./i18n');
+    const state = await import('./state');
+    const { renderShop } = await import('./ui/shop-ui');
+    const { STATUS_INFO } = await import('./combat/statuses');
+    document.body.innerHTML = '<div id="app"></div>';
+    state.startNewRun(1234, 0, 'swordmaster');
+    const run = state.getRun();
+    const n = run.map.find((m) => m.kind === 'shop') ?? run.map[1];
+    n.kind = 'shop';
+    run.currentNodeId = n.id;
+    run.player.potions = ['health_potion'];
+    i18n.setLang('ko');
+    try {
+      const text = renderShop().textContent!;
+      expect(text).toContain('체력 물약');
+      expect(text).not.toMatch(/Potion/);
+      expect(STATUS_INFO.strength.name).toBe('힘');
     } finally {
       i18n.setLang('en');
     }

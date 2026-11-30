@@ -58,42 +58,42 @@ function masteryLevels(): number[] {
 
 // 캐릭터별 숙련 칭호 — 해당 캐릭터 숙련도 Lv.3에서 획득
 const CLASS_TITLES: { cls: CharacterClass; charName: string; name: string; emoji: string }[] = [
-  { cls: 'swordmaster', charName: t('검사'),     name: t('한 칼이면 된다'),      emoji: '🗡️' },
-  { cls: 'gunner',      charName: t('총잡이'),   name: t('장전은 끝났다'),       emoji: '🎯' },
-  { cls: 'fighter',     charName: t('격투가'),   name: t('주먹이 답이다'),       emoji: '🥊' },
-  { cls: 'magician',    charName: t('마법사'),   name: t('재가 되어라'),         emoji: '🔮' },
-  { cls: 'priest',      charName: t('성직자'),   name: t('쓰러질 때가 아니다'),  emoji: '⛪' },
-  { cls: 'thief',       charName: t('도적'),     name: t('알아챘을 땐 늦었다'),  emoji: '🌑' },
-  { cls: 'summoner',    charName: t('정령술사'), name: t('혼자 온 게 아니야'),   emoji: '🧿' },
-  { cls: 'engineer',    charName: t('공학자'),   name: t('설계대로군'),          emoji: '⚙️' },
-  { cls: 'gambler',     charName: t('갬블러'),   name: t('운도 실력이지'),       emoji: '🎰' },
-  { cls: 'blood_mage',  charName: t('혈술사'),   name: t('피 맛 좀 볼까?'),      emoji: '🩸' },
+  { cls: 'swordmaster', get charName() { return t('검사'); },     get name() { return t('한 칼이면 된다'); },      emoji: '🗡️' },
+  { cls: 'gunner',      get charName() { return t('총잡이'); },   get name() { return t('장전은 끝났다'); },       emoji: '🎯' },
+  { cls: 'fighter',     get charName() { return t('격투가'); },   get name() { return t('주먹이 답이다'); },       emoji: '🥊' },
+  { cls: 'magician',    get charName() { return t('마법사'); },   get name() { return t('재가 되어라'); },         emoji: '🔮' },
+  { cls: 'priest',      get charName() { return t('성직자'); },   get name() { return t('쓰러질 때가 아니다'); },  emoji: '⛪' },
+  { cls: 'thief',       get charName() { return t('도적'); },     get name() { return t('알아챘을 땐 늦었다'); },  emoji: '🌑' },
+  { cls: 'summoner',    get charName() { return t('정령술사'); }, get name() { return t('혼자 온 게 아니야'); },   emoji: '🧿' },
+  { cls: 'engineer',    get charName() { return t('공학자'); },   get name() { return t('설계대로군'); },          emoji: '⚙️' },
+  { cls: 'gambler',     get charName() { return t('갬블러'); },   get name() { return t('운도 실력이지'); },       emoji: '🎰' },
+  { cls: 'blood_mage',  get charName() { return t('혈술사'); },   get name() { return t('피 맛 좀 볼까?'); },      emoji: '🩸' },
 ];
 
 const CLASS_TITLE_DEFS: TitleDef[] = CLASS_TITLES.map((c) => ({
   id: `mastery_${c.cls}`,
-  name: c.name,
+  get name() { return c.name; },
   emoji: c.emoji,
-  condition: `${c.charName} ${t('숙련도')} Lv.3`,
+  get condition() { return `${c.charName} ${t('숙련도')} Lv.3`; },
   check: () => {
     try { return getMastery(c.cls).level >= 3; } catch { return false; }
   },
 }));
 
 export const TITLES: TitleDef[] = [
-  { id: 'beginner',   name: t('이제 좀 알겠어'),  emoji: '🌱', condition: t('업적 3개'),        check: () => readAchCount() >= 3 },
-  { id: 'veteran',    name: t('몇 번 죽어봤지'),  emoji: '⚔️', condition: t('업적 8개'),        check: () => readAchCount() >= 8 },
-  { id: 'conqueror',  name: t('여긴 내 앞마당이야'),  emoji: '🔥', condition: t('업적 15개'),       check: () => readAchCount() >= 15 },
-  { id: 'legend',     name: t('이름은 남는다'),  emoji: '👑', condition: t('업적 22개'),       check: () => readAchCount() >= 22 },
-  { id: 'hunter',     name: t('다음은 누구지?'),       emoji: '🏹', condition: t('적 30종 처치'),    check: () => readCodex().enemies >= 30 },
-  { id: 'naturalist', name: t('안 만나본 놈이 없다'),     emoji: '📕', condition: t('적 {n}종 처치').replace('{n}', String(TOTAL_ENEMIES)), check: () => readCodex().enemies >= TOTAL_ENEMIES },
-  { id: 'collector',  name: t('이거 다 내 거야'),       emoji: '💎', condition: t('카드·유물 93종'),  check: () => { const c = readCodex(); return c.cards + c.relics >= 93; } },
-  { id: 'ace',        name: t('나보다 잘하는 놈 있나?'),       emoji: '🥇', condition: t('숙련도 Lv.5 달성'), check: () => masteryLevels().some((l) => l >= 5) },
-  { id: 'allrounder', name: t('뭘 줘도 한다'),  emoji: '🎭', condition: t('전 캐릭터 Lv.3'),  check: () => masteryLevels().every((l) => l >= 3) },
-  { id: 'truth',      name: t('끝을 봤다'), emoji: '✨', condition: t('진엔딩 달성'),     check: () => readTrueWins() >= 1 },
-  { id: 'climber',    name: t('더 높이'),       emoji: '🧗', condition: t('등반 A5 해금'),    check: () => readAscension() >= 5 },
-  { id: 'unbroken',   name: t('아직 안 끝났어'),         emoji: '🛡️', condition: t('등반 A10 해금'),   check: () => readAscension() >= 10 },
-  { id: 'endless',    name: t('끝이 없잖아'),    emoji: '♾️', condition: t('무한 웨이브 20'),  check: () => readEndlessBest() >= 20 },
+  { id: 'beginner',   get name() { return t('이제 좀 알겠어'); },  emoji: '🌱', get condition() { return t('업적 3개'); },        check: () => readAchCount() >= 3 },
+  { id: 'veteran',    get name() { return t('몇 번 죽어봤지'); },  emoji: '⚔️', get condition() { return t('업적 8개'); },        check: () => readAchCount() >= 8 },
+  { id: 'conqueror',  get name() { return t('여긴 내 앞마당이야'); },  emoji: '🔥', get condition() { return t('업적 15개'); },       check: () => readAchCount() >= 15 },
+  { id: 'legend',     get name() { return t('이름은 남는다'); },  emoji: '👑', get condition() { return t('업적 22개'); },       check: () => readAchCount() >= 22 },
+  { id: 'hunter',     get name() { return t('다음은 누구지?'); },       emoji: '🏹', get condition() { return t('적 30종 처치'); },    check: () => readCodex().enemies >= 30 },
+  { id: 'naturalist', get name() { return t('안 만나본 놈이 없다'); },     emoji: '📕', get condition() { return t('적 {n}종 처치').replace('{n}', String(TOTAL_ENEMIES)); }, check: () => readCodex().enemies >= TOTAL_ENEMIES },
+  { id: 'collector',  get name() { return t('이거 다 내 거야'); },       emoji: '💎', get condition() { return t('카드·유물 93종'); },  check: () => { const c = readCodex(); return c.cards + c.relics >= 93; } },
+  { id: 'ace',        get name() { return t('나보다 잘하는 놈 있나?'); },       emoji: '🥇', get condition() { return t('숙련도 Lv.5 달성'); }, check: () => masteryLevels().some((l) => l >= 5) },
+  { id: 'allrounder', get name() { return t('뭘 줘도 한다'); },  emoji: '🎭', get condition() { return t('전 캐릭터 Lv.3'); },  check: () => masteryLevels().every((l) => l >= 3) },
+  { id: 'truth',      get name() { return t('끝을 봤다'); }, emoji: '✨', get condition() { return t('진엔딩 달성'); },     check: () => readTrueWins() >= 1 },
+  { id: 'climber',    get name() { return t('더 높이'); },       emoji: '🧗', get condition() { return t('등반 A5 해금'); },    check: () => readAscension() >= 5 },
+  { id: 'unbroken',   get name() { return t('아직 안 끝났어'); },         emoji: '🛡️', get condition() { return t('등반 A10 해금'); },   check: () => readAscension() >= 10 },
+  { id: 'endless',    get name() { return t('끝이 없잖아'); },    emoji: '♾️', get condition() { return t('무한 웨이브 20'); },  check: () => readEndlessBest() >= 20 },
   ...CLASS_TITLE_DEFS,
 ];
 

@@ -105,10 +105,10 @@ export function dismissSplash(): void {
 
 // ── Chapter info presets ──
 const CHAPTER_INFO: Record<number, { title: string; subtitle: string; emoji: string; flavor?: string }> = {
-  1: { title: t('잿빛 사원'), subtitle: 'Chapter 1', emoji: CHAPTER_SVG[1], flavor: chapterLore(1) },
-  2: { title: t('기계 혁명의 폐허'), subtitle: 'Chapter 2', emoji: CHAPTER_SVG[2], flavor: chapterLore(2) },
-  3: { title: t('심연의 균열'), subtitle: 'Chapter 3', emoji: CHAPTER_SVG[3], flavor: chapterLore(3) },
-  4: { title: t('차원의 문 너머'), subtitle: `✦ Chapter 4 — ${t('진엔딩')} ✦`, emoji: CHAPTER_SVG[4], flavor: chapterLore(4) },
+  1: { get title() { return t('잿빛 사원'); }, subtitle: 'Chapter 1', emoji: CHAPTER_SVG[1], get flavor() { return chapterLore(1); } },
+  2: { get title() { return t('기계 혁명의 폐허'); }, subtitle: 'Chapter 2', emoji: CHAPTER_SVG[2], get flavor() { return chapterLore(2); } },
+  3: { get title() { return t('심연의 균열'); }, subtitle: 'Chapter 3', emoji: CHAPTER_SVG[3], get flavor() { return chapterLore(3); } },
+  4: { get title() { return t('차원의 문 너머'); }, get subtitle() { return `✦ Chapter 4 — ${t('진엔딩')} ✦`; }, emoji: CHAPTER_SVG[4], get flavor() { return chapterLore(4); } },
 };
 
 // Compute which boss the player will face for the given chapter.

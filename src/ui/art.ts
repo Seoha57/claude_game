@@ -413,16 +413,16 @@ export const CHARACTER_SVG: Record<string, string> = {
 // ── Enemy Art (compact icons for combat screen) ──
 
 export const CHAR_NAMES: Record<string, string> = {
-  swordmaster: t('검사'),
-  gunner: t('총잡이'),
-  fighter: t('격투가'),
-  magician: t('마법사'),
-  priest: t('성직자'),
-  thief: t('도적'),
-  summoner: t('정령술사'),
-  engineer: t('공학자'),
-  gambler: t('갬블러'),
-  blood_mage: t('혈술사'),
+  get swordmaster() { return t('검사'); },
+  get gunner() { return t('총잡이'); },
+  get fighter() { return t('격투가'); },
+  get magician() { return t('마법사'); },
+  get priest() { return t('성직자'); },
+  get thief() { return t('도적'); },
+  get summoner() { return t('정령술사'); },
+  get engineer() { return t('공학자'); },
+  get gambler() { return t('갬블러'); },
+  get blood_mage() { return t('혈술사'); },
 };
 
 export function artEl(svg: string | undefined, size = 64): HTMLElement {

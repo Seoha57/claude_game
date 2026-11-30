@@ -134,11 +134,11 @@ export interface Mastery {
 }
 
 const MASTERY_TIERS: { at: number; title: string }[] = [
-  { at: 1,  title: t('수련생') },
-  { at: 3,  title: t('숙련자') },
-  { at: 6,  title: t('달인') },
-  { at: 10, title: t('명인') },
-  { at: 15, title: t('전설') },
+  { at: 1,  get title() { return t('수련생'); } },
+  { at: 3,  get title() { return t('숙련자'); } },
+  { at: 6,  get title() { return t('달인'); } },
+  { at: 10, get title() { return t('명인'); } },
+  { at: 15, get title() { return t('전설'); } },
 ];
 
 export function getMastery(cls: CharacterClass): Mastery {
