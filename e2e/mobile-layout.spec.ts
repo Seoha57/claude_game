@@ -152,6 +152,21 @@ test('[en] 적 셋에 상태가 잔뜩 붙어도 손패와 턴 종료가 화면 
 });
 
 // 유물·상태 설명이 요소 가운데 위에 뜨는 CSS 말풍선이라 화면 왼쪽 끝 유물의 설명이 잘렸다.
+test('[en] 더미 버튼이 턴 종료 옆 한 줄에 선다', async ({ page }) => {
+  // 2026-12-01: 영어 "Deck: 5 · Discard: 0 · Exhaust: 0 · Deck"이 턴 종료 옆 171px에 안 들어가
+  // 두 줄로 접혔다. 휴대폰에선 뽑을 더미 버튼을 숨기고(손패 옆 카드 더미가 같은 일) 여백을 줄였다.
+  test.setTimeout(120_000);
+  await open(page, 'en');
+  await page.getByRole('button', { name: /^Continue$/ }).click();
+  await page.waitForTimeout(800);
+  expect(await enterCombat(page), '전투에 들어가지 못했다').toBe(true);
+  await page.waitForTimeout(1500);
+  const tops = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pile-counts .pile-link')]
+    .filter((e) => e.offsetWidth > 0).map((e) => `${e.textContent}@${e.offsetTop}`));
+  expect(tops.length, tops.join(' ')).toBe(3);
+  expect(new Set(tops.map((x) => x.split('@')[1])).size, tops.join(' ')).toBe(1);
+});
+
 test('[en] 화면 끝 유물 설명이 화면 안에 뜬다', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 'en');

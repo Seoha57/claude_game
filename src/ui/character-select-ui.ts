@@ -17,6 +17,9 @@ interface CharacterInfo {
   difficulty: 1 | 2 | 3;
   diffLabel: string;
   color: string;
+  /** 글자에 쓸 색. 없으면 color. 혈술사의 짙은 빨강(#8b0000)은 어두운 패널 위 글자로
+   *  대비가 1.6:1이라 휴대폰에서 거의 안 읽혔다. 버튼·테두리 같은 바탕에는 color를 그대로 쓴다. */
+  textColor?: string;
   playstyle: string;
 }
 
@@ -146,6 +149,7 @@ const CHARACTERS: CharacterInfo[] = [
     difficulty: 3,
     get diffLabel() { return t('HP 관리가 핵심, 상급자 추천'); },
     color: '#8b0000',
+    textColor: '#f06070',
     get playstyle() { return t('HP 소모/흡혈 순환형'); },
   },
 ];
@@ -231,7 +235,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     headerText.appendChild(el('div', { class: 'cs-char-name' }, ch.name));
     headerText.appendChild(el('div', { class: 'cs-char-sub' }, ch.subname));
     const tags = el('div', { class: 'cs-tags' });
-    tags.appendChild(el('span', { class: 'cs-tag', style: { background: `${ch.color}25`, color: ch.color, border: `1px solid ${ch.color}50` } }, ch.playstyle));
+    tags.appendChild(el('span', { class: 'cs-tag', style: { background: `${ch.color}25`, color: ch.textColor ?? ch.color, border: `1px solid ${ch.color}50` } }, ch.playstyle));
     tags.appendChild(el('span', {
       class: 'cs-tag',
       style: {
@@ -275,7 +279,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
 
     // Signature relic
     const sig = el('div', { class: 'cs-signature', style: { borderColor: `${ch.color}50`, background: `${ch.color}10` } });
-    const sigTitle = el('div', { class: 'cs-sig-title', style: { color: ch.color } });
+    const sigTitle = el('div', { class: 'cs-sig-title', style: { color: ch.textColor ?? ch.color } });
     const sigRelic = relicDef(SIGNATURE_RELICS[ch.id]);
     sigTitle.innerHTML = `${ic('star')} ${sigRelic.name}`;
     sig.appendChild(sigTitle);

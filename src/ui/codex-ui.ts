@@ -13,13 +13,17 @@ import { ic } from './art';
 import { t } from '../i18n';
 
 type Tab = 'cards' | 'relics' | 'enemies' | 'synergies';
-type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler';
+type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage';
 type RarityFilter = 'all' | 'starter' | 'common' | 'uncommon' | 'rare' | 'boss';
 type ChapterFilter = 'all' | 1 | 2 | 3 | 4;
 
 const RARITY_LABEL: Record<string, string> = {
   starter: '시작', common: '커먼', uncommon: '언커먼', rare: '레어', elite: '엘리트', boss: '보스',
 };
+/** 희귀도 이름 (번역됨). 이벤트 보상 표시도 같이 쓴다. */
+export function rarityLabel(rarity: string): string {
+  return t(RARITY_LABEL[rarity] ?? rarity);
+}
 const RARITY_COLOR: Record<string, string> = {
   starter: '#888', common: '#888', uncommon: '#5599dd', rare: '#d4aa44', elite: '#ff55aa', boss: '#ff8030',
 };
@@ -141,6 +145,7 @@ export function renderCodex(): HTMLElement {
       { key: 'summoner', label: t('정령술사') },
       { key: 'engineer', label: t('공학자') },
       { key: 'gambler', label: t('갬블러') },
+      { key: 'blood_mage', label: t('혈술사') },
     ];
     for (const f of filters) {
       filterRow.appendChild(el('button', {
@@ -179,7 +184,9 @@ export function renderCodex(): HTMLElement {
       if (cardFilter === 'summoner') return c.id.startsWith('s_');
       if (cardFilter === 'engineer') return c.id.startsWith('n_');
       if (cardFilter === 'gambler') return c.id.startsWith('b_');
-      return !c.id.startsWith('g_') && !c.id.startsWith('f_') && !c.id.startsWith('m_') && !c.id.startsWith('p_') && !c.id.startsWith('t_') && !c.id.startsWith('s_') && !c.id.startsWith('n_') && !c.id.startsWith('b_');
+      if (cardFilter === 'blood_mage') return c.id.startsWith('v_');
+      // 검사: 다른 직업 접두사가 없는 카드. 혈술사(v_)가 빠져 있어 혈술사 카드가 검사 칸에 섞였다.
+      return !/^[gfmptsnbv]_/.test(c.id);
     });
 
     if (rarityFilter !== 'all') {

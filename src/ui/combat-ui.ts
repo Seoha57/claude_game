@@ -407,16 +407,16 @@ function renderMid(state: CombatState): HTMLElement {
     renderStatuses(p.statuses),
   );
 
-  const pileLink = (label: string, cards: typeof p.draw, opts: { shuffleHint?: boolean } = {}) =>
+  const pileLink = (label: string, cards: typeof p.draw, opts: { shuffleHint?: boolean; cls?: string } = {}) =>
     el('span', {
-      class: 'pile-link',
+      class: opts.cls ? `pile-link ${opts.cls}` : 'pile-link',
       onClick: () => openDeckOverlay(cards, { title: label, shuffleHint: opts.shuffleHint, emptyText: t('비어있습니다.') }),
     }, `${label}: ${cards.length}`);
 
   const piles = el(
     'div',
     { class: 'pile-counts' },
-    pileLink(t('덱'), p.draw, { shuffleHint: true }),
+    pileLink(t('덱'), p.draw, { shuffleHint: true, cls: 'pile-draw' }),
     pileLink(t('버림'), p.discard),
     pileLink(t('소멸'), p.exhaust),
     el('span', {
@@ -568,8 +568,11 @@ function renderHand(state: CombatState): HTMLElement {
     const cards = inner.children;
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i] as HTMLElement;
-      const angle = (i - (count - 1) / 2) * 3;
-      const yOff = Math.abs(i - (count - 1) / 2) * 4;
+      const mid = (count - 1) / 2;
+      const angle = (i - mid) * 3;
+      // 가운데를 들어 올려 부채꼴을 만든다. 예전엔 바깥 카드를 내려서, 휴대폰에서 기울어진
+      // 바깥 카드 아래 모서리가 화면 밖으로 3~4px 잘렸다.
+      const yOff = (Math.abs(i - mid) - mid) * 4;
       card.style.transform = `rotate(${angle}deg) translateY(${yOff}px)`;
       card.style.transformOrigin = 'bottom center';
     }

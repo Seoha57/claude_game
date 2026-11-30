@@ -1,6 +1,7 @@
 import { el, holdTaps } from './dom';
 import { announceNewSynergies } from './synergy-hint';
 import { t } from '../i18n';
+import { rarityLabel } from './codex-ui';
 import { getRun, setScreen } from '../state';
 import type { EventEffect, EventChoice } from '../content/events';
 import { applyEventEffects, canPickEventChoice, eventFor } from '../run/rules';
@@ -154,7 +155,7 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'lose_all_gold':  label = `${ic('gold')} ${t('전부')}`;             cls += ' cost'; break;
     case 'max_hp':         label = e.amount >= 0 ? `${ic('heart')} ${t('최대')} +${e.amount}` : `${ic('heart_broken')} ${t('최대')} ${e.amount}`;
                            cls += e.amount >= 0 ? ' gain' : ' cost'; break;
-    case 'add_card':       label = `${ic('card')} ${t('카드')} (${e.rarity})`;      cls += ' gain'; break;
+    case 'add_card':       label = `${ic('card')} ${t('카드')} (${rarityLabel(e.rarity)})`;      cls += ' gain'; break;
     case 'add_potion':     label = `${ic('potion_small')} ${t('물약')}`;            cls += ' gain'; break;
     case 'add_random_relic': label = `${ic('gem')} ${t('유물')}`;                   cls += ' gain'; break;
     case 'add_synergy_relic': label = `⚡ ${t('시너지 유물')}`;                 cls += ' gain'; break;

@@ -1,4 +1,5 @@
 import { clear, el, holdTaps } from './dom';
+import { t } from '../i18n';
 import { getScreen, getCombatOrNull } from '../state';
 import { hideInstallBanners } from './pwa-install';
 import { renderTitle, getPendingRunParams } from './title-ui';
@@ -143,9 +144,22 @@ export function render(): void {
   prevScreen = screen;
 
   root.appendChild(view);
+  updateRotateHint();
   if (kept) {
     view.scrollTop = kept.view;
     root.scrollTop = kept.root;
     if (window.scrollY !== kept.win) window.scrollTo(0, kept.win);
   }
+}
+
+/** 휴대폰을 가로로 들면 덮는 안내. 가로(높이 500px 이하)에서는 전투의 손패와 턴 종료가 화면
+ *  밖으로 밀려 할 수가 없었다(2026-12-01). 보일지는 style.css의 .rotate-hint가 정한다.
+ *  #app은 화면마다 지워지므로 body에 따로 두고, 언어가 바뀌어도 따라오게 그릴 때마다 글을 맞춘다. */
+function updateRotateHint(): void {
+  let hint = document.querySelector<HTMLElement>('.rotate-hint');
+  if (!hint) {
+    hint = el('div', { class: 'rotate-hint', 'aria-live': 'polite' });
+    document.body.appendChild(hint);
+  }
+  hint.innerHTML = `<div class="rotate-hint-icon">📱↻</div><div>${t('휴대폰을 세로로 돌려 주세요')}</div>`;
 }

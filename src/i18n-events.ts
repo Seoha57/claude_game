@@ -293,7 +293,7 @@ export const EVENT_EN: Record<string, string> = {
   '강력한 화기를 입수했다!': 'You acquired a powerful firearm!',
   '탄약과 함께 실전 노하우를 얻었다.': 'You got ammo and some practical know-how.',
   '필요 없다고 손을 저었다.': 'You waved it off.',
-  '피투성이 승리! 챔피언의 비급과 상금을 손에 넣었다.': 'A bloody victory! You took the champion\'s secrettechnique and the prize.',
+  '피투성이 승리! 챔피언의 비급과 상금을 손에 넣었다.': 'A bloody victory! You took the champion\'s secret technique and the prize.',
   '가벼운 시합으로 몸을 풀었다.': 'A light match loosened you up.',
   '다른 격투가의 기술을 눈여겨봤다.': 'You studied another fighter\'s technique.',
   '금단의 지식이 머릿속에 새겨졌다!': 'Forbidden knowledge is etched into your mind!',

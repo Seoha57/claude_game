@@ -27,6 +27,7 @@ const EN: Record<string, string> = {
   '확인': 'OK',
   '취소': 'Cancel',
   '닫기': 'Close',
+  '휴대폰을 세로로 돌려 주세요': 'Please turn your phone upright',
 
   // ── 타이틀 메뉴 ──
   '도움말': 'Help',

@@ -236,7 +236,7 @@ button:disabled {
 }
 .cs-stat-box[data-tooltip]:hover::after { opacity: 1; }
 .cs-stat-icon { font-size: 18px; }
-.cs-stat-value { font-size: 14px; font-weight: bold; }
+.cs-stat-value { font-size: 14px; font-weight: bold; word-break: keep-all; }
 .cs-stat-label { font-size: 10px; color: var(--muted); }
 .cs-desc { font-size: 13px; line-height: 1.6; margin-bottom: 16px; color: var(--fg, #e8ddd2); }
 .cs-signature { padding: 12px 14px; border-radius: 8px; border: 1px solid; margin-bottom: 16px; }
@@ -2005,8 +2005,13 @@ button:disabled {
   display: flex;
   gap: 16px;
 }
-/* 화면 높이가 고정이라 기본값(flex-shrink: 1)이면 휴대폰에서 줄이 눌려 유물 버튼 글자가 칸 밖으로 넘쳤다. 넘치면 스크롤한다. */
-.reward-screen > * { flex-shrink: 0; }
+/* 화면들은 높이가 고정(height: 100%)인 세로 flex라, 내용이 화면보다 길면 기본값 flex-shrink: 1
+   때문에 줄이 글자보다 낮게 눌렸다. 휴대폰에서 보상 유물 버튼 설명이 칸 밖으로 넘치고, 제목의
+   "이어하기"·"새 게임 시작" 글자가 버튼 아래쪽에 붙었다. 줄은 줄이지 않고 화면이 스크롤된다.
+   :where()라 특이도가 0이어서, 일부러 flex를 준 자식(안쪽 스크롤 목록 등)은 자기 값을 쓴다. */
+:where(.title-screen, .character-select-screen, .reward-screen, .rest-screen, .settings-screen,
+  .codex-screen, .achievements-screen, .neow-screen, .help-screen, .stats-screen, .event-screen,
+  .end-screen) > * { flex-shrink: 0; }
 /* 유물을 집거나 카드를 고른 뒤 다시 그릴 때는 카드를 또 뒤집지 않는다. */
 .reward-cards.no-flip .card { animation: none; }
 
@@ -3545,21 +3550,25 @@ button:disabled {
   .potion-bar { order: 0; margin-left: auto; }
   .pile-counts {
     order: 4;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: wrap;
     font-size: 11px;
     flex: 1;
   }
+  /* 뽑을 카드 수는 손패 오른쪽 카드 더미(.deck-pile)가 보여 주고 누르면 열린다. 같은 걸 두 번
+     두지 않는다 — 영어에선 이 버튼 하나 때문에 더미 버튼이 두 줄로 접혔다. */
+  .pile-counts .pile-draw { display: none; }
   .end-turn-btn {
     order: 5;
     margin-left: auto;
     flex-shrink: 0;
+    padding: 12px 16px;
   }
 
   .energy-orb { width: 38px; height: 38px; font-size: 14px; }
   .hp-bar { width: 130px !important; height: 16px; }
   .relic-chip { font-size: 10px; padding: 1px 5px; }
-  .pile-link { padding: 2px 7px; min-height: 28px; display: inline-flex; align-items: center; }
+  .pile-link { padding: 2px 5px; min-height: 28px; display: inline-flex; align-items: center; }
 
   /* 적은 몇 마리든 한 줄에 나눠 선다. 예전엔 줄바꿈(wrap)이라 적 2~3마리에 상태가 서너 개씩
      붙으면 적이 세로로 쌓였고, 전투 화면은 스크롤이 안 돼서 손패와 턴 종료 버튼이 화면 밖으로
@@ -4318,4 +4327,25 @@ button:disabled {
 @keyframes af5-4 { 0% { visibility: hidden; } 80% { visibility: visible; } 100% { visibility: visible; } }
 @media (prefers-reduced-motion: reduce) {
   .enemy-art .af, .splash-emoji .af, .splash-next-boss-emoji .af { animation: none; }
+}
+
+/* 휴대폰 가로 화면 안내 — router.ts updateRotateHint. 태블릿·데스크톱(높이 500px 넘음, 마우스)은 그대로. */
+.rotate-hint { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
+  .rotate-hint {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    text-align: center;
+  }
+  .rotate-hint-icon { font-size: 40px; color: var(--accent); }
 }
