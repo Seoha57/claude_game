@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, holdTaps } from './dom';
 import { announceNewSynergies } from './synergy-hint';
 import { t } from '../i18n';
 import { getRun, setScreen } from '../state';
@@ -24,6 +24,7 @@ export function renderEvent(): HTMLElement {
 
   const wrapper = el('div', { class: `event-screen mood-${eventDef.mood ?? 'mystic'}` });
   const rebuild = () => {
+    holdTaps(); // 선택지를 두 번 누르면 결과를 읽기도 전에 "지도로 돌아가기"가 눌렸다
     while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
     appendContent();
   };
@@ -119,7 +120,7 @@ function choiceTone(choice: EventChoice): ChoiceTone {
   let hasCost = false;
   let hasGain = false;
   for (const e of choice.effects) {
-    if (e.kind === 'lose_hp' || e.kind === 'lose_gold' || e.kind === 'add_curse') hasCost = true;
+    if (e.kind === 'lose_hp' || e.kind === 'lose_gold' || e.kind === 'lose_all_gold' || e.kind === 'add_curse') hasCost = true;
     if (e.kind === 'max_hp' && e.amount < 0) hasCost = true;
     if (e.kind === 'heal' || e.kind === 'gold' || e.kind === 'add_random_relic' || e.kind === 'add_synergy_relic'
         || e.kind === 'add_card' || e.kind === 'add_potion'
@@ -150,6 +151,7 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'lose_hp':        label = `${ic('heart_broken')} -${e.amount}`;    cls += ' cost'; break;
     case 'gold':           label = `${ic('gold')} +${e.amount}`;            cls += ' gain'; break;
     case 'lose_gold':      label = `${ic('gold')} -${e.amount}`;            cls += ' cost'; break;
+    case 'lose_all_gold':  label = `${ic('gold')} ${t('전부')}`;             cls += ' cost'; break;
     case 'max_hp':         label = e.amount >= 0 ? `${ic('heart')} ${t('최대')} +${e.amount}` : `${ic('heart_broken')} ${t('최대')} ${e.amount}`;
                            cls += e.amount >= 0 ? ' gain' : ' cost'; break;
     case 'add_card':       label = `${ic('card')} ${t('카드')} (${e.rarity})`;      cls += ' gain'; break;

@@ -22,3 +22,18 @@ test('seed 없이 들어오면 제목 화면이다', async ({ page }) => {
   await dismissNotices(page);
   await expect(page.getByRole('button', { name: '새 게임 시작' })).toBeVisible();
 });
+
+// 진행 중인 런이 있으면 링크로 바로 캐릭터 선택에 가지 않고 먼저 묻는다.
+// 예전엔 묻지 않고 들어가 네오 축복을 고르는 순간 기존 저장을 덮어썼다.
+test('진행 중인 런이 있으면 챌린지 링크가 먼저 묻고, 거절하면 런이 남는다', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'load' });
+  await page.evaluate(() => localStorage.setItem('dod_save', JSON.stringify({ version: 2, runState: { seed: 7 } })));
+  let asked = '';
+  page.once('dialog', (d) => { asked = d.message(); void d.dismiss(); });
+  await page.goto('/?seed=12345', { waitUntil: 'load' });
+  await page.waitForTimeout(2000);
+  await dismissNotices(page);
+  expect(asked).toContain('진행 중인 런');
+  await expect(page.getByRole('button', { name: '이어하기' })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dod_save')!).runState.seed)).toBe(7);
+});

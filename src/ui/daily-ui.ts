@@ -166,7 +166,7 @@ export function renderDaily(): HTMLElement {
         if (hasOtherRun) {
           const ok = confirm(t('진행 중인 일반 런이 있습니다. 데일리를 시작하면 기존 진행이 삭제됩니다. 계속할까요?'));
           if (!ok) return;
-          try { localStorage.removeItem('dod_save'); } catch { /* ignore */ }
+          // 기존 저장은 startNewRun이 정리한다(결과 없는 데일리면 포기로 기록). 새 런이 지도에서 저장될 때 덮어써진다.
         }
         startNewRun(setup.seed, 0, setup.character, {
           goToScreen: 'neow_blessing' as Screen,

@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { holdTaps } from './dom';
 
 const CLS = 'tooltip-active';
 
@@ -37,6 +38,7 @@ export function initTouchTooltip(): void {
 
   let longPressTimer: number | null = null;
   let longPressTarget: HTMLElement | null = null;
+  let longPressFired = false;
 
   document.addEventListener('touchstart', (e) => {
     const target = (e.target as HTMLElement).closest?.('[data-tooltip]');
@@ -54,6 +56,7 @@ export function initTouchTooltip(): void {
       longPressTarget = cardEl;
       longPressTimer = window.setTimeout(() => {
         if (longPressTarget === cardEl) {
+          longPressFired = true;
           showCardDetail(cardEl);
           longPressTarget = null;
         }
@@ -67,5 +70,8 @@ export function initTouchTooltip(): void {
 
   document.addEventListener('touchend', () => {
     if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; longPressTarget = null; }
+    // 길게 눌러 카드 설명을 띄운 손을 떼면 브라우저가 click도 보낸다. 그게 카드를 고르거나
+    // 방금 뜬 설명 창을 닫지 않게 바로 뒤 탭 하나를 버린다.
+    if (longPressFired) { longPressFired = false; holdTaps(350); }
   }, { passive: true });
 }

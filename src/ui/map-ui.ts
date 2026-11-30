@@ -153,25 +153,32 @@ export function renderMap(): HTMLElement {
       refreshMarks();
     };
     const shopBlocked = n.kind === 'shop' && !!run.dailyConfig?.noShop;
+    let longPressed = false;
     const nodeEl = el(
       'div',
       {
-        class: `map-node ${n.kind} ${isAccessible && !shopBlocked ? 'accessible' : ''} ${
+        class: `map-node ${n.kind} ${isAccessible ? 'accessible' : ''} ${
           n.visited && !isCurrent ? 'visited' : ''
         } ${isCurrent ? 'current' : ''} ${marked ? 'marked' : ''} ${shopBlocked ? 'disabled' : ''}`,
         style: { left: `${x}px`, top: `${y}px` },
         'data-tooltip': shopBlocked ? `${t('상점 폐쇄')}\n${t('오늘의 도전')}: ${t('상점 이용 불가')}` : nodeLabel(n, run.chapter),
-        onClick: () => { if (isAccessible && !shopBlocked) { playSfx('map_node'); enterNode(n); } },
-        onContextmenu: (e: Event) => { e.preventDefault(); toggleMark(); },
+        // 상점 폐쇄 도전에서도 닫힌 상점은 지나갈 수 있다. 출구가 상점뿐인 칸이 흔해서(약 65% 지도) 막으면 런이 멈춘다.
+        onClick: () => {
+          if (longPressed) { longPressed = false; return; } // 길게 눌러 표시한 손을 뗀 것 — 들어가지 않는다
+          if (isAccessible) { playSfx('map_node'); enterNode(n); }
+        },
+        onContextmenu: (e: Event) => { e.preventDefault(); if (!longPressed) toggleMark(); },
       },
     );
     const svg = MAP_NODE_SVG[n.kind];
     if (svg) nodeEl.innerHTML = svg;
     else nodeEl.textContent = '?';
-    // Long press for mobile
+    // Long press for mobile. 길게 누르면 브라우저도 contextmenu를 쏘고, 400~500ms에 떼면 click도 온다.
+    // 둘 다 무시해야 표시가 켜졌다 바로 꺼지거나 노드에 들어가 버리지 않는다.
     let lpTimer = 0;
     nodeEl.addEventListener('touchstart', (e) => {
-      lpTimer = window.setTimeout(() => { e.preventDefault(); toggleMark(); }, 400);
+      longPressed = false;
+      lpTimer = window.setTimeout(() => { e.preventDefault(); longPressed = true; toggleMark(); }, 400);
     }, { passive: false });
     nodeEl.addEventListener('touchend', () => clearTimeout(lpTimer));
     nodeEl.addEventListener('touchmove', () => clearTimeout(lpTimer));

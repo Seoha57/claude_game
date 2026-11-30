@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, holdTaps } from './dom';
 import { t } from '../i18n';
 import { showMiniTutorial } from './tutorial-overlay';
 import { getRun, makeCard, setScreen, rerender, canAddCard } from '../state';
@@ -37,6 +37,7 @@ function rerollCards(): void {
   cachedReward.cardChoices = rerollRewardCards(run, cur?.kind === 'elite', cachedReward.rerollCount);
   cachedReward.picked = false;
   recordCards(cachedReward.cardChoices);
+  holdTaps(); // 두 번 눌러 골드를 두 번 쓰지 않게
   rerender();
 }
 
@@ -72,13 +73,13 @@ export function renderReward(): HTMLElement {
     const cardEl = el(
       'div',
       {
-        class: `card ${def.type} rarity-${def.rarity} ${atMax ? 'disabled' : ''}`,
-        style: atMax ? { cursor: 'default' } : {},
+        class: `card ${def.type} rarity-${def.rarity} ${atMax || reward.picked ? 'disabled' : ''}`,
+        style: atMax || reward.picked ? { cursor: 'default' } : {},
         onClick: () => {
           if (reward.picked || atMax) return;
           reward.picked = true;
           run.player.deck.push(makeCard(def.id));
-          close();
+          closeIfDone();
         },
       },
       el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
@@ -114,7 +115,7 @@ export function renderReward(): HTMLElement {
                 announceNewSynergies(before, run.player.relics);
               }
               (reward as any)._relicTaken = true;
-              close();
+              closeIfDone();
             },
             disabled: (reward as any)._relicTaken ? true : undefined,
           },
@@ -157,6 +158,7 @@ export function renderReward(): HTMLElement {
             opacity: canAfford ? '1' : '0.5',
           },
           onClick: () => { if (!reward.picked && canAfford) rerollCards(); },
+          disabled: reward.picked ? true : undefined,
         }, `🔄 ${t('카드 리롤')} (${cost}G)`),
         el('span', { style: { color: 'var(--muted)', fontSize: '12px' } }, `${t('보유')}: ${run.player.gold}G`),
       );
@@ -179,6 +181,15 @@ function flashRelicAcquire(): void {
   flash.className = 'relic-flash';
   document.body.appendChild(flash);
   flash.addEventListener('animationend', () => flash.remove());
+}
+
+// 엘리트 보상은 유물과 카드를 둘 다 받는다. 하나만 받았으면 화면에 남는다.
+// (예전엔 어느 쪽이든 누르자마자 지도로 넘어가 나머지 하나를 잃었다.)
+function closeIfDone(): void {
+  const r = cachedReward as (RewardChoiceUI & { _relicTaken?: boolean }) | null;
+  if (r && r.relicId && !r._relicTaken) { holdTaps(); rerender(); return; }
+  if (r && !r.picked) { holdTaps(); rerender(); return; }
+  close();
 }
 
 function close(): void {

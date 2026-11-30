@@ -5,6 +5,9 @@ import { dismissNotices, readStorage } from './helpers';
 // A10 승률 편차를 11.5 → 2.9%p로 줄인 유일한 손잡이라, 화면까지 실제로
 // 먹히는지 본다 (검사 71-4+14=81, 혈술사 76-4-13=59).
 async function startAt(page: import('@playwright/test').Page, asc: number, charName: string) {
+  // 두 번째 호출부터는 앞 런의 저장이 남아 있어 "진행 중인 런이 있습니다" 확인 창이 뜬다.
+  const accept = (d: import('@playwright/test').Dialog) => { void d.accept(); };
+  page.once('dialog', accept);
   await page.goto(`/?seed=1&asc=${asc}`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
   await dismissNotices(page);
@@ -15,6 +18,7 @@ async function startAt(page: import('@playwright/test').Page, asc: number, charN
   // 네오의 축복을 거절해야 런이 저장된다 (체력의 축복은 최대 HP를 바꾼다).
   const neow = page.getByRole('button', { name: /거절한다/ });
   if (await neow.count()) { await neow.first().click(); await page.waitForTimeout(1000); }
+  page.off('dialog', accept);
   const save = await readStorage(page, 'dod_save');
   return save?.runState?.player?.maxHp as number;
 }

@@ -305,6 +305,7 @@ const EN: Record<string, string> = {
   // ── 이벤트 UI ──
   '지도로 돌아가기': 'Return to Map',
   '최대': 'Max',
+  '전부': 'All',
   '물약': 'Potion',
   '강화': 'Upgrade',
   '축복': 'Blessing',

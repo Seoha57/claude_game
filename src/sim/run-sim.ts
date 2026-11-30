@@ -181,6 +181,7 @@ function scoreEventEffect(run: RunState, e: EventEffect): number {
     case 'max_hp':           return e.amount * (150 / maxHp);
     case 'gold':             return e.amount * 0.08;
     case 'lose_gold':        return run.player.gold < e.amount ? -100 : -e.amount * 0.08;
+    case 'lose_all_gold':    return -run.player.gold * 0.08;
     case 'add_random_relic': return 25;
     case 'add_synergy_relic': return 30; // 시너지까지 붙으면 무작위 유물보다 낫다
     case 'add_card':         return e.rarity === 'rare' ? 14 : e.rarity === 'uncommon' ? 9 : 5;

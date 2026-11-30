@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, holdTaps } from './dom';
 import { t } from '../i18n';
 import { showMiniTutorial } from './tutorial-overlay';
 import { getRun, setScreen, makeCard, canAddCard } from '../state';
@@ -18,6 +18,7 @@ export function renderRest(): HTMLElement {
 
   const goTo = (next: RestMode) => {
     mode = next;
+    holdTaps(); // "정화"를 두 번 누르면 두 번째 탭이 카드 목록의 첫 장을 바로 지웠다
     rebuild();
   };
 
@@ -266,6 +267,7 @@ function buildSmithCard(card: CardInstance): HTMLElement {
             if (other !== cardEl) (other as HTMLElement).dispatchEvent(new CustomEvent('smith:reset'));
           });
           showPreview();
+          holdTaps(); // 빠른 두 번 탭이 미리보기를 건너뛰고 바로 확정하지 않게
           return;
         }
         card.upgraded = nextLevel;
@@ -280,8 +282,10 @@ function buildSmithCard(card: CardInstance): HTMLElement {
     previewBadge,
   );
 
-  cardEl.addEventListener('mouseenter', showPreview);
-  cardEl.addEventListener('mouseleave', hidePreview);
+  // 마우스일 때만 올려서 미리보기. 안드로이드 크롬은 터치에도 mouseenter를 먼저 쏴서
+  // 첫 탭이 곧바로 강화로 확정됐다(미리보기 단계가 사라짐).
+  cardEl.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showPreview(); });
+  cardEl.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hidePreview(); });
   cardEl.addEventListener('smith:reset', hidePreview);
 
   return cardEl;

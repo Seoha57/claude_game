@@ -3,6 +3,8 @@ export type EventEffect =
   | { kind: 'lose_hp'; amount: number }
   | { kind: 'gold'; amount: number }
   | { kind: 'lose_gold'; amount: number }
+  /** 가진 골드를 모두 잃는다. */
+  | { kind: 'lose_all_gold' }
   | { kind: 'add_curse'; count: number }
   | { kind: 'add_blessing'; count: number }
   | { kind: 'upgrade_random'; count: number }
@@ -311,7 +313,7 @@ export const EVENT_DEFS: EventDef[] = [
     description: '어둠 속에서 주사위 소리가 울린다. 수상한 남자가 판돈을 걸자고 한다.',
     choices: [
       { label: '50골드를 건다', result: '운이 좋았다! 큰 이익을 남겼다.', condition: { kind: 'min_gold', amount: 50 }, effects: [{ kind: 'lose_gold', amount: 50 }, { kind: 'gold', amount: 120 }] },
-      { label: '소지금 전부를 건다 (HP -10)', result: '모 아니면 도. 유물 하나를 얻었지만 대가가 컸다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'add_random_relic' }] },
+      { label: '소지금 전부를 건다 (HP -10)', result: '모 아니면 도. 유물 하나를 얻었지만 대가가 컸다.', effects: [{ kind: 'lose_all_gold' }, { kind: 'lose_hp', amount: 10 }, { kind: 'add_random_relic' }] },
       { label: '지나친다', result: '도박에는 관심 없다.', effects: [] },
     ],
   },

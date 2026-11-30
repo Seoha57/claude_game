@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, holdTaps } from './dom';
 import { ic, CHARACTER_SVG, artEl } from './art';
 import { getRun, getRunOrNull, setScreen, setCombat, endRun } from '../state';
 import { getAchievementTitle } from '../achievements';
@@ -89,7 +89,8 @@ function applyRewardForUi(run: RunState, id: EndlessRewardId): string {
   }
 }
 
-let pickedRewardWave = -1;
+// 런마다 다른 키(시드+웨이브). 웨이브 번호만 쓰면 같은 세션의 다음 무한 런에서 그 웨이브 보상이 이미 받은 걸로 나왔다.
+let pickedRewardKey = '';
 
 // ── Render ──────────────────────────────────────────────────────
 
@@ -98,7 +99,8 @@ export function renderEndlessWaveClear(): HTMLElement {
   if (!run?.endless) return el('div', {}, t('오류'));
   const wave = run.endless.wave;
   const isRest = wave > 1 && (wave - 1) % 5 === 0 && (wave - 1) % 10 !== 0;
-  const alreadyPicked = pickedRewardWave === wave;
+  const rewardKey = `${run.seed}_${wave}`;
+  const alreadyPicked = pickedRewardKey === rewardKey;
 
   const wrapper = el('div', { class: 'end-screen' });
 
@@ -202,8 +204,9 @@ export function renderEndlessWaveClear(): HTMLElement {
           transition: 'border-color 0.15s, transform 0.15s',
         },
         onClick: () => {
-          if (pickedRewardWave === wave) return;
-          pickedRewardWave = wave;
+          if (pickedRewardKey === rewardKey) return;
+          pickedRewardKey = rewardKey;
+          holdTaps();
           const resultMsg = applyRewardForUi(run, rewardId);
           // Rebuild to show result
           while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);

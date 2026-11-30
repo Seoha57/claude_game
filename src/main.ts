@@ -11,7 +11,8 @@ import { initPwaInstall } from './ui/pwa-install';
 import { initTouchTooltip } from './ui/touch-tooltip';
 import { applyToDOM } from './game-settings';
 import { setPendingRunParams } from './ui/title-ui';
-import { setScreen } from './state';
+import { setScreen, hasSave } from './state';
+import { t } from './i18n';
 
 setAchievementNotifier(showAchievementToast);
 applyToDOM();
@@ -38,6 +39,13 @@ if (!seedParam) {
       ascParam = String(p.asc);
     }
   } catch { /* ignore */ }
+}
+// 진행 중인 런이 있으면 도전 링크로 시작하기 전에 묻는다. 묻지 않으면 네오 축복을 고르는 순간
+// 기존 저장을 덮어썼다. (서비스워커 리로드로 sessionStorage에서 되살린 경우는 이미 물었다.)
+if (seedParam && urlParams.get('seed') && hasSave()
+  && !confirm(t('진행 중인 런이 있습니다. 새 게임을 시작하면 기존 진행 상황이 삭제됩니다. 계속할까요?'))) {
+  seedParam = null;
+  history.replaceState(null, '', window.location.pathname);
 }
 if (seedParam) {
   const seed = parseInt(seedParam, 10);

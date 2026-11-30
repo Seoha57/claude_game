@@ -1,4 +1,4 @@
-import { clear, el } from './dom';
+import { clear, el, holdTaps } from './dom';
 import { getScreen, getCombatOrNull } from '../state';
 import { hideInstallBanners } from './pwa-install';
 import { renderTitle, getPendingRunParams } from './title-ui';
@@ -38,6 +38,7 @@ export function render(): void {
   // 같은 화면을 다시 그릴 때(언어 바꾸기 등)는 보던 자리를 지킨다. 화면마다 바깥 상자가
   // 스크롤되는데, 새로 만든 상자는 맨 위에서 시작해서 누를 때마다 위로 튕겼다.
   const same = prevScreen === getScreen();
+  if (!same && prevScreen !== null) holdTaps();
   const kept = same
     ? { win: window.scrollY, root: root.scrollTop, view: (root.firstElementChild as HTMLElement | null)?.scrollTop ?? 0 }
     : null;

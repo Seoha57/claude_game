@@ -33,7 +33,7 @@ import {
   pickEncounter,
 } from '../content/enemies';
 import { applyStatus } from '../combat/statuses';
-import { drawCards } from '../combat/effects';
+import { drawCards, maybeTriggerPhase } from '../combat/effects';
 import { EVENT_DEFS } from '../content/events';
 import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
@@ -113,7 +113,7 @@ export interface RolledReward {
 
 /** 보상 노드/전투 승리 보상. 같은 런·같은 층이면 항상 같은 값이 나온다. */
 export function rollReward(run: RunState, isElite: boolean): RolledReward {
-  const rng = makeRng(run.seed * 7 + (run.floor + 1) * 91);
+  const rng = makeRng(run.seed * 7 + (run.floor + 1) * 91 + chapterSalt(run));
   const cardChoices = rollRewardCards(rng, isElite, cardPools(run));
   const gold = isElite ? 25 + Math.floor(rng() * 10) : 10 + Math.floor(rng() * 10);
   return { cardChoices, gold, relicId: isElite ? rollEliteRelic(run, rng) : null };
@@ -121,7 +121,7 @@ export function rollReward(run: RunState, isElite: boolean): RolledReward {
 
 /** 리롤한 보상 카드 (가격은 UI의 REROLL_COSTS가 본다). */
 export function rerollRewardCards(run: RunState, isElite: boolean, rerollCount: number): string[] {
-  const rng = makeRng(run.seed * 13 + run.floor * 47 + rerollCount * 311);
+  const rng = makeRng(run.seed * 13 + run.floor * 47 + rerollCount * 311 + chapterSalt(run));
   return rollRewardCards(rng, isElite, cardPools(run));
 }
 
@@ -160,7 +160,7 @@ export interface ShopItem {
 
 /** 카드 3장(등급별 1장) + 유물 2개 + 포션 2개 + 카드 제거 서비스. */
 export function buildShopItems(run: RunState): ShopItem[] {
-  const rng = makeRng(run.seed * 13 + run.floor * 37 + 1);
+  const rng = makeRng(run.seed * 13 + run.floor * 37 + 1 + chapterSalt(run));
   const discount = run.player.relics.includes('regulars_token') ? 0.7 : 1; // 단골 증표
   const mult = getModifiers(run.ascension).shopPriceMult * discount;
   const price = (base: number) => Math.round(base * mult);
@@ -192,11 +192,19 @@ export function buildShopItems(run: RunState): ShopItem[] {
   return items;
 }
 
+/**
+ * 층 번호는 챕터마다 0부터 다시 세므로, 시드에 챕터를 섞지 않으면 챕터 2의 N층이
+ * 챕터 1의 N층과 같은 보상 카드·상점·이벤트·전투를 낸다. 챕터 1은 0이라 예전 결과와 같다.
+ */
+function chapterSalt(run: RunState): number {
+  return (run.chapter - 1) * 100003;
+}
+
 // ── 노드 진입 ──
 
 /** 이 노드에서 만날 적. 같은 런·같은 좌표면 항상 같은 조합이 나온다. */
 export function encounterFor(run: RunState, node: MapNode): string[] {
-  const rng = makeRng(run.seed + node.y * 31 + node.x);
+  const rng = makeRng(run.seed + node.y * 31 + node.x + chapterSalt(run));
   const ch = run.chapter;
   let table =
     ch === 4 ? CH4_NORMAL_ENCOUNTERS :
@@ -213,7 +221,7 @@ export function encounterFor(run: RunState, node: MapNode): string[] {
 
 /** 전투 시드 — 같은 노드를 다시 들어가도 같은 전투가 된다. */
 export function combatSeedFor(run: RunState, node: MapNode): number {
-  return run.seed + node.y * 17 + node.x * 7;
+  return run.seed + node.y * 17 + node.x * 7 + chapterSalt(run);
 }
 
 // ── 전투 승리 후 ──
@@ -234,13 +242,13 @@ export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
   }
 
   if (p.relics.includes('alchemist_kit') && p.potions.length < 3) {
-    const rng = makeRng(run.seed * 97 + (run.endless?.wave ?? run.floor) * 29);
+    const rng = makeRng(run.seed * 97 + (run.endless?.wave ?? run.floor) * 29 + chapterSalt(run));
     if (rng() < 0.5) p.potions.push(pick(rng, POTION_LIST).id);
   }
 
   if (p.potions.length < 3) {
     const isElite = node?.kind === 'elite' || !!run.endless;
-    const rng = makeRng(run.seed * 71 + (run.endless?.wave ?? run.floor) * 13);
+    const rng = makeRng(run.seed * 71 + (run.endless?.wave ?? run.floor) * 13 + chapterSalt(run));
     if (rng() < (isElite ? 0.5 : 0.3)) p.potions.push(pick(rng, POTION_LIST).id);
   }
 }
@@ -303,7 +311,7 @@ const BLESSING_POOL = ['divine_strike', 'divine_shield', 'miracle'];
 
 /** 이 층에서 만날 이벤트. 같은 런·같은 노드면 항상 같다. */
 export function eventFor(run: RunState): EventDef {
-  const rng = makeRng(run.seed * 53 + run.floor * 17);
+  const rng = makeRng(run.seed * 53 + run.floor * 17 + chapterSalt(run));
   const pool = EVENT_DEFS.filter((e) =>
     (!e.forClass || e.forClass === run.characterClass) &&
     (!e.minKeys || run.player.keys.length >= e.minKeys),
@@ -329,7 +337,7 @@ export interface EventGains {
 
 /** 선택지 효과를 런에 적용한다. 효과음·도감·리렌더는 호출하는 쪽에서. */
 export function applyEventEffects(run: RunState, effects: EventEffect[]): EventGains {
-  const rng = makeRng(run.seed * 53 + run.floor * 17 + 1);
+  const rng = makeRng(run.seed * 53 + run.floor * 17 + 1 + chapterSalt(run));
   const p = run.player;
   const gains: EventGains = { relicId: null, cardIds: [], sfx: [] };
   const sfx = (name: string) => { if (!gains.sfx.includes(name)) gains.sfx.push(name); };
@@ -350,9 +358,14 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
       case 'lose_gold':
         p.gold = Math.max(0, p.gold - effect.amount);
         break;
+      case 'lose_all_gold':
+        p.gold = 0;
+        break;
       case 'max_hp':
         p.maxHp = Math.max(1, p.maxHp + effect.amount);
-        p.hp = Math.max(1, Math.min(p.maxHp, p.hp + effect.amount));
+        // 늘면 현재 HP도 그만큼 늘고, 줄면 새 최대치를 넘는 만큼만 깎는다.
+        // 예전엔 줄 때도 현재 HP를 같이 깎아 "최대 HP -8"이 HP 8을 더 가져갔다.
+        p.hp = effect.amount >= 0 ? Math.min(p.maxHp, p.hp + effect.amount) : Math.min(p.maxHp, p.hp);
         break;
       case 'add_curse':
         for (let i = 0; i < effect.count; i++) {
@@ -428,7 +441,12 @@ export function applyNeowBlessing(run: RunState, blessing: NeowBlessing): string
   const p = run.player;
   const before = new Set(p.relics);
   blessing.apply(p, makeRng(run.seed ^ 0x9e3779b1));
-  return p.relics.filter((id) => !before.has(id));
+  const gained = p.relics.filter((id) => !before.has(id));
+  // "사악한 거래"가 주는 보스 유물도 챕터 보스 보상과 똑같이 집는 순간 효과(에너지 +1, 최대 HP 증감, 상처)를 건다.
+  for (const id of gained) {
+    if (BOSS_RELICS.some((r) => r.id === id)) applyBossRelicOnPickup(run, id, () => p.deck.push(makeCard('wound')));
+  }
+  return gained;
 }
 
 // ── 포션 ──
@@ -473,6 +491,7 @@ export function usePotion(
       const dmg = Math.max(0, 20 - target!.block);
       target!.block = Math.max(0, target!.block - 20);
       target!.hp = Math.max(0, target!.hp - dmg);
+      maybeTriggerPhase(state, target!); // 보스 반피 변신은 물약 피해로도 바로 건다
       break;
     }
     case 'burn_potion':
@@ -506,6 +525,7 @@ export function usePotion(
         const absorbed = Math.min(e.block, 18);
         e.block -= absorbed;
         e.hp = Math.max(0, e.hp - (18 - absorbed));
+        maybeTriggerPhase(state, e);
       }
       break;
   }

@@ -131,7 +131,7 @@ export function renderChallenge(): HTMLElement {
         if (hasSave()) {
           const ok = confirm(t('진행 중인 런이 있습니다. 새 게임을 시작하면 기존 진행 상황이 삭제됩니다. 계속할까요?'));
           if (!ok) return;
-          try { localStorage.removeItem('dod_save'); } catch { /* ignore */ }
+          // 기존 저장은 startNewRun이 정리한다(결과 없는 데일리면 포기로 기록). 새 런이 지도에서 저장될 때 덮어써진다.
         }
         const merged = mergeModifiers([...selectedMods].map((id) => CHALLENGE_MODIFIERS.find((m) => m.id === id)!));
         const seed = Math.floor(Math.random() * 1e9);

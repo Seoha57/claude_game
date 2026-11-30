@@ -125,8 +125,9 @@ function playTurn(state: CombatState): void {
     state.player.energy -= def.cost;
     playCard(state, card, target, () => { /* 로그 무시 */ });
 
-    if (state.enemies.every((e) => e.hp <= 0)) { state.phase = 'won'; return; }
+    // 화면(combat-ui checkCombatEnd)과 같은 순서: 내가 쓰러졌으면 마지막 적을 같이 쓰러뜨렸어도 진다.
     if (state.player.hp <= 0) { state.phase = 'lost'; return; }
+    if (state.enemies.every((e) => e.hp <= 0)) { state.phase = 'won'; return; }
   }
 }
 

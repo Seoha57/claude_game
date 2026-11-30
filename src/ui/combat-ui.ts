@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, holdTaps } from './dom';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
 import { getActiveSynergies, relicDef, relicName } from '../content/relics';
 import { getCombat, setScreen, rerender } from '../state';
@@ -204,8 +204,8 @@ export function renderCombat(): HTMLElement {
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (dx < -80 && Math.abs(dy) < 60 && state.phase === 'player') {
       screen.classList.add('swipe-flash');
-      endPlayerTurn(state);
-      rerender();
+      // 버튼·단축키와 같은 길로 끝낸다 — 고른 카드·물약을 풀고 적 공격 연출도 보인다.
+      endTurnHotkey();
     }
   }, { passive: true });
 
@@ -455,6 +455,8 @@ function renderMid(state: CombatState): HTMLElement {
         playSfx('turn_end');
         const before = snapshotFx(state);
         endPlayerTurn(state);
+        // 새 턴의 "턴 종료" 버튼이 같은 자리에 다시 생긴다. 두 번 눌러 새 손패를 버리지 않게.
+        holdTaps();
         detectEnemyTurnFx(state, before);
         rerender();
         flushEnemyTurnFx();
@@ -718,6 +720,8 @@ function renderRelicBar(relics: string[]): HTMLElement {
   return wrapper;
 }
 
+let lastPotionUseAt = -Infinity;
+
 function renderPotionBar(state: CombatState): HTMLElement {
   const run = getRunOrNull();
   if (!run) return el('div');
@@ -734,7 +738,10 @@ function renderPotionBar(state: CombatState): HTMLElement {
           'data-tooltip': `${def.name}\n${def.description}`,
           onClick: () => {
             if (state.phase !== 'player') return;
+            // 마신 물약이 빠지면 다음 물약이 같은 칸으로 밀려온다. 두 번 눌러서 그것까지 마시지 않게.
+            if (performance.now() - lastPotionUseAt < 400) return;
             if (def.target === 'self') {
+              lastPotionUseAt = performance.now();
               applyPotionSelf(state, potionId);
               selectedPotionId = null;
               rerender();
@@ -810,14 +817,18 @@ function playSelectedCard(target: Enemy): void {
 function maybeAutoEndTurn(state: CombatState): void {
   if (!getSettings().autoEndTurn) return;
   if (state.phase !== 'player') return;
-  const canPlayAny = state.player.hand.some((c) => {
+  const canPlayAny = (s: CombatState) => s.player.hand.some((c) => {
     const d = getEffectiveDef(c);
-    return state.player.energy >= playCost(d.cost) && !isCurseLike(d.id);
+    return s.player.energy >= playCost(d.cost) && !isCurseLike(d.id);
   });
-  if (canPlayAny) return;
+  if (canPlayAny(state)) return;
+  const turn = state.turn;
   setTimeout(() => {
     const live = getCombatOrNull();
-    if (!live || live.phase !== 'player') return;
+    if (!live || live.phase !== 'player' || getScreen() !== 'combat') return;
+    // 0.4초 사이에 직접 턴을 끝냈으면(다음 턴이 시작됨) 또 끝내지 않는다 — 새 손패를 통째로 버렸다.
+    // 그 사이 에너지 물약 등으로 낼 카드가 생겼어도 멈춘다.
+    if (live !== state || live.turn !== turn || canPlayAny(live)) return;
     selectedCardUid = null;
     playSfx('turn_end');
     const before = snapshotFx(live);
@@ -829,6 +840,12 @@ function maybeAutoEndTurn(state: CombatState): void {
 }
 
 function checkCombatEnd(state: CombatState): void {
+  // 내 턴에 스스로 HP를 깎아(피의 일격 같은 HP 소모, 가시 반사) 0이 되면 바로 진다.
+  // 예전엔 턴을 끝낼 때까지 살아 있어서, 0 HP로 계속 카드를 내거나 물약으로 되살아났다.
+  if (state.player.hp <= 0) {
+    state.phase = 'lost';
+    return;
+  }
   if (state.enemies.every((e) => e.hp <= 0)) {
     state.phase = 'won';
   }
@@ -919,6 +936,7 @@ function endTurnHotkey(): void {
   playSfx('turn_end');
   const before = snapshotFx(state);
   endPlayerTurn(state);
+  holdTaps();
   detectEnemyTurnFx(state, before);
   rerender();
   flushEnemyTurnFx();
@@ -956,7 +974,9 @@ function handleKeydown(e: KeyboardEvent): void {
   if (getScreen() !== 'combat') return;
   // 덱/카드 목록 오버레이나 스플래시가 떠 있으면 핫키 무시
   // (오버레이 뒤의 손패가 실수로 플레이되는 것 방지)
-  if (document.querySelector('.card-list-overlay, .splash-overlay')) return;
+  if (document.querySelector('.card-list-overlay, .splash-overlay, .tutorial-overlay:not(.tutorial-passthrough)')) return;
+  // 키를 누르고 있으면 자동 반복으로 턴이 연달아 끝났다(E·스페이스). 처음 눌린 것만 받는다.
+  if (e.repeat) { if (e.key === ' ') e.preventDefault(); return; }
   const state = getCombatOrNull();
   if (!state || state.phase !== 'player') return;
 

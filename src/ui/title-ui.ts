@@ -1,5 +1,5 @@
 import { el } from './dom';
-import { setScreen, hasSave, loadRun, clearSave, getRunOrNull } from '../state';
+import { setScreen, hasSave, loadRun, getRunOrNull } from '../state';
 import { getUnlockedMax } from '../ascension';
 import { unlockProgress } from '../unlocks';
 import { CARD_DEFS } from '../content/cards';
@@ -142,7 +142,8 @@ export function renderTitle(): HTMLElement {
             if (saveExists) {
               const ok = confirm(t('진행 중인 런이 있습니다. 새 게임을 시작하면 기존 진행 상황이 삭제됩니다. 계속할까요?'));
               if (!ok) return;
-              clearSave();
+              // 저장은 여기서 지우지 않는다. 캐릭터 선택에서 뒤로 오거나 네오에서 앱을 닫으면 런을 잃었다.
+              // 새 런이 지도에 들어가 저장될 때 덮어써진다.
             }
             pendingSeed = Math.floor(Math.random() * 1e9);
             pendingAscension = selectedAscension;

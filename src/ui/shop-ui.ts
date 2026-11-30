@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, holdTaps } from './dom';
 import { t } from '../i18n';
 import { kwDesc } from './keywords';
 import { getRun, makeCard, setScreen, canAddCard } from '../state';
@@ -43,6 +43,7 @@ export function renderShop(): HTMLElement {
 
   const wrapper = el('div', { class: 'reward-screen' });
   const rebuild = () => {
+    holdTaps(); // 팔린 물건·물약이 빠지며 옆 것이 손가락 밑으로 밀려온다
     wrapper.innerHTML = '';
     appendShopContent(wrapper, run, rebuild);
   };
@@ -80,6 +81,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
   const removalItem = shopItems!.find((i) => i.kind === 'removal')!;
   const canAfford = run.player.gold >= removalItem.price;
   const hasDeck = run.player.deck.length > 1; // 마지막 카드는 제거 불가 (빈 덱 방지)
+  const noRemove = !!run.dailyConfig?.disableRemove; // "정화 봉인" 같은 제약은 모닥불뿐 아니라 상점에도 건다
   wrapper.appendChild(
     el(
       'div',
@@ -89,7 +91,8 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
       el(
         'button',
         {
-          disabled: removalItem.sold || !canAfford || !hasDeck ? true : undefined,
+          disabled: removalItem.sold || !canAfford || !hasDeck || noRemove ? true : undefined,
+          ...(noRemove ? { title: t('데일리 제약: 정화 봉인') } : {}),
           onClick: () => {
             // 제거 서비스는 상점 맨 아래에 있다. 고르는 목록은 위에서부터 보여주고,
             // 고르거나 취소하고 돌아오면 원래 보던 자리로 돌려놓는다 (맨 위로 튕겼다).
@@ -99,7 +102,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
             wrapper.scrollTop = 0;
           },
         },
-        removalItem.sold ? t('이용 완료') : `${removalItem.price} ${t('골드')}`,
+        noRemove ? t('정화 봉인') : removalItem.sold ? t('이용 완료') : `${removalItem.price} ${t('골드')}`,
       ),
     ),
   );

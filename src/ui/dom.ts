@@ -24,3 +24,20 @@ export function el(tag: string, props?: Record<string, any>, ...children: (Node 
 export function clear(e: HTMLElement): void {
   while (e.firstChild) e.removeChild(e.firstChild);
 }
+
+// ── 이어 누르기 막기 ──
+// 휴대폰에서 빠르게 두 번 누르면 첫 탭이 화면을 바꾸고, 두 번째 탭이 바뀐 화면의 같은 자리 버튼을 누른다
+// (모닥불 "정화"를 두 번 누르면 카드 목록의 첫 장이 확인 없이 지워지는 식). 화면이 바뀐 직후 잠깐은
+// 사람이 실제로 낸 탭(isTrusted)을 버린다. 테스트의 el.click()은 isTrusted가 false라 영향이 없다.
+let tapsHeldUntil = 0;
+export function holdTaps(ms = 300): void {
+  tapsHeldUntil = Math.max(tapsHeldUntil, performance.now() + ms);
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    if (e.isTrusted && performance.now() < tapsHeldUntil) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+}

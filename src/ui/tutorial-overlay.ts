@@ -76,8 +76,13 @@ export function showMiniTutorial(key: string, steps: TutorialStep[]): void {
   showGuide(steps, key);
 }
 
+// 안내는 #app 안에 붙어서 화면을 다시 그리면(카드 한 장 내기, 동기화) 같이 지워진다.
+// 다시 띄울 때 보던 단계부터 잇는다. 예전엔 마지막 단계("턴 종료를 눌러보세요")에서 카드를 내면 1단계부터 다시 시작했다.
+const resumeStep: Record<string, number> = {};
+
 function showGuide(steps: TutorialStep[], storageKey: string): void {
-  let step = 0;
+  if (document.querySelector('.tutorial-overlay')) return;
+  let step = Math.min(resumeStep[storageKey] ?? 0, steps.length - 1);
   let actionCleanup: (() => void) | null = null;
 
   const overlay = el('div', { class: 'tutorial-overlay' });
@@ -109,6 +114,7 @@ function showGuide(steps: TutorialStep[], storageKey: string): void {
 
   function render(): void {
     if (actionCleanup) { actionCleanup(); actionCleanup = null; }
+    resumeStep[storageKey] = step;
     const s = steps[step];
     titleEl.textContent = s.title;
     textEl.textContent = s.text;

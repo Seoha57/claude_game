@@ -31,8 +31,12 @@ describe('런 전체 시뮬', () => {
   });
 
   it('시드가 다르면 런도 갈린다', () => {
-    const seeds = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => simulateRun('swordmaster', s, 0).nodesCleared);
-    expect(new Set(seeds).size, '전부 같은 길이면 맵·전투 랜덤이 안 먹고 있다').toBeGreaterThan(1);
+    // 길이만 보면 8판이 우연히 다 같은 보스 앞에서 끝날 수 있다(챕터 시드를 고친 뒤 실제로 그랬다). 죽인 적까지 본다.
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => {
+      const o = simulateRun('swordmaster', s, 0);
+      return `${o.nodesCleared}|${o.killedBy.join(',')}`;
+    });
+    expect(new Set(seeds).size, '전부 같은 곳에서 같은 적에게 끝나면 맵·전투 랜덤이 안 먹고 있다').toBeGreaterThan(1);
   });
 
   it('보상과 모닥불을 타므로 덱과 유물이 시작보다 늘어난다', () => {

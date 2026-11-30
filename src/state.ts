@@ -10,7 +10,7 @@ import { playBgm, stopBgm } from './audio';
 import type { BgmTrack } from './audio';
 import { markDirty } from './sync/sync';
 import type { DailyConstraint, DailyOutcome } from './daily';
-import { setDailyResult } from './daily';
+import { setDailyResult, getDailyResult } from './daily';
 import { newUnlocksAfterWin } from './unlocks';
 import { loadStats } from './stats';
 import { recordRunHistory } from './run-history';
@@ -114,18 +114,24 @@ export function getScreen(): Screen {
 }
 
 export function setScreen(s: Screen): void {
+  const prevScreen = currentScreen;
   currentScreen = s;
   // Auto-save when entering a stable state. Map / endless wave clear = checkpoint.
   if ((s === 'map' || s === 'endless_wave_clear') && runState) saveRun();
   // Stats — record run outcomes once on entry to terminal screens
-  if (runState) {
+  // 같은 결과 화면으로 다시 들어오는 렌더(패배 타이머 중복 등)는 한 번만 센다.
+  if (runState && prevScreen !== s) {
     if (s === 'win' || s === 'true_ending_choice') {
-      // true_ending_choice = 챕터 3 보스 클리어 후 진엔딩 도전 진입 → 일반 win 먼저 기록
-      const prev = snapshotWins();
-      recordWin(runState.characterClass, runState.ascension);
-      checkWin(runState.characterClass, runState.ascension);
-      maybeRecordDaily(runState, 'won');
-      maybeShowUnlockToast(prev);
+      // true_ending_choice = 챕터 3 보스 클리어 후 진엔딩 도전 진입 → 일반 win 먼저 기록.
+      // 거기서 "여기서 멈춘다"로 win에 오면 승리는 이미 센 것이므로 기록(히스토리)만 남긴다.
+      if (!runState.winRecorded) {
+        runState.winRecorded = true;
+        const prev = snapshotWins();
+        recordWin(runState.characterClass, runState.ascension);
+        checkWin(runState.characterClass, runState.ascension);
+        maybeRecordDaily(runState, 'won');
+        maybeShowUnlockToast(prev);
+      }
       if (s === 'win') recordHistory(runState, 'won');
     } else if (s === 'true_win') {
       const prev = snapshotWins();
@@ -135,13 +141,20 @@ export function setScreen(s: Screen): void {
       maybeShowUnlockToast(prev);
       recordHistory(runState, 'true_won');
     } else if (s === 'lose') {
-      recordLoss(runState.characterClass);
-      maybeRecordDaily(runState, 'lost');
-      recordHistory(runState, 'lost');
+      if (runState.winRecorded) {
+        // 챕터 3을 깨고 진엔딩에 도전하다 쓰러졌다. 이 런은 이미 승리로 셌으니 패배·데일리 덮어쓰기는 하지 않는다.
+        recordHistory(runState, 'won');
+      } else {
+        recordLoss(runState.characterClass);
+        maybeRecordDaily(runState, 'lost');
+        recordHistory(runState, 'lost');
+      }
     }
   }
   // Clear save on terminal screens.
-  if (s === 'win' || s === 'true_win' || s === 'lose' || s === 'title' || s === 'endless_result') clearSave();
+  // 'title'은 넣지 않는다. 제목 → 도감·설정·통계 → "← 제목으로"가 모두 setScreen('title')이라
+  // 진행 중인 런이 지워졌다. 런을 버리는 길(endRun, 데일리 포기)은 저마다 지운다.
+  if (s === 'win' || s === 'true_win' || s === 'lose' || s === 'endless_result') clearSave();
   // BGM track based on screen
   updateBgmForScreen(s);
   rerender();
@@ -187,12 +200,13 @@ function recordHistory(run: RunState, outcome: RunOutcome): void {
     deckSize: run.player.deck.length,
     gold: run.player.gold,
     killerName,
-    daily: !!run.dailyConfig,
+    // 챌린지도 dailyConfig로 제약을 싣지만 날짜가 'challenge'다. 데일리로 표시하지 않는다.
+    daily: !!run.dailyConfig && run.dailyConfig.date !== 'challenge',
   });
 }
 
 function maybeRecordDaily(run: RunState, outcome: DailyOutcome): void {
-  if (!run.dailyConfig) return;
+  if (!run.dailyConfig || run.dailyConfig.date === 'challenge') return;
   setDailyResult({
     date: run.dailyConfig.date,
     characterClass: run.characterClass,
@@ -390,6 +404,7 @@ export function startNewRun(
   // 챌린지 링크는 런이 시작되면 역할이 끝난다 (main.ts가 리로드 대비로 남겨둔 값)
   try { sessionStorage.removeItem('dod_pending_challenge'); } catch { /* ignore */ }
 
+  abandonSavedDaily();
   const map = generateMap(makeSeedRng(seed), 1);
   runState = {
     player,
@@ -422,6 +437,29 @@ export function startNewRun(
   recordRelic(startingRelic);
   recordRelic(signatureRelic);
   setScreen(options.goToScreen ?? 'map');
+}
+
+/**
+ * 새 런을 시작하면 저장돼 있던 런은 곧 덮어써진다. 그게 결과가 안 남은 오늘의 데일리였다면
+ * 포기로 기록한다. 안 그러면 새 게임으로 덮어쓰고 데일리를 처음부터 다시 할 수 있었다.
+ */
+function abandonSavedDaily(): void {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const old = (JSON.parse(raw) as SaveData).runState;
+    const cfg = old?.dailyConfig;
+    if (!cfg || cfg.date === 'challenge' || getDailyResult(cfg.date)) return;
+    setDailyResult({
+      date: cfg.date,
+      characterClass: old.characterClass,
+      constraintId: cfg.constraintId,
+      outcome: 'abandoned',
+      chapter: old.chapter,
+      floor: old.floor,
+      timestamp: Date.now(),
+    });
+  } catch { /* ignore */ }
 }
 
 function makeStarterDeck(): CardInstance[] {
@@ -555,6 +593,7 @@ export function startEndless(): void {
 
 export function endRun(): void {
   runState = null;
+  clearSave();
   combatState = null;
   setScreen('title');
 }

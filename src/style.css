@@ -49,6 +49,8 @@ html, body {
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
+  /* 빠르게 두 번 눌러도 아이폰이 화면을 확대하지 않게 (탭 지연도 없앤다) */
+  touch-action: manipulation;
 }
 
 #app {
@@ -401,6 +403,10 @@ button:disabled {
   pointer-events: auto;
   cursor: not-allowed;
   text-decoration: line-through;
+}
+.map-node.disabled.accessible {
+  opacity: 0.6;
+  cursor: pointer;
 }
 
 /* ── Map node tooltip ── */
