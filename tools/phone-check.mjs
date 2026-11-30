@@ -5,7 +5,7 @@
 //   npm run check:phones -- iphone  # 아이폰만 (WebKit)
 //
 // 결과는 .phone-check/ 에 남는다: 화면별 스크린샷, 기기·언어별 모아 보기(sheet-*.png),
-// report.json. 콘솔에는 기계로 잡히는 것만 찍는다 (옆으로 스크롤, 화면 밖 요소,
+// report.json. 7일 넘은 파일은 다음 실행 때 지운다. 콘솔에는 기계로 잡히는 것만 찍는다 (옆으로 스크롤, 화면 밖 요소,
 // 잘린 글자, 손가락으로 카드를 냈을 때 안 나가는 것). 겹침·가림 같은 건 모아 보기를
 // 눈으로 봐야 한다 — 2026-11-30에 찾은 문제 대부분이 그랬다.
 //
@@ -13,7 +13,8 @@
 //  - npx playwright install chromium webkit
 //  - WebKit은 리눅스 시스템 라이브러리가 필요하다. 이 머신(Rocky Linux, sudo 없음)처럼
 //    못 깔면 podman이나 docker로 Playwright 공식 이미지 안에서 돌린다 (자동).
-//    이미지는 package-lock의 @playwright/test 버전과 맞춘다.
+//    이미지는 package-lock의 @playwright/test 버전과 맞춘다. 2.9GB라 점검이 끝나면 지운다
+//    (다음에 다시 받는 데 1분쯤). 계속 둘 거면 --keep-image.
 //
 // 데스크톱 Firefox를 폰 크기로 줄여 보는 것과 다르다: 모바일 viewport 처리, 화면 배율,
 // 터치, 모바일 브라우저 식별값이 들어간다. 그래도 실제 기기는 아니다 — 아이폰 노치,
@@ -21,7 +22,7 @@
 // CI에서 도는 휴대폰 회귀 테스트는 e2e/mobile-layout.spec.ts.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -138,6 +139,10 @@ function runInContainer(tool, devices) {
     'node', 'tools/phone-check.mjs', '--worker', 'webkit', URL, ...devices];
   console.log(`WebKit을 여기서 못 띄워서 ${tool} 컨테이너(${image})에서 돌린다...`);
   const r = spawnSync(tool, args, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 64 << 20 });
+  if (!process.argv.includes('--keep-image')) {
+    spawnSync(tool, ['rmi', image], { stdio: 'ignore' });
+    console.log(`이미지를 지웠다 (${image}, 약 2.9GB). 계속 두려면 --keep-image.`);
+  }
   if (r.status !== 0) throw new Error(`컨테이너 실행 실패 (exit ${r.status})`);
   return JSON.parse(r.stdout.slice(r.stdout.indexOf('[')));
 }
@@ -162,9 +167,22 @@ async function contactSheets(report) {
   await b.close();
 }
 
+/** 7일 넘은 점검 결과를 지운다. 화면이 없어졌거나 기기를 바꾸면 옛 파일이 남기 때문이다. */
+function pruneOld(days = 7) {
+  const cutoff = Date.now() - days * 86_400_000;
+  let n = 0;
+  for (const f of readdirSync(OUT)) {
+    const path = resolve(OUT, f);
+    if (statSync(path).mtimeMs < cutoff) { rmSync(path, { recursive: true, force: true }); n++; }
+  }
+  if (n) console.log(`${days}일 넘은 결과 ${n}개를 지웠다.`);
+}
+
 async function main() {
-  const which = process.argv[2] ? [process.argv[2]] : ['android', 'iphone'];
+  const which = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  if (!which.length) which.push('android', 'iphone');
   mkdirSync(OUT, { recursive: true });
+  pruneOld();
   const vite = spawn(resolve(ROOT, 'node_modules/.bin/vite'), ['--port', String(PORT), '--host', '127.0.0.1', '--strictPort'],
     { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   try {

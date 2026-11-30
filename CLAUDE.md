@@ -27,7 +27,7 @@
 - 영어가 한국어보다 길어서 휴대폰에서 먼저 깨진다. 영어 "Discard: 0" 하나 때문에 더미 버튼이 네 줄로 쌓여 손패가 화면 밖으로 밀린 적이 있다. 화면 문구나 전투 아래쪽 배치를 바꾸면 두 언어로 본다.
 - CI의 e2e/mobile-layout.spec.ts가 iPhone SE 크기(375×667)에서 제목·전투를 본다: 손패가 화면 안인지, 적의 행동 예고가 로그·버튼에 가리지 않는지, 옆으로 스크롤되지 않는지.
 - 전체 점검은 `npm run check:phones`. 안드로이드(Chromium)·아이폰(WebKit) 기기 흉내로 화면 26개를 두 언어로 찍어 `.phone-check/`에 모아 보기를 만든다. 겹침·가림은 기계로 안 잡히니 모아 보기를 눈으로 본다. 레이아웃을 크게 바꿨으면 돌린다.
-- 이 머신은 WebKit 시스템 라이브러리를 못 깐다(sudo 없음). `check:phones`가 알아서 podman으로 Playwright 공식 이미지 안에서 돌린다. 처음 한 번 `npx playwright install chromium webkit`.
+- 이 머신은 WebKit 시스템 라이브러리를 못 깐다(sudo 없음). `check:phones`가 알아서 podman으로 Playwright 공식 이미지(2.9GB) 안에서 돌리고, 끝나면 이미지를 지운다(남기려면 `-- --keep-image`). 결과 폴더의 7일 넘은 파일은 다음 실행 때 지운다. 처음 한 번 `npx playwright install chromium webkit`.
 - 기기 흉내도 실제 폰은 아니다. 아이폰 노치, 홈 화면 앱으로 띄운 모습은 실제 폰으로 본다.
 
 ## 번역
