@@ -213,3 +213,54 @@ describe('덱 구성 규칙', () => {
     }
   });
 });
+
+describe('유물 시너지 도감·업적 (2026-11-30)', () => {
+  it('도감의 적 수 상수가 실제 적 수와 같다 (적을 추가하면 같이 바꾼다)', async () => {
+    const { TOTAL_ENEMIES } = await import('./achievements');
+    const { ENEMY_DEFS } = await import('./content/enemies');
+    expect(TOTAL_ENEMIES).toBe(Object.keys(ENEMY_DEFS).length);
+  });
+
+  it('업적 설명의 숫자가 정의와 맞는다', async () => {
+    const { ACHIEVEMENTS, TOTAL_ENEMIES, TOTAL_SYNERGIES } = await import('./achievements');
+    const desc = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)!.description;
+    expect(desc('all_classes_win')).toContain('10 캐릭터');
+    expect(desc('enemies_all')).toContain(`${TOTAL_ENEMIES}종`);
+    expect(desc('synergy_all')).toContain(`${TOTAL_SYNERGIES}종`);
+  });
+
+  it('완성한 시너지를 남기고, 수에 따라 업적이 열린다', async () => {
+    const { recordSynergies, getSeenSynergies } = await import('./codex');
+    const { isUnlocked, TOTAL_SYNERGIES } = await import('./achievements');
+    const { SYNERGY_SETS } = await import('./content/relics');
+    recordSynergies(['warlord']);
+    recordSynergies(['warlord']);
+    expect([...getSeenSynergies()]).toEqual(['warlord']);
+    expect(isUnlocked('synergy_1')).toBe(true);
+    expect(isUnlocked('synergy_6')).toBe(false);
+    recordSynergies(SYNERGY_SETS.map((s) => s.id));
+    expect(getSeenSynergies().size).toBe(TOTAL_SYNERGIES);
+    expect(isUnlocked('synergy_6')).toBe(true);
+    expect(isUnlocked('synergy_all')).toBe(true);
+  });
+
+  it('시너지 기록이 카드·유물·적 기록을 건드리지 않는다', async () => {
+    const { recordSynergies } = await import('./codex');
+    recordCards(['strike']);
+    recordEnemyKills(['jaw_worm']);
+    recordSynergies(['warlord']);
+    expect(getCodexCounts()).toEqual({ cards: 1, relics: 0, enemies: 1 });
+  });
+});
+
+describe('동기화: 도감 합치기', () => {
+  it('적 처치 기록과 시너지를 잃지 않는다 (예전엔 카드·유물만 남았다)', async () => {
+    const { mergeSnapshots } = await import('./sync/sync');
+    const local = { updatedAt: 1, store: { dod_codex: { version: 1, cards: ['strike'], relics: ['vajra'], enemies: { jaw_worm: 3, cultist: 1 }, synergies: ['warlord'] } } };
+    const remote = { updatedAt: 2, store: { dod_codex: { version: 1, cards: ['defend'], relics: [], enemies: { jaw_worm: 5, hexaghost: 1 }, synergies: ['wildfire'] } } };
+    const merged = mergeSnapshots(local, remote).store.dod_codex as { cards: string[]; enemies: Record<string, number>; synergies: string[] };
+    expect(merged.cards.sort()).toEqual(['defend', 'strike']);
+    expect(merged.enemies).toEqual({ jaw_worm: 5, cultist: 1, hexaghost: 1 });
+    expect(merged.synergies.sort()).toEqual(['warlord', 'wildfire']);
+  });
+});

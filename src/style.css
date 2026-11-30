@@ -2263,6 +2263,11 @@ button:disabled {
   color: var(--muted);
   padding: 8px 18px;
   font-size: 14px;
+  white-space: nowrap;
+}
+/* 탭이 넷이 되면서(시너지) 휴대폰에서 "카/드"처럼 글자 사이가 끊겼다 */
+@media (max-width: 600px) {
+  .codex-tab { padding: 8px 10px; font-size: 13px; }
 }
 .codex-tab.active {
   background: var(--accent);
@@ -2472,6 +2477,14 @@ button:disabled {
 }
 
 /* ── Achievement toast ── */
+.codex-synergy-note { color: var(--muted); font-size: 12px; text-align: center; margin: -4px 0 10px; }
+.codex-synergy-pair { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+.codex-synergy-relic { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.codex-synergy-icon { width: 22px; height: 22px; display: inline-block; }
+.codex-synergy-icon svg { width: 100%; height: 100%; }
+.codex-synergy-plus { color: var(--muted); }
+.codex-synergy.found { border-color: var(--accent); }
+.codex-synergy.found .codex-relic-name { color: var(--accent); }
 .synergy-hint { display: flex; flex-direction: column; gap: 2px; font-size: 12px; text-align: center; max-width: 260px; }
 .synergy-hint-line { color: var(--muted); }
 .synergy-hint-line.complete {

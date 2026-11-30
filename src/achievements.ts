@@ -2,6 +2,21 @@ import type { CharacterClass } from './types';
 import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
 import { t } from './i18n';
+import { SYNERGY_SETS } from './content/relics';
+
+const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage'];
+
+/**
+ * 적 도감 전체 수. content/enemies를 여기서 불러오면 순환 import(achievements →
+ * enemies → combat/effects → achievements)라 상수로 둔다 — 적을 추가하면 바꾼다.
+ * progression.test가 ENEMY_DEFS 수와 같은지 본다.
+ */
+export const TOTAL_ENEMIES = 53;
+/** 시너지 세트 수 (relics.ts는 순환이 없어 바로 센다). */
+export const TOTAL_SYNERGIES = SYNERGY_SETS.length;
+
+/** "{n}"을 숫자로 바꾼 번역문. 화면 숫자를 손으로 적지 않기 위해. */
+const tn = (korean: string, n: number) => t(korean).replace('{n}', String(n));
 
 const STORAGE_KEY = 'dod_achievements';
 const STORAGE_VERSION = 1;
@@ -18,8 +33,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   // ── Progression ──
   { id: 'first_win',    title: t('첫 영웅'),   description: t('일반 엔딩(챕터 3 클리어)을 한 번 달성.'),     emoji: '🏆', category: 'progression' },
   { id: 'true_win',     title: t('진정한 영웅'), description: t('진엔딩(차원의 지배자 처치)을 달성.'),        emoji: '✨', category: 'progression' },
-  { id: 'all_classes_win',  title: t('만능 모험가'),  description: t('7 캐릭터 모두로 일반 엔딩 달성.'),     emoji: '🎭', category: 'progression' },
-  { id: 'all_classes_true', title: t('경지에 오르다'), description: t('7 캐릭터 모두로 진엔딩 달성.'),         emoji: '👑', category: 'progression' },
+  { id: 'all_classes_win',  title: t('만능 모험가'),  description: tn('{n} 캐릭터 모두로 일반 엔딩 달성.', ALL_CLASSES.length),     emoji: '🎭', category: 'progression' },
+  { id: 'all_classes_true', title: t('경지에 오르다'), description: tn('{n} 캐릭터 모두로 진엔딩 달성.', ALL_CLASSES.length),         emoji: '👑', category: 'progression' },
 
   // ── Character ──
   { id: 'sword_clear',  title: t('검사 클리어'),    description: t('검사로 일반 엔딩 달성.'),    emoji: '⚔️', category: 'character' },
@@ -59,7 +74,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'relics_30', title: t('유물의 군주'), description: t('30종 유물 발견.'),  emoji: '🏛️', category: 'collection' },
   { id: 'enemies_15',  title: t('사냥 입문'),   description: t('15종 적 처치.'),      emoji: '🐾', category: 'collection' },
   { id: 'enemies_30',  title: t('현상금 사냥꾼'), description: t('30종 적 처치.'),      emoji: '🎯', category: 'collection' },
-  { id: 'enemies_all', title: t('도감 완성'),   description: t('모든 적 53종 처치.'), emoji: '📕', category: 'collection' },
+  { id: 'synergy_1',   title: t('첫 조합'),     description: t('유물 시너지를 처음 완성.'),  emoji: '⚡', category: 'collection' },
+  { id: 'synergy_6',   title: t('조합의 달인'), description: tn('유물 시너지 {n}종 완성.', 6), emoji: '🔗', category: 'collection' },
+  { id: 'synergy_all', title: t('완벽한 조합'), description: tn('모든 유물 시너지 {n}종 완성.', TOTAL_SYNERGIES), emoji: '🌟', category: 'collection' },
+  { id: 'enemies_all', title: t('도감 완성'),   description: tn('모든 적 {n}종 처치.', TOTAL_ENEMIES), emoji: '📕', category: 'collection' },
 ];
 
 interface AchData {
@@ -180,7 +198,6 @@ export function checkTrueWin(cls: CharacterClass, ascension: number): void {
   if (ALL_CLASSES.every((c) => d.perCharTrue[c])) unlockId('all_classes_true');
 }
 
-const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage'];
 
 // 이미 기록된 perCharClear/perCharTrue를 보고 도전과제를 소급 평가한다.
 // 과거 버그(charClearId가 마법사/성직자/도적을 모두 mage_clear로 반환,
@@ -237,23 +254,27 @@ export function reconcileAchievements(): void {
   if (codex.relics >= 30 && !d.unlocked.includes('relics_30')) { d.unlocked.push('relics_30'); changed = true; }
   if (codex.enemies >= 15 && !d.unlocked.includes('enemies_15')) { d.unlocked.push('enemies_15'); changed = true; }
   if (codex.enemies >= 30 && !d.unlocked.includes('enemies_30')) { d.unlocked.push('enemies_30'); changed = true; }
-  if (codex.enemies >= 53 && !d.unlocked.includes('enemies_all')) { d.unlocked.push('enemies_all'); changed = true; }
+  if (codex.enemies >= TOTAL_ENEMIES && !d.unlocked.includes('enemies_all')) { d.unlocked.push('enemies_all'); changed = true; }
+  if (codex.synergies >= 1 && !d.unlocked.includes('synergy_1')) { d.unlocked.push('synergy_1'); changed = true; }
+  if (codex.synergies >= 6 && !d.unlocked.includes('synergy_6')) { d.unlocked.push('synergy_6'); changed = true; }
+  if (codex.synergies >= TOTAL_SYNERGIES && !d.unlocked.includes('synergy_all')) { d.unlocked.push('synergy_all'); changed = true; }
 
   if (changed) persist(d);
 }
 
-function readCodexCounts(): { cards: number; relics: number; enemies: number } {
+function readCodexCounts(): { cards: number; relics: number; enemies: number; synergies: number } {
   try {
     const raw = localStorage.getItem('dod_codex');
-    if (!raw) return { cards: 0, relics: 0, enemies: 0 };
+    if (!raw) return { cards: 0, relics: 0, enemies: 0, synergies: 0 };
     const data = JSON.parse(raw);
     return {
       cards: Array.isArray(data.cards) ? data.cards.length : 0,
       relics: Array.isArray(data.relics) ? data.relics.length : 0,
       enemies: (data.enemies && typeof data.enemies === 'object') ? Object.keys(data.enemies).length : 0,
+      synergies: Array.isArray(data.synergies) ? data.synergies.length : 0,
     };
   } catch {
-    return { cards: 0, relics: 0, enemies: 0 };
+    return { cards: 0, relics: 0, enemies: 0, synergies: 0 };
   }
 }
 
@@ -318,7 +339,13 @@ export function checkCodexRelics(count: number): void {
 export function checkCodexEnemies(count: number): void {
   if (count >= 15) unlockId('enemies_15');
   if (count >= 30) unlockId('enemies_30');
-  if (count >= 53) unlockId('enemies_all');
+  if (count >= TOTAL_ENEMIES) unlockId('enemies_all');
+}
+
+export function checkCodexSynergies(count: number): void {
+  if (count >= 1) unlockId('synergy_1');
+  if (count >= 6) unlockId('synergy_6');
+  if (count >= TOTAL_SYNERGIES) unlockId('synergy_all');
 }
 
 export function resetAchievements(): void {

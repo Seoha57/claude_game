@@ -1,6 +1,6 @@
 // Persistent "discovered cards / relics" codex.
 
-import { checkCodexCards, checkCodexRelics, checkCodexEnemies } from './achievements';
+import { checkCodexCards, checkCodexRelics, checkCodexEnemies, checkCodexSynergies } from './achievements';
 import { markDirty } from './sync/sync';
 
 const STORAGE_KEY = 'dod_codex';
@@ -11,10 +11,11 @@ interface CodexData {
   cards: string[];   // card def ids ever seen
   relics: string[];  // relic ids ever seen
   enemies: Record<string, number>;  // enemy def id → 처치 횟수
+  synergies: string[]; // 한 번이라도 완성한 시너지 세트 id (2026-11-30)
 }
 
 function emptyData(): CodexData {
-  return { version: CODEX_VERSION, cards: [], relics: [], enemies: {} };
+  return { version: CODEX_VERSION, cards: [], relics: [], enemies: {}, synergies: [] };
 }
 
 function load(): CodexData {
@@ -28,6 +29,7 @@ function load(): CodexData {
       cards: Array.isArray(data.cards) ? data.cards : [],
       relics: Array.isArray(data.relics) ? data.relics : [],
       enemies: (data.enemies && typeof data.enemies === 'object') ? data.enemies : {},
+      synergies: Array.isArray(data.synergies) ? data.synergies : [],
     };
   } catch {
     return emptyData();
@@ -87,6 +89,22 @@ export function recordEnemyKills(ids: string[]): void {
   for (const id of ids) d.enemies[id] = (d.enemies[id] ?? 0) + 1;
   persist(d);
   checkCodexEnemies(Object.keys(d.enemies).length);
+}
+
+/** 완성한 시너지를 도감에 남긴다. 유물을 얻어 짝이 맞춰질 때와 전투 화면에서 부른다. */
+export function recordSynergies(ids: string[]): void {
+  if (ids.length === 0) return;
+  const d = load();
+  let changed = false;
+  for (const id of ids) if (!d.synergies.includes(id)) { d.synergies.push(id); changed = true; }
+  if (changed) {
+    persist(d);
+    checkCodexSynergies(d.synergies.length);
+  }
+}
+
+export function getSeenSynergies(): Set<string> {
+  return new Set(load().synergies);
 }
 
 export function getEnemyKills(): Record<string, number> {

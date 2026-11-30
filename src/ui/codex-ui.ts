@@ -2,7 +2,8 @@ import { el } from './dom';
 import { setScreen } from '../state';
 import { CARD_DEFS, cardDef } from '../content/cards';
 import { RELIC_DEFS, SYNERGY_SETS, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
-import { getSeenCards, getSeenRelics, getEnemyKills, resetCodex } from '../codex';
+import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex } from '../codex';
+import { RELIC_SVG } from './art-relics';
 import { ENEMY_DEFS, ENEMY_INDEX } from '../content/enemies';
 import { isCurseLike } from './deck-overlay';
 import type { CardDef, RelicDef, EnemyDef } from '../types';
@@ -11,7 +12,7 @@ import { kwDesc } from './keywords';
 import { ic } from './art';
 import { t } from '../i18n';
 
-type Tab = 'cards' | 'relics' | 'enemies';
+type Tab = 'cards' | 'relics' | 'enemies' | 'synergies';
 type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler';
 type RarityFilter = 'all' | 'starter' | 'common' | 'uncommon' | 'rare' | 'boss';
 type ChapterFilter = 'all' | 1 | 2 | 3 | 4;
@@ -86,12 +87,19 @@ export function renderCodex(): HTMLElement {
     });
     enemyTab.innerHTML = `${ic('sword')} ${t('적')}`;
     tabRow.appendChild(enemyTab);
+    const synTab = el('button', {
+      class: tab === 'synergies' ? 'codex-tab active' : 'codex-tab',
+      onClick: () => { tab = 'synergies'; rebuild(); },
+    }, `⚡ ${t('시너지')}`);
+    tabRow.appendChild(synTab);
     wrapper.appendChild(tabRow);
 
     if (tab === 'cards') {
       appendCardsTab();
     } else if (tab === 'relics') {
       appendRelicsTab();
+    } else if (tab === 'synergies') {
+      appendSynergiesTab();
     } else {
       appendEnemiesTab();
     }
@@ -258,6 +266,41 @@ export function renderCodex(): HTMLElement {
     const grid = el('div', { class: 'codex-relic-grid' });
     for (const def of sorted) {
       grid.appendChild(renderRelicSlot(def, seen.has(def.id)));
+    }
+    wrapper.appendChild(grid);
+  };
+
+  // 시너지: 한 번이라도 완성한 세트만 이름·효과를 보여 준다. 짝 유물은 도감에서
+  // 이미 발견한 것만 이름을 보여 줘서, 어떤 조합이 있는지 조금씩 드러난다.
+  const appendSynergiesTab = () => {
+    const seen = getSeenSynergies();
+    const seenRelics = getSeenRelics();
+    let sets = SYNERGY_SETS.map(localizeSynergy);
+    if (searchText) {
+      const q = searchText.toLowerCase();
+      sets = sets.filter((s) => seen.has(s.id)
+        && [s.name, s.description, ...s.relics.map((r) => relicDef(r).name)].some((x) => x.toLowerCase().includes(q)));
+    }
+    const stats = el('div', { class: 'codex-stats' }, `${t('발견')} ${sets.filter((s) => seen.has(s.id)).length} / ${sets.length}`);
+    wrapper.appendChild(stats);
+    wrapper.appendChild(el('div', { class: 'codex-synergy-note' }, t('유물 두 개를 함께 가지면 시너지가 완성됩니다. 완성한 시너지만 효과가 공개됩니다.')));
+
+    const grid = el('div', { class: 'codex-relic-grid' });
+    const ordered = [...sets].sort((a, b) => Number(seen.has(b.id)) - Number(seen.has(a.id))); // 발견한 것 먼저
+    for (const s of ordered) {
+      const found = seen.has(s.id);
+      const pair = el('div', { class: 'codex-synergy-pair' });
+      s.relics.forEach((r, i) => {
+        const known = found || seenRelics.has(r);
+        const icon = el('span', { class: 'codex-synergy-icon' });
+        icon.innerHTML = known ? (RELIC_SVG[r] ?? ic('gem')) : ic('lock');
+        pair.appendChild(el('span', { class: 'codex-synergy-relic' }, icon, known ? relicDef(r).name : '???'));
+        if (i === 0) pair.appendChild(el('span', { class: 'codex-synergy-plus' }, '+'));
+      });
+      grid.appendChild(el('div', { class: found ? 'codex-relic-slot codex-synergy found' : 'codex-relic-slot codex-synergy' },
+        el('div', { class: 'codex-relic-name' }, found ? `⚡ ${s.name}` : '???'),
+        pair,
+        el('div', { class: 'codex-relic-desc' }, found ? s.description : t('아직 완성하지 못한 시너지'))));
     }
     wrapper.appendChild(grid);
   };

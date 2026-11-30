@@ -5,6 +5,7 @@ import { getCombat, setScreen, rerender } from '../state';
 import { getEffectiveDef } from '../content/cards';
 import { openDeckOverlay } from './deck-overlay';
 import { ENEMY_DEFS, enemyName } from '../content/enemies';
+import { recordSynergies } from '../codex';
 import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip } from '../combat/statuses';
 import { kwDesc, STATUS_ICON } from './keywords';
@@ -680,6 +681,7 @@ function renderRelicBar(relics: string[]): HTMLElement {
   const wrapper = el('div', { class: 'relic-bar-wrapper' });
   const bar = el('div', { class: 'relic-bar' });
   const activeSynergies = getActiveSynergies(relics);
+  recordSynergies(activeSynergies.map((x) => x.id)); // 시작 유물끼리 맞는 등, 얻는 순간을 못 본 경우까지 도감에
   for (const id of relics) {
     const def = relicDef(id);
     if (!def) continue;

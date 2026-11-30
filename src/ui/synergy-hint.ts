@@ -10,6 +10,7 @@ import { el } from './dom';
 import { t, getLang } from '../i18n';
 import { getActiveSynergies, relicName, synergyHintsFor } from '../content/relics';
 import { playSfx } from '../audio';
+import { recordSynergies } from '../codex';
 
 /** "바즈라와 시너지" / "닻과 시너지" / "Synergy with Vajra" — 받침에 따라 와·과를 고른다. */
 function withPartner(name: string): string {
@@ -36,6 +37,7 @@ export function synergyHintEl(relicId: string, owned: string[]): HTMLElement | n
 /** 유물을 얻기 전 목록을 받아, 새로 완성된 시너지가 있으면 알린다. */
 export function announceNewSynergies(before: string[], after: string[]): void {
   const had = new Set(getActiveSynergies(before).map((s) => s.id));
+  recordSynergies(getActiveSynergies(after).map((s) => s.id));
   for (const s of getActiveSynergies(after)) {
     if (had.has(s.id)) continue;
     const toast = el('div', { class: 'achievement-toast synergy-toast' },

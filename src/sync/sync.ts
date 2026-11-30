@@ -185,10 +185,19 @@ function mergeCodex(local: any, remote: any): any {
   for (const c of remote?.cards ?? []) cards.add(c);
   for (const r of local?.relics ?? []) relics.add(r);
   for (const r of remote?.relics ?? []) relics.add(r);
+  // 적 처치 기록과 시너지도 합친다. 예전에는 카드·유물만 돌려줘서 기기를 합칠 때마다
+  // 적 도감(처치 횟수)이 통째로 사라졌다 (2026-11-30에 발견).
+  const enemies: Record<string, number> = { ...(local?.enemies ?? {}) };
+  for (const [id, n] of Object.entries((remote?.enemies ?? {}) as Record<string, number>)) {
+    enemies[id] = Math.max(enemies[id] ?? 0, n);
+  }
+  const synergies = new Set<string>([...(local?.synergies ?? []), ...(remote?.synergies ?? [])]);
   return {
     version: Math.max(local?.version ?? 0, remote?.version ?? 0) || 1,
     cards: [...cards],
     relics: [...relics],
+    enemies,
+    synergies: [...synergies],
   };
 }
 
