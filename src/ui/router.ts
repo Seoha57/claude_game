@@ -1,5 +1,6 @@
 import { clear, el } from './dom';
 import { getScreen, getCombatOrNull } from '../state';
+import { hideInstallBanners } from './pwa-install';
 import { renderTitle, getPendingRunParams } from './title-ui';
 import { renderCharacterSelect } from './character-select-ui';
 import { renderMap } from './map-ui';
@@ -37,6 +38,8 @@ export function render(): void {
   clear(root);
 
   const screen = getScreen();
+  // 설치 안내는 제목 화면에서만 (전투에서 손패를 덮었다).
+  if (screen !== 'title') hideInstallBanners();
   let view: HTMLElement;
   switch (screen) {
     case 'title':

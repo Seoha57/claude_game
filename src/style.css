@@ -3495,7 +3495,10 @@ button:disabled {
     gap: 4px;
     flex-wrap: wrap;
   }
-  .potion-bar { order: 3; }
+  /* 물약 칸은 유물 줄 오른쪽 빈자리로 올린다. 예전엔 더미 버튼·턴 종료와 한 줄에
+     있어서 더미 버튼이 100px 남짓한 폭에 몰렸고, 영어("Discard: 0")는 네 줄로
+     쌓여 손패를 밀어냈다 — iPhone SE(667px)에서는 카드가 거의 화면 밖이었다. */
+  .potion-bar { order: 0; margin-left: auto; }
   .pile-counts {
     order: 4;
     gap: 6px;
@@ -3551,6 +3554,11 @@ button:disabled {
   .map-canvas { transform: scale(0.85); transform-origin: top center; }
 
   /* Title screen */
+  /* 세로로 가운데 맞추면 키 작은 폰(iPhone SE 667px)에서 제목이 왼쪽 위 ☰ 버튼
+     밑으로 올라가 "Deck of Dungeon"의 첫 글자가 가렸다. 휴대폰에서는 위에서부터
+     쌓고 버튼 자리를 비운다. (스크롤 상자 안의 가운데 정렬은 넘칠 때 위쪽이
+     잘려 스크롤로도 못 본다.) */
+  .title-screen { justify-content: flex-start; padding-top: 64px; }
   .title-screen h1 { font-size: 32px; }
   .title-screen .subtitle { font-size: 13px; }
 

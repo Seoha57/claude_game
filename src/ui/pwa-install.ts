@@ -1,5 +1,19 @@
 import { el } from './dom';
 import { t } from '../i18n';
+import { getScreen } from '../state';
+
+// 설치 안내는 제목 화면에서만 띄운다. 화면 아래쪽에 고정돼 있어서 전투로 넘어가면
+// 손패를 덮었다 (닫기 전까지 남아 있었다). 다른 화면으로 가면 router가
+// hideInstallBanners()로 걷는다 — 닫은 게 아니라서 다음에 제목 화면에서 다시 뜬다.
+const BANNER_CLASS = 'pwa-install-banner';
+
+export function hideInstallBanners(): void {
+  document.querySelectorAll(`.${BANNER_CLASS}`).forEach((b) => b.remove());
+}
+
+const onTitle = (): boolean => {
+  try { return getScreen() === 'title'; } catch { return false; }
+};
 
 const DISMISS_KEY = 'dod_pwa_dismiss';
 const DISMISS_DAYS = 7;
@@ -26,9 +40,11 @@ function isDismissed(): boolean {
 }
 
 function showInstallBanner(): void {
-  if (isStandalone() || isDismissed() || !deferredPrompt) return;
+  if (isStandalone() || isDismissed() || !deferredPrompt || !onTitle()) return;
+  hideInstallBanners();
 
   const banner = el('div', {
+    class: BANNER_CLASS,
     style: {
       position: 'fixed',
       bottom: '16px',
@@ -110,9 +126,11 @@ export function initPwaInstall(): void {
 }
 
 function showIosBanner(): void {
-  if (isDismissed() || isStandalone()) return;
+  if (isDismissed() || isStandalone() || !onTitle()) return;
+  hideInstallBanners();
 
   const banner = el('div', {
+    class: BANNER_CLASS,
     style: {
       position: 'fixed',
       bottom: '16px',

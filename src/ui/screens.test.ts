@@ -187,3 +187,18 @@ describe('리더보드 화면', () => {
     }
   });
 });
+
+describe('설치 안내 배너', () => {
+  it('제목 화면을 벗어나면 걷힌다 (전투에서 손패를 덮었다)', async () => {
+    const { setScreen, startNewRun } = await import('../state');
+    const { render } = await import('./router');
+    startNewRun(1234, 0, 'swordmaster');
+    const banner = document.createElement('div');
+    banner.className = 'pwa-install-banner';
+    document.body.appendChild(banner);
+    setScreen('title'); render();
+    expect(document.querySelectorAll('.pwa-install-banner')).toHaveLength(1);
+    setScreen('map'); render();
+    expect(document.querySelectorAll('.pwa-install-banner')).toHaveLength(0);
+  });
+});
