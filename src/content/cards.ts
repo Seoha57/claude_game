@@ -623,6 +623,14 @@ export function getEffectiveDef(card: CardInstance): CardDef {
   return applyScaling(card, def);
 }
 
+/**
+ * 강화 안 된 카드 하나의 정의를 화면 언어로. 보상·상점·도감처럼 아직 덱에 없는
+ * 카드를 그릴 때 쓴다 — CARD_DEFS[id]를 바로 그리면 영어 모드에서도 한국어가 나온다.
+ */
+export function cardDef(defId: string): CardDef {
+  return getEffectiveDef({ uid: '', defId });
+}
+
 // ── 이중 강화 (++) 일괄 적용 ─────────────────────────────────────
 export { applyPlusPlus } from './plusplus';
 

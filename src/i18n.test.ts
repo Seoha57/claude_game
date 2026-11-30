@@ -50,6 +50,13 @@ describe('영어 모드에 한국어가 남지 않는다', () => {
     expect(leaks(entries)).toEqual([]);
   });
 
+  it('유물 시너지 세트', () => {
+    const entries: [string, string][] = relics.SYNERGY_SETS.map(relics.localizeSynergy)
+      .flatMap((x) => [[x.id, x.name], [x.id, x.description]] as [string, string][]);
+    expect(leaks(entries)).toEqual([]);
+    expect(leaks(relics.getActiveSynergies(relics.RELIC_LIST.map((r) => r.id)).map((x) => [x.id, x.name]))).toEqual([]);
+  });
+
   it('적 이름', () => {
     const entries: [string, string][] = Object.keys(enemies.ENEMY_DEFS).map((id) => [id, enemies.enemyName(id)]);
     expect(leaks(entries)).toEqual([]);
@@ -92,6 +99,84 @@ describe('영어 모드에 한국어가 남지 않는다', () => {
     const text = renderChallenge().textContent ?? '';
     expect(text.split(/\n|(?<=[.!?])\s+/).filter((l) => HANGUL.test(l))).toEqual([]);
   });
+});
+
+describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () => {
+  // 번역 표가 다 차 있어도 화면이 CARD_DEFS[id]처럼 원본 정의를 바로 그리면
+  // 한국어가 나온다. 2026-11-30에 보상·상점·도감·보스 유물 선택이 그랬고,
+  // 유물 시너지 이름은 번역 경로 자체가 없었다.
+  // 언어 선택 버튼의 '한국어'만 일부러 남는다.
+  const ALLOWED = new Set(['한국어']);
+
+  /** 화면 하나를 그려 한글이 남은 글자 조각과 속성을 모은다. */
+  function hangulIn(root: HTMLElement): string[] {
+    const found = new Set<string>();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent!.trim();
+      if (HANGUL.test(text) && !ALLOWED.has(text)) found.add(text);
+    }
+    for (const e of root.querySelectorAll('[title],[placeholder],[aria-label]')) {
+      for (const a of ['title', 'placeholder', 'aria-label']) {
+        const v = e.getAttribute(a);
+        if (v && HANGUL.test(v)) found.add(`@${a}: ${v}`);
+      }
+    }
+    return [...found];
+  }
+
+  const SCREENS: [string, string, (node?: 'reward' | 'shop' | 'rest') => void][] = [
+    ['title-ui', 'renderTitle', () => {}],
+    ['map-ui', 'renderMap', () => {}],
+    ['neow-ui', 'renderNeowBlessing', () => {}],
+    ['reward-ui', 'renderReward', () => standOn('reward')],
+    ['shop-ui', 'renderShop', () => standOn('shop')],
+    ['rest-ui', 'renderRest', () => standOn('rest')],
+    ['end-ui', 'renderChapterClear', () => {}],
+    ['end-ui', 'renderWin', () => {}],
+    ['end-ui', 'renderTrueEndingChoice', () => {}],
+    ['end-ui', 'renderTrueWin', () => {}],
+    ['end-ui', 'renderLose', () => {}],
+    ['codex-ui', 'renderCodex', () => {}],
+    ['achievements-ui', 'renderAchievements', () => {}],
+    ['stats-ui', 'renderStats', () => {}],
+    ['history-ui', 'renderHistory', () => {}],
+    ['daily-ui', 'renderDaily', () => {}],
+    ['help-ui', 'renderHelp', () => {}],
+    ['sync-ui', 'renderSync', () => {}],
+    ['settings-ui', 'renderSettings', () => {}],
+    ['endless-ui', 'renderEndlessWaveClear', () => {}],
+    ['endless-ui', 'renderEndlessResult', () => {}],
+    ['endless-ui', 'renderLeaderboard', () => {}],
+  ];
+
+  let state: typeof import('./state');
+  function standOn(kind: 'reward' | 'shop' | 'rest') {
+    const run = state.getRun();
+    const n = run.map.find((m) => m.kind === kind) ?? run.map[1];
+    n.kind = kind;
+    run.currentNodeId = n.id;
+    run.floor = n.y;
+  }
+
+  for (const [file, fn, setup] of SCREENS) {
+    it(fn, async () => {
+      state = await import('./state');
+      document.body.innerHTML = '<div id="app"></div>';
+      state.startNewRun(1234, 0, 'swordmaster');
+      setup();
+      const mod = await import(`./ui/${file}.ts`) as Record<string, () => HTMLElement>;
+      const root = mod[fn]();
+      document.getElementById('app')!.appendChild(root);
+      const found = hangulIn(root);
+      // 도감은 탭마다 다른 목록을 그린다.
+      for (const tab of root.querySelectorAll<HTMLElement>('.codex-tab')) {
+        tab.click();
+        found.push(...hangulIn(root));
+      }
+      expect([...new Set(found)]).toEqual([]);
+    });
+  }
 });
 
 describe('설명 문장 다듬기', () => {

@@ -2,7 +2,7 @@ import { el } from './dom';
 import { t } from '../i18n';
 import { kwDesc } from './keywords';
 import { getRun, makeCard, setScreen, canAddCard } from '../state';
-import { CARD_DEFS, getEffectiveDef } from '../content/cards';
+import { cardDef, getEffectiveDef } from '../content/cards';
 import { relicDef } from '../content/relics';
 import { POTION_DEFS } from '../content/potions';
 import { playSfx } from '../audio';
@@ -134,7 +134,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
 }
 
 function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild: () => void): HTMLElement {
-  const def = CARD_DEFS[item.id!];
+  const def = cardDef(item.id!);
   const canAfford = run.player.gold >= item.price;
 
   const atMax = !canAddCard(run.player.deck, def.id);

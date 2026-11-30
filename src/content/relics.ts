@@ -517,8 +517,14 @@ export const SYNERGY_SETS: SynergySet[] = [
   },
 ];
 
+/** 화면에 내보낼 시너지 — 이름·설명을 현재 언어로. */
+export function localizeSynergy(s: SynergySet): SynergySet {
+  return { ...s, name: tName(s.name), description: tDesc(s.description) };
+}
+
+/** 갖춘 시너지 목록. 이름이 화면·전투 기록에 그대로 나가므로 번역해서 준다. */
 export function getActiveSynergies(relicIds: string[]): SynergySet[] {
-  return SYNERGY_SETS.filter((s) => s.relics.every((r) => relicIds.includes(r)));
+  return SYNERGY_SETS.filter((s) => s.relics.every((r) => relicIds.includes(r))).map(localizeSynergy);
 }
 
 export const RELIC_LIST = Object.values(RELIC_DEFS);

@@ -27,7 +27,7 @@ export function renderChapterClear(): HTMLElement {
     (run as any)._chapterHealApplied = true;
   }
 
-  const choices = bossRelicChoices(run, cleared);
+  const choices = bossRelicChoices(run, cleared).map((r) => relicDef(r.id));
   recordRelics(choices.map((r) => r.id));
 
   // Track which chapters we've already claimed a boss relic for (explicit & robust)

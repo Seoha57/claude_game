@@ -1379,6 +1379,16 @@ const EN: Record<string, string> = {
   '파멸의 반지': 'Ring of Ruin',
   '아드레날린': 'Adrenaline',
 
+  // 유물 시너지 세트
+  '폭풍의 눈': 'Eye of the Storm',
+  '시간 초월': 'Beyond Time',
+  '불굴의 생명력': 'Unyielding Vitality',
+  '약점 간파': 'Exploit Weakness',
+  '전쟁의 군주': 'Warlord',
+  '수호자의 맹세': "Guardian's Oath",
+  '정령의 유대': 'Spirit Kinship',
+  '도박꾼의 행운': "Gambler's Luck",
+
   // ── character select ──
 
   // ── misc UI ──

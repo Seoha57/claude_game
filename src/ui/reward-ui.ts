@@ -2,7 +2,7 @@ import { el } from './dom';
 import { t } from '../i18n';
 import { showMiniTutorial } from './tutorial-overlay';
 import { getRun, makeCard, setScreen, rerender, canAddCard } from '../state';
-import { CARD_DEFS } from '../content/cards';
+import { cardDef } from '../content/cards';
 import { kwDesc } from './keywords';
 
 import { relicDef } from '../content/relics';
@@ -63,7 +63,7 @@ export function renderReward(): HTMLElement {
   const cardsRow = el('div', { class: 'reward-cards' });
   const deckDefIds = new Set(run.player.deck.map((c) => c.defId));
   for (const id of reward.cardChoices) {
-    const def = CARD_DEFS[id];
+    const def = cardDef(id);
     const atMax = !canAddCard(run.player.deck, def.id);
     const inDeck = deckDefIds.has(id);
     const deckCount = inDeck ? run.player.deck.filter((c) => c.defId === id).length : 0;

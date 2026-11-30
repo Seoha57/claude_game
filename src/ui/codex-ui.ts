@@ -1,7 +1,7 @@
 import { el } from './dom';
 import { setScreen } from '../state';
-import { CARD_DEFS } from '../content/cards';
-import { RELIC_DEFS, SYNERGY_SETS, localizeRelic, relicDef } from '../content/relics';
+import { CARD_DEFS, cardDef } from '../content/cards';
+import { RELIC_DEFS, SYNERGY_SETS, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
 import { getSeenCards, getSeenRelics, getEnemyKills, resetCodex } from '../codex';
 import { ENEMY_DEFS, ENEMY_INDEX } from '../content/enemies';
 import { isCurseLike } from './deck-overlay';
@@ -159,7 +159,8 @@ export function renderCodex(): HTMLElement {
     }
     wrapper.appendChild(rarityRow);
 
-    const allCards = Object.values(CARD_DEFS).filter((c) => !isCurseLike(c.id));
+    // 화면 언어로 바꿔 둔다 — 이름 검색도 보이는 이름으로 찾게 된다.
+    const allCards = Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id)).map(cardDef);
     let filtered = allCards.filter((c) => {
       if (cardFilter === 'all') return true;
       if (cardFilter === 'gunner') return c.id.startsWith('g_');
@@ -373,7 +374,7 @@ function renderRelicSlot(def: RelicDef, isSeen: boolean): HTMLElement {
         t(RARITY_LABEL[def.rarity] ?? def.rarity)),
     );
   }
-  const synInfo = SYNERGY_SETS.filter((s) => s.relics.includes(def.id))
+  const synInfo = SYNERGY_SETS.filter((s) => s.relics.includes(def.id)).map(localizeSynergy)
     .map((s) => {
       const partner = s.relics.find((r) => r !== def.id)!;
       const partnerDef = relicDef(partner);
