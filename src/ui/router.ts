@@ -153,13 +153,30 @@ export function render(): void {
 }
 
 /** 휴대폰을 가로로 들면 덮는 안내. 가로(높이 500px 이하)에서는 전투의 손패와 턴 종료가 화면
- *  밖으로 밀려 할 수가 없었다(2026-12-01). 보일지는 style.css의 .rotate-hint가 정한다.
+ *  밖으로 밀려 할 수가 없었다(2026-12-01).
+ *  창 모양(CSS orientation)이 아니라 기기를 든 방향으로 본다 — 안드로이드 화면 분할이나 키보드로
+ *  창이 가로로 납작해져도, 폰을 세워 들었으면 덮지 않는다(그땐 돌려도 풀 수가 없다).
  *  #app은 화면마다 지워지므로 body에 따로 두고, 언어가 바뀌어도 따라오게 그릴 때마다 글을 맞춘다. */
 function updateRotateHint(): void {
   let hint = document.querySelector<HTMLElement>('.rotate-hint');
   if (!hint) {
     hint = el('div', { class: 'rotate-hint', 'aria-live': 'polite' });
     document.body.appendChild(hint);
+    window.addEventListener('resize', placeRotateHint);
+    window.addEventListener('orientationchange', placeRotateHint);
   }
   hint.innerHTML = `<div class="rotate-hint-icon">📱↻</div><div>${t('휴대폰을 세로로 돌려 주세요')}</div>`;
+  placeRotateHint();
+}
+
+function placeRotateHint(): void {
+  const hint = document.querySelector<HTMLElement>('.rotate-hint');
+  if (!hint) return;
+  const touchOnly = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+  // screen.orientation이 없는 옛 iOS는 window.orientation(±90 = 가로)을 본다.
+  const legacy = (window as { orientation?: number }).orientation;
+  const heldSideways = typeof screen !== 'undefined' && screen.orientation?.type
+    ? screen.orientation.type.startsWith('landscape')
+    : Math.abs(legacy ?? 0) === 90;
+  hint.classList.toggle('show', touchOnly && heldSideways && window.innerHeight <= 500);
 }

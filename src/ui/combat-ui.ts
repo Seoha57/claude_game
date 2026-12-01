@@ -239,7 +239,15 @@ function renderTop(state: CombatState): HTMLElement {
     log.appendChild(el('div', { class: cls }, logText(entry)));
   }
 
-  return el('div', { class: 'combat-top' }, enemiesEl, log);
+  // 휴대폰에서는 적이 많으면 이 칸만 세로로 스크롤된다. 다시 그릴 때마다(카드 한 장마다) 맨 위로
+  // 돌아가서 아래 적의 상태를 보려면 매번 다시 내려야 했다. 같은 전투 안에서는 자리를 지킨다.
+  const top = el('div', { class: 'combat-top' }, enemiesEl, log);
+  top.addEventListener('scroll', () => { savedTopScroll = { state, y: top.scrollTop }; }, { passive: true });
+  if (savedTopScroll?.state === state && savedTopScroll.y > 0) {
+    const y = savedTopScroll.y;
+    requestAnimationFrame(() => { top.scrollTop = y; });
+  }
+  return top;
 }
 
 function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
@@ -544,6 +552,8 @@ function buildAudioPanel(): HTMLElement {
 
 // Preserve hand scroll position across rerenders
 let savedHandScroll = 0;
+/** 적 칸 세로 스크롤 자리 (전투가 바뀌면 버린다) */
+let savedTopScroll: { state: CombatState; y: number } | null = null;
 // Track which card UIDs were in hand last render — newly drawn cards animate in
 let previousHandUids = new Set<string>();
 

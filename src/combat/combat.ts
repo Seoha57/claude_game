@@ -99,6 +99,9 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
 export function beginPlayerTurn(state: CombatState): void {
   state.turn += 1;
   state.phase = 'player';
+  // 전투 로그의 적 턴 강조가 이 줄에서 끝난다(combat-ui.ts). 이 줄을 아무도 안 남겨서,
+  // 적 턴 뒤 내 턴에 낸 카드까지 적 행동처럼 빨갛게 강조됐다. 첫 턴은 앞에 적 턴이 없다.
+  if (state.turn > 1) state.log.push(logLine(() => `── ${t('플레이어 턴')} ──`));
   const p = state.player;
   // 1턴째에는 방어도를 지우지 않는다. startCombat이 유물(닻·용의 비늘·튼튼한
   // 장화·황금 칩)을 먼저 적용한 뒤 이 함수를 부르기 때문에, 지우면 "전투 시작 시

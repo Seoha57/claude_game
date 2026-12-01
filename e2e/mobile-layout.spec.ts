@@ -187,6 +187,15 @@ test('[en] 화면 끝 유물 설명이 화면 안에 뜬다', async ({ page }) =
   expect(r!.right).toBeLessThanOrEqual(r!.vw);
   expect(r!.top).toBeGreaterThanOrEqual(0);
   expect(r!.over, '글자가 상자 밖으로 넘친다').toBeLessThanOrEqual(1);
+
+  // 손패 가로 스크롤은 설명을 닫지 않는다. 전투는 다시 그릴 때마다 손패 스크롤을 되돌리는데,
+  // 그 scroll 이벤트가 방금 띄운 물약·유물 설명을 닫았다 (2026-12-01).
+  await page.evaluate(() => {
+    const hand = document.querySelector('.combat-bottom')!;
+    hand.dispatchEvent(new Event('scroll'));
+  });
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.float-tip')!).display), '손패 스크롤에 설명이 닫혔다').toBe('block');
 });
 
 // 휴대폰에서는 캐릭터 목록이 옆으로 넘기는 한 줄이 된다. 고를 때마다 화면을 통째로

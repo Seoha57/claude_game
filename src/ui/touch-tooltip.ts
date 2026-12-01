@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { holdTaps } from './dom';
+import { holdTaps, isTouchOnly } from './dom';
 
 const CLS = 'tooltip-active';
 
@@ -9,13 +9,13 @@ const CLS = 'tooltip-active';
 // 상자 밖으로 삐져나갔다. ::after 규칙이 없는 곳(런 요약 유물, 통계 점)은 아예 안 떴다.
 let tipEl: HTMLDivElement | null = null;
 let tipHost: HTMLElement | null = null;
-let tipWatch = 0;
+let tipWatch: MutationObserver | null = null;
 let tipAt: { x: number; y: number } | null = null;
 
 function hideTip(): void {
   tipHost = null;
   if (tipEl) tipEl.style.display = 'none';
-  if (tipWatch) { cancelAnimationFrame(tipWatch); tipWatch = 0; }
+  if (tipWatch) { tipWatch.disconnect(); tipWatch = null; }
 }
 
 function showTip(host: HTMLElement): void {
@@ -49,8 +49,11 @@ function showTip(host: HTMLElement): void {
   // 화면을 다시 그리면 원래 요소가 새 요소로 바뀐다 (전투는 탭 한 번에도 다시 그린다).
   // 같은 자리에 같은 설명을 가진 요소가 다시 생겼으면 그걸 따라가고, 없으면 닫는다.
   tipAt = { x: hr.left + hr.width / 2, y: hr.top + hr.height / 2 };
-  if (!tipWatch) {
-    const watch = () => {
+  // 예전엔 매 프레임 확인해서, 휴대폰에서 설명을 띄워 둔 채 두면 계속 돌았다. 이제 화면이 바뀔 때만 본다.
+  if (!tipWatch && typeof MutationObserver === 'function') {
+    let queued = false;
+    const check = () => {
+      queued = false;
       if (tipHost && !tipHost.isConnected && tipAt) {
         const again = (document.elementFromPoint(tipAt.x, tipAt.y) as HTMLElement | null)?.closest?.('[data-tooltip]') as HTMLElement | null;
         if (again && again.getAttribute('data-tooltip') === tipEl?.textContent) {
@@ -58,10 +61,12 @@ function showTip(host: HTMLElement): void {
           again.classList.add(CLS);
         }
       }
-      if (!tipHost || !tipHost.isConnected) { hideTip(); return; }
-      tipWatch = requestAnimationFrame(watch);
+      if (!tipHost || !tipHost.isConnected) hideTip();
     };
-    tipWatch = requestAnimationFrame(watch);
+    tipWatch = new MutationObserver(() => {
+      if (!queued) { queued = true; requestAnimationFrame(check); }
+    });
+    tipWatch.observe(document.body, { childList: true, subtree: true });
   }
 }
 
@@ -72,15 +77,26 @@ function clearAll(): void {
 
 /** 마우스로 올리면 설명을 띄운다 (터치는 initTouchTooltip이 누를 때마다 켜고 끈다). */
 export function initTooltips(): void {
+  // 휴대폰은 탭 뒤에 호환용 "마우스" 포인터 이벤트도 보낸다. 탭으로 화면을 다시 그리면(물약 고르기 등)
+  // 그 가짜 마우스가 설명 없는 자리로 옮겨진 것으로 잡혀 방금 띄운 설명을 닫았다. 마우스가 없는 기기는
+  // 터치 쪽(initTouchTooltip)만 쓴다.
+  const realMouse = (e: PointerEvent) => e.pointerType === 'mouse' && !isTouchOnly();
   document.addEventListener('pointerover', (e) => {
-    if (e.pointerType !== 'mouse') return;
+    if (!realMouse(e)) return;
     const host = (e.target as HTMLElement).closest?.('[data-tooltip]') as HTMLElement | null;
     if (host && host !== tipHost) showTip(host);
     else if (!host && tipHost) hideTip();
   });
   // 터치는 손을 뗄 때마다 pointerleave가 와서 방금 띄운 설명이 바로 닫혔다 — 마우스만
-  document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideTip(); });
-  window.addEventListener('scroll', () => { if (tipHost) clearAll(); }, { capture: true, passive: true });
+  document.documentElement.addEventListener('pointerleave', (e) => { if (realMouse(e)) hideTip(); });
+  // 설명이 붙은 요소를 움직이는 스크롤에서만 닫는다. 전투는 다시 그릴 때마다 손패 가로 스크롤을
+  // 되돌리는데 그것도 scroll이라, 손패를 조금 밀어 둔 상태에서 물약·유물 설명이 뜨자마자 닫혔다.
+  window.addEventListener('scroll', (e) => {
+    if (!tipHost) return;
+    const src = e.target;
+    if (src instanceof Element && !src.contains(tipHost)) return;
+    clearAll();
+  }, { capture: true, passive: true });
   window.addEventListener('resize', () => { if (tipHost) clearAll(); });
   initTouchTooltip();
 }

@@ -396,3 +396,23 @@ describe('전투 중 언어 바꾸기', () => {
     }
   });
 });
+
+describe('전투 로그 적 턴 강조', () => {
+  it('적 턴 줄만 강조하고 다음 내 턴에서 끝난다', async () => {
+    // 2026-12-01: 강조를 끝내는 "── 플레이어 턴 ──" 줄을 아무도 안 남겨서, 적 턴 뒤 내 턴에 낸
+    // 카드까지 적 행동처럼 강조됐다.
+    const state = await import('./state');
+    const { startCombat, endPlayerTurn } = await import('./combat/combat');
+    const { renderCombat } = await import('./ui/combat-ui');
+    state.startNewRun(4321, 0, 'swordmaster');
+    const cs = startCombat(state.getRun().player, ['jaw_worm'], 5);
+    state.setCombat(cs);
+    endPlayerTurn(cs);
+    document.body.innerHTML = '<div id="app"></div>';
+    const rows = [...renderCombat().querySelectorAll('.combat-log .entry')].map((e) => ({ text: e.textContent!, enemy: e.classList.contains('enemy-log') }));
+    const marker = rows.findIndex((r) => r.text === '── Your Turn ──');
+    expect(marker, rows.map((r) => r.text).join(' / ')).toBeGreaterThan(0);
+    expect(rows.slice(0, marker).some((r) => r.enemy)).toBe(true);
+    expect(rows.slice(marker).filter((r) => r.enemy)).toEqual([]);
+  });
+});

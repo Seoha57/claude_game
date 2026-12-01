@@ -4329,23 +4329,21 @@ button:disabled {
   .enemy-art .af, .splash-emoji .af, .splash-next-boss-emoji .af { animation: none; }
 }
 
-/* 휴대폰 가로 화면 안내 — router.ts updateRotateHint. 태블릿·데스크톱(높이 500px 넘음, 마우스)은 그대로. */
+/* 휴대폰 가로 화면 안내 — 보일지는 router.ts placeRotateHint가 기기 방향을 보고 .show로 정한다. */
 .rotate-hint { display: none; }
-@media (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
-  .rotate-hint {
-    display: flex;
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 24px;
-    background: var(--bg);
-    color: var(--text);
-    font-size: 16px;
-    text-align: center;
-  }
-  .rotate-hint-icon { font-size: 40px; color: var(--accent); }
+.rotate-hint.show {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  text-align: center;
 }
+.rotate-hint-icon { font-size: 40px; color: var(--accent); }
