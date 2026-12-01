@@ -43,3 +43,4 @@ TODO.local.md
 test-results/
 playwright-report/
 .phone-check/
+.playthrough/

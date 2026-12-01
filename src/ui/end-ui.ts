@@ -1,5 +1,5 @@
 import { el } from './dom';
-import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen } from '../state';
+import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen, startNewRun } from '../state';
 import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
 import { recordRelics } from '../codex';
@@ -185,6 +185,7 @@ export function renderWin(): HTMLElement {
       style: { background: 'var(--accent-2)', color: 'white' },
       onClick: () => startEndless(),
     }, t('무한 던전 도전')),
+    againButton(run),
     el('button', { onClick: () => endRun() }, t('제목 화면으로')),
   );
 }
@@ -267,6 +268,7 @@ export function renderTrueWin(): HTMLElement {
       style: { marginTop: '20px', background: 'var(--accent-2)', color: 'white' },
       onClick: () => startEndless(),
     }, t('무한 던전 도전')),
+    againButton(run),
     el('button', { style: { marginTop: '8px' }, onClick: () => endRun() }, t('제목 화면으로')),
   );
 }
@@ -278,7 +280,8 @@ export function renderLose(): HTMLElement {
       'div',
       { class: 'end-screen' },
       el('h1', { class: 'lose' }, t('패배...')),
-      el('button', { onClick: () => endRun() }, t('제목 화면으로')),
+      againButton(run),
+    el('button', { onClick: () => endRun() }, t('제목 화면으로')),
     );
   }
 
@@ -330,6 +333,7 @@ export function renderLose(): HTMLElement {
       style: { background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)', fontSize: '13px', padding: '8px 16px' },
       onClick: () => shareRun(run, false),
     }, t('결과 공유')),
+    againButton(run),
     el('button', { onClick: () => endRun() }, t('제목 화면으로')),
   );
 }
@@ -410,4 +414,20 @@ function renderRunSummary(run: RunState): HTMLElement {
   deckSection.appendChild(deckGrid);
   wrapper.appendChild(deckSection);
   return wrapper;
+}
+
+/** 같은 직업·같은 등반으로 바로 새 런 — 제목과 캐릭터 선택을 건너뛴다 (2026-12-01 편의 패치).
+ *  오늘의 도전·챌린지(dailyConfig)와 무한 던전은 규칙이 따로라 띄우지 않는다. */
+function againButton(run: ReturnType<typeof getRunOrNull>): HTMLElement {
+  if (!run || run.dailyConfig || run.endless) return el('span');
+  const cls = run.characterClass;
+  const asc = run.ascension;
+  return el('button', {
+    class: 'again-btn',
+    onClick: () => {
+      playSfx('click');
+      endRun();
+      startNewRun(Math.floor(Math.random() * 1e9), asc, cls, { goToScreen: 'neow_blessing' });
+    },
+  }, asc > 0 ? `${t('같은 직업으로 다시')} (A${asc})` : t('같은 직업으로 다시'));
 }

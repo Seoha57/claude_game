@@ -702,6 +702,23 @@ button:disabled {
   font-size: 11px;
   text-shadow: 0 0 2px black;
 }
+/* 이번 턴 받을 피해 합계 (combat-ui renderIncoming) */
+.incoming-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffb0a0;
+  background: rgba(200, 50, 40, 0.25);
+  border: 1px solid rgba(255, 110, 90, 0.5);
+  white-space: nowrap;
+}
+.incoming-badge svg { width: 12px; height: 12px; }
+.incoming-badge .incoming-after { color: #ffe0d8; margin-left: 2px; }
+.incoming-badge.safe { color: #a8f0b0; background: rgba(60, 160, 80, 0.22); border-color: rgba(120, 220, 140, 0.5); }
 .block-badge {
   display: inline-flex;
   align-items: center;
@@ -4374,3 +4391,10 @@ button:disabled {
   text-align: center;
 }
 .rotate-hint-icon { font-size: 40px; color: var(--accent); }
+
+/* 결과 화면 "같은 직업으로 다시" (end-ui againButton) */
+.again-btn { background: var(--accent); color: #1a1416; font-weight: bold; }
+
+/* 카드 길게 누르기 설명 창의 강화 미리보기 (touch-tooltip showCardDetail) */
+.card-detail-upgrade { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; line-height: 1.4; color: var(--text); }
+.card-detail-upgrade-title { color: #8fe08f; font-weight: 700; font-size: 12px; margin-bottom: 4px; }

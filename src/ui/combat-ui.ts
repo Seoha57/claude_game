@@ -8,7 +8,7 @@ import { openDeckOverlay } from './deck-overlay';
 import { ENEMY_DEFS, enemyName } from '../content/enemies';
 import { recordSynergies } from '../codex';
 import { usePotion } from '../run/rules';
-import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip } from '../combat/statuses';
+import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus } from '../combat/statuses';
 import { kwDesc, STATUS_ICON } from './keywords';
 import { ENEMY_SVG, POTION_SVG, RELIC_SVG, ic } from './art';
 import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
@@ -215,6 +215,30 @@ export function renderCombat(): HTMLElement {
   return screen;
 }
 
+/** 이번 턴에 받을 공격 피해 합계 — 적 예고를 하나씩 더하지 않아도 되게 (2026-12-01 편의 패치).
+ *  예고 숫자와 같은 계산(modifiedAttackDamage)을 쓰고, 빙결로 행동을 못 하는 적은 뺀다. 방어도로 막고
+ *  남는 피해도 같이 보인다. 가시·반사처럼 내가 받는 쪽이 아닌 건 세지 않는다. */
+function renderIncoming(state: CombatState): HTMLElement {
+  if (state.phase !== 'player') return el('span');
+  let total = 0;
+  for (const e of state.enemies) {
+    if (e.hp <= 0 || getStatus(e.statuses, 'freeze') > 0) continue;
+    const it = e.intent;
+    if (!(it.kind === 'attack' || it.kind === 'attack_block' || it.kind === 'attack_buff') || it.damage === undefined) continue;
+    total += modifiedAttackDamage(it.damage, e as any, state.player as any) * (it.hits ?? 1);
+  }
+  if (total <= 0) return el('span');
+  const after = Math.max(0, total - state.player.block);
+  const badge = el('span', {
+    class: `incoming-badge${after === 0 ? ' safe' : ''}`,
+    'data-tooltip': `${t('이번 턴 받을 피해')}: ${total}\n${t('방어도로 막고 남는 피해')}: ${after}`,
+  });
+  badge.innerHTML = after === 0
+    ? `${ic('sword')} ${total} ${ic('shield')}`
+    : state.player.block > 0 ? `${ic('sword')} ${total}<span class="incoming-after">→ ${after}</span>` : `${ic('sword')} ${total}`;
+  return badge;
+}
+
 /** 챕터 배경을 CSS url()로 — 한 번 만들어 둔다 */
 const bgUrlCache = new Map<string, string>();
 function combatBgUrl(set: Record<number, string>, chapter: number): string | undefined {
@@ -413,6 +437,7 @@ function renderMid(state: CombatState): HTMLElement {
   );
 
   const blockBadge = p.block > 0 ? (() => { const d = el('span', { class: 'block-badge' }); d.innerHTML = `${ic('shield')} ${p.block}`; return d; })() : el('span');
+  const incomingBadge = renderIncoming(state);
 
   const run = getRunOrNull();
   const goldBadge = (() => { const d = el('span', { class: 'gold-badge' }); d.innerHTML = `${ic('gold')} ${run?.player.gold ?? 0}`; return d; })();
@@ -436,6 +461,7 @@ function renderMid(state: CombatState): HTMLElement {
     ...(diceBadge ? [diceBadge] : []),
     hpBar,
     blockBadge,
+    incomingBadge,
     goldBadge,
     renderStatuses(p.statuses),
   );

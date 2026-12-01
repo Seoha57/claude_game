@@ -157,8 +157,18 @@ const CHARACTERS: CharacterInfo[] = [
 const CARD_TYPE_ICON: Record<string, string> = { attack: ic('sword'), skill: ic('shield'), power: ic('star') };
 const CARD_TYPE_COLOR: Record<string, string> = { attack: '#d05060', skill: '#5090d0', power: '#e0a030' };
 
+// 마지막으로 시작한 직업 — 캐릭터 선택이 그 직업을 고른 채로 열린다 (2026-12-01 편의 패치).
+const LAST_CLASS_KEY = 'dod_last_class';
+function lastClass(): CharacterClass {
+  try {
+    const v = localStorage.getItem(LAST_CLASS_KEY) as CharacterClass | null;
+    if (v && CHARACTERS.some((c) => c.id === v)) return v;
+  } catch { /* ignore */ }
+  return 'swordmaster';
+}
+
 export function renderCharacterSelect(seed: number, ascension: number): HTMLElement {
-  let selected: CharacterClass = 'swordmaster';
+  let selected: CharacterClass = lastClass();
 
   const wrapper = el('div', { class: 'character-select-screen' });
 
@@ -319,7 +329,11 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
       el('button', {
         class: 'cs-start-btn',
         style: { background: ch.color, borderColor: ch.color },
-        onClick: () => { playSfx('click'); startNewRun(seed, ascension, selected, { goToScreen: 'neow_blessing' }); },
+        onClick: () => {
+          playSfx('click');
+          try { localStorage.setItem(LAST_CLASS_KEY, selected); } catch { /* ignore */ }
+          startNewRun(seed, ascension, selected, { goToScreen: 'neow_blessing' });
+        },
       }, `${ch.name} ${t('시작')}`),
     );
 
@@ -332,6 +346,14 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
   };
 
   append();
+  // 지난번 직업이 가로 목록 뒤쪽(혈술사 등)이면 휴대폰에서 화면 밖이라 고른 게 안 보인다 — 처음 한 번 가운데로.
+  requestAnimationFrame(() => {
+    const list = wrapper.querySelector<HTMLElement>('.cs-list');
+    const active = wrapper.querySelector<HTMLElement>('.cs-item--active');
+    if (list && active && list.scrollWidth > list.clientWidth) {
+      list.scrollLeft = active.offsetLeft - list.offsetLeft - (list.clientWidth - active.offsetWidth) / 2;
+    }
+  });
   return wrapper;
 }
 

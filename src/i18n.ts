@@ -185,6 +185,11 @@ const EN: Record<string, string> = {
   '선택중': 'Selected',
   '확정': 'Confirm',
   '포기하고 나가기': 'Give Up',
+  '이번 턴 받을 피해': 'Incoming damage this turn',
+  '같은 직업으로 다시': 'Play again (same class)',
+  '강화하면': 'Upgraded',
+  '비용': 'Cost',
+  '방어도로 막고 남는 피해': 'Damage left after Block',
   '이 런을 포기하고 나갈까요? 되돌릴 수 없습니다.': 'Give up this run and leave? This cannot be undone.',
 
   // ── 패배 화면 ──

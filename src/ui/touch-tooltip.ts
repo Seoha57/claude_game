@@ -1,5 +1,8 @@
 import { t } from '../i18n';
 import { holdTaps, isTouchOnly } from './dom';
+import { getCombatOrNull } from '../state';
+import { getEffectiveDef, canUpgrade } from '../content/cards';
+import { kwDesc } from './keywords';
 
 const CLS = 'tooltip-active';
 
@@ -111,6 +114,16 @@ function showCardDetail(cardEl: HTMLElement): void {
   const desc = cardEl.querySelector('.card-desc')?.innerHTML ?? '';
   const type = cardEl.querySelector('.card-type')?.textContent ?? '';
   const cost = cardEl.querySelector('.card-cost')?.textContent ?? '';
+  // 강화하면 어떻게 바뀌는지 (2026-12-01 편의 패치) — 손패 카드만 uid로 실제 카드를 찾는다.
+  const upgradeLine = (() => {
+    const uid = cardEl.dataset.cardUid;
+    const card = uid ? getCombatOrNull()?.player.hand.find((c) => c.uid === uid) : undefined;
+    if (!card || !canUpgrade(card)) return '';
+    const up = getEffectiveDef({ ...card, upgraded: (card.upgraded ?? 0) + 1 });
+    const now = getEffectiveDef(card);
+    const costNote = up.cost !== now.cost ? ` (${t('비용')} ${now.cost < 0 ? 'X' : now.cost} → ${up.cost < 0 ? 'X' : up.cost})` : '';
+    return `<div class="card-detail-upgrade"><div class="card-detail-upgrade-title">${t('강화하면')}${costNote}</div><div>${kwDesc(up.description).innerHTML}</div></div>`;
+  })();
 
   const popup = document.createElement('div');
   popup.className = 'card-detail-popup';
@@ -120,6 +133,7 @@ function showCardDetail(cardEl: HTMLElement): void {
       <div class="card-detail-name">${name}</div>
       <div class="card-detail-type">${type}</div>
       <div class="card-detail-desc">${desc}</div>
+      ${upgradeLine}
       <div class="card-detail-hint">${t('탭하여 닫기')}</div>
     </div>
   `;
