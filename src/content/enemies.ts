@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import type { EnemyDef, Intent } from '../types';
 import { dealDamage, gainBlock } from '../combat/effects';
 import { applyStatus, getStatus } from '../combat/statuses';
+import { logLine } from '../combat/log';
 
 /**
  * 흑요암 골렘의 가시는 쌓이지 않고 이 값으로 유지된다 (반피 각성 때 한 번 더 붙는다).
@@ -1076,7 +1077,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
             const idx = Math.floor(state.rng() * state.player.hand.length);
             const [c] = state.player.hand.splice(idx, 1);
             state.player.discard.push(c);
-            state.log.push(t('차원 술사: 카드 1장 강제 버림'));
+            state.log.push(logLine(() => t('차원 술사: 카드 1장 강제 버림')));
           }
         }
       }
@@ -1192,7 +1193,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
           const idx = Math.floor(state.rng() * state.player.hand.length);
           const [c] = state.player.hand.splice(idx, 1);
           state.player.discard.push(c);
-          state.log.push(t('광기의 속삭임: 카드 1장 강제 버림'));
+          state.log.push(logLine(() => t('광기의 속삭임: 카드 1장 강제 버림')));
         }
       } else if (it.damage) {
         dealDamage(state, self, state.player, it.damage, true);
@@ -1200,7 +1201,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
           const idx = Math.floor(state.rng() * state.player.hand.length);
           const [c] = state.player.hand.splice(idx, 1);
           state.player.discard.push(c);
-          state.log.push(t('광기의 속삭임: 카드 1장 강제 버림'));
+          state.log.push(logLine(() => t('광기의 속삭임: 카드 1장 강제 버림')));
         }
       }
     },
@@ -1454,7 +1455,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
         dealDamage(state, self, state.player, it.damage, true);
         if (it.label?.includes('흡혈')) {
           self.hp = Math.min(self.maxHp, self.hp + 3);
-          state.log.push(t('흡혈 박쥐: HP +3 회복'));
+          state.log.push(logLine(() => t('흡혈 박쥐: HP +3 회복')));
         }
       }
     },

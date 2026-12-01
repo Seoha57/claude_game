@@ -41,6 +41,7 @@
 - 플레이버·보스 대사·챕터 서문의 영어는 src/content/lore-en.ts에 있다.
 - 번역 표가 다 차 있어도 화면이 원본 정의를 바로 그리면 한국어가 나온다. 보상·상점·도감·전투가 실제로 그랬다. 화면에서는 `CARD_DEFS[id]`, `RELIC_DEFS[id]`, `ENEMY_DEFS[id].name`, `SYNERGY_SETS`를 직접 그리지 않고 `cardDef()`, `relicDef()`, `enemyName()`, `getActiveSynergies()`/`localizeSynergy()`로 읽는다.
 - 적 행동 예고 문구는 `tIntent()`가 낱말 표(src/i18n-desc.ts 아래쪽)로 옮긴다. 새 상태 이름이나 수식어를 예고에 쓰면 그 표에 낱말을 넣는다.
+- 전투 로그는 줄을 만드는 함수로 넘긴다: `state.log.push(logLine(() => …))`, 효과 쪽은 `log(() => …)`. 두 언어로 한 번씩 불러 둬서 전투 중 언어를 바꿔도 지난 줄이 따라온다(src/combat/log.ts). 그래서 함수 안에서 이름을 직접 읽는다 — 미리 `const name = enemyName(…)`로 만들어 넣으면 그 줄은 한 언어로 굳는다.
 - 로그에서 "대상에게 N 데미지"처럼 조사가 붙는 곳은 `tTarget(이름)`을 쓴다. `t('에게')`를 이름 뒤에 붙이면 영어에서 "Jaw Wormto"가 된다.
 - src/i18n.test.ts가 영어 모드로 모든 화면과 전투를 그려 한글이 남으면 실패한다. 화면이나 적을 새로 추가하면 이 테스트가 덮는지 확인하고, 새 화면이면 그 파일의 `SCREENS` 목록에 넣는다.
 

@@ -13,6 +13,7 @@ import { getRunOrNull } from '../state';
 import { playSfx } from '../audio';
 import { checkRitual } from '../achievements';
 import { t, tTarget } from '../i18n';
+import { logLine, type Log } from './log';
 
 // Apply raw damage to a combatant, accounting for block. Returns hp damage dealt (post-block).
 export function dealDamage(
@@ -33,7 +34,7 @@ export function dealDamage(
   if (fromAttack && dmg > 0 && target === state.player && !state.flags.mirrorShardUsed
       && getRunOrNull()?.player.relics.includes('mirror_shard')) {
     state.flags.mirrorShardUsed = true;
-    state.log.push(`${t('거울 파편')} → ${dmg} ${t('데미지')} ${t('막음')}`);
+    state.log.push(logLine(() => `${t('거울 파편')} → ${dmg} ${t('데미지')} ${t('막음')}`));
     dmg = 0;
   }
   const absorbed = Math.min(target.block, dmg);
@@ -68,7 +69,8 @@ export function maybeTriggerPhase(state: CombatState, target: Partial<Enemy>): v
     if (def?.onHalfHp) {
       target.phaseTriggered = true;
       const flavor = def.onHalfHp(state, target as Enemy);
-      state.log.push(`⚡ ${enemyName(target.defId)}: ${t(flavor)}`);
+      const id = target.defId;
+      state.log.push(logLine(() => `⚡ ${enemyName(id)}: ${t(flavor)}`));
       playSfx('boss_phase');
     }
   }
@@ -85,11 +87,11 @@ export function gainBlock(c: { block: number; statuses: any }, base: number): vo
  */
 const VENOM_FANG_POISON = 5;
 
-function applyVenomFang(isFirstAttack: boolean | undefined, target: Enemy, log: (s: string) => void): void {
+function applyVenomFang(isFirstAttack: boolean | undefined, target: Enemy, log: Log): void {
   if (!isFirstAttack) return;
   if (!getRunOrNull()?.player.relics.includes('venom_fang')) return;
   applyStatus(target, 'poison', VENOM_FANG_POISON);
-  log(`${t('독니')} → ${t('중독')} +${VENOM_FANG_POISON}`);
+  log(() => `${t('독니')} → ${t('중독')} +${VENOM_FANG_POISON}`);
 }
 
 function applyAttackDamage(
@@ -97,13 +99,13 @@ function applyAttackDamage(
   source: Player | Enemy,
   target: Enemy,
   baseAmount: number,
-  log: (s: string) => void,
+  log: Log,
 ): number {
   if (target.hp <= 0) return 0;
   applyVenomFang(state.flags.firstAttackThisTurn, target, log);
   const modified = modifyAttackAmount(state, baseAmount);
   const hpDmg = dealDamage(state, source, target, modified, true);
-  log(`${nameOf(source, state)} → ${nameOf(target, state)}: ${hpDmg} ${t('데미지')}`);
+  log(() => `${nameOf(source, state)} → ${nameOf(target, state)}: ${hpDmg} ${t('데미지')}`);
   state.flags.firstAttackThisTurn = false;
   onAttackAfter(state, log);
   return hpDmg;
@@ -114,7 +116,7 @@ export function applyEffect(
   effect: Effect,
   source: Player | Enemy,
   targetEnemy: Enemy | null,
-  log: (s: string) => void,
+  log: Log,
 ): void {
   const player = state.player;
   switch (effect.kind) {
@@ -128,7 +130,7 @@ export function applyEffect(
         applyVenomFang(state.flags.firstAttackThisTurn, tgt, log);
         const modified = modifyAttackAmount(state, effect.amount);
         const hpDmg = dealDamage(state, source, tgt, modified, true);
-        log(`${nameOf(source, state)} → ${nameOf(tgt, state)}: ${hpDmg} ${t('데미지')}`);
+        log(() => `${nameOf(source, state)} → ${nameOf(tgt, state)}: ${hpDmg} ${t('데미지')}`);
         state.flags.firstAttackThisTurn = false;
         onAttackAfter(state, log);
       }
@@ -142,29 +144,29 @@ export function applyEffect(
         applyVenomFang(isFirst, e, log);
         const modified = modifyAttackAmount(state, effect.amount);
         const hpDmg = dealDamage(state, source, e, modified, true);
-        log(`${t('전체')} → ${nameOf(e, state)}: ${hpDmg} ${t('데미지')}`);
+        log(() => `${t('전체')} → ${nameOf(e, state)}: ${hpDmg} ${t('데미지')}`);
         onAttackAfter(state, log);
       }
       return;
     }
     case 'block': {
       gainBlock(source as any, effect.amount);
-      log(`${nameOf(source, state)} ${t('방어도')} +${effect.amount}`);
+      log(() => `${nameOf(source, state)} ${t('방어도')} +${effect.amount}`);
       return;
     }
     case 'draw': {
       drawCards(state, effect.amount);
-      log(`${effect.amount}${t('장 드로우')}`);
+      log(() => `${effect.amount}${t('장 드로우')}`);
       return;
     }
     case 'energy': {
       player.energy += effect.amount;
-      log(`${t('에너지')} +${effect.amount}`);
+      log(() => `${t('에너지')} +${effect.amount}`);
       return;
     }
     case 'apply_self': {
       applyStatus(source as any, effect.status, effect.amount);
-      log(`${nameOf(source, state)} ${statusName(effect.status)} +${effect.amount}`);
+      log(() => `${nameOf(source, state)} ${statusName(effect.status)} +${effect.amount}`);
       playStatusSfx(effect.status, true);
       if (effect.status === 'ritual') {
         checkRitual(getStatus((source as any).statuses, 'ritual'));
@@ -183,29 +185,29 @@ export function applyEffect(
         if (e.hp <= 0) continue;
         applyEnemyStatus(e, effect.status, effect.amount, log);
       }
-      log(`${t('모든 적에게')} ${statusName(effect.status)} +${effect.amount}`);
+      log(() => `${t('모든 적에게')} ${statusName(effect.status)} +${effect.amount}`);
       playStatusSfx(effect.status, false);
       return;
     }
     case 'heal': {
       player.hp = Math.min(player.maxHp, player.hp + effect.amount);
-      log(`${t('회복')} +${effect.amount}`);
+      log(() => `${t('회복')} +${effect.amount}`);
       onHealTrigger(state, log);
       return;
     }
     case 'lose_hp': {
       player.hp = Math.max(0, player.hp - effect.amount);
-      log(`HP -${effect.amount}`);
+      log(() => `HP -${effect.amount}`);
       const ba = getStatus(player.statuses, 'blood_armor');
       if (ba > 0) {
         const blockGain = effect.amount * ba;
         gainBlock(player, blockGain);
-        log(`${t('피의 방벽')} → ${t('방어도')} +${blockGain}`);
+        log(() => `${t('피의 방벽')} → ${t('방어도')} +${blockGain}`);
       }
       const bp = getStatus(player.statuses, 'blood_power');
       if (bp > 0) {
         applyStatus(player, 'strength', bp);
-        log(`${t('피의 광기')} → ${t('힘')} +${bp}`);
+        log(() => `${t('피의 광기')} → ${t('힘')} +${bp}`);
       }
       const run = getRunOrNull();
       // 드로우는 고단계에서만 유독 셌다 (500판: A10 -4.0%p, A0 -1.0%p).
@@ -213,7 +215,7 @@ export function applyEffect(
       if (run?.player.relics.includes('hemomancy_core') && !state.flags.hemocoreUsedThisTurn) {
         state.flags.hemocoreUsedThisTurn = true;
         gainBlock(player, 3);
-        log(`${t('혈술의 핵')} → ${t('방어도')} +3`);
+        log(() => `${t('혈술의 핵')} → ${t('방어도')} +3`);
       }
       return;
     }
@@ -224,7 +226,7 @@ export function applyEffect(
       const idx = player.hand.indexOf(pick);
       player.hand.splice(idx, 1);
       player.exhaust.push(pick);
-      log(t('무작위 카드 소멸'));
+      log(() => t('무작위 카드 소멸'));
       triggerOnExhaust(state, log);
       return;
     }
@@ -235,7 +237,7 @@ export function applyEffect(
         const [c] = player.hand.splice(idx, 1);
         player.discard.push(c);
       }
-      log(`${effect.amount}${t('장 무작위 버림')}`);
+      log(() => `${effect.amount}${t('장 무작위 버림')}`);
       return;
     }
     case 'block_all_enemies_attack_lose':
@@ -265,7 +267,7 @@ export function applyEffect(
     case 'fire_all_drones': {
       const times = effect.times ?? 1;
       for (let i = 0; i < times; i++) {
-        log(t('일제 발사!'));
+        log(() => t('일제 발사!'));
         fireDrones(state);
       }
       return;
@@ -303,17 +305,17 @@ export function applyEffect(
     }
     case 'fix_dice': {
       state.flags.fixedDice = effect.value;
-      log(`${t('다음 턴 주사위')} ${effect.value}${t('로 고정!')}`);
+      log(() => `${t('다음 턴 주사위')} ${effect.value}${t('로 고정!')}`);
       return;
     }
     case 'set_dice_reroll': {
       state.flags.diceReroll = true;
-      log(`🎲 ${t('주사위가 1이면 다시 굴립니다!')}`);
+      log(() => `🎲 ${t('주사위가 1이면 다시 굴립니다!')}`);
       return;
     }
     case 'set_dice_minimum': {
       state.flags.diceMinimum = Math.max(state.flags.diceMinimum ?? 0, effect.value);
-      log(`🎲 ${t('주사위 최솟값')} ${effect.value}!`);
+      log(() => `🎲 ${t('주사위 최솟값')} ${effect.value}!`);
       return;
     }
     case 'lifesteal': {
@@ -328,7 +330,7 @@ export function applyEffect(
       }
       if (totalHealed > 0) {
         player.hp = Math.min(player.maxHp, player.hp + totalHealed);
-        log(`${t('흡혈')} +${totalHealed}`);
+        log(() => `${t('흡혈')} +${totalHealed}`);
         onHealTrigger(state, log);
       }
       return;
@@ -343,7 +345,7 @@ export function applyEffect(
       }
       if (totalHealed > 0) {
         player.hp = Math.min(player.maxHp, player.hp + totalHealed);
-        log(`${t('흡혈')} +${totalHealed}`);
+        log(() => `${t('흡혈')} +${totalHealed}`);
         onHealTrigger(state, log);
       }
       return;
@@ -375,25 +377,25 @@ function statusName(key: string): string {
 
 // 적에게 상태이상 적용. 보스는 빙결 저항:
 // 1) 최대 1턴만 빙결  2) 해제 후 2턴간 면역
-export function applyEnemyStatus(e: Enemy, status: any, amount: number, log: (s: string) => void): void {
+export function applyEnemyStatus(e: Enemy, status: any, amount: number, log: Log): void {
   const def = ENEMY_DEFS[e.defId];
   if (status === 'freeze' && def?.isBoss && amount > 0) {
     if ((e.freezeImmuneTurns ?? 0) > 0) {
-      log(`${enemyName(e.defId)} ${t('빙결 면역')} — ${e.freezeImmuneTurns}${t('턴 남음')}`);
+      log(() => `${enemyName(e.defId)} ${t('빙결 면역')} — ${e.freezeImmuneTurns}${t('턴 남음')}`);
       return;
     }
     const cur = getStatus(e.statuses, 'freeze');
     const allowed = Math.max(0, 1 - cur);
     if (allowed <= 0) {
-      log(`${enemyName(e.defId)} ${t('빙결 저항 — 더 얼지 않음')}`);
+      log(() => `${enemyName(e.defId)} ${t('빙결 저항 — 더 얼지 않음')}`);
       return;
     }
     applyStatus(e, 'freeze', allowed);
-    log(`${enemyName(e.defId)} ${t('빙결')} +${allowed} (${t('보스 저항')})`);
+    log(() => `${enemyName(e.defId)} ${t('빙결')} +${allowed} (${t('보스 저항')})`);
     return;
   }
   applyStatus(e, status, amount);
-  log(`${enemyName(e.defId)} ${statusName(status)} +${amount}`);
+  log(() => `${enemyName(e.defId)} ${statusName(status)} +${amount}`);
 }
 
 // 상태이상 적용 시 알맞은 SFX 재생.
@@ -437,7 +439,7 @@ export function playCard(
   state: CombatState,
   card: CardInstance,
   targetEnemy: Enemy | null,
-  log: (s: string) => void,
+  log: Log,
 ): void {
   const def = getEffectiveDef(card);
   if (!def) return;
@@ -460,13 +462,13 @@ export function playCard(
     state.flags.resonanceUsedThisTurn = true;
     drawCards(state, 1);
     p.block += 3;
-    log(`${t('원소 공명')} → ${t('카드')} +1, ${t('방어도')} +3`);
+    log(() => `${t('원소 공명')} → ${t('카드')} +1, ${t('방어도')} +3`);
   }
 
   // 정령 계약서 (정령술사) — power 카드 사용 시 방어도 +3
   if (run?.player.relics.includes('spirit_contract') && def.type === 'power') {
     p.block += 3;
-    log(`${t('정령 계약서')} → ${t('방어도')} +3`);
+    log(() => `${t('정령 계약서')} → ${t('방어도')} +3`);
   }
 
   // 드론 코어 (공학자) — power 카드 사용 시 랜덤 적에게 4 데미지 + 방어도 +4
@@ -477,17 +479,17 @@ export function playCard(
       const absorbed = Math.min(droneTarget.block, 4);
       droneTarget.block -= absorbed;
       droneTarget.hp = Math.max(0, droneTarget.hp - (4 - absorbed));
-      log(`${t('드론 코어')} → ${tTarget(enemyName(droneTarget.defId))} 4 ${t('데미지')}`);
+      log(() => `${t('드론 코어')} → ${tTarget(enemyName(droneTarget.defId))} 4 ${t('데미지')}`);
       maybeTriggerPhase(state, droneTarget);
     }
     p.block += 4;
-    log(`${t('드론 코어')} → ${t('방어도')} +4`);
+    log(() => `${t('드론 코어')} → ${t('방어도')} +4`);
   }
 
   // 단단한 장갑 — 방어 카드마다 방어도 +1 (민첩과 무관한 고정값)
   if (run?.player.relics.includes('steady_gloves') && def.type === 'skill') {
     p.block += 2;
-    log(`${t('단단한 장갑')} → ${t('방어도')} +2`);
+    log(() => `${t('단단한 장갑')} → ${t('방어도')} +2`);
   }
 
   // Track cards played this turn for 일심
@@ -495,25 +497,25 @@ export function playCard(
   // 박자기 — 한 턴의 4번째 카드에 에너지 +1 (턴마다 한 번)
   if (run?.player.relics.includes('metronome') && state.flags.cardsPlayedThisTurn === 4) {
     p.energy += 1;
-    log(`${t('박자기')} → ${t('에너지')} +1`);
+    log(() => `${t('박자기')} → ${t('에너지')} +1`);
   }
   if (run?.player.relics.includes('one_mind_belt')
       && (state.flags.cardsPlayedThisTurn ?? 0) >= 3
       && !state.flags.fighterProcThisTurn) {
     applyStatus(p, 'strength', 1);
     state.flags.fighterProcThisTurn = true;
-    log(`${t('일심')} → ${t('힘')} +1`);
+    log(() => `${t('일심')} → ${t('힘')} +1`);
   }
 
   // 공격 카드 사용 시 attackCount 증가 (per-card, 검혼/펜촉/탄창 데미지 공용)
   if (def.type === 'attack') {
     state.flags.attackCount = (state.flags.attackCount ?? 0) + 1;
     const ac = state.flags.attackCount;
-    if (run?.player.relics.includes('gwihon_charm') && ac % 5 === 0) log(t('검혼 발동!'));
-    if (run?.player.relics.includes('pen_nib') && ac % 10 === 0) log(`${t('펜촉')} → ${t('데미지 2배!')}`);
+    if (run?.player.relics.includes('gwihon_charm') && ac % 5 === 0) log(() => t('검혼 발동!'));
+    if (run?.player.relics.includes('pen_nib') && ac % 10 === 0) log(() => `${t('펜촉')} → ${t('데미지 2배!')}`);
     if (run?.player.relics.includes('battle_horn') && ac % 5 === 0) {
       applyStatus(p, 'strength', 1);
-      log(`${t('전투 나팔')} → ${t('힘')} +1`);
+      log(() => `${t('전투 나팔')} → ${t('힘')} +1`);
     }
   }
 
@@ -522,7 +524,7 @@ export function playCard(
     if (state.flags.attackCount! % 3 === 0) {
       drawCards(state, 1);
       applyStatus(p, 'strength', 1);
-      log(`${t('탄창')} → ${t('카드')} +1, ${t('힘')} +1`);
+      log(() => `${t('탄창')} → ${t('카드')} +1, ${t('힘')} +1`);
     }
   }
 
@@ -546,39 +548,41 @@ export function playCard(
   if (def.scaling) {
     if (def.scaling.kind === 'on_play') {
       card.bonusDamage = (card.bonusDamage ?? 0) + def.scaling.amount;
-      log(`${def.name}: ${t('영구 데미지')} +${def.scaling.amount}`);
+      const gain = def.scaling.amount;
+      log(() => `${getEffectiveDef(card).name}: ${t('영구 데미지')} +${gain}`);
     } else if (def.scaling.kind === 'on_kill') {
       const afterAlive = state.enemies.filter((e) => e.hp > 0).length;
       if (afterAlive < beforeAlive) {
         card.bonusDamage = (card.bonusDamage ?? 0) + def.scaling.amount;
-        log(`${def.name}: ${t('처치!')} ${t('영구 데미지')} +${def.scaling.amount}`);
+        const gain = def.scaling.amount;
+        log(() => `${getEffectiveDef(card).name}: ${t('처치!')} ${t('영구 데미지')} +${gain}`);
       }
     }
   }
 }
 
 // Fire on-exhaust passive effects (powers like 속박 해방, 확산탄, 용의 분노, 인형의 숲)
-function triggerOnExhaust(state: CombatState, log: (s: string) => void): void {
+function triggerOnExhaust(state: CombatState, log: Log): void {
   const p = state.player;
   const str = getStatus(p.statuses, 'on_exhaust_str');
   if (str > 0) {
     applyStatus(p, 'strength', str);
-    log(`${t('소멸의 힘')} → ${t('힘')} +${str}`);
+    log(() => `${t('소멸의 힘')} → ${t('힘')} +${str}`);
   }
   const draw = getStatus(p.statuses, 'on_exhaust_draw');
   if (draw > 0) {
     drawCards(state, draw);
-    log(`${t('소멸 드로우')} → ${draw}${t('장 드로우')}`);
+    log(() => `${t('소멸 드로우')} → ${draw}${t('장 드로우')}`);
   }
   const block = getStatus(p.statuses, 'on_exhaust_block');
   if (block > 0) {
     gainBlock(p, block);
-    log(`${t('소멸 방어')} → ${t('방어도')} +${block}`);
+    log(() => `${t('소멸 방어')} → ${t('방어도')} +${block}`);
   }
   const energy = getStatus(p.statuses, 'on_exhaust_energy');
   if (energy > 0) {
     p.energy += energy;
-    log(`${t('소멸 에너지')} → ${t('에너지')} +${energy}`);
+    log(() => `${t('소멸 에너지')} → ${t('에너지')} +${energy}`);
   }
 }
 
@@ -606,16 +610,16 @@ export function modifyAttackAmount(state: CombatState, base: number, attackCount
 }
 
 // 데미지 적용 후 호출 (per-hit) — 현재 후속 트리거 없음
-export function onAttackAfter(_state: CombatState, _log: (s: string) => void): void {
+export function onAttackAfter(_state: CombatState, _log: Log): void {
 }
 
 // 회복(heal) 또는 재생(regen) 발동 시 호출 (성직자 신성한 인장)
-export function onHealTrigger(state: CombatState, log: (s: string) => void): void {
+export function onHealTrigger(state: CombatState, log: Log): void {
   const run = getRunOrNull();
   if (!run) return;
   if (run.player.relics.includes('holy_seal')) {
     state.player.block += 2;
-    log(`${t('신성한 인장')} → ${t('방어도')} +2`);
+    log(() => `${t('신성한 인장')} → ${t('방어도')} +2`);
   }
 }
 

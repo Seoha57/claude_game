@@ -1,3 +1,4 @@
+import type { LogLine } from './combat/log';
 export type CardType = 'attack' | 'skill' | 'power';
 export type CardRarity = 'starter' | 'common' | 'uncommon' | 'rare';
 export type CardTarget = 'enemy' | 'self' | 'all_enemies' | 'random_enemy' | 'none';
@@ -159,7 +160,7 @@ export interface CombatState {
   enemies: Enemy[];
   turn: number;
   phase: 'start' | 'player' | 'enemy_telegraph' | 'enemy_act' | 'won' | 'lost';
-  log: string[];
+  log: LogLine[];
   rng: () => number;
   flags: {
     firstAttackThisTurn?: boolean;

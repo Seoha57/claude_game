@@ -157,7 +157,7 @@ function effectChip(e: EventEffect): HTMLElement | null {
                            cls += e.amount >= 0 ? ' gain' : ' cost'; break;
     case 'add_card':       label = `${ic('card')} ${t('카드')} (${rarityLabel(e.rarity)})`;      cls += ' gain'; break;
     case 'add_potion':     label = `${ic('potion_small')} ${t('물약')}`;            cls += ' gain'; break;
-    case 'add_random_relic': label = `${ic('gem')} ${t('유물')}`;                   cls += ' gain'; break;
+    case 'add_random_relic': label = `${ic('gem')} ${t('유물 ×1')}`;                   cls += ' gain'; break;
     case 'add_synergy_relic': label = `⚡ ${t('시너지 유물')}`;                 cls += ' gain'; break;
     case 'upgrade_random': label = `${ic('star')} ${t('강화')} ×${e.count}`;        cls += ' gain'; break;
     case 'add_curse':      label = `${ic('poison')} ${t('저주')} ×${e.count}`;      cls += ' cost'; break;

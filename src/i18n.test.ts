@@ -227,7 +227,11 @@ describe('영어 모드의 전투에 한국어가 남지 않는다', () => {
           const v = e.getAttribute('data-tooltip')!;
           if (HANGUL.test(v)) found.add(`@data-tooltip: ${v}`);
         }
-        for (const line of cs.log.splice(0)) if (HANGUL.test(line)) found.add(`log: ${line}`);
+        for (const { en: line, ko } of cs.log.splice(0)) {
+          if (HANGUL.test(line)) found.add(`log: ${line}`);
+          // 로그는 두 언어로 같이 만든다(src/combat/log.ts) — 한국어 줄에 영어가 섞이면 미리 번역해 둔 글자가 들어간 것이다.
+          if (/[A-Za-z]{3,}/.test(ko)) found.add(`log(ko): ${ko}`);
+        }
         endPlayerTurn(cs);
       }
     }
@@ -362,6 +366,31 @@ describe('영어 설명의 키워드 색', () => {
     i18n.setLang('ko');
     try {
       expect([...kwDesc('취약 +2. 소멸.').querySelectorAll('.kw')].map((e) => e.textContent)).toEqual(['취약 +2', '소멸']);
+    } finally {
+      i18n.setLang('en');
+    }
+  });
+});
+
+describe('전투 중 언어 바꾸기', () => {
+  it('이미 찍힌 전투 로그도 바꾼 언어로 보인다', async () => {
+    // 2026-12-01: 로그가 찍힌 순간의 언어로 굳어서, 영어로 바꿔도 지난 줄은 한국어로 남았다.
+    const i18n = await import('./i18n');
+    const state = await import('./state');
+    const { startCombat, endPlayerTurn } = await import('./combat/combat');
+    const { renderCombat } = await import('./ui/combat-ui');
+    i18n.setLang('ko');
+    try {
+      state.startNewRun(4321, 0, 'swordmaster');
+      const cs = startCombat(state.getRun().player, ['jaw_worm', 'cultist'], 5);
+      state.setCombat(cs);
+      endPlayerTurn(cs);
+      const logText = () => { document.body.innerHTML = '<div id="app"></div>'; return renderCombat().querySelector('.combat-log')!.textContent!; };
+      expect(logText()).toMatch(/턴 1 적 행동/);
+      i18n.setLang('en');
+      const en = logText();
+      expect(en).toMatch(/Turn 1/);
+      expect(en).not.toMatch(HANGUL);
     } finally {
       i18n.setLang('en');
     }

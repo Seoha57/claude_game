@@ -29,6 +29,7 @@ function playCost(baseCost: number): number {
   return baseCost + (run?.dailyConfig?.costIncrease ?? 0);
 }
 import { isTutorialDone, showTutorialOverlay } from './tutorial-overlay';
+import { logLine, logText } from '../combat/log';
 
 let selectedCardUid: string | null = null;
 let selectedPotionId: string | null = null;
@@ -227,14 +228,15 @@ function renderTop(state: CombatState): HTMLElement {
 
   const log = el('div', { class: 'combat-log' });
   // 적 턴 요약: "── 턴 N" 마커 이후 로그를 하이라이트
+  // 구분은 한국어 줄로 본다 — 예전엔 화면 글자로 봐서 영어에서는 적 턴 강조가 안 걸렸다.
   const turnMarkerPrefix = `── 턴 `;
   const recent = state.log.slice(-16);
   let inEnemySection = false;
   for (const entry of recent) {
-    if (entry.startsWith(turnMarkerPrefix)) inEnemySection = true;
-    else if (entry === '── 플레이어 턴 ──') inEnemySection = false;
+    if (entry.ko.startsWith(turnMarkerPrefix)) inEnemySection = true;
+    else if (entry.ko === '── 플레이어 턴 ──') inEnemySection = false;
     const cls = inEnemySection ? 'entry enemy-log' : 'entry';
-    log.appendChild(el('div', { class: cls }, entry));
+    log.appendChild(el('div', { class: cls }, logText(entry)));
   }
 
   return el('div', { class: 'combat-top' }, enemiesEl, log);
@@ -667,7 +669,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
           const before = snapshotFx(state);
           state.player.energy -= cost;
           playSfx(def.type === 'attack' ? 'card_attack' : def.type === 'skill' ? 'card_skill' : 'card_power');
-          playCard(state, c, null, (s) => state.log.push(s));
+          playCard(state, c, null, (make) => state.log.push(logLine(make)));
           checkCombatEnd(state);
           detectFx(state, before);
           rerender();
@@ -811,7 +813,7 @@ function playSelectedCard(target: Enemy): void {
   state.player.energy -= cost;
   selectedCardUid = null;
   playSfx(def.type === 'attack' ? 'card_attack' : def.type === 'skill' ? 'card_skill' : 'card_power');
-  playCard(state, card, target, (s) => state.log.push(s));
+  playCard(state, card, target, (make) => state.log.push(logLine(make)));
   checkCombatEnd(state);
   detectFx(state, before);
   rerender();
@@ -900,7 +902,7 @@ function playCardWithFx(state: CombatState, card: CardInstance, target: Enemy | 
   const before = snapshotFx(state);
   state.player.energy -= cost;
   selectedCardUid = null;
-  playCard(state, card, target, (s) => state.log.push(s));
+  playCard(state, card, target, (make) => state.log.push(logLine(make)));
   checkCombatEnd(state);
   detectFx(state, before);
   rerender();

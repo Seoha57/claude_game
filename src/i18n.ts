@@ -12,6 +12,13 @@ try {
 
 export function getLang(): Lang { return currentLang; }
 
+/** 잠깐 다른 언어로 fn을 부른다(저장은 안 바꾼다). 전투 로그를 두 언어로 한 번에 만들 때 쓴다. */
+export function withLang<T>(lang: Lang, fn: () => T): T {
+  const prev = currentLang;
+  currentLang = lang;
+  try { return fn(); } finally { currentLang = prev; }
+}
+
 export function setLang(lang: Lang): void {
   currentLang = lang;
   try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* ignore */ }
@@ -28,6 +35,8 @@ const EN: Record<string, string> = {
   '취소': 'Cancel',
   '닫기': 'Close',
   '휴대폰을 세로로 돌려 주세요': 'Please turn your phone upright',
+  // 이벤트 보상 칩. '유물'은 제목에도 쓰여 영어가 복수(Relics)라 따로 둔다.
+  '유물 ×1': 'Relic ×1',
 
   // ── 타이틀 메뉴 ──
   '도움말': 'Help',
