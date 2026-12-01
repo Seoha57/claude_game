@@ -219,8 +219,7 @@ export function renderCombat(): HTMLElement {
 /** 이번 턴에 받을 공격 피해 합계 — 적 예고를 하나씩 더하지 않아도 되게 (2026-12-01 편의 패치).
  *  예고 숫자와 같은 계산(modifiedAttackDamage)을 쓰고, 빙결로 행동을 못 하는 적은 뺀다. 방어도로 막고
  *  남는 피해도 같이 보인다. 가시·반사처럼 내가 받는 쪽이 아닌 건 세지 않는다. */
-function renderIncoming(state: CombatState): HTMLElement {
-  if (state.phase !== 'player') return el('span');
+export function turnIncoming(state: CombatState): number {
   let total = 0;
   for (const e of state.enemies) {
     if (e.hp <= 0 || getStatus(e.statuses, 'freeze') > 0) continue;
@@ -228,6 +227,12 @@ function renderIncoming(state: CombatState): HTMLElement {
     if (!(it.kind === 'attack' || it.kind === 'attack_block' || it.kind === 'attack_buff') || it.damage === undefined) continue;
     total += modifiedAttackDamage(it.damage, e as any, state.player as any) * (it.hits ?? 1);
   }
+  return total;
+}
+
+function renderIncoming(state: CombatState): HTMLElement {
+  if (state.phase !== 'player') return el('span');
+  const total = turnIncoming(state);
   if (total <= 0) return el('span');
   const after = Math.max(0, total - state.player.block);
   const badge = el('span', {
@@ -325,13 +330,14 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const display = buildIntentDisplay(intent, e, state.player);
   const isAttack = intent.kind === 'attack' || intent.kind === 'attack_block' || intent.kind === 'attack_buff';
 
-  // Perfect guard: total damage from this intent ≤ player's current block
-  // 실제 데미지 함수(modifiedAttackDamage)를 그대로 써서 반올림까지 일치시킨다.
+  // Perfect guard(✓): 이번 턴 모든 적의 공격을 방어도로 다 막을 때만. 방어도는 적들이 나눠 깎으므로
+  // 이 적 하나만 보고 판단하면 안 된다 — 9·8 공격에 방어도 11이면 둘 다 ✓인데 6이 들어왔다
+  // (2026-12-02 제보). 아래 받을 피해 배지(turnIncoming)와 같은 합계를 쓴다.
   const perTickDmg = intent.damage !== undefined
     ? modifiedAttackDamage(intent.damage, e as any, state.player as any)
     : 0;
   const totalIncoming = perTickDmg * (intent.hits ?? 1);
-  const perfectGuard = isAttack && totalIncoming > 0 && state.player.block >= totalIncoming;
+  const perfectGuard = isAttack && totalIncoming > 0 && state.player.block >= turnIncoming(state);
 
   const dangerHit = isAttack && !perfectGuard && totalIncoming >= 20;
   const intentEl = el(

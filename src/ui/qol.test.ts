@@ -27,6 +27,21 @@ describe('이번 턴 받을 피해 합계', () => {
   });
 });
 
+describe('적 예고의 ✓(다 막힘)', () => {
+  it('적 하나가 아니라 이번 턴 공격 합계를 방어도로 다 막을 때만 붙는다', async () => {
+    const { renderCombat } = await import('./combat-ui');
+    startNewRun(5, 0, 'swordmaster');
+    const cs = startCombat(getRun().player, ['jaw_worm', 'jaw_worm'], 7);
+    for (const e of cs.enemies) e.intent = { kind: 'attack', damage: 9 } as typeof e.intent;
+    setCombat(cs);
+    const one = modifiedAttackDamage(9, cs.enemies[0], cs.player);
+    cs.player.block = one + 2; // 하나씩은 막지만 둘 합은 못 막는다 (제보: 9·8에 방어도 11)
+    expect(renderCombat().querySelectorAll('.guard-mark').length).toBe(0);
+    cs.player.block = one * 2;
+    expect(renderCombat().querySelectorAll('.guard-mark').length).toBe(2);
+  });
+});
+
 describe('같은 직업으로 다시', () => {
   it('패배 화면에서 같은 직업·같은 등반으로 바로 새 런을 시작한다', async () => {
     const { renderLose } = await import('./end-ui');
