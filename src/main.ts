@@ -24,6 +24,9 @@ render();
 // 한꺼번에 받아 느린 4G 휴대폰에서 제목 화면이 4초 걸렸다 (2026-12-01).
 loadHeavyArt().then(() => render());
 afterFirstPaint(() => initializeSync());
+// 광고(애드센스 자동 광고)도 첫 화면 뒤에. 머리에 async로 두었을 땐 앱 코드와 같이 받아서 느린 4G 휴대폰의
+// 제목 화면이 2.5초 → 1.5초 차이였다. 사이트 확인은 index.html의 google-adsense-account 메타가 맡는다.
+afterFirstPaint(loadAds, 1200);
 
 // Handle challenge URL: ?seed=X&char=Y&asc=Z
 //
@@ -83,6 +86,15 @@ if ('serviceWorker' in navigator) {
 }
 
 /** 첫 화면이 그려진 다음(두 번의 그리기 뒤) 조금 쉬었다가 부른다. */
-function afterFirstPaint(fn: () => void): void {
-  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, 300)));
+function afterFirstPaint(fn: () => void, wait = 300): void {
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, wait)));
+}
+
+function loadAds(): void {
+  if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5439702032857712';
+  s.crossOrigin = 'anonymous';
+  document.head.appendChild(s);
 }
