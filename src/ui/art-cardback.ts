@@ -529,6 +529,7 @@ export function installFrameStyles(): void {
   // 2026-12-01에 새로 넣은 프레임은 style.css에 테두리 규칙이 없어서 여기서 만든다.
   for (const [f, shadow] of Object.entries(NEW_FRAME_SHADOW)) {
     rules.push(`.card.frame-${f}{border-width:${f === 'bronze' ? 2.5 : 3}px;border-color:${P[f as CardFrame].metal}!important;box-shadow:${shadow};}`);
+    rules.push(`.deck-pile.frame-${f} .deck-pile-card{border-color:${P[f as CardFrame].metal};}`);
   }
   const style = document.createElement('style');
   style.id = 'frame-art-styles';

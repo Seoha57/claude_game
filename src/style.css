@@ -22,17 +22,21 @@
 .no-shake .screen-shake-light,
 .no-shake .screen-shake-heavy,
 .no-shake .player-hit-shake,
-.no-shake .enemy-hit { animation: none !important; }
+.no-shake .enemy.hit-flash .enemy-art { animation: none !important; }  /* 예전엔 없는 .enemy-hit을 가리켜 적이 맞을 때 흔들림이 안 꺼졌다 */
 
 /* ── Game settings: font sizes ── */
 .font-small { font-size: 12px; }
 .font-large { font-size: 16px; }
 
-/* ── Game settings: color blind ── */
-.color-blind .buff-icon, .color-blind .debuff-icon { text-decoration: underline; }
-.color-blind .status-burn { outline: 2px dashed #d06040; outline-offset: 1px; }
-.color-blind .status-freeze { outline: 2px dotted #60a0d0; outline-offset: 1px; }
-.color-blind .status-poison { outline: 2px double #60a040; outline-offset: 1px; }
+/* ── Game settings: color blind ──
+   2026-12-01: 예전엔 화면에 없는 클래스(.buff-icon, .status-burn…)를 가리켜 색맹 모드를 켜도 상태 칩이
+   그대로였다. 상태 칩은 combat-ui renderStatuses의 .status.buff/.debuff .st-<이름>. 버프는 실선, 디버프는
+   점선 밑줄로 색 없이 가르고, 색이 비슷한 화상·빙결·중독은 테두리 모양으로 가른다. */
+.color-blind .status.buff { text-decoration: underline; }
+.color-blind .status.debuff { text-decoration: underline dashed; }
+.color-blind .status.st-burn { outline: 2px dashed #d06040; outline-offset: 1px; }
+.color-blind .status.st-freeze { outline: 2px dotted #60a0d0; outline-offset: 1px; }
+.color-blind .status.st-poison { outline: 2px double #60a040; outline-offset: 1px; }
 .color-blind .dot.win { border: 2px solid var(--good); }
 .color-blind .dot.loss { border: 2px solid var(--bad); border-style: dashed; }
 .color-blind .card.attack { border-style: solid; }
@@ -1634,30 +1638,9 @@ button:disabled {
   height: 96px;
   border-radius: 8px;
   border: 2px solid #8a7a60;
-  background: linear-gradient(145deg, #4a3428 0%, #352820 30%, #2a1e18 60%, #3a2820 100%);
+  /* 뒷면 그림은 art-cardback.ts가 그려 combat-ui가 배경 그림으로 넣는다. 이 색은 그림이 뜨기 전 바탕. */
+  background-color: #2a1e18;
   box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-}
-.deck-pile-card::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 32px;
-  opacity: 0.7;
-  filter: drop-shadow(0 0 4px rgba(200,160,80,0.3));
-}
-/* 카드 뒷면은 art-cardback.ts가 그린 그림을 배경으로 넣는다(combat-ui). 예전 🃏 이모지와 안쪽 테두리는 그림에 들어 있다. */
-.deck-pile-card.top::before { content: none; }
-.deck-pile-card::after { display: none; }
-.deck-pile-card::after {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border-radius: 4px;
-  border: 1px solid rgba(200, 170, 110, 0.2);
-  background: linear-gradient(135deg, rgba(200,170,110,0.06) 0%, transparent 50%, rgba(200,170,110,0.06) 100%);
-  pointer-events: none;
 }
 .deck-pile-count {
   position: absolute;
@@ -1679,105 +1662,46 @@ button:disabled {
   z-index: 1;
 }
 
-/* Deck pile frame variants */
+/* Deck pile frame variants — 테두리 색과 빛만. 뒷면 그림은 art-cardback.ts */
 .deck-pile.frame-silver .deck-pile-card {
   border-color: #b0b8c8;
-  background: linear-gradient(145deg, #404854 0%, #2c3440 30%, #384050 60%, #404854 100%);
-}
-.deck-pile.frame-silver .deck-pile-card::after {
-  border-color: rgba(180, 192, 220, 0.25);
-  background: linear-gradient(135deg, rgba(200,210,230,0.1) 0%, transparent 50%, rgba(200,210,230,0.1) 100%);
 }
 .deck-pile.frame-gold .deck-pile-card {
   border-color: #c8a040;
-  background: linear-gradient(145deg, #4a3818 0%, #3a2c10 30%, #2a2008 60%, #4a3818 100%);
   box-shadow: 0 2px 8px rgba(200, 160, 32, 0.3);
-}
-.deck-pile.frame-gold .deck-pile-card::after {
-  border-color: rgba(255, 215, 0, 0.2);
-  background: linear-gradient(135deg, rgba(255,215,0,0.1) 0%, transparent 40%, rgba(255,215,0,0.1) 100%);
-  animation: gold-shimmer 3s ease-in-out infinite;
 }
 .deck-pile.frame-diamond .deck-pile-card {
   border-color: #88ccff;
-  background: linear-gradient(145deg, #1a2a3a 0%, #142030 30%, #1a2838 60%, #1a2a3a 100%);
   box-shadow: 0 2px 10px rgba(136, 204, 255, 0.3), inset 0 0 6px rgba(136, 204, 255, 0.05);
-}
-.deck-pile.frame-diamond .deck-pile-card::after {
-  border-color: rgba(180, 230, 255, 0.2);
-  background: linear-gradient(135deg, rgba(180,230,255,0.12) 0%, transparent 30%, rgba(255,255,255,0.08) 50%, transparent 70%, rgba(180,230,255,0.12) 100%);
-  animation: diamond-sparkle 2.5s ease-in-out infinite;
 }
 .deck-pile.frame-ruby .deck-pile-card {
   border-color: #cc3030;
-  background: linear-gradient(145deg, #3a1818 0%, #2a1010 30%, #321414 60%, #3a1818 100%);
   box-shadow: 0 2px 8px rgba(220, 40, 40, 0.3);
-}
-.deck-pile.frame-ruby .deck-pile-card::after {
-  border-color: rgba(255, 60, 60, 0.2);
-  background: linear-gradient(135deg, rgba(255,60,60,0.1) 0%, transparent 50%, rgba(255,60,60,0.1) 100%);
-  animation: ruby-pulse 2.8s ease-in-out infinite;
 }
 .deck-pile.frame-sapphire .deck-pile-card {
   border-color: #3060cc;
-  background: linear-gradient(145deg, #141830 0%, #101428 30%, #18203a 60%, #141830 100%);
   box-shadow: 0 2px 8px rgba(40, 100, 220, 0.3);
-}
-.deck-pile.frame-sapphire .deck-pile-card::after {
-  border-color: rgba(60, 120, 255, 0.2);
-  background: linear-gradient(135deg, rgba(60,120,255,0.1) 0%, transparent 50%, rgba(60,120,255,0.1) 100%);
-  animation: sapphire-wave 3.2s ease-in-out infinite;
 }
 .deck-pile.frame-emerald .deck-pile-card {
   border-color: #30a050;
-  background: linear-gradient(145deg, #102818 0%, #0c2010 30%, #143020 60%, #102818 100%);
   box-shadow: 0 2px 8px rgba(40, 180, 80, 0.3);
-}
-.deck-pile.frame-emerald .deck-pile-card::after {
-  border-color: rgba(60, 200, 100, 0.2);
-  background: linear-gradient(135deg, rgba(60,200,100,0.1) 0%, transparent 50%, rgba(60,200,100,0.1) 100%);
-  animation: emerald-glow 3s ease-in-out infinite;
 }
 .deck-pile.frame-amethyst .deck-pile-card {
   border-color: #8838c8;
-  background: linear-gradient(145deg, #281838 0%, #201030 30%, #2c1c3a 60%, #281838 100%);
   box-shadow: 0 2px 8px rgba(140, 60, 200, 0.3);
-}
-.deck-pile.frame-amethyst .deck-pile-card::after {
-  border-color: rgba(160, 80, 240, 0.2);
-  background: linear-gradient(135deg, rgba(160,80,240,0.1) 0%, transparent 50%, rgba(160,80,240,0.1) 100%);
-  animation: amethyst-shimmer 3.5s ease-in-out infinite;
 }
 .deck-pile.frame-obsidian .deck-pile-card {
   border-color: #484058;
-  background: linear-gradient(145deg, #1a1820 0%, #141218 30%, #1c1a22 60%, #1a1820 100%);
   box-shadow: 0 2px 10px rgba(60, 50, 80, 0.4), inset 0 0 4px rgba(100, 80, 140, 0.05);
-}
-.deck-pile.frame-obsidian .deck-pile-card::after {
-  border-color: rgba(100, 80, 140, 0.15);
-  background: linear-gradient(135deg, rgba(100,80,140,0.08) 0%, transparent 40%, rgba(255,255,255,0.03) 50%, transparent 60%, rgba(100,80,140,0.08) 100%);
-  animation: obsidian-gleam 4s ease-in-out infinite;
 }
 
 .deck-pile.frame-crimson .deck-pile-card {
   border-color: #6a2020;
-  background: linear-gradient(145deg, #1e1212 0%, #1a0e0e 30%, #201414 60%, #1e1212 100%);
   box-shadow: 0 2px 10px rgba(180, 30, 30, 0.3), inset 0 0 4px rgba(220, 60, 60, 0.05);
-}
-.deck-pile.frame-crimson .deck-pile-card::after {
-  border-color: rgba(200, 30, 30, 0.2);
-  background: linear-gradient(135deg, rgba(200,30,30,0.08) 0%, transparent 40%, rgba(255,80,40,0.04) 50%, transparent 60%, rgba(200,30,30,0.08) 100%);
-  animation: crimson-pulse 3s ease-in-out infinite;
 }
 .deck-pile.frame-celestial .deck-pile-card {
   border-color: #8a7030;
-  background: linear-gradient(145deg, #1e1a10 0%, #18140c 30%, #201c14 60%, #1e1a10 100%);
   box-shadow: 0 2px 12px rgba(255, 215, 80, 0.25), 0 0 6px rgba(180, 140, 255, 0.15);
-}
-.deck-pile.frame-celestial .deck-pile-card::after {
-  border-color: rgba(255, 215, 80, 0.2);
-  background: linear-gradient(135deg, rgba(255,215,80,0.06) 0%, transparent 35%, rgba(180,140,255,0.04) 50%, transparent 65%, rgba(255,215,80,0.06) 100%);
-  animation: celestial-shine 4s ease-in-out infinite;
 }
 
 /* Flying card-back from deck to hand */
@@ -1787,20 +1711,11 @@ button:disabled {
   height: 110px;
   border-radius: 8px;
   border: 2px solid #8a7a60;
-  background: linear-gradient(145deg, #4a3428 0%, #352820 30%, #2a1e18 60%, #3a2820 100%);
+  background-color: #2a1e18; /* 뒷면 그림은 combat-ui spawnDrawFromDeck이 넣는다 */
   box-shadow: 0 4px 12px rgba(0,0,0,0.6);
   z-index: 1500;
   pointer-events: none;
   opacity: 0;
-}
-.deck-fly-card::before {
-  content: none;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 28px;
-  opacity: 0.6;
 }
 .deck-fly-card.flying {
   animation: deck-fly 0.35s ease-out forwards;
@@ -2854,7 +2769,6 @@ button:disabled {
   padding-bottom: 8px;
   margin-bottom: 4px;
 }
-.stats-char-emoji { font-size: 24px; }
 .stats-char-name { font-weight: bold; font-size: 16px; }
 .stats-char-row {
   display: flex;
@@ -3530,7 +3444,6 @@ button:disabled {
   .deck-pile { width: 76px; }
   .deck-pile-card { width: 58px; height: 80px; }
   .combat-top { padding: 10px; gap: 18px; }
-  .deck-pile-card::before { font-size: 24px; }
   .stats-summary { gap: 6px; }
   .stats-box { min-width: 80px; padding: 10px 12px; }
   .stats-box-value { font-size: 18px; }
@@ -3679,7 +3592,6 @@ button:disabled {
   .combat-top { padding-top: 48px; }  /* 설정 버튼 아래 끝(44px) + 여유 */
   .deck-pile { width: 54px; }
   .deck-pile-card { width: 54px; height: 74px; border-radius: 6px; }
-  .deck-pile-card::before { font-size: 20px; }
   .deck-pile-count { min-width: 22px; height: 22px; font-size: 11px; }
 
   /* Header */
@@ -3780,7 +3692,7 @@ button:disabled {
   }
 
   /* Safe area bottom padding for screens with scrollable content */
-  .shop-screen, .rest-screen, .event-screen, .reward-screen {
+  .rest-screen, .event-screen, .reward-screen {
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
 
