@@ -4373,6 +4373,7 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
   pointer-events: none;
   z-index: 1501;
   background-size: 100% 100%;
+  contain: strict;  /* 조각 하나가 바뀌어도 둘레를 다시 배치하지 않는다 */
   animation: draw-fx 0.7s ease-out forwards;
 }
 @keyframes draw-fx {

@@ -52,4 +52,21 @@ describe('카드 뒷면', () => {
     vi.advanceTimersByTime(1000);
     expect(document.querySelectorAll('.draw-fx').length).toBe(0);
   });
+
+  it('한꺼번에 많이 뽑아도 조각은 36개까지만 떠 있고, 프리즘은 필터 없이 색만 다르다', () => {
+    vi.useFakeTimers();
+    for (let i = 0; i < 8; i++) drawTrail('prism', { x: i * 10, y: 0 }, { x: 100, y: 100 });
+    let peak = 0;
+    for (let ms = 0; ms <= 400; ms += 20) { vi.advanceTimersByTime(20); peak = Math.max(peak, document.querySelectorAll('.draw-fx').length); }
+    expect(peak).toBeLessThanOrEqual(36);
+    const fx = [...document.querySelectorAll<HTMLElement>('.draw-fx')];
+    expect(fx.every((p) => !p.style.filter)).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(document.querySelectorAll('.draw-fx').length).toBe(0);
+    // 다 치운 뒤에는 다시 뿌릴 수 있다 (떠 있는 수를 제대로 되돌렸다)
+    drawTrail('prism', { x: 0, y: 0 }, { x: 100, y: 100 });
+    vi.advanceTimersByTime(400);
+    expect(document.querySelectorAll('.draw-fx').length).toBeGreaterThan(5);
+    vi.advanceTimersByTime(1000);
+  });
 });

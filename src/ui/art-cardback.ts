@@ -428,12 +428,18 @@ const PARTICLE: Record<Fancy, (c: BackPalette) => string> = {
   prism: () => poly([[6, 0.5], [11.5, 10], [0.5, 10]], RAINBOW[0], ' stroke="#ffffff" stroke-width=".8"'),
   mythic: c => `<path d="M2 11 Q2 4 10 1 Q9 8 2 11Z" fill="#ffffff" stroke="${c.metal}" stroke-width=".5"/><path d="M2 11 L8 4" stroke="${c.metalD}" stroke-width=".5"/>`,
 };
-const particleCache = new Map<Fancy, string>();
-function particleUrl(frame: Fancy): string {
-  let u = particleCache.get(frame);
+const particleCache = new Map<string, string>();
+/** 프리즘은 무지개 여섯 색 중 하나(variant). 예전엔 조각마다 hue-rotate 필터를 걸었는데, 필터는 조각을
+    따로 그려야 해서 저사양 폰에서 가장 비싼 부분이었다. */
+function particleUrl(frame: Fancy, variant = 0): string {
+  const key = `${frame}:${variant}`;
+  let u = particleCache.get(key);
   if (!u) {
-    u = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12">${PARTICLE[frame](P[frame])}</svg>`);
-    particleCache.set(frame, u);
+    const body = frame === 'prism'
+      ? poly([[6, 0.5], [11.5, 10], [0.5, 10]], RAINBOW[variant % RAINBOW.length], ' stroke="#ffffff" stroke-width=".8"')
+      : PARTICLE[frame](P[frame]);
+    u = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12">${body}</svg>`);
+    particleCache.set(key, u);
   }
   return u;
 }
@@ -459,7 +465,19 @@ function reducedMotion(): boolean {
   try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 }
 
+// 조각은 한 번에 떠 있는 수를 제한한다. 다섯 장을 한꺼번에 뽑으면 예전엔 65개가 동시에 떴다
+// (조각마다 합성 레이어 하나). 헤드리스 크롬에 CPU 6배 느리게 걸어 재면 그때도 끊기는 프레임은 없었지만,
+// 그 측정은 GPU 쪽(레이어 합성) 부담을 못 본다. 저사양 기기(코어 4개 이하나 메모리 3GB 이하)는 절반만.
+const LIVE_MAX = 36;
+let live = 0;
+function lowEnd(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 3;
+}
+
 function spawnParticle(frame: Fancy, x: number, y: number, burst: boolean): void {
+  if (live >= LIVE_MAX) return;
+  live++;
   const d = DRIFT[frame];
   const p = document.createElement('div');
   p.className = 'draw-fx';
@@ -467,8 +485,7 @@ function spawnParticle(frame: Fancy, x: number, y: number, burst: boolean): void
   p.style.width = p.style.height = `${size}px`;
   p.style.left = `${x - size / 2 + (Math.random() - 0.5) * 10}px`;
   p.style.top = `${y - size / 2 + (Math.random() - 0.5) * 10}px`;
-  p.style.backgroundImage = particleUrl(frame);
-  if (frame === 'prism') p.style.filter = `hue-rotate(${Math.floor(Math.random() * 360)}deg)`;
+  p.style.backgroundImage = particleUrl(frame, Math.floor(Math.random() * RAINBOW.length));
   let dx = (Math.random() - 0.5) * 2 * d.spread;
   let dy = d.dy[0] + Math.random() * (d.dy[1] - d.dy[0]);
   if (burst) { const a = Math.random() * Math.PI * 2; dx = Math.cos(a) * 26; dy = Math.sin(a) * 26; }
@@ -477,7 +494,7 @@ function spawnParticle(frame: Fancy, x: number, y: number, burst: boolean): void
   p.style.setProperty('--rot', `${Math.round((Math.random() < 0.5 ? -1 : 1) * d.spin)}deg`);
   p.style.setProperty('--sc', String(d.scale));
   document.body.appendChild(p);
-  setTimeout(() => p.remove(), 800);
+  setTimeout(() => { p.remove(); live--; }, 800);
 }
 
 /**
@@ -486,16 +503,17 @@ function spawnParticle(frame: Fancy, x: number, y: number, burst: boolean): void
  */
 export function drawTrail(frame: CardFrame, from: { x: number; y: number }, to: { x: number; y: number }): void {
   if (!isFancy(frame) || reducedMotion()) return;
-  const STEPS = 5, DUR = 330;
+  const light = lowEnd();
+  const STEPS = light ? 3 : 5, DUR = 330, BURST = light ? 2 : 3;
   for (let i = 0; i <= STEPS; i++) {
     const t = i / STEPS, e = 1 - (1 - t) * (1 - t); // deck-fly의 ease-out에 대충 맞춘다
     setTimeout(() => {
       const x = from.x + (to.x - from.x) * e, y = from.y + (to.y - from.y) * e;
       spawnParticle(frame, x, y, false);
-      if (i % 2 === 0) spawnParticle(frame, x, y, false);
+      if (!light && i % 2 === 0) spawnParticle(frame, x, y, false);
     }, t * DUR);
   }
-  setTimeout(() => { for (let k = 0; k < 4; k++) spawnParticle(frame, to.x, to.y, true); }, DUR);
+  setTimeout(() => { for (let k = 0; k < BURST; k++) spawnParticle(frame, to.x, to.y, true); }, DUR);
 }
 
 /**
