@@ -273,13 +273,19 @@ export function spawnCardPlayAnim(cardEl: HTMLElement, opts: { exhaust?: boolean
   // Strip any hotkey badge — distracting on the floating clone
   const hotkey = clone.querySelector('.card-hotkey');
   if (hotkey) (hotkey as HTMLElement).style.display = 'none';
+  // 손패에서의 상태는 떼고 날린다. 휴대폰에서 고른 카드(.selected)에는 무한 반복 맥박 애니메이션이
+  // 더 센 선택자로 걸려 있어서, 그게 날아가는 애니메이션을 덮었다 — 공격 카드가 날아가지 않고
+  // 제자리에서 0.5초 동안 진하게 깜빡이다 사라졌다(2026-12-01, "잔상"). 부채꼴 기울기도 뗀다.
+  clone.classList.remove('selected', 'card-fresh');
+  clone.style.transform = '';
+  clone.style.animation = '';
 
   if (opts.exhaust) {
     clone.classList.add('card-exhausting');
     document.body.appendChild(clone);
     // Spawn dissipating particles
     spawnExhaustParticles(rect);
-    setTimeout(() => clone.remove(), 820);
+    setTimeout(() => clone.remove(), 520);
   } else if (opts.targetEl) {
     const targetRect = opts.targetEl.getBoundingClientRect();
     const flyX = (targetRect.left + targetRect.width / 2) - (rect.left + rect.width / 2);
@@ -288,11 +294,11 @@ export function spawnCardPlayAnim(cardEl: HTMLElement, opts: { exhaust?: boolean
     clone.style.setProperty('--fly-y', `${flyY}px`);
     clone.classList.add('card-flying');
     document.body.appendChild(clone);
-    setTimeout(() => clone.remove(), 480);
+    setTimeout(() => clone.remove(), 300);
   } else {
     clone.classList.add('card-playing');
     document.body.appendChild(clone);
-    setTimeout(() => clone.remove(), 520);
+    setTimeout(() => clone.remove(), 300);
   }
 }
 
@@ -311,7 +317,7 @@ function spawnExhaustParticles(rect: DOMRect): void {
     p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
     p.style.animationDelay = `${Math.random() * 0.1}s`;
     document.body.appendChild(p);
-    setTimeout(() => p.remove(), 900);
+    setTimeout(() => p.remove(), 700);
   }
 }
 

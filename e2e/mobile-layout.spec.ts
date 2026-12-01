@@ -167,6 +167,33 @@ test('[en] 더미 버튼이 턴 종료 옆 한 줄에 선다', async ({ page }) 
   expect(new Set(tops.map((x) => x.split('@')[1])).size, tops.join(' ')).toBe(1);
 });
 
+test('낸 카드는 바로 날아가 사라진다 (고른 카드의 맥박이 남지 않는다)', async ({ page }) => {
+  // 2026-12-01: 휴대폰에서 공격 카드를 고르고 적을 누르면, 고른 카드(.selected)의 무한 맥박 애니메이션이
+  // 날아가는 복제본에 따라붙어 날아가는 애니메이션을 덮었다. 0.5초 동안 제자리에서 깜빡이는 잔상이 남았다.
+  test.setTimeout(120_000);
+  await open(page, 'en');
+  await page.getByRole('button', { name: /^Continue$/ }).click();
+  await page.waitForTimeout(800);
+  expect(await enterCombat(page), '전투에 들어가지 못했다').toBe(true);
+  await page.waitForTimeout(1500);
+  const attack = page.locator('.hand-cards .card.attack:not(.disabled)').first();
+  test.skip(!(await attack.count()), '손에 낼 수 있는 공격 카드가 없다');
+  await attack.click();
+  await page.waitForTimeout(250);
+  await page.locator('[data-enemy-uid]:not(.dead)').first().click();
+  const seen = await page.evaluate(() => new Promise<string[]>((res) => {
+    const out: string[] = []; const t0 = performance.now();
+    const tick = () => {
+      for (const g of document.querySelectorAll('body > .card')) out.push(`${Math.round(performance.now() - t0)}:${getComputedStyle(g).animationName}`);
+      if (performance.now() - t0 < 500) requestAnimationFrame(tick); else res(out);
+    };
+    tick();
+  }));
+  expect(seen.filter((x) => x.includes('mobile-selected-pulse')), seen.join(' ')).toEqual([]);
+  // 0.4초가 지나면 복제본이 남아 있지 않다.
+  expect(seen.filter((x) => Number(x.split(':')[0]) > 400), seen.join(' ')).toEqual([]);
+});
+
 test('[en] 화면 끝 유물 설명이 화면 안에 뜬다', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 'en');

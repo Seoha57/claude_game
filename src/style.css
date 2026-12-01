@@ -1485,9 +1485,11 @@ button:disabled {
   100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
 }
 
-/* Card play — card flies toward enemy area */
+/* Card play — card flies toward enemy area
+   2026-12-01: 0.45/0.4/0.8초는 휴대폰에서 "사라지는 게 느리다, 잔상이 남는다"는 말을 들었다.
+   다음 카드를 바로 낼 수 있게 짧게 — 내기 0.28초, 소멸 0.5초. */
 .card-playing {
-  animation: card-play-out 0.45s cubic-bezier(0.22, 0.8, 0.36, 1) forwards;
+  animation: card-play-out 0.28s cubic-bezier(0.22, 0.8, 0.36, 1) forwards;
   box-shadow: 0 0 24px rgba(212, 160, 91, 0.6);
 }
 @keyframes card-play-out {
@@ -1498,18 +1500,18 @@ button:disabled {
 
 /* Card fly-to-enemy — attack card flies toward the target */
 .card-flying {
-  animation: card-fly-to 0.4s cubic-bezier(0.22, 0.8, 0.36, 1) forwards;
+  animation: card-fly-to 0.28s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
   box-shadow: 0 0 24px rgba(212, 160, 91, 0.6);
 }
 @keyframes card-fly-to {
   0%   { transform: scale(1); opacity: 1; }
-  70%  { transform: translate(var(--fly-x), var(--fly-y)) scale(0.4); opacity: 0.8; }
+  60%  { transform: translate(var(--fly-x), var(--fly-y)) scale(0.45); opacity: 0.7; }
   100% { transform: translate(var(--fly-x), var(--fly-y)) scale(0.2); opacity: 0; }
 }
 
 /* Card exhaust — purple glow, distortion, dissolve */
 .card-exhausting {
-  animation: card-exhaust-out 0.8s ease-in forwards;
+  animation: card-exhaust-out 0.5s ease-in forwards;
   box-shadow: 0 0 30px rgba(180, 60, 220, 0.9), 0 0 60px rgba(140, 40, 200, 0.6);
   border-color: #b040d0 !important;
 }
@@ -1521,7 +1523,7 @@ button:disabled {
   background: linear-gradient(135deg, rgba(180, 60, 220, 0.35), rgba(80, 20, 120, 0.55));
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: exhaust-tint 0.8s ease-in forwards;
+  animation: exhaust-tint 0.5s ease-in forwards;
 }
 @keyframes card-exhaust-out {
   0%   { transform: scale(1) rotate(0deg);                    opacity: 1; filter: hue-rotate(0deg) brightness(1); }
@@ -1546,7 +1548,7 @@ button:disabled {
   z-index: 1499;
   pointer-events: none;
   opacity: 0;
-  animation: exhaust-particle-fly 0.85s ease-out forwards;
+  animation: exhaust-particle-fly 0.55s ease-out forwards;
 }
 @keyframes exhaust-particle-fly {
   0%   { opacity: 0;   transform: translate(0, 0) scale(0.5); }
