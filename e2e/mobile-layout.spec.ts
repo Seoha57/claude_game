@@ -287,3 +287,30 @@ test('설정에서 언어를 바꿔도 보던 자리에 남는다', async ({ pag
   await expect(page.getByRole('button', { name: '한국어' })).toBeInViewport();
   expect(await scrolled()).toBeGreaterThan(before - 20);
 });
+
+// 2026-12-01: 유물이 많으면 넓은 화면에서 에너지 원이 가로로 눌려 타원이 됐다(flex가 먼저 줄였다).
+// 재다가 태블릿 폭(601~1024px)에서는 플레이어 줄이 접히지 않아 유물이 세로 한 줄로 쌓이고, 영어에서는
+// 더미 버튼과 턴 종료가 화면 오른쪽 밖으로 나가는 것도 찾았다 (820px 영어는 유물 2개만 있어도).
+for (const width of [820, 1280]) {
+  test(`[en ${width}px] 유물이 많아도 에너지 원은 둥글고 턴 종료는 화면 안이다`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: width === 820 ? 1180 : 800 });
+    await open(page, 'en');
+    await page.getByRole('button', { name: /^Continue$/ }).click();
+    await page.waitForTimeout(800);
+    expect(await enterCombat(page), '전투에 들어가지 못했다').toBe(true);
+    await page.waitForTimeout(1200);
+    const m = await page.evaluate(() => {
+      const bar = document.querySelector('.relic-bar')!;
+      const chip = bar.querySelector('.relic-chip')!;
+      while (bar.querySelectorAll('.relic-chip').length < 30) bar.appendChild(chip.cloneNode(true));
+      const o = document.querySelector('.energy-orb')!.getBoundingClientRect();
+      const e = document.querySelector('.end-turn-btn')!.getBoundingClientRect();
+      const piles = [...document.querySelectorAll('.pile-link')].map((p) => p.getBoundingClientRect().right);
+      return { w: o.width, h: o.height, endRight: e.right, pileRight: Math.max(...piles), vw: innerWidth };
+    });
+    expect(Math.abs(m.w - m.h), `에너지 원 ${m.w}×${m.h}`).toBeLessThan(1);
+    expect(m.endRight, '턴 종료가 화면 밖').toBeLessThanOrEqual(m.vw);
+    expect(m.pileRight, '더미 버튼이 화면 밖').toBeLessThanOrEqual(m.vw);
+  });
+}

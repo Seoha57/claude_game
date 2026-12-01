@@ -993,6 +993,16 @@ button:disabled {
   gap: 16px;
   position: relative;
 }
+/* 태블릿·좁은 노트북(601~1024px): 예전엔 줄바꿈이 없어서 유물이 세로 한 줄로 접히고, 영어에서는
+   더미 버튼과 턴 종료가 화면 오른쪽 밖으로 나갔다 (820px 영어는 유물 2개만 있어도). 줄을 넘기고,
+   유물 칸이 남는 폭을 받아 그 안에서 접힌다. 휴대폰(600px 이하)은 아래 휴대폰 규칙이 따로 배치한다. */
+@media (min-width: 601px) {
+  .combat-mid { flex-wrap: wrap; gap: 8px 14px; }
+  .player-stats { flex-wrap: wrap; min-width: 0; row-gap: 6px; }
+  .relic-bar { flex: 1 1 200px; min-width: 160px; }
+  .pile-counts { flex-wrap: wrap; flex-shrink: 0; }
+  .end-turn-btn { flex-shrink: 0; margin-left: auto; }
+}
 .player-stats.player-hit-shake {
   animation: player-bar-shake 0.35s ease-out;
 }
@@ -1296,6 +1306,8 @@ button:disabled {
 .energy-orb {
   width: 48px;
   height: 48px;
+  /* 유물·상태가 많아 플레이어 줄이 비좁으면 flex가 이것부터 눌러 타원이 됐다 (2026-12-01 제보) */
+  flex-shrink: 0;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #ffe080, var(--energy) 60%, #804020);
   display: flex;
