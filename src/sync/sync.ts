@@ -14,6 +14,9 @@ const CREDS_KEY = 'dod_sync_creds';
 const VERSION_KEY = 'dod_sync_version'; // last known server version
 const LAST_SYNC_KEY = 'dod_sync_lastat'; // last successful sync timestamp
 
+// 어느 기기에서든 한 번 봤으면 본 것 (합칠 때 OR)
+const SEEN_FLAGS = ['dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_rebrand_seen'];
+
 // localStorage keys to sync
 const SYNC_KEYS = [
   'dod_stats',
@@ -24,6 +27,8 @@ const SYNC_KEYS = [
   'dod_save',
   'dod_daily',
   'dod_history',
+  // 한 번 본 안내. 예전엔 기기마다 따로 남아서 기종을 바꿔 접속할 때마다 튜토리얼이 다시 떴다.
+  ...SEEN_FLAGS,
 ];
 
 export interface SyncCredentials {
@@ -125,6 +130,7 @@ export function mergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncS
 }
 
 function mergeKey(key: string, local: unknown, remote: unknown): unknown {
+  if (SEEN_FLAGS.includes(key)) return local || remote ? 1 : null;
   if (local == null) return remote ?? null;
   if (remote == null) return local;
 

@@ -55,11 +55,17 @@ function combatSteps(): TutorialStep[] {
 }
 
 export function isTutorialDone(): boolean {
-  try { return localStorage.getItem(COMBAT_KEY) === '1'; } catch { return true; }
+  return isKeyDone(COMBAT_KEY);
+}
+
+/** 런을 한 판이라도 끝낸 사람은 처음이 아니다. 동기화로 기록만 넘어오고 안내 표시는 아직 없을 때
+ *  (예전 저장, 첫 동기화 전) 새 기기에서 튜토리얼을 다시 띄우지 않으려고 본다. */
+function hasPlayedBefore(): boolean {
+  try { return (JSON.parse(localStorage.getItem('dod_stats') ?? '{}').totalRuns ?? 0) > 0; } catch { return false; }
 }
 
 function isKeyDone(key: string): boolean {
-  try { return localStorage.getItem(key) === '1'; } catch { return true; }
+  try { return localStorage.getItem(key) === '1' || hasPlayedBefore(); } catch { return true; }
 }
 
 function markKey(key: string): void {
