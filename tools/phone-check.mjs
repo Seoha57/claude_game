@@ -104,6 +104,12 @@ async function gotoAndInspect(screen) {
   state.setScreen(screen === 'combat_crowded' ? 'combat' : screen);
   await new Promise((r) => setTimeout(r, 900));
   document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast').forEach((e) => e.remove());
+  // 들어오는 애니메이션(손패 card-draw-in 등)은 끝난 자리로 넘긴다. 화면 없이 도는 WebKit은 그리지 않는 동안
+  // 애니메이션이 2초 넘게 멈춰 있기도 해서, 아직 올라오는 중인 카드를 "화면 아래로 밀림"으로 잡았다 (2026-12-01).
+  for (const a of document.getAnimations()) {
+    if (Number.isFinite(a.effect?.getComputedTiming?.().endTime)) try { a.finish(); } catch { /* 무한 반복은 건너뛴다 */ }
+  }
+  await new Promise((r) => requestAnimationFrame(() => r()));
 
   const lang = i18n.getLang();
   const vw = window.innerWidth, vh = window.innerHeight;
