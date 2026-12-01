@@ -59,3 +59,43 @@ describe('카드 프레임 해금', () => {
     expect(prism.check()).toBe(true);
   });
 });
+
+// 프리즘(카드·유물 도감 완성)과 신화(업적 전부)는 하나라도 얻을 길이 없으면 아무도 못 연다.
+// 2026-12-01에 확인한 것을 고정한다 — 카드·유물·적·시너지를 새로 넣을 때 여기서 걸린다.
+describe('가장 어려운 프레임도 열 수 있다', () => {
+  it('프리즘: 모든 카드가 어떤 직업의 보상 풀이나 시작 덱에 있다', async () => {
+    const { cardPools } = await import('./run/rules');
+    const { starterDeck } = await import('./state');
+    const seen = new Set<string>();
+    for (const cls of ALL_CLASSES) {
+      const p = cardPools({ characterClass: cls, dailyConfig: {} } as never);
+      for (const c of [...p.common, ...p.uncommon, ...p.rare]) seen.add(c.id);
+      for (const c of starterDeck(cls)) seen.add(c.defId);
+    }
+    const missing = Object.keys(CARD_DEFS).filter((id) => !['wound', 'decay', 'parasite', 'doubt'].includes(id) && !seen.has(id));
+    expect(missing).toEqual([]);
+  });
+
+  it('프리즘: 모든 유물이 시작·시그니처·상점/이벤트·엘리트·보스 중 하나로 나온다', async () => {
+    const { PICKABLE_RELICS, ELITE_RELICS, BOSS_RELICS } = await import('./content/relics');
+    const { STARTING_RELICS, SIGNATURE_RELICS } = await import('./state');
+    const sources = new Set([...Object.values(STARTING_RELICS), ...Object.values(SIGNATURE_RELICS),
+      ...[...PICKABLE_RELICS, ...ELITE_RELICS, ...BOSS_RELICS].map((r) => r.id)]);
+    expect(RELIC_LIST.filter((r) => !sources.has(r.id)).map((r) => r.id)).toEqual([]);
+  });
+
+  it('신화: 시너지마다 한 직업으로 다 모을 수 있다 (직업 전용 유물이 두 직업에 걸치지 않는다)', async () => {
+    const { SYNERGY_SETS, ELITE_RELICS } = await import('./content/relics');
+    const { STARTING_RELICS, SIGNATURE_RELICS } = await import('./state');
+    const only: Record<string, string> = {};
+    for (const [c, id] of [...Object.entries(STARTING_RELICS), ...Object.entries(SIGNATURE_RELICS)]) only[id] = c;
+    for (const r of ELITE_RELICS) if (r.forClass) only[r.id] = r.forClass;
+    const split = SYNERGY_SETS.filter((s) => new Set(s.relics.map((id) => only[id]).filter(Boolean)).size > 1).map((s) => s.id);
+    expect(split).toEqual([]);
+  });
+
+  it('신화: 모든 적이 어느 전투 조우표에 있다 (도감 완성 업적)', async () => {
+    const { ENEMY_DEFS, ENEMY_INDEX } = await import('./content/enemies');
+    expect(Object.keys(ENEMY_DEFS).filter((id) => ENEMY_INDEX[id].chapter === 0)).toEqual([]);
+  });
+});
