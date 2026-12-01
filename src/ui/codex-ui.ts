@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { cardArt } from './art-cards';
 import { setScreen } from '../state';
 import { CARD_DEFS, cardDef } from '../content/cards';
 import { RELIC_DEFS, SYNERGY_SETS, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
@@ -406,6 +407,7 @@ function renderCardSlot(def: CardDef, isSeen: boolean): HTMLElement {
   return el('div', { class: cls, style: { cursor: 'default' } },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
     el('div', { class: 'card-name' }, def.name),
+    cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     (() => { const d = el('div', { class: 'card-type' }); d.innerHTML = unlocked ? typeLabel(def.type) : ic('lock'); return d; })(),
   );

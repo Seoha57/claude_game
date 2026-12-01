@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { cardArt } from './art-cards';
 import { t } from '../i18n';
 import { showMiniTutorial } from './tutorial-overlay';
 import { getRun, setScreen, makeCard, canAddCard } from '../state';
@@ -205,6 +206,7 @@ function renderCardChoice(card: CardInstance, onClick: () => void): HTMLElement 
     },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
     el('div', { class: 'card-name' }, def.name),
+    cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),
   );
@@ -277,6 +279,7 @@ function buildSmithCard(card: CardInstance): HTMLElement {
     },
     costEl,
     nameEl,
+    cardArt(baseDef.id),
     descEl,
     typeEl,
     previewBadge,

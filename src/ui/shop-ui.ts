@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { cardArt } from './art-cards';
 import { t } from '../i18n';
 import { kwDesc } from './keywords';
 import { getRun, makeCard, setScreen, canAddCard } from '../state';
@@ -168,6 +169,7 @@ function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild:
       },
       el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
       el('div', { class: 'card-name' }, def.name),
+      cardArt(def.id),
       el('div', { class: 'card-desc' }, kwDesc(def.description)),
       el('div', { class: 'card-type' }, typeLabel(def.type)),
     ),
@@ -298,6 +300,8 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
         },
         el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
         el('div', { class: 'card-name' }, def.name),
+        cardArt(def.id),
+      cardArt(def.id),
         el('div', { class: 'card-desc' }, kwDesc(def.description)),
         el('div', { class: 'card-type' }, typeLabel(def.type)),
       ),

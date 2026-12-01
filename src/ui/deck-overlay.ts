@@ -1,4 +1,5 @@
 import { el, isTouchOnly } from './dom';
+import { cardArt } from './art-cards';
 import { getEffectiveDef } from '../content/cards';
 import { cardFlavor } from '../content/lore';
 import type { CardInstance } from '../types';
@@ -182,6 +183,7 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
           },
           el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
           el('div', { class: 'card-name' }, def.name),
+          cardArt(def.id),
           el('div', { class: 'card-desc' }, kwDesc(def.description)),
           ...(flavor ? [el('div', { class: 'card-flavor' }, flavor)] : []),
           el('div', { class: 'card-type' }, upgradeLabel ?? (curse ? t('저주') : typeLabel(def.type))),

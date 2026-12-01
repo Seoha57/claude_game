@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { cardArt } from './art-cards';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
 import { getActiveSynergies, relicDef, relicName } from '../content/relics';
 import { getCombat, setScreen, rerender } from '../state';
@@ -713,6 +714,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
     hotkey ? el('div', { class: 'card-hotkey' }, hotkey) : el('div'),
     el('div', { class: 'card-cost' }, cost < 0 ? 'X' : String(cost)),
     el('div', { class: 'card-name' }, def.name),
+    cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     dmgVsFirst > 0
       ? el('div', { class: 'card-dmg' }, `↦ ${dmgVsFirst}`)

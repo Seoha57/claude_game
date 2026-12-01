@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { cardArt } from './art-cards';
 import { t } from '../i18n';
 import { showMiniTutorial } from './tutorial-overlay';
 import { getRun, makeCard, setScreen, rerender, canAddCard } from '../state';
@@ -88,6 +89,7 @@ export function renderReward(): HTMLElement {
       },
       el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
       el('div', { class: 'card-name' }, def.name),
+      cardArt(def.id),
       el('div', { class: 'card-desc' }, kwDesc(def.description)),
       el('div', { class: 'card-type' }, typeLabel(def.type)),
       ...(atMax ? [el('div', { style: { color: 'var(--bad)', fontSize: '11px', marginTop: '4px' } }, t('최대 보유'))] : []),
