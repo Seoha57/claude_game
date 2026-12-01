@@ -6,6 +6,7 @@ import { render } from './ui/router';
 import { setAchievementNotifier, reconcileAchievements } from './achievements';
 import { showAchievementToast } from './ui/achievement-toast';
 import { initializeSync } from './sync/sync';
+import { loadHeavyArt } from './ui/art-loader';
 import { showRebrandNotice } from './ui/rebrand-notice';
 import { initPwaInstall } from './ui/pwa-install';
 import { initTooltips } from './ui/touch-tooltip';
@@ -18,8 +19,11 @@ setAchievementNotifier(showAchievementToast);
 applyToDOM();
 setRenderer(render);
 reconcileAchievements();
-initializeSync();
 render();
+// 첫 화면을 그린 뒤에 무거운 그림과 동기화(파이어베이스)를 받는다. 예전엔 앱 코드·파이어베이스·광고를
+// 한꺼번에 받아 느린 4G 휴대폰에서 제목 화면이 4초 걸렸다 (2026-12-01).
+loadHeavyArt().then(() => render());
+afterFirstPaint(() => initializeSync());
 
 // Handle challenge URL: ?seed=X&char=Y&asc=Z
 //
@@ -76,4 +80,9 @@ if ('serviceWorker' in navigator) {
     sessionStorage.setItem('sw_reloaded', '1');
     window.location.reload();
   });
+}
+
+/** 첫 화면이 그려진 다음(두 번의 그리기 뒤) 조금 쉬었다가 부른다. */
+function afterFirstPaint(fn: () => void): void {
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, 300)));
 }
