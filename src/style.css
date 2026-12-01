@@ -681,7 +681,8 @@ button:disabled {
 
 .hp-bar {
   width: 140px;
-  height: 16px;
+  height: 18px;
+  flex-shrink: 0;
   background: #401015;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -699,8 +700,13 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  text-shadow: 0 0 2px black;
+  /* 2026-12-01 "체력이 잘 안 보인다": 11px 보통 굵기의 연한 글자가 빨간 막대(#c84030) 위에 있었다.
+     굵게, 흰색, 글자 둘레를 진하게 감싸 막대 색과 떨어뜨린다. 숫자 폭을 고정해 맞을 때 덜 흔들린다. */
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 1px #000;
 }
 /* 이번 턴 받을 피해 합계 (combat-ui renderIncoming) */
 .incoming-badge {
@@ -3617,7 +3623,7 @@ button:disabled {
   }
 
   .energy-orb { width: 38px; height: 38px; font-size: 14px; }
-  .hp-bar { width: 130px !important; height: 16px; }
+  .hp-bar { width: 130px !important; height: 18px; }
   .relic-chip { font-size: 10px; padding: 1px 5px; }
   .pile-link { padding: 2px 5px; min-height: 28px; display: inline-flex; align-items: center; }
 
