@@ -281,10 +281,18 @@ const BASE_HP: Record<CharacterClass, number> = {
 //  - 결과 (세 번째 시드, 2000판): A0 7.3 → 4.4%p, A5 7.1 → 3.2%p, A10 3.5 →
 //    2.2%p, 11단계 평균 6.5 → 4.2%p. 단계별 평균 승률과 기본 HP 합(702)은 그대로.
 //    2000판의 잡음만으로도 열 직업이 3%p쯤 벌어지므로 이 근처가 바닥이다.
+//
+// 2026-12-01에 A10이 다시 벌어져 있었다(처음 보는 시드 세 벌에서 편차 5.4·5.0·4.5%p, 도적·마법사
+// 6~8%, 갬블러·성직자 11~12%). 그 사이 규칙이 바뀌었다(dfd55a7: 챕터마다 다른 전투·보상, 스스로
+// HP 0이면 바로 패배 등). A10 값만 다시 맞췄다 — A0·A5는 그대로.
+//  - 시드 7000000·7100000 두 벌의 평균 편차를 HP 1당 0.5%p로 환산하고, 잡음에 끌려가지 않게 80%만
+//    반영: 도적 +4, 마법사 +3, 공학자·총잡이 +1, 갬블러 -4, 검사·성직자 -2, 혈술사·정령술사 -1.
+//  - 결과(직업당 2000판): 맞춘 두 벌 5.4 → 3.0, 5.0 → 2.0%p. 처음 보는 7200000에서 4.5 → 2.6%p,
+//    평균 9.3 → 9.2%. 중간 단계 A8(7200000)도 4.6 → 4.1%p, 평균 19.0 → 19.2%.
 // [A5에서의 보정, A10에서의 보정]
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
-  swordmaster: [5, 14], gunner: [2, 7], fighter: [3, 8], magician: [1, 4], priest: [-1, -6],
-  thief: [-5, -11], summoner: [-2, -10], engineer: [1, 4], gambler: [2, 2], blood_mage: [-4, -13],
+  swordmaster: [5, 12], gunner: [2, 8], fighter: [3, 8], magician: [1, 7], priest: [-1, -8],
+  thief: [-5, -7], summoner: [-2, -11], engineer: [1, 5], gambler: [2, -2], blood_mage: [-4, -14],
 };
 
 function ascHpAdj(characterClass: CharacterClass, l: number): number {

@@ -191,17 +191,17 @@ describe('덱 구성 규칙', () => {
     expect(getRun().player.maxHp).toBe(71);
     startNewRun(1, 0, 'blood_mage');
     expect(getRun().player.maxHp).toBe(76);
-    // A10은 시작 HP -4(제약)에 직업 보정(검사 +14, 혈술사 -13)이 더 붙는다.
+    // A10은 시작 HP -4(제약)에 직업 보정(검사 +12, 혈술사 -14)이 더 붙는다.
     startNewRun(1, 10, 'swordmaster');
-    expect(getRun().player.maxHp).toBe(71 - 4 + 14);
+    expect(getRun().player.maxHp).toBe(71 - 4 + 12);
     startNewRun(1, 10, 'blood_mage');
-    expect(getRun().player.maxHp).toBe(76 - 4 - 13);
+    expect(getRun().player.maxHp).toBe(76 - 4 - 14);
     // A5는 직업별 중간값(검사 +5, 혈술사 -4) — A10의 절반이 아니다.
     startNewRun(1, 5, 'swordmaster');
     expect(getRun().player.maxHp).toBe(71 - 4 + 5);
     startNewRun(1, 5, 'blood_mage');
     expect(getRun().player.maxHp).toBe(76 - 4 - 4);
-    // 그 사이는 직선: A7 혈술사 = -4 + (-13 - -4) × 2/5 = -7.6 → -8.
+    // 그 사이는 직선: A7 혈술사 = -4 + (-14 - -4) × 2/5 = -8.
     startNewRun(1, 7, 'blood_mage');
     expect(getRun().player.maxHp).toBe(76 - 4 - 8);
   });
