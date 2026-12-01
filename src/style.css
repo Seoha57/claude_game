@@ -4294,41 +4294,41 @@ button:disabled {
 
 /* 적 아이콘 프레임 애니메이션 — art-shapes.ts F(). 첫 프레임 말고는 visibility="hidden"으로 들어오고,
    여기서 차례로 하나씩 켠다. --afo는 다시 그려도 박자가 이어지게 renderEnemy가 넣는다. */
-.enemy-art .af, .splash-emoji .af, .splash-next-boss-emoji .af, .cs-big-emoji .af {
+.enemy-art .af, .splash-emoji .af, .splash-next-boss-emoji .af, .cs-big-emoji .af, .map-node.accessible .af {
   animation-timing-function: step-end;
   animation-iteration-count: infinite;
   animation-delay: var(--afo, 0s);
 }
-.enemy-art .af2-0, .splash-emoji .af2-0, .splash-next-boss-emoji .af2-0, .cs-big-emoji .af2-0 { animation-name: af2-0; animation-duration: 600ms; }
-.enemy-art .af2-1, .splash-emoji .af2-1, .splash-next-boss-emoji .af2-1, .cs-big-emoji .af2-1 { animation-name: af2-1; animation-duration: 600ms; }
+.enemy-art .af2-0, .splash-emoji .af2-0, .splash-next-boss-emoji .af2-0, .cs-big-emoji .af2-0, .map-node.accessible .af2-0 { animation-name: af2-0; animation-duration: 600ms; }
+.enemy-art .af2-1, .splash-emoji .af2-1, .splash-next-boss-emoji .af2-1, .cs-big-emoji .af2-1, .map-node.accessible .af2-1 { animation-name: af2-1; animation-duration: 600ms; }
 @keyframes af2-0 { 0% { visibility: visible; } 50% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af2-1 { 0% { visibility: hidden; } 50% { visibility: visible; } 100% { visibility: visible; } }
-.enemy-art .af3-0, .splash-emoji .af3-0, .splash-next-boss-emoji .af3-0, .cs-big-emoji .af3-0 { animation-name: af3-0; animation-duration: 900ms; }
-.enemy-art .af3-1, .splash-emoji .af3-1, .splash-next-boss-emoji .af3-1, .cs-big-emoji .af3-1 { animation-name: af3-1; animation-duration: 900ms; }
-.enemy-art .af3-2, .splash-emoji .af3-2, .splash-next-boss-emoji .af3-2, .cs-big-emoji .af3-2 { animation-name: af3-2; animation-duration: 900ms; }
+.enemy-art .af3-0, .splash-emoji .af3-0, .splash-next-boss-emoji .af3-0, .cs-big-emoji .af3-0, .map-node.accessible .af3-0 { animation-name: af3-0; animation-duration: 900ms; }
+.enemy-art .af3-1, .splash-emoji .af3-1, .splash-next-boss-emoji .af3-1, .cs-big-emoji .af3-1, .map-node.accessible .af3-1 { animation-name: af3-1; animation-duration: 900ms; }
+.enemy-art .af3-2, .splash-emoji .af3-2, .splash-next-boss-emoji .af3-2, .cs-big-emoji .af3-2, .map-node.accessible .af3-2 { animation-name: af3-2; animation-duration: 900ms; }
 @keyframes af3-0 { 0% { visibility: visible; } 33.333% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af3-1 { 0% { visibility: hidden; } 33.333% { visibility: visible; } 66.667% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af3-2 { 0% { visibility: hidden; } 66.667% { visibility: visible; } 100% { visibility: visible; } }
-.enemy-art .af4-0, .splash-emoji .af4-0, .splash-next-boss-emoji .af4-0, .cs-big-emoji .af4-0 { animation-name: af4-0; animation-duration: 1200ms; }
-.enemy-art .af4-1, .splash-emoji .af4-1, .splash-next-boss-emoji .af4-1, .cs-big-emoji .af4-1 { animation-name: af4-1; animation-duration: 1200ms; }
-.enemy-art .af4-2, .splash-emoji .af4-2, .splash-next-boss-emoji .af4-2, .cs-big-emoji .af4-2 { animation-name: af4-2; animation-duration: 1200ms; }
-.enemy-art .af4-3, .splash-emoji .af4-3, .splash-next-boss-emoji .af4-3, .cs-big-emoji .af4-3 { animation-name: af4-3; animation-duration: 1200ms; }
+.enemy-art .af4-0, .splash-emoji .af4-0, .splash-next-boss-emoji .af4-0, .cs-big-emoji .af4-0, .map-node.accessible .af4-0 { animation-name: af4-0; animation-duration: 1200ms; }
+.enemy-art .af4-1, .splash-emoji .af4-1, .splash-next-boss-emoji .af4-1, .cs-big-emoji .af4-1, .map-node.accessible .af4-1 { animation-name: af4-1; animation-duration: 1200ms; }
+.enemy-art .af4-2, .splash-emoji .af4-2, .splash-next-boss-emoji .af4-2, .cs-big-emoji .af4-2, .map-node.accessible .af4-2 { animation-name: af4-2; animation-duration: 1200ms; }
+.enemy-art .af4-3, .splash-emoji .af4-3, .splash-next-boss-emoji .af4-3, .cs-big-emoji .af4-3, .map-node.accessible .af4-3 { animation-name: af4-3; animation-duration: 1200ms; }
 @keyframes af4-0 { 0% { visibility: visible; } 25% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af4-1 { 0% { visibility: hidden; } 25% { visibility: visible; } 50% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af4-2 { 0% { visibility: hidden; } 50% { visibility: visible; } 75% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af4-3 { 0% { visibility: hidden; } 75% { visibility: visible; } 100% { visibility: visible; } }
-.enemy-art .af5-0, .splash-emoji .af5-0, .splash-next-boss-emoji .af5-0, .cs-big-emoji .af5-0 { animation-name: af5-0; animation-duration: 1500ms; }
-.enemy-art .af5-1, .splash-emoji .af5-1, .splash-next-boss-emoji .af5-1, .cs-big-emoji .af5-1 { animation-name: af5-1; animation-duration: 1500ms; }
-.enemy-art .af5-2, .splash-emoji .af5-2, .splash-next-boss-emoji .af5-2, .cs-big-emoji .af5-2 { animation-name: af5-2; animation-duration: 1500ms; }
-.enemy-art .af5-3, .splash-emoji .af5-3, .splash-next-boss-emoji .af5-3, .cs-big-emoji .af5-3 { animation-name: af5-3; animation-duration: 1500ms; }
-.enemy-art .af5-4, .splash-emoji .af5-4, .splash-next-boss-emoji .af5-4, .cs-big-emoji .af5-4 { animation-name: af5-4; animation-duration: 1500ms; }
+.enemy-art .af5-0, .splash-emoji .af5-0, .splash-next-boss-emoji .af5-0, .cs-big-emoji .af5-0, .map-node.accessible .af5-0 { animation-name: af5-0; animation-duration: 1500ms; }
+.enemy-art .af5-1, .splash-emoji .af5-1, .splash-next-boss-emoji .af5-1, .cs-big-emoji .af5-1, .map-node.accessible .af5-1 { animation-name: af5-1; animation-duration: 1500ms; }
+.enemy-art .af5-2, .splash-emoji .af5-2, .splash-next-boss-emoji .af5-2, .cs-big-emoji .af5-2, .map-node.accessible .af5-2 { animation-name: af5-2; animation-duration: 1500ms; }
+.enemy-art .af5-3, .splash-emoji .af5-3, .splash-next-boss-emoji .af5-3, .cs-big-emoji .af5-3, .map-node.accessible .af5-3 { animation-name: af5-3; animation-duration: 1500ms; }
+.enemy-art .af5-4, .splash-emoji .af5-4, .splash-next-boss-emoji .af5-4, .cs-big-emoji .af5-4, .map-node.accessible .af5-4 { animation-name: af5-4; animation-duration: 1500ms; }
 @keyframes af5-0 { 0% { visibility: visible; } 20% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af5-1 { 0% { visibility: hidden; } 20% { visibility: visible; } 40% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af5-2 { 0% { visibility: hidden; } 40% { visibility: visible; } 60% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af5-3 { 0% { visibility: hidden; } 60% { visibility: visible; } 80% { visibility: hidden; } 100% { visibility: hidden; } }
 @keyframes af5-4 { 0% { visibility: hidden; } 80% { visibility: visible; } 100% { visibility: visible; } }
 @media (prefers-reduced-motion: reduce) {
-  .enemy-art .af, .splash-emoji .af, .splash-next-boss-emoji .af, .cs-big-emoji .af { animation: none; }
+  .enemy-art .af, .splash-emoji .af, .splash-next-boss-emoji .af, .cs-big-emoji .af, .map-node.accessible .af { animation: none; }
 }
 
 /* 휴대폰 가로 화면 안내 — 보일지는 router.ts placeRotateHint가 기기 방향을 보고 .show로 정한다. */
