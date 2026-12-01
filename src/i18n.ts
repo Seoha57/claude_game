@@ -34,6 +34,7 @@ const EN: Record<string, string> = {
   '확인': 'OK',
   '취소': 'Cancel',
   '닫기': 'Close',
+  '계속': 'Continue',
   '휴대폰을 세로로 돌려 주세요': 'Please turn your phone upright',
   // 이벤트 보상 칩. '유물'은 제목에도 쓰여 영어가 복수(Relics)라 따로 둔다.
   '유물 ×1': 'Relic ×1',

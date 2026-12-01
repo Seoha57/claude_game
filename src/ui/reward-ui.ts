@@ -112,17 +112,7 @@ export function renderReward(): HTMLElement {
         const btn = el(
           'button',
           {
-            onClick: () => {
-              if (!run.player.relics.includes(def.id)) {
-                const before = run.player.relics.slice();
-                run.player.relics.push(def.id);
-                playSfx('relic');
-                flashRelicAcquire();
-                announceNewSynergies(before, run.player.relics);
-              }
-              (reward as any)._relicTaken = true;
-              closeIfDone();
-            },
+            onClick: () => { takeRelic(); closeIfDone(); },
             disabled: (reward as any)._relicTaken ? true : undefined,
           },
           `${t('유물 획득')}: ${def.name} — ${def.description}`,
@@ -174,10 +164,11 @@ export function renderReward(): HTMLElement {
       {
         onClick: () => {
           reward.picked = true;
+          takeRelic(); // 엘리트 유물은 나가면서 챙긴다 (closeIfDone 위 주석)
           close();
         },
       },
-      t('건너뛰기'),
+      reward.picked ? t('계속') : t('건너뛰기'),
     ),
   );
 }
@@ -189,8 +180,26 @@ function flashRelicAcquire(): void {
   flash.addEventListener('animationend', () => flash.remove());
 }
 
+/** 엘리트 유물을 챙긴다. 이미 챙겼거나 유물이 없으면 아무것도 안 한다. */
+function takeRelic(): void {
+  const r = cachedReward as (RewardChoiceUI & { _relicTaken?: boolean }) | null;
+  if (!r || !r.relicId || r._relicTaken) return;
+  const run = getRun();
+  if (!run.player.relics.includes(r.relicId)) {
+    const before = run.player.relics.slice();
+    run.player.relics.push(r.relicId);
+    playSfx('relic');
+    flashRelicAcquire();
+    announceNewSynergies(before, run.player.relics);
+  }
+  r._relicTaken = true;
+}
+
 // 엘리트 보상은 유물과 카드를 둘 다 받는다. 하나만 받았으면 화면에 남는다.
 // (예전엔 어느 쪽이든 누르자마자 지도로 넘어가 나머지 하나를 잃었다.)
+// 2026-12-01: 카드만 고르고 "건너뛰기"를 누르면 유물을 잃었다 — 카드를 고른 뒤 나가는 버튼이 그것뿐이었다.
+// 엘리트 유물은 손해 보는 것이 없고 밸런스 시뮬(sim/run-sim.ts)도 항상 챙기므로, 나갈 때 안 챙겼으면 챙겨 준다.
+// 카드를 고른 뒤에는 버튼 이름도 "계속"이다.
 function closeIfDone(): void {
   const r = cachedReward as (RewardChoiceUI & { _relicTaken?: boolean }) | null;
   if (r && r.relicId && !r._relicTaken) { holdTaps(); rerender(); return; }

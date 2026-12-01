@@ -68,6 +68,40 @@ describe('엘리트 보상', () => {
     expect(run.player.deck.length).toBe(deckBefore + 1);
     expect(getScreen()).toBe('map');
   });
+
+  // 2026-12-01: 카드만 고르고 나가는 버튼("건너뛰기")을 누르면 유물을 잃었다.
+  const eliteReward = (seed: number) => {
+    startNewRun(seed, 0, 'swordmaster');
+    const run = getRun();
+    const n = run.map.find((m) => m.kind === 'elite') ?? run.map[1];
+    n.kind = 'elite';
+    run.currentNodeId = n.id;
+    run.floor = n.y;
+    setScreen('reward');
+    return run;
+  };
+  const button = (label: RegExp) => [...renderReward().querySelectorAll('button')].find((b) => label.test(b.textContent ?? ''))!;
+
+  it('카드만 고르고 "계속"을 눌러도 유물을 챙긴다', () => {
+    const run = eliteReward(1235);
+    const relicsBefore = run.player.relics.length;
+    (renderReward().querySelector('.reward-cards .card:not(.disabled)') as HTMLElement).click();
+    expect(getScreen()).toBe('reward'); // 유물이 남아 있어 화면에 남는다
+    expect(button(/건너뛰기/)).toBeUndefined();
+    button(/^계속$/).click();
+    expect(run.player.relics.length).toBe(relicsBefore + 1);
+    expect(getScreen()).toBe('map');
+  });
+
+  it('카드를 건너뛰어도 유물은 챙긴다', () => {
+    const run = eliteReward(1236);
+    const relicsBefore = run.player.relics.length;
+    const deckBefore = run.player.deck.length;
+    button(/건너뛰기/).click();
+    expect(run.player.relics.length).toBe(relicsBefore + 1);
+    expect(run.player.deck.length).toBe(deckBefore);
+    expect(getScreen()).toBe('map');
+  });
 });
 
 describe('네오 사악한 거래', () => {

@@ -38,7 +38,7 @@ const L = {
   newGame: ['새 게임 시작', 'New Game'],
   leaveShop: ['상점 나가기', 'Leave Shop'],
   toMap: ['지도로 돌아가기', 'Return to Map'],
-  skip: ['건너뛰기', 'Skip'],
+  skip: ['건너뛰기', 'Skip', '계속', 'Continue'],
   rest: ['휴식', 'Rest'],
   getRelic: ['유물 획득', 'Get Relic'],
   trueEnding: ['차원의 문으로', 'Dimensional Gate', 'True Ending'],
