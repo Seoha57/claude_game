@@ -185,6 +185,7 @@ const EN: Record<string, string> = {
   '선택중': 'Selected',
   '확정': 'Confirm',
   '포기하고 나가기': 'Give Up',
+  '이 런을 포기하고 나갈까요? 되돌릴 수 없습니다.': 'Give up this run and leave? This cannot be undone.',
 
   // ── 패배 화면 ──
   '에게 쓰러졌다': 'defeated you',

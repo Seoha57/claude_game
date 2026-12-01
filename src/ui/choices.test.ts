@@ -159,3 +159,30 @@ describe('데일리·챌린지 제약', () => {
     expect(getScreen()).toBe('map');
   });
 });
+
+describe('챕터 클리어', () => {
+  it('"포기하고 나가기"는 확인을 받는다 — 취소하면 런이 남는다', async () => {
+    // 2026-12-01 화면 자동 플레이에서 찾음: 보스 유물을 고르기 전엔 "챕터 N 시작"이 꺼져 있어서
+    // 바로 아래 "포기하고 나가기"를 잘못 누르면 보스까지 깬 런이 확인 없이 사라졌다.
+    const { renderChapterClear } = await import('./end-ui');
+    startNewRun(321, 0, 'swordmaster');
+    getRun().chapter = 1;
+    setScreen('chapter_clear');
+    document.body.innerHTML = '<div id="app"></div>';
+    const root = renderChapterClear();
+    document.getElementById('app')!.appendChild(root);
+    const giveUp = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('포기하고 나가기') || b.textContent?.includes('Give Up'))!;
+    const realConfirm = window.confirm;
+    try {
+      window.confirm = () => false;
+      giveUp.click();
+      expect(hasSave() || getScreen() === 'chapter_clear').toBe(true);
+      expect(getRun().chapter).toBe(1);
+      window.confirm = () => true;
+      giveUp.click();
+      expect(getScreen()).toBe('title');
+    } finally {
+      window.confirm = realConfirm;
+    }
+  });
+});

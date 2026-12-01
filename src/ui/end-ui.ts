@@ -70,6 +70,7 @@ export function renderChapterClear(): HTMLElement {
       const card = el(
         'div',
         {
+          class: 'boss-relic-choice',
           style: {
             border: `2px solid ${(isTentative || isOwned) ? 'var(--good)' : 'var(--accent)'}`,
             borderRadius: '12px',
@@ -135,7 +136,12 @@ export function renderChapterClear(): HTMLElement {
       ),
     );
     wrapper.appendChild(
-      el('button', { style: { marginTop: '8px', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)' }, onClick: () => endRun() }, t('포기하고 나가기')),
+      el('button', { style: { marginTop: '8px', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)' }, onClick: () => {
+        // 보스 유물을 고르기 전엔 바로 위 "챕터 N 시작"이 꺼져 있어서, 휴대폰에서 시작을 누르려다 이걸 누르면
+        // 보스까지 깬 런이 확인 없이 사라졌다 (2026-12-01, 화면 자동 플레이에서 찾음).
+        if (!confirm(t('이 런을 포기하고 나갈까요? 되돌릴 수 없습니다.'))) return;
+        endRun();
+      } }, t('포기하고 나가기')),
     );
   };
 

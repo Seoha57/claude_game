@@ -1,0 +1,271 @@
+// 화면으로 끝까지 해 보는 자동 플레이 — 휴대폰 크기 브라우저에서 봇이 실제로 탭하며 런을 진엔딩까지 돈다.
+//
+//   npm run check:playthrough                 # 열 직업 전부, 한국어
+//   npm run check:playthrough -- gunner thief # 고른 직업만
+//   npm run check:playthrough -- --lang en    # 영어로
+//   npm run check:playthrough -- --random --seed 7  # 화면마다 누를 수 있는 것 중 무작위로 (상점 구매·대장간·물약·리롤·일반 엔딩 등)
+//
+// 시뮬(tools/*-sim.ts)은 게임 규칙만 돌리고 화면은 안 거친다. 이건 그 반대로, 화면 버튼을 눌러서만 진행한다.
+// "어떤 순서로 누르면 멈춘다", "이 화면에서 누를 게 없다", "페이지 오류" 같은 걸 잡으려고 2026-12-01에 만들었다.
+// 끝까지 가는 게 목적이라 런을 시작하면 HP를 크게 올리고, 3챕터에서는 열쇠 셋을 쥐여 진엔딩 길도 탄다.
+// 결정(어느 칸으로 갈지 등)만 dev 서버의 상태를 읽어서 하고, 행동은 전부 화면 탭이다.
+//
+// 결과: 콘솔에 직업별 결과(도달한 화면·챕터·행동 수·걸린 시간)와 문제(멈춤·페이지 오류·콘솔 오류).
+// 문제가 난 곳은 .playthrough/에 스크린샷을 남긴다. 문제가 있으면 종료 코드 1.
+
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = resolve(ROOT, '.playthrough');
+const PORT = 5176;
+const URL = `http://127.0.0.1:${PORT}/`;
+const ALL = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage'];
+const args = process.argv.slice(2);
+const lang = args.includes('--lang') ? args[args.indexOf('--lang') + 1] : 'ko';
+const RANDOM = args.includes('--random');
+const SEED = args.includes('--seed') ? Number(args[args.indexOf('--seed') + 1]) : 1;
+const classes = args.filter((a, i) => !a.startsWith('--') && !['--lang', '--seed'].includes(args[i - 1]));
+const which = classes.length ? classes : ALL;
+const PARALLEL = 4;
+const MAX_ACTIONS = 4000;
+const STUCK_AFTER = 40; // 같은 상태로 이만큼 눌러도 그대로면 멈춘 것
+
+// 버튼 글자 (한국어, 영어)
+const L = {
+  newGame: ['새 게임 시작', 'New Game'],
+  leaveShop: ['상점 나가기', 'Leave Shop'],
+  toMap: ['지도로 돌아가기', 'Return to Map'],
+  skip: ['건너뛰기', 'Skip'],
+  rest: ['휴식', 'Rest'],
+  getRelic: ['유물 획득', 'Get Relic'],
+  trueEnding: ['차원의 문으로', 'Dimensional Gate', 'True Ending'],
+};
+// 아무 버튼이나 누를 때 빼는 것 — 메뉴·설정·도움말·덱 보기·소리 등
+const SKIP_SELECTOR = '.hb-toggle, .hb-item, .pile-link, .settings-btn, .help-btn, .combat-gear, .audio-toggle, .lang-btn, [aria-label*="설정"], [aria-label*="Settings"]';
+
+async function botRun(browser, cls) {
+  const pw = await import('@playwright/test');
+  const ctx = await browser.newContext({ ...pw.devices['Pixel 7'] });
+  const page = await ctx.newPage();
+  const issues = [];
+  page.on('pageerror', (e) => issues.push(`페이지 오류: ${e.message.slice(0, 160)}`));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|adsbygoogle|googlesyndication|firebase|ERR_|net::/.test(m.text())) issues.push(`콘솔 오류: ${m.text().slice(0, 160)}`); });
+  page.on('dialog', (d) => d.accept());
+  await page.addInitScript((l) => {
+    localStorage.setItem('dod_lang', l);
+    for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map']) localStorage.setItem(k, '1');
+    localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
+  }, lang);
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+
+  // 무작위 모드: 직업·시드마다 같은 순서가 나오게 고정 난수
+  let rs = (SEED * 7919 + ALL.indexOf(cls) * 104729) >>> 0 || 1;
+  const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
+  let shopActions = 0;
+  const t0 = Date.now();
+  let actions = 0, sameCount = 0, lastPrint = '', godDone = false, keysDone = false, ended = '';
+  const seen = new Set();
+  const trace = [];
+  const read = () => page.evaluate(async () => {
+    const s = await import('/src/state.ts');
+    const run = s.getRunOrNull(); const cs = s.getCombatOrNull();
+    return {
+      screen: s.getScreen(), chapter: run?.chapter ?? 0, floor: run?.floor ?? 0, hp: run?.player.hp ?? 0, gold: run?.player.gold ?? 0,
+      deck: run?.player.deck.length ?? 0, relics: run?.player.relics.length ?? 0, keys: run?.player.keys.length ?? 0,
+      turn: cs?.turn ?? 0, phase: cs?.phase ?? '', energy: cs?.player.energy ?? 0, hand: cs?.player.hand.length ?? 0,
+      enemyHp: cs ? cs.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0) : 0,
+    };
+  });
+  const tapFirst = async (selector) => {
+    const loc = page.locator(selector).filter({ visible: true });
+    const n = await loc.count();
+    for (let i = 0; i < n; i++) {
+      const el = loc.nth(i);
+      if (await el.isDisabled().catch(() => false)) continue;
+      const cls = (await el.getAttribute('class').catch(() => '')) ?? '';
+      if (/\bdisabled\b/.test(cls)) continue;
+      await el.scrollIntoViewIfNeeded().catch(() => {});
+      await el.click({ timeout: 3000, force: false }).catch(async () => { await el.click({ timeout: 2000, force: true }).catch(() => {}); });
+      return true;
+    }
+    return false;
+  };
+  /** 누를 수 있는 것 중 하나 — 기본 모드는 첫 번째, 무작위 모드는 아무거나 */
+  const tapPick = async (selector) => {
+    if (!RANDOM) return tapFirst(selector);
+    const loc = page.locator(selector).filter({ visible: true });
+    const n = await loc.count();
+    const ok = [];
+    for (let i = 0; i < n; i++) {
+      const el = loc.nth(i);
+      if (await el.isDisabled().catch(() => false)) continue;
+      if (/\bdisabled\b/.test((await el.getAttribute('class').catch(() => '')) ?? '')) continue;
+      const tx = (await el.textContent().catch(() => '')) ?? '';
+      if (/포기|Give Up/.test(tx)) continue;
+      ok.push(el);
+    }
+    if (!ok.length) return false;
+    const el = ok[Math.floor(rnd() * ok.length)];
+    await el.scrollIntoViewIfNeeded().catch(() => {});
+    await el.click({ timeout: 3000 }).catch(async () => { await el.click({ timeout: 2000, force: true }).catch(() => {}); });
+    return true;
+  };
+  const tapText = async (texts, scope = '#app') => {
+    for (const tx of texts) {
+      if (await tapFirst(`${scope} button:has-text("${tx}")`)) return true;
+    }
+    return false;
+  };
+  const tapAnyButton = async () => tapFirst(`#app button:not(${SKIP_SELECTOR}):not(:has-text("포기")):not(:has-text("Give Up"))`);
+
+  while (actions < MAX_ACTIONS) {
+    const st = await read().catch(() => null);
+    if (!st) { issues.push('상태를 못 읽음'); break; }
+    seen.add(st.screen);
+    if (['true_win', 'win', 'lose', 'endless_result'].includes(st.screen)) {
+      ended = st.screen; break;
+    }
+    // HP를 크게 올려 둬서, 무작위로 소멸 카드를 다 써 덱이 바닥나면 이길 수도 질 수도 없는 전투가 끝없이 간다
+    // (실제 플레이라면 HP가 깎여 진다). 게임 버그가 아니라 따로 적고 끝낸다 — 2026-12-01 갬블러 영어 시드 2.
+    if (st.screen === 'combat' && st.turn > 60) { ended = 'long_combat'; break; }
+    // 한 번만: 런이 시작되면 HP를 크게, 3챕터에서 열쇠 셋
+    if (st.screen === 'map' && !godDone) {
+      await page.evaluate(async () => { const s = await import('/src/state.ts'); const p = s.getRun().player; p.maxHp = 5000; p.hp = 5000; });
+      godDone = true;
+    }
+    if (st.chapter >= 3 && !keysDone && st.screen === 'map') {
+      await page.evaluate(async () => { const s = await import('/src/state.ts'); s.getRun().player.keys = ['will', 'emotion', 'body']; });
+      keysDone = true;
+    }
+
+    let did = false;
+    switch (st.screen) {
+      case 'title':
+        did = await tapText(L.newGame);
+        break;
+      case 'character_select': {
+        const idx = ALL.indexOf(cls);
+        await page.locator('.cs-item').nth(idx).click({ timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(150);
+        did = await tapFirst('.cs-start-btn');
+        break;
+      }
+      case 'neow_blessing':
+        did = await tapPick('.neow-card');
+        break;
+      case 'map':
+        shopActions = 0;
+        did = await tapPick('.map-node.accessible');
+        break;
+      case 'combat': {
+        if (st.phase === 'won' || st.enemyHp === 0) { did = await tapFirst('.combat-top button'); if (did) break; }
+        // 낼 수 있는 카드 → (대상이 필요하면) 적
+        const before = st.hand;
+        if (RANDOM && rnd() < 0.12 && await tapPick('.potion-slot.filled')) {
+          await page.waitForTimeout(120);
+          if (await page.locator('.potion-slot.selected').count()) await tapPick('[data-enemy-uid]:not(.dead)');
+          did = true; break;
+        }
+        did = await tapPick('.hand-cards .card:not(.disabled):not(.no-energy)');
+        if (did) {
+          await page.waitForTimeout(120);
+          if (await page.locator('.hand-cards .card.selected').count()) await tapFirst('[data-enemy-uid]:not(.dead)');
+          const after = await read().catch(() => st);
+          if (after.hand === before && after.energy === st.energy && after.enemyHp === st.enemyHp) did = false; // 아무 일도 안 일어남 → 턴 종료로
+        }
+        if (!did) {
+          did = await tapFirst('.end-turn-btn');
+          await page.waitForTimeout(120);
+          await tapFirst('.end-turn-btn'); // 남은 에너지 경고 뒤 한 번 더
+        }
+        break;
+      }
+      case 'reward':
+        if (RANDOM) { did = await tapPick('#app .reward-screen button, #app .reward-cards .card:not(.disabled)'); break; }
+        if (await tapText(L.getRelic)) { did = true; break; }
+        did = (await tapFirst('.reward-cards .card:not(.disabled)')) || (await tapText(L.skip));
+        break;
+      case 'rest':
+        if (RANDOM) { did = await tapPick(`#app button:not(${SKIP_SELECTOR}), #app .rest-card-row .card, #app .card-list-overlay .card`); break; }
+        did = await tapText(L.rest);
+        if (!did) did = await tapAnyButton();
+        break;
+      case 'shop':
+        shopActions++;
+        if (RANDOM && shopActions < 10) { did = await tapPick(`#app button:not(${SKIP_SELECTOR}), #app .card:not(.disabled), .card-list-overlay .card`); break; } // 상점 화면은 reward-screen 틀을 쓴다
+        if (await page.locator('.card-list-overlay').count()) { did = await tapFirst('.card-list-overlay button'); break; }
+        did = await tapText(L.leaveShop);
+        break;
+      case 'event':
+        did = (await tapText(L.toMap)) || (await tapPick('.event-choices > *:not(.disabled)'));
+        break;
+      case 'chapter_clear':
+        // 보스 유물을 하나 고르고(이미 다 가졌으면 없다) 다음 챕터를 시작한다. "포기하고 나가기"는 누르지 않는다.
+        if (!(await page.locator('.boss-relic-choice[style*="128,192,96"]').count())) await tapPick('.boss-relic-choice');
+        await page.waitForTimeout(120);
+        did = await tapText(['시작', 'Start']);
+        break;
+      case 'true_ending_choice':
+        did = RANDOM ? await tapPick(`#app button:not(${SKIP_SELECTOR})`) : ((await tapText(L.trueEnding)) || (await tapAnyButton()));
+        break;
+      default:
+        did = RANDOM ? await tapPick(`#app button:not(${SKIP_SELECTOR})`) : await tapAnyButton();
+    }
+    actions++;
+    await page.waitForTimeout(did ? 140 : 300);
+
+    const after = await read().catch(() => st);
+    if (process.env.PT_TRACE) trace.push(`${actions} ${after.screen} ch${after.chapter} f${after.floor} hp${after.hp} turn${after.turn} e${after.enemyHp} hand${after.hand} en${after.energy}`);
+    const fp = JSON.stringify(after);
+    if (fp === lastPrint) sameCount++; else { sameCount = 0; lastPrint = fp; }
+    if (!did && sameCount === 3) issues.push(`누를 게 없음: ${after.screen} (챕터 ${after.chapter} 층 ${after.floor})`);
+    if (sameCount >= STUCK_AFTER) {
+      issues.push(`멈춤: ${after.screen} (챕터 ${after.chapter} 층 ${after.floor}) — ${STUCK_AFTER}번 눌러도 상태가 그대로`);
+      break;
+    }
+  }
+  if (!ended && actions >= MAX_ACTIONS) issues.push(`행동 ${MAX_ACTIONS}번 안에 못 끝냄`);
+  const fin = await read().catch(() => ({}));
+  if (process.env.PT_TRACE) (await import('node:fs')).writeFileSync(`${OUT}/${lang}-${cls}-trace.txt`, trace.join('\n'));
+  if (issues.length) await page.screenshot({ path: `${OUT}/${lang}-${RANDOM ? `r${SEED}-` : ''}${cls}.png`, fullPage: true }).catch(() => {});
+  await ctx.close();
+  return { cls, ended: ended || fin.screen, chapter: fin.chapter, actions, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  const vite = spawn(resolve(ROOT, 'node_modules/.bin/vite'), ['--port', String(PORT), '--host', '127.0.0.1', '--strictPort'],
+    { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    await new Promise((ok, fail) => {
+      const t = setTimeout(() => fail(new Error('dev 서버가 안 뜬다')), 30_000);
+      vite.stdout.on('data', (d) => { if (String(d).includes('ready')) { clearTimeout(t); ok(); } });
+      vite.on('exit', (c) => fail(new Error(`dev 서버 종료 (exit ${c})`)));
+    });
+    const pw = await import('@playwright/test');
+    const browser = await pw.chromium.launch();
+    const results = [];
+    const queue = [...which];
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, queue.length) }, async () => {
+      while (queue.length) {
+        const cls = queue.shift();
+        const r = await botRun(browser, cls).catch((e) => ({ cls, ended: 'crash', issues: [String(e).slice(0, 200)], screens: [] }));
+        results.push(r);
+        console.log(`${r.issues.length ? '✗' : '✓'} ${cls.padEnd(12)} ${String(r.ended).padEnd(14)} 챕터 ${r.chapter ?? '-'} · 행동 ${r.actions ?? '-'} · ${r.secs ?? '-'}초${r.issues.length ? '\n    ' + r.issues.join('\n    ') : ''}`);
+      }
+    }));
+    await browser.close();
+    const bad = results.filter((r) => r.issues.length || !(RANDOM ? ['true_win', 'win', 'long_combat'] : ['true_win']).includes(r.ended));
+    if (results.some((r) => r.ended === 'long_combat')) console.log('long_combat: 덱이 소멸로 바닥나 60턴을 넘긴 전투 — HP를 올려 둔 봇에서만 생긴다(실제로는 진다).');
+    console.log(`\n${results.length}개 직업 · 진엔딩까지 간 직업 ${results.filter((r) => r.ended === 'true_win').length} · 문제 ${bad.length} · 지나간 화면: ${[...new Set(results.flatMap((r) => r.screens))].join(', ')}`);
+    process.exitCode = bad.length ? 1 : 0;
+  } finally {
+    vite.kill();
+  }
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

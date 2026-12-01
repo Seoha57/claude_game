@@ -15,7 +15,8 @@
     "test:e2e:ci": "playwright test --grep-invert @slow",
     "sim:endless": "vite-node tools/endless-sim.ts",
     "sim:level": "vite-node tools/level-sim.ts",
-    "check:phones": "node tools/phone-check.mjs"
+    "check:phones": "node tools/phone-check.mjs",
+    "check:playthrough": "node tools/ui-playthrough.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
