@@ -213,12 +213,19 @@ export function renderCombat(): HTMLElement {
   return screen;
 }
 
+/** 적 등장 연출을 이미 보여 준 전투 */
+let introPlayedFor: CombatState | null = null;
+
 function renderTop(state: CombatState): HTMLElement {
   const enemiesEl = el('div', { class: 'enemies' });
   const enemyRow = el('div', { style: { display: 'flex', gap: '32px' } });
+  // 등장 연출은 전투마다 처음 그릴 때 한 번만. 예전엔 "1턴이면"이라, 첫 턴에 카드를 고르거나 낼
+  // 때마다(다시 그릴 때마다) 적이 사라졌다 위에서 떨어지며 다시 나타났다 (2026-12-01).
+  const intro = introPlayedFor !== state;
+  introPlayedFor = state;
   for (let i = 0; i < state.enemies.length; i++) {
     const enemyEl = renderEnemy(state, state.enemies[i]);
-    if (state.turn === 1 && state.enemies[i].hp > 0) {
+    if (intro && state.enemies[i].hp > 0) {
       enemyEl.classList.add('enemy-intro');
       enemyEl.style.animationDelay = `${i * 120}ms`;
     }

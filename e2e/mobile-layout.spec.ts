@@ -180,6 +180,8 @@ test('낸 카드는 바로 날아가 사라진다 (고른 카드의 맥박이 �
   test.skip(!(await attack.count()), '손에 낼 수 있는 공격 카드가 없다');
   await attack.click();
   await page.waitForTimeout(250);
+  // 첫 턴에 카드를 고르면(다시 그리기) 적 등장 연출이 처음부터 다시 돌았다 — 적이 사라졌다 떨어지며 나타났다.
+  expect(await page.locator('.enemy.enemy-intro').count(), '카드를 고르자 적 등장 연출이 다시 돈다').toBe(0);
   await page.locator('[data-enemy-uid]:not(.dead)').first().click();
   const seen = await page.evaluate(() => new Promise<string[]>((res) => {
     const out: string[] = []; const t0 = performance.now();
