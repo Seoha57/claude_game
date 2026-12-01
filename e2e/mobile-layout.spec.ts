@@ -314,3 +314,36 @@ for (const width of [820, 1280]) {
     expect(m.pileRight, '더미 버튼이 화면 밖').toBeLessThanOrEqual(m.vw);
   });
 }
+
+// 2026-12-01: 세로가 짧은 넓은 화면(아이패드 가로 Safari 944×656, 노트북 창)에서 적 영역이 내용 높이만큼
+// 버텨 손패가 화면 아래로 15px쯤 잘렸다. 위 붐비는 전투 테스트와 같은 식으로 적 셋에 상태를 붙여 본다.
+test('[en 944×656] 세로가 짧은 넓은 화면에서도 손패가 다 보인다', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 944, height: 656 });
+  await open(page, 'en');
+  await page.getByRole('button', { name: /^Continue$/ }).click();
+  await page.waitForTimeout(800);
+  expect(await enterCombat(page), '전투에 들어가지 못했다').toBe(true);
+  await page.waitForTimeout(1500);
+  const m = await page.evaluate(async () => {
+    const row = document.querySelector('.enemies > div')!;
+    const first = row.querySelector('.enemy')!;
+    while (row.querySelectorAll('.enemy').length < 3) row.appendChild(first.cloneNode(true));
+    const chips = ['Vulnerable 3 turns', 'Poison 12 (Total 78)', 'Weak 2 turns', 'Burn 4 (Total 10)', 'Strength 5', 'Metallicize 4', 'Freeze 1 turn'];
+    for (const st of document.querySelectorAll('.enemy .statuses')) {
+      for (const c of chips) {
+        const d = document.createElement('div');
+        d.className = 'status debuff';
+        d.innerHTML = `<span class="st-full">${c}</span><span class="st-short">1</span>`;
+        st.appendChild(d);
+      }
+    }
+    for (const a of document.getAnimations()) if (Number.isFinite(a.effect?.getComputedTiming?.().endTime)) a.finish();
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    const vh = window.innerHeight;
+    const cards = [...document.querySelectorAll('.hand-cards .card')].map((e) => e.getBoundingClientRect().bottom);
+    return { maxBottom: Math.max(...cards), vh, end: document.querySelector('.end-turn-btn')!.getBoundingClientRect().bottom };
+  });
+  expect(m.maxBottom, `손패 아래 끝 ${m.maxBottom}px, 화면 ${m.vh}px`).toBeLessThanOrEqual(m.vh + 1);
+  expect(m.end).toBeLessThanOrEqual(m.vh);
+});

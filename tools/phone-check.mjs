@@ -3,6 +3,7 @@
 //   npm run check:phones            # 안드로이드 + 아이폰
 //   npm run check:phones -- android # 안드로이드만 (Chromium)
 //   npm run check:phones -- iphone  # 아이폰만 (WebKit)
+//   npm run check:phones -- tablet ipad  # 안드로이드 태블릿·1024px 노트북 (Chromium), 아이패드 (WebKit)
 //
 // 결과는 .phone-check/ 에 남는다: 화면별 스크린샷, 기기·언어별 모아 보기(sheet-*.png),
 // report.json. 7일 넘은 파일은 다음 실행 때 지운다. 콘솔에는 기계로 잡히는 것만 찍는다:
@@ -41,7 +42,16 @@ const URL = `http://127.0.0.1:${PORT}/`;
 const DEVICES = {
   android: { engine: 'chromium', devices: ['Galaxy S8', 'Pixel 7'] },
   iphone: { engine: 'webkit', devices: ['iPhone SE (3rd gen)', 'iPhone 15 Pro Max'] },
+  // 2026-12-01: 601~1024px는 아무도 안 봤다. 820px 영어 전투에서 턴 종료가 화면 밖으로 나가 있었다.
+  tablet: { engine: 'chromium', devices: ['Galaxy Tab S4', 'Galaxy Tab S4 landscape', 'Laptop 1024'] },
+  ipad: { engine: 'webkit', devices: ['iPad Mini', 'iPad (gen 11) landscape'] },
 };
+// Playwright 기기 목록에 없는 것 — 마우스로 하는 좁은 노트북 창
+const CUSTOM_DEVICES = {
+  'Laptop 1024': { viewport: { width: 1024, height: 700 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+};
+const deviceConfig = (pw, dev) => pw.devices[dev] ?? CUSTOM_DEVICES[dev];
+const isPhone = (dev) => !/iPad|Tab|Laptop/.test(dev);
 
 const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 'reward', 'shop', 'rest', 'event',
   'chapter_clear', 'win', 'lose', 'true_ending_choice', 'true_win', 'codex', 'stats', 'help', 'achievements',
@@ -57,7 +67,8 @@ async function worker(engineName, devices, url) {
   const browser = await pw[engineName].launch();
   const report = [];
   for (const lang of ['ko', 'en']) for (const dev of devices) {
-    const ctx = await browser.newContext({ ...pw.devices[dev] });
+    const cfg = deviceConfig(pw, dev);
+    const ctx = await browser.newContext({ ...cfg });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -71,12 +82,13 @@ async function worker(engineName, devices, url) {
     for (const screen of SCREENS) {
       const res = await page.evaluate(gotoAndInspect, screen).catch((e) => ({ error: String(e).slice(0, 160) }));
       await page.screenshot({ path: `${OUT}/${lang}-${slug(dev)}-${screen}.png`, fullPage: true }).catch(() => {});
-      if (screen.startsWith('combat')) res.touch = await touchPlay(page);
+      if (screen.startsWith('combat') && cfg.hasTouch) res.touch = await touchPlay(page);
       report.push({ engine: engineName, device: dev, lang, screen, ...res });
     }
     if (errors.length) report.push({ engine: engineName, device: dev, lang, pageErrors: [...new Set(errors)] });
     await ctx.close();
-    if (lang === 'ko' && pw.devices[`${dev} landscape`]) report.push({ engine: engineName, device: dev, lang, screen: 'landscape', ...(await landscapeCheck(browser, pw.devices[`${dev} landscape`], url)) });
+    // 가로 안내는 폰에만 뜬다 (높이 500px 이하). 태블릿 가로는 그냥 쓴다.
+    if (lang === 'ko' && isPhone(dev) && pw.devices[`${dev} landscape`]) report.push({ engine: engineName, device: dev, lang, screen: 'landscape', ...(await landscapeCheck(browser, pw.devices[`${dev} landscape`], url)) });
   }
   await browser.close();
   return report;

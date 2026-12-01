@@ -1003,6 +1003,10 @@ button:disabled {
    더미 버튼과 턴 종료가 화면 오른쪽 밖으로 나갔다 (820px 영어는 유물 2개만 있어도). 줄을 넘기고,
    유물 칸이 남는 폭을 받아 그 안에서 접힌다. 휴대폰(600px 이하)은 아래 휴대폰 규칙이 따로 배치한다. */
 @media (min-width: 601px) {
+  /* 세로가 짧은 화면(아이패드 가로 Safari 656px, 노트북 창)에서 적 영역이 내용 높이만큼 버텨 손패를
+     15px쯤 화면 아래로 밀었다. 적 영역이 줄어들고 넘치면 그 안에서만 스크롤된다 (휴대폰과 같다).
+     safe center: 넘칠 때 위쪽(행동 예고)이 스크롤로도 못 닿게 잘리지 않게. */
+  .combat-top { min-height: 0; overflow-y: auto; align-items: safe center; }
   .combat-mid { flex-wrap: wrap; gap: 8px 14px; }
   .player-stats { flex-wrap: wrap; min-width: 0; row-gap: 6px; }
   .relic-bar { flex: 1 1 200px; min-width: 160px; }
