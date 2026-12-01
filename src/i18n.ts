@@ -1705,7 +1705,7 @@ const EN: Record<string, string> = {
   '혈술사로 일반 엔딩 달성.': 'Normal ending as Blood Mage.',
 
   // ── 진엔딩 루트 이벤트 ──
-  '차원의 균열': 'Dimensional Rift',
+  '차원의 균열': 'Dimensional Breach', // '차원의 틈'(Dimensional Rift)과 영어 이름이 같았다
   '열쇠가 반응하며 허공에 균열이 열렸다. 균열 너머에서 강대한 힘의 기운이 느껴진다.': 'The key reacts, opening a rift in the air. Great power emanates from beyond.',
   '균열에 손을 뻗는다 (HP -12)': 'Reach into the rift (HP -12)',
   '차원의 에너지가 몸에 스며들었다. 더 강해진 느낌이다.': 'Dimensional energy flows into you. You feel stronger.',

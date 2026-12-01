@@ -589,7 +589,8 @@ export const EVENT_DEFS: EventDef[] = [
   },
   // ── 진엔딩 루트 이벤트 (열쇠 보유 시) ──
   {
-    id: 'dimensional_rift',
+    // 예전엔 위의 '차원의 틈'과 id가 같아서 그림을 같이 썼다 (2026-12-01).
+    id: 'dimensional_breach',
     title: '차원의 균열',
     emoji: '🌀',
     mood: 'mystic',
