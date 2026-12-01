@@ -111,6 +111,12 @@ function applyAttackDamage(
   return hpDmg;
 }
 
+/** 무한 던전 독술 보상: 플레이어가 카드로 거는 중독·화상에만 더한다 (적이 거는 건 그대로). */
+function dotBonus(state: CombatState, source: Player | Enemy, status: string): number {
+  if (source !== state.player || (status !== 'poison' && status !== 'burn')) return 0;
+  return state.flags.endlessDotBonus ?? 0;
+}
+
 export function applyEffect(
   state: CombatState,
   effect: Effect,
@@ -176,16 +182,17 @@ export function applyEffect(
     case 'apply_enemy': {
       const tgt = targetEnemy ?? state.enemies.find((e) => e.hp > 0) ?? null;
       if (!tgt) return;
-      applyEnemyStatus(tgt, effect.status, effect.amount, log);
+      applyEnemyStatus(tgt, effect.status, effect.amount + dotBonus(state, source, effect.status), log);
       playStatusSfx(effect.status, false);
       return;
     }
     case 'apply_all': {
+      const amt = effect.amount + dotBonus(state, source, effect.status);
       for (const e of state.enemies) {
         if (e.hp <= 0) continue;
-        applyEnemyStatus(e, effect.status, effect.amount, log);
+        applyEnemyStatus(e, effect.status, amt, log);
       }
-      log(() => `${t('모든 적에게')} ${statusName(effect.status)} +${effect.amount}`);
+      log(() => `${t('모든 적에게')} ${statusName(effect.status)} +${amt}`);
       playStatusSfx(effect.status, false);
       return;
     }

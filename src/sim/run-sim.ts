@@ -10,7 +10,7 @@
 
 import { startNewRun, getRun, makeCard, startNextChapter, canAddCard } from '../state';
 import { ACHIEVEMENTS } from '../achievements';
-import { CARD_DEFS, canUpgrade } from '../content/cards';
+import { CARD_DEFS, canUpgrade, getEffectiveDef } from '../content/cards';
 import { startNode, nextNodes } from '../map/map';
 import {
   encounterFor, combatSeedFor, rollReward, restHealAmount,
@@ -365,14 +365,24 @@ export interface EndlessOutcome {
   score: number;
 }
 
-/** 다친 만큼 회복을 먼저 집고, 아니면 영구 성장을 집는다. */
-const ENDLESS_REWARD_PREFERENCE: EndlessRewardId[] = ['str', 'upgrade', 'dex', 'maxhp', 'potion', 'heal'];
+/** 다친 만큼 회복을 먼저 집고, 아니면 영구 성장을 집는다.
+ *  2026-12-01 새 성장 길: 힘 다음에 (중독·화상 카드 3장 이상이면 독술,) 단련, 판금. */
+const ENDLESS_REWARD_PREFERENCE: EndlessRewardId[] = ['str', 'temper', 'plating', 'upgrade', 'dex', 'maxhp', 'potion', 'heal'];
+
+function dotCardCount(run: RunState): number {
+  return run.player.deck.filter((c) => getEffectiveDef(c).effects.some((e) =>
+    (e.kind === 'apply_enemy' || e.kind === 'apply_all') && (e.status === 'poison' || e.status === 'burn'))).length;
+}
 
 function takeEndlessReward(run: RunState): void {
   const choices = endlessRewardChoices(run);
   const hurt = run.player.hp / run.player.maxHp < 0.55;
   if (hurt && choices.includes('heal')) {
     applyEndlessReward(run, 'heal');
+    return;
+  }
+  if (choices.includes('venom') && !choices.includes('str') && dotCardCount(run) >= 3) {
+    applyEndlessReward(run, 'venom');
     return;
   }
   for (const id of ENDLESS_REWARD_PREFERENCE) {

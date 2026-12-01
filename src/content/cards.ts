@@ -634,9 +634,11 @@ export function cardDef(defId: string): CardDef {
 // ── 이중 강화 (++) 일괄 적용 ─────────────────────────────────────
 export { applyPlusPlus } from './plusplus';
 
+// 영구 데미지는 scaling 카드가 쌓거나(쓸 때마다/처치 시) 무한 던전 단련 보상이 준다 (2026-12-01).
+// 설명 끝에 "(현재 +N)"을 붙여 덱 보기에서도 얼마나 키웠는지 보인다.
 function applyScaling(card: CardInstance, def: CardDef): CardDef {
   const bonus = card.bonusDamage ?? 0;
-  if (!def.scaling || bonus === 0) return def;
+  if (bonus === 0) return def;
   return {
     ...def,
     effects: def.effects.map((e) => {

@@ -1,13 +1,15 @@
 import { el, holdTaps } from './dom';
 import { ic, CHARACTER_SVG, artEl } from './art';
-import { getRun, getRunOrNull, setScreen, setCombat, endRun } from '../state';
+import { getRun, getRunOrNull, setScreen, setCombat, endRun, rerender } from '../state';
+import { cardArt } from './art-cards';
+import { kwDesc } from './keywords';
 import { getAchievementTitle } from '../achievements';
 import { getSelectedTitle } from '../titles';
 import { startCombat } from '../combat/combat';
 import {
   isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed,
   applyEndlessScaling, endlessHpMult, endlessStrBonus, calcEndlessScore,
-  hasEndlessReward, endlessRewardChoices, applyEndlessReward,
+  hasEndlessReward, endlessRewardChoices, applyEndlessReward, ENDLESS_TEMPER, ENDLESS_PLATING, temperableCards,
 } from '../run/rules';
 import type { EndlessRewardId } from '../run/rules';
 import { resetCombatUiState } from './combat-ui';
@@ -71,11 +73,15 @@ const REWARD_LABELS: Record<EndlessRewardId, { icon: string; label: () => string
   upgrade: { icon: 'star', label: () => t('카드 강화'), desc: () => t('랜덤 카드 1장 강화') },
   maxhp: { icon: 'heart', label: () => t('최대 HP'), desc: () => t('최대 HP +8, 즉시 회복') },
   potion: { icon: 'potion_small', label: () => t('물약'), desc: () => t('랜덤 물약 1개') },
+  // 2026-12-01 새 성장 길 (rules.ts ENDLESS_TEMPER 등). 숫자는 정의에서 읽는다.
+  temper: { icon: 'fire', label: () => t('단련'), desc: () => t('공격 카드 1장 영구 데미지 +{n}').replace('{n}', String(ENDLESS_TEMPER)) },
+  venom: { icon: 'poison', label: () => t('독술'), desc: () => t('카드로 거는 중독·화상 +1 (영구)') },
+  plating: { icon: 'gem', label: () => t('판금'), desc: () => t('전투 시작 시 금속화 +{n} (영구)').replace('{n}', String(ENDLESS_PLATING)) },
 };
 
 /** 보상을 적용하고 화면에 띄울 문구를 만든다. */
-function applyRewardForUi(run: RunState, id: EndlessRewardId): string {
-  const r = applyEndlessReward(run, id);
+function applyRewardForUi(run: RunState, id: EndlessRewardId, temperUid?: string): string {
+  const r = applyEndlessReward(run, id, temperUid);
   if (r.sfx) playSfx(r.sfx as SfxName);
   switch (r.id) {
     case 'str': return `${ic('sword')} ${t('힘')} +1 (${t('총')} +${r.amount})`;
@@ -86,7 +92,25 @@ function applyRewardForUi(run: RunState, id: EndlessRewardId): string {
     case 'potion': return r.noop
       ? t('물약 슬롯이 가득 참')
       : `${ic('potion_small')} ${POTION_DEFS[r.potionId!].name} ${t('획득')}`;
+    case 'temper': {
+      if (r.noop) return t('단련할 카드 없음');
+      const card = run.player.deck.find((c) => c.uid === r.cardUid);
+      return `${ic('fire')} ${card ? getEffectiveDef(card).name : ''} ${t('영구 데미지')} +${ENDLESS_TEMPER} (${t('총')} +${r.amount})`;
+    }
+    case 'venom': return `${ic('poison')} ${t('중독·화상')} +1 (${t('총')} +${r.amount})`;
+    case 'plating': return `${ic('gem')} ${t('금속화')} +${ENDLESS_PLATING} (${t('총')} +${r.amount})`;
   }
+}
+
+/** 무한 던전에서 쌓은 보너스 요약 (힘·민첩·독술·판금) */
+function endlessBuffText(run: RunState): string {
+  const e = run.endless!;
+  const parts: string[] = [];
+  if ((e.bonusStr ?? 0) > 0) parts.push(`${t('힘')}+${e.bonusStr}`);
+  if ((e.bonusDex ?? 0) > 0) parts.push(`${t('민첩')}+${e.bonusDex}`);
+  if ((e.bonusDot ?? 0) > 0) parts.push(`${t('중독·화상')}+${e.bonusDot}`);
+  if ((e.bonusPlating ?? 0) > 0) parts.push(`${t('금속화')}+${e.bonusPlating}`);
+  return parts.length > 0 ? ` · ${parts.join(' ')}` : '';
 }
 
 // 런마다 다른 키(시드+웨이브). 웨이브 번호만 쓰면 같은 세션의 다음 무한 런에서 그 웨이브 보상이 이미 받은 걸로 나왔다.
@@ -168,12 +192,7 @@ export function renderEndlessWaveClear(): HTMLElement {
   wrapper.appendChild(waveH);
 
   // Buff summary
-  const bStr = run.endless.bonusStr ?? 0;
-  const bDex = run.endless.bonusDex ?? 0;
-  const buffParts: string[] = [];
-  if (bStr > 0) buffParts.push(`${t('힘')}+${bStr}`);
-  if (bDex > 0) buffParts.push(`${t('민첩')}+${bDex}`);
-  const buffText = buffParts.length > 0 ? ` · ${buffParts.join(' ')}` : '';
+  const buffText = endlessBuffText(run);
 
   wrapper.appendChild(
     el('div', { style: { color: 'var(--muted)', marginBottom: '16px' } },
@@ -205,42 +224,8 @@ export function renderEndlessWaveClear(): HTMLElement {
         },
         onClick: () => {
           if (pickedRewardKey === rewardKey) return;
-          pickedRewardKey = rewardKey;
-          holdTaps();
-          const resultMsg = applyRewardForUi(run, rewardId);
-          // Rebuild to show result
-          while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
-          const rh = el('h1', { style: { color: 'var(--accent)' } });
-          rh.innerHTML = isBossWave ? `${ic('crown')} ${t('웨이브')} ${wave} ${t('보스 처치!')}` : `${t('웨이브')} ${wave} ${t('클리어!')}`;
-          wrapper.appendChild(rh);
-          const rm = el('div', { style: { color: 'var(--good)', fontSize: '16px', marginBottom: '16px' } });
-          rm.innerHTML = resultMsg;
-          wrapper.appendChild(rm);
-          const bStr2 = run.endless!.bonusStr ?? 0;
-          const bDex2 = run.endless!.bonusDex ?? 0;
-          const bp: string[] = [];
-          if (bStr2 > 0) bp.push(`${t('힘')}+${bStr2}`);
-          if (bDex2 > 0) bp.push(`${t('민첩')}+${bDex2}`);
-          const bt = bp.length > 0 ? ` · ${bp.join(' ')}` : '';
-          wrapper.appendChild(
-            el('div', { style: { color: 'var(--muted)', marginBottom: '20px' } },
-              `HP ${run.player.hp}/${run.player.maxHp} · ${t('점수')} ${calcEndlessScore(run)}${bt}`),
-          );
-          const nw = wave + 1;
-          const nt = nextWaveLabel(nw);
-          wrapper.appendChild(
-            el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px' } },
-              `${t('다음')}: ${nt} · ${waveScalingText(nw)}`),
-          );
-          wrapper.appendChild(
-            el('button', { onClick: () => startNextWave() }, `${t('웨이브')} ${nw} ${t('시작')} (${nt})`),
-          );
-          wrapper.appendChild(
-            el('button', {
-              style: { marginTop: '8px', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
-              onClick: () => setScreen('endless_result'),
-            }, t('그만두기')),
-          );
+          if (rewardId === 'temper') { showTemperPicker(); return; }
+          finish(rewardId);
         },
       },
         (() => { const s = el('span', { style: { fontSize: '24px' } }); s.innerHTML = ic(meta.icon); return s; })(),
@@ -259,6 +244,66 @@ export function renderEndlessWaveClear(): HTMLElement {
       rewardRow.appendChild(btn);
     }
     wrapper.appendChild(rewardRow);
+
+    // 단련: 키울 공격 카드를 고른다. 뒤로 가면 보상 고르기로 돌아간다(아직 받은 게 아니다).
+    function showTemperPicker(): void {
+      while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
+      const h = el('h2', { style: { color: 'var(--accent)' } });
+      h.innerHTML = `${ic('fire')} ${t('단련')}`;
+      wrapper.appendChild(h);
+      wrapper.appendChild(el('div', { style: { color: 'var(--muted)', marginBottom: '12px', fontSize: '13px' } },
+        t('영구 데미지를 올릴 공격 카드를 고르세요 (+{n})').replace('{n}', String(ENDLESS_TEMPER))));
+      const row = el('div', { class: 'temper-cards', style: { display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '16px' } });
+      for (const card of temperableCards(run!)) {
+        const def = getEffectiveDef(card);
+        row.appendChild(el('div', {
+          class: `card ${def.type} rarity-${def.rarity}`,
+          style: { cursor: 'pointer' },
+          onClick: () => { if (pickedRewardKey !== rewardKey) finish('temper', card.uid); },
+        },
+        el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
+        el('div', { class: 'card-name' }, def.name),
+        cardArt(def.id),
+        el('div', { class: 'card-desc' }, kwDesc(def.description)),
+        ));
+      }
+      wrapper.appendChild(row);
+      wrapper.appendChild(el('button', { onClick: () => rerender() }, `← ${t('뒤로')}`));
+    }
+
+    function finish(rewardId: EndlessRewardId, temperUid?: string): void {
+          pickedRewardKey = rewardKey;
+          holdTaps();
+          const resultMsg = applyRewardForUi(run!, rewardId, temperUid);
+          // Rebuild to show result
+          while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
+          const rh = el('h1', { style: { color: 'var(--accent)' } });
+          rh.innerHTML = isBossWave ? `${ic('crown')} ${t('웨이브')} ${wave} ${t('보스 처치!')}` : `${t('웨이브')} ${wave} ${t('클리어!')}`;
+          wrapper.appendChild(rh);
+          const rm = el('div', { style: { color: 'var(--good)', fontSize: '16px', marginBottom: '16px' } });
+          rm.innerHTML = resultMsg;
+          wrapper.appendChild(rm);
+          const bt = endlessBuffText(run!);
+          wrapper.appendChild(
+            el('div', { style: { color: 'var(--muted)', marginBottom: '20px' } },
+              `HP ${run!.player.hp}/${run!.player.maxHp} · ${t('점수')} ${calcEndlessScore(run!)}${bt}`),
+          );
+          const nw = wave + 1;
+          const nt = nextWaveLabel(nw);
+          wrapper.appendChild(
+            el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px' } },
+              `${t('다음')}: ${nt} · ${waveScalingText(nw)}`),
+          );
+          wrapper.appendChild(
+            el('button', { onClick: () => startNextWave() }, `${t('웨이브')} ${nw} ${t('시작')} (${nt})`),
+          );
+          wrapper.appendChild(
+            el('button', {
+              style: { marginTop: '8px', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
+              onClick: () => setScreen('endless_result'),
+            }, t('그만두기')),
+          );
+    }
   } else {
     // No reward (normal wave) or already picked — show continue
     const nwNo = wave + 1;

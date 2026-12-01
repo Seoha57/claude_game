@@ -166,6 +166,8 @@ export interface CombatState {
     firstAttackThisTurn?: boolean;
     /** 무한 던전 전투: 흡혈 회복에 상한이 붙는다 (rules.ts applyEndlessScaling) */
     endlessLifestealCap?: number;
+    /** 무한 던전 독술 보상: 플레이어 카드가 거는 중독·화상에 더한다 */
+    endlessDotBonus?: number;
     /** 거울 파편: 이번 전투에 이미 막았는지 */
     mirrorShardUsed?: boolean;
     // Signature relic counters (per combat unless noted)
@@ -224,6 +226,10 @@ export interface RunState {
     lastHeal?: number;
     bonusStr?: number;
     bonusDex?: number;
+    /** 독술: 카드로 거는 중독·화상 +N (2026-12-01) */
+    bonusDot?: number;
+    /** 판금: 전투 시작 시 금속화 +N (2026-12-01) */
+    bonusPlating?: number;
   };
   dailyConfig?: {
     date: string;

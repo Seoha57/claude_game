@@ -452,15 +452,15 @@ describe('무한 던전', () => {
     expect(getStatus(scaled.player.statuses, 'strength')).toBe(2);
   });
 
-  it('보상은 5웨이브마다, 보스 웨이브는 4개를 준다', () => {
+  it('보상은 5웨이브마다, 보스 웨이브는 4개 + 새 성장 보상 한 칸 (2026-12-01)', () => {
     const run = endlessRun();
     expect(hasEndlessReward(4)).toBe(false);
     expect(hasEndlessReward(5)).toBe(true);
 
     run.endless!.wave = 5;
-    expect(endlessRewardChoices(run).length).toBe(3);
+    expect(endlessRewardChoices(run).length).toBe(3 + 1);
     run.endless!.wave = 10;
-    expect(endlessRewardChoices(run).length).toBe(4);
+    expect(endlessRewardChoices(run).length).toBe(4 + 1);
   });
 
   it('물약 슬롯이 차면 물약 보상이 후보에서 빠진다', () => {

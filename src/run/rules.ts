@@ -18,7 +18,7 @@ import {
   ENGINEER_COMMON_CARDS, ENGINEER_UNCOMMON_CARDS, ENGINEER_RARE_CARDS,
   GAMBLER_COMMON_CARDS, GAMBLER_UNCOMMON_CARDS, GAMBLER_RARE_CARDS,
   BLOOD_MAGE_COMMON_CARDS, BLOOD_MAGE_UNCOMMON_CARDS, BLOOD_MAGE_RARE_CARDS,
-  canUpgrade,
+  canUpgrade, getEffectiveDef,
 } from '../content/cards';
 import { PICKABLE_RELICS, ELITE_RELICS, BOSS_RELICS, getActiveSynergies, synergyHintsFor } from '../content/relics';
 import { POTION_LIST, POTION_DEFS } from '../content/potions';
@@ -39,7 +39,7 @@ import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
 import { makeCard, canAddCard } from '../state';
-import type { CardDef, CombatState, Enemy, MapNode, RelicDef, RunState } from '../types';
+import type { CardDef, CardInstance, CombatState, Effect, Enemy, MapNode, RelicDef, RunState } from '../types';
 
 // ── 카드 풀 ──
 
@@ -620,6 +620,9 @@ export function applyEndlessScaling(run: RunState, state: CombatState, wave: num
   const bDex = run.endless?.bonusDex ?? 0;
   if (bStr > 0) applyStatus(state.player, 'strength', bStr);
   if (bDex > 0) applyStatus(state.player, 'dexterity', bDex);
+  const bPlate = run.endless?.bonusPlating ?? 0;
+  if (bPlate > 0) applyStatus(state.player, 'metallicize', bPlate);
+  state.flags.endlessDotBonus = run.endless?.bonusDot ?? 0;
 }
 
 export function calcEndlessScore(run: RunState): number {
@@ -628,7 +631,38 @@ export function calcEndlessScore(run: RunState): number {
   return Math.floor(base * (1 + (run.ascension ?? 0) * 0.1));
 }
 
-export type EndlessRewardId = 'str' | 'dex' | 'heal' | 'upgrade' | 'maxhp' | 'potion';
+export type EndlessRewardId = 'str' | 'dex' | 'heal' | 'upgrade' | 'maxhp' | 'potion' | 'temper' | 'venom' | 'plating';
+
+/**
+ * 무한 던전의 다른 성장 길 (2026-12-01). 그 전엔 적과 같이 커지는 게 힘 보상과 영구 데미지 카드
+ * (scaling)뿐이라 "결국 그 카드를 키워야 간다"는 제보가 있었다. 세 갈래를 더한다:
+ *  - 단련: 고른 공격 카드 1장 영구 데미지 +ENDLESS_TEMPER (scaling 카드가 없는 덱도 키울 카드를 정한다)
+ *  - 독술: 카드로 거는 중독·화상 +1 누적 (덱에 중독·화상 카드가 있을 때만 나온다)
+ *  - 판금: 전투 시작 시 금속화 +ENDLESS_PLATING 누적 (방어 쪽 성장)
+ * 값과 전후 측정은 tools/endless-sim.ts 머리 주석.
+ */
+export const ENDLESS_TEMPER = 5;
+export const ENDLESS_PLATING = 2;
+
+/** 단련할 수 있는 카드 — 데미지 효과(damage·damage_all)가 있어야 영구 데미지가 붙는다. */
+export function temperableCards(run: RunState): CardInstance[] {
+  return run.player.deck.filter((c) => getEffectiveDef(c).effects.some((e: Effect) => e.kind === 'damage' || e.kind === 'damage_all'));
+}
+
+/** 덱에 카드로 거는 중독·화상이 있나 (독술 보상을 보일지) */
+function deckAppliesDot(run: RunState): boolean {
+  return run.player.deck.some((c) => getEffectiveDef(c).effects.some((e: Effect) =>
+    (e.kind === 'apply_enemy' || e.kind === 'apply_all') && (e.status === 'poison' || e.status === 'burn')));
+}
+
+/** 고르지 않았을 때(봇·자동) 단련할 카드: 기본 데미지가 가장 큰 것, 같으면 싼 것. */
+export function defaultTemperTarget(run: RunState): CardInstance | null {
+  const dmg = (c: CardInstance) => Math.max(0, ...getEffectiveDef(c).effects
+    .map((e: Effect) => (e.kind === 'damage' ? e.amount * (e.times ?? 1) : e.kind === 'damage_all' ? e.amount : 0)));
+  const pool = temperableCards(run).filter((c) => !getEffectiveDef(c).exhaust);
+  const list = pool.length > 0 ? pool : temperableCards(run);
+  return list.slice().sort((a, b) => dmg(b) - dmg(a) || getEffectiveDef(a).cost - getEffectiveDef(b).cost)[0] ?? null;
+}
 
 export interface EndlessRewardResult {
   id: EndlessRewardId;
@@ -637,6 +671,8 @@ export interface EndlessRewardResult {
   potionId?: string;
   /** 강화할 카드가 없는 등, 아무 일도 못 한 경우 */
   noop?: boolean;
+  /** 단련한 카드 uid */
+  cardUid?: string;
   sfx?: string;
 }
 
@@ -648,12 +684,31 @@ export function endlessRewardChoices(run: RunState): EndlessRewardId[] {
   const wave = run.endless?.wave ?? 0;
   const pool: EndlessRewardId[] = ['str', 'dex', 'heal', 'upgrade', 'maxhp'];
   if (run.player.potions.length < 3) pool.push('potion');
-  return shuffle(makeRng(run.seed * 59 + wave * 43), pool).slice(0, wave % 10 === 0 ? 4 : 3);
+  const rng = makeRng(run.seed * 59 + wave * 43);
+  const base = shuffle(rng, pool).slice(0, wave % 10 === 0 ? 4 : 3);
+  // 새 성장 길은 한 칸 더 얹는다. 같은 후보 안에 섞었더니 힘이 나올 확률이 50% → 33%로 줄어,
+  // 여러 번 때리는 하위 직업(도적·총잡이)이 오히려 약해졌다 (tools/endless-sim.ts 2026-12-01).
+  const growth: EndlessRewardId[] = ['plating'];
+  if (temperableCards(run).length > 0) growth.push('temper');
+  if (deckAppliesDot(run)) growth.push('venom');
+  return [...base, pick(rng, growth)];
 }
 
-export function applyEndlessReward(run: RunState, id: EndlessRewardId): EndlessRewardResult {
+export function applyEndlessReward(run: RunState, id: EndlessRewardId, temperUid?: string): EndlessRewardResult {
   const wave = run.endless?.wave ?? 0;
   switch (id) {
+    case 'temper': {
+      const card = (temperUid && temperableCards(run).find((c) => c.uid === temperUid)) || defaultTemperTarget(run);
+      if (!card) return { id, amount: 0, noop: true };
+      card.bonusDamage = (card.bonusDamage ?? 0) + ENDLESS_TEMPER;
+      return { id, amount: card.bonusDamage, cardUid: card.uid, sfx: 'upgrade' };
+    }
+    case 'venom':
+      run.endless!.bonusDot = (run.endless!.bonusDot ?? 0) + 1;
+      return { id, amount: run.endless!.bonusDot };
+    case 'plating':
+      run.endless!.bonusPlating = (run.endless!.bonusPlating ?? 0) + ENDLESS_PLATING;
+      return { id, amount: run.endless!.bonusPlating };
     case 'str':
       run.endless!.bonusStr = (run.endless!.bonusStr ?? 0) + 1;
       return { id, amount: run.endless!.bonusStr };
