@@ -1,50 +1,62 @@
 import type { StatusKey } from '../types';
 import { ic } from './art';
+import { getLang } from '../i18n';
 
 interface KeywordDef {
   cls: string;
   color: string;
+  /** 영어 설명에 나오는 이름. 카드·유물 설명 번역(i18n-desc.ts)과 같은 낱말이어야 색이 붙는다. */
+  en: string;
 }
 
 const KEYWORD_DEFS: Record<string, KeywordDef> = {
-  '취약': { cls: 'vulnerable', color: '#ff6b6b' },
-  '약화': { cls: 'weak', color: '#ffa502' },
-  '중독': { cls: 'poison', color: '#2ed573' },
-  '화상': { cls: 'burn', color: '#ff6348' },
-  '빙결': { cls: 'freeze', color: '#70a1ff' },
-  '쇠약': { cls: 'frail', color: '#a29bfe' },
-  '힘': { cls: 'strength', color: '#ff4757' },
-  '민첩': { cls: 'dexterity', color: '#54a0ff' },
-  '재생': { cls: 'regen', color: '#7bed9f' },
-  '가시': { cls: 'thorns', color: '#ff9f43' },
-  '의식': { cls: 'ritual', color: '#feca57' },
-  '금속화': { cls: 'metallicize', color: '#c8d6e5' },
-  '소멸': { cls: 'exhaust', color: '#a29bfe' },
-  '선천': { cls: 'innate', color: '#ffeaa7' },
-  '유지': { cls: 'retain', color: '#81ecec' },
-  '영체': { cls: 'ethereal', color: '#dfe6e9' },
+  '취약': { cls: 'vulnerable', color: '#ff6b6b', en: 'Vulnerable' },
+  '약화': { cls: 'weak', color: '#ffa502', en: 'Weak' },
+  '중독': { cls: 'poison', color: '#2ed573', en: 'Poison' },
+  '화상': { cls: 'burn', color: '#ff6348', en: 'Burn' },
+  '빙결': { cls: 'freeze', color: '#70a1ff', en: 'Freeze' },
+  '쇠약': { cls: 'frail', color: '#a29bfe', en: 'Frail' },
+  '힘': { cls: 'strength', color: '#ff4757', en: 'Strength' },
+  '민첩': { cls: 'dexterity', color: '#54a0ff', en: 'Dexterity' },
+  '재생': { cls: 'regen', color: '#7bed9f', en: 'Regen' },
+  '가시': { cls: 'thorns', color: '#ff9f43', en: 'Thorns' },
+  '의식': { cls: 'ritual', color: '#feca57', en: 'Ritual' },
+  '금속화': { cls: 'metallicize', color: '#c8d6e5', en: 'Metallicize' },
+  '소멸': { cls: 'exhaust', color: '#a29bfe', en: 'Exhaust' },
+  '선천': { cls: 'innate', color: '#ffeaa7', en: 'Innate' },
+  '유지': { cls: 'retain', color: '#81ecec', en: 'Retain' },
+  '영체': { cls: 'ethereal', color: '#dfe6e9', en: 'Ethereal' },
 };
 
-const keywords = Object.keys(KEYWORD_DEFS).sort((a, b) => b.length - a.length);
-const KW_PATTERN = new RegExp(`(${keywords.join('|')})(\\s*[+\\-]\\d+)?`, 'g');
+// 2026-12-01: 한국어 낱말만 찾아서 영어 설명의 "Vulnerable", "Weak"에는 색이 하나도 안 붙었다.
+// 언어마다 찾는 낱말이 달라서 언어별로 만든다. 영어는 낱말 경계(\b)로 찾는다 —
+// "Burning"의 Burn, "Exhausted"의 Exhaust는 키워드가 아니다.
+const byName: Record<string, KeywordDef> = {};
+for (const [ko, def] of Object.entries(KEYWORD_DEFS)) { byName[ko] = def; byName[def.en] = def; }
+const longestFirst = (a: string, b: string) => b.length - a.length;
+const PATTERNS = {
+  ko: new RegExp(`(${Object.keys(KEYWORD_DEFS).sort(longestFirst).join('|')})(\\s*[+\\-]\\d+)?`, 'g'),
+  en: new RegExp(`\\b(${Object.values(KEYWORD_DEFS).map((d) => d.en).sort(longestFirst).join('|')})\\b(\\s*[+\\-]\\d+)?`, 'g'),
+};
 
 export function kwDesc(text: string): HTMLElement {
   const span = document.createElement('span');
   let lastIndex = 0;
-  KW_PATTERN.lastIndex = 0;
+  const pattern = PATTERNS[getLang()];
+  pattern.lastIndex = 0;
   let match: RegExpExecArray | null;
-  while ((match = KW_PATTERN.exec(text)) !== null) {
+  while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
       span.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
     }
     const keyword = match[1];
     const suffix = match[2] || '';
-    const def = KEYWORD_DEFS[keyword];
+    const def = byName[keyword];
     const kwSpan = document.createElement('span');
     kwSpan.className = `kw kw-${def.cls}`;
     kwSpan.textContent = keyword + suffix;
     span.appendChild(kwSpan);
-    lastIndex = KW_PATTERN.lastIndex;
+    lastIndex = pattern.lastIndex;
   }
   if (lastIndex < text.length) {
     span.appendChild(document.createTextNode(text.slice(lastIndex)));
