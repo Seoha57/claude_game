@@ -1625,9 +1625,9 @@ button:disabled {
   opacity: 0.7;
   filter: drop-shadow(0 0 4px rgba(200,160,80,0.3));
 }
-.deck-pile-card.top::before {
-  content: '🃏';
-}
+/* 카드 뒷면은 art-cardback.ts가 그린 그림을 배경으로 넣는다(combat-ui). 예전 🃏 이모지와 안쪽 테두리는 그림에 들어 있다. */
+.deck-pile-card.top::before { content: none; }
+.deck-pile-card::after { display: none; }
 .deck-pile-card::after {
   content: '';
   position: absolute;
@@ -1639,7 +1639,7 @@ button:disabled {
 }
 .deck-pile-count {
   position: absolute;
-  bottom: calc(50% - 62px);
+  bottom: 0;  /* 카드 아래 테두리에 걸친다 — 가운데 기준이면 휴대폰에서 뒷면 메달을 가렸다 */
   left: 50%;
   transform: translateX(-50%);
   min-width: 28px;
@@ -1772,7 +1772,7 @@ button:disabled {
   opacity: 0;
 }
 .deck-fly-card::before {
-  content: '🃏';
+  content: none;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -4398,3 +4398,20 @@ button:disabled {
 /* 카드 길게 누르기 설명 창의 강화 미리보기 (touch-tooltip showCardDetail) */
 .card-detail-upgrade { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; line-height: 1.4; color: var(--text); }
 .card-detail-upgrade-title { color: #8fe08f; font-weight: 700; font-size: 12px; margin-bottom: 4px; }
+
+/* 카드 프레임 뒷면 미리보기 (title-ui 카드 프레임 고르기 옆) */
+.frame-back-preview { width: 22px; height: 30px; border-radius: 3px; background-size: 100% 100%; box-shadow: 0 1px 3px rgba(0,0,0,0.5); flex-shrink: 0; }
+
+/* 드로우 이펙트 조각 (art-cardback.ts drawTrail) — 어렵게 얻는 프레임만 */
+.draw-fx {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1501;
+  background-size: 100% 100%;
+  animation: draw-fx 0.7s ease-out forwards;
+}
+@keyframes draw-fx {
+  0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(var(--sc)); }
+}
+@media (prefers-reduced-motion: reduce) { .draw-fx { display: none; } }

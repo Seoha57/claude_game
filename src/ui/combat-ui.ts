@@ -12,6 +12,7 @@ import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusToolti
 import { kwDesc, STATUS_ICON } from './keywords';
 import { ENEMY_SVG, POTION_SVG, RELIC_SVG, ic } from './art';
 import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
+import { cardBackUrl, drawTrail, installFrameStyles } from './art-cardback';
 import { buildIntentDisplay } from '../combat/intent';
 import { endPlayerTurn } from '../combat/combat';
 import { playCard, modifyAttackAmount } from '../combat/effects';
@@ -648,6 +649,7 @@ function renderHand(state: CombatState): HTMLElement {
 function renderDeckPile(state: CombatState): HTMLElement {
   const count = state.player.draw.length;
   const frame = getCardFrame();
+  installFrameStyles();
   const pile = el('div', {
     class: `deck-pile frame-${frame}`,
     'data-tooltip': `${t('드로우 더미')}: ${count}${t('장')}`,
@@ -656,7 +658,7 @@ function renderDeckPile(state: CombatState): HTMLElement {
   const stackCount = Math.min(count, 5);
   for (let i = 0; i < stackCount; i++) {
     const isTop = i === stackCount - 1;
-    const card = el('div', { class: `deck-pile-card${isTop ? ' top' : ''}`, style: { bottom: `${i * 3}px` } });
+    const card = el('div', { class: `deck-pile-card${isTop ? ' top' : ''}`, style: { bottom: `${i * 3}px`, backgroundImage: cardBackUrl(frame), backgroundSize: '100% 100%' } });
     pile.appendChild(card);
   }
   pile.appendChild(el('div', { class: 'deck-pile-count' }, String(count)));
@@ -667,8 +669,11 @@ function spawnDrawFromDeck(cardEl: HTMLElement, delay: number): void {
   const deckEl = document.querySelector('.deck-pile');
   if (!deckEl) return;
   const deckRect = deckEl.getBoundingClientRect();
+  const frame = getCardFrame();
   const flyCard = document.createElement('div');
-  flyCard.className = 'deck-fly-card';
+  flyCard.className = `deck-fly-card frame-${frame}`;
+  flyCard.style.backgroundImage = cardBackUrl(frame);
+  flyCard.style.backgroundSize = '100% 100%';
   flyCard.style.left = `${deckRect.left + deckRect.width / 2 - 40}px`;
   flyCard.style.top = `${deckRect.top + deckRect.height / 2 - 55}px`;
   flyCard.style.animationDelay = `${delay}ms`;
@@ -681,6 +686,8 @@ function spawnDrawFromDeck(cardEl: HTMLElement, delay: number): void {
     flyCard.style.setProperty('--fly-dx', `${dx}px`);
     flyCard.style.setProperty('--fly-dy', `${dy}px`);
     flyCard.classList.add('flying');
+    const sx = parseFloat(flyCard.style.left) + 40, sy = parseFloat(flyCard.style.top) + 55;
+    drawTrail(frame, { x: sx, y: sy }, { x: sx + dx, y: sy + dy });
     setTimeout(() => flyCard.remove(), 400 + delay);
   }, 10 + delay);
 }

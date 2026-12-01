@@ -8,6 +8,7 @@ import { isCurseLike } from './deck-overlay';
 import { FRAMES, getCardFrame, setCardFrame } from '../card-frame';
 import type { CardFrame } from '../card-frame';
 import { ic } from './art';
+import { cardBackUrl } from './art-cardback';
 import { t, getLang } from '../i18n';
 import { TITLES, getSelectedTitle, setSelectedTitle, getEarnedCount } from '../titles';
 import { playSfx } from '../audio';
@@ -221,6 +222,8 @@ export function renderTitle(): HTMLElement {
     }
     frameSelect.onchange = () => { setCardFrame(frameSelect.value as CardFrame); rebuild(); };
     frameBox.appendChild(frameSelect);
+    // 고른 프레임의 카드 뒷면 미리보기 — 어렵게 얻는 프레임은 그림이 다 다르다
+    frameBox.appendChild(el('div', { class: 'frame-back-preview', style: { backgroundImage: cardBackUrl(currentFrame) } }));
     wrapper.appendChild(frameBox);
 
     // Title (칭호) selector
