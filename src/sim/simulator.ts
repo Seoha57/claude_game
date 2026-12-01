@@ -51,6 +51,12 @@ function isOffensive(card: CardInstance): boolean {
  * 카드 우선순위. 맞을 데미지를 못 막겠으면 방어, 아니면 공격.
  * 사람처럼 잘 두지는 않지만 모든 캐릭터에 같은 기준을 적용하므로 비교에는 쓸 만하다.
  */
+/** 실험용 손잡이. 게임에는 영향이 없다 (시뮬 봇만 읽는다). */
+export const SIM_KNOBS = {
+  /** 영구 데미지 증가(scaling) 카드에 더하는 점수 — 사람처럼 키우는 카드를 먼저 내는 봇을 흉내 낸다 */
+  scalingFirst: 0,
+};
+
 function scoreCard(card: CardInstance, state: CombatState): number {
   const def = getEffectiveDef(card);
   if (CURSE_IDS.has(def.id)) return -1;
@@ -62,6 +68,7 @@ function scoreCard(card: CardInstance, state: CombatState): number {
   if (isOffensive(card)) score += needsBlock ? 15 : 35;
   if (def.effects.some((e) => e.kind === 'draw' || e.kind === 'energy')) score += 12;
   score -= def.cost * 3;
+  if (def.scaling) score += SIM_KNOBS.scalingFirst;
   return score;
 }
 
