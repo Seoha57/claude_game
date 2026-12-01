@@ -289,10 +289,17 @@ const BASE_HP: Record<CharacterClass, number> = {
 //    반영: 도적 +4, 마법사 +3, 공학자·총잡이 +1, 갬블러 -4, 검사·성직자 -2, 혈술사·정령술사 -1.
 //  - 결과(직업당 2000판): 맞춘 두 벌 5.4 → 3.0, 5.0 → 2.0%p. 처음 보는 7200000에서 4.5 → 2.6%p,
 //    평균 9.3 → 9.2%. 중간 단계 A8(7200000)도 4.6 → 4.1%p, 평균 19.0 → 19.2%.
+//
+// 2026-12-01 재측정에서 A5가 시드 두 벌(7300000·7400000) 모두 마법사 바닥(30.0·30.8%)·갬블러 꼭대기
+// (37.6·35.4%)였다 (편차 7.6·4.6%p). A5 값만 다시 맞췄다 — A0·A10은 그대로(A1~A4, A6~A9는 직선이라 같이 움직인다).
+//  - 두 벌 평균 편차를 HP 1당 0.9%p(A0~A5)로 환산해 80%만: 마법사·도적·공학자 +2, 격투가·총잡이 +1,
+//    정령술사·검사·성직자·혈술사 -1, 갬블러 -3 (합 +1).
+//  - 결과(직업당 2000판): 처음 보는 7500000에서 A5 5.0 → 2.2%p, A3 4.1 → 3.1%p, A8 2.4 → 2.9%p(잡음 폭),
+//    평균 승률은 세 단계 다 그대로. 자세한 표는 tools/level-sim.ts 머리 주석.
 // [A5에서의 보정, A10에서의 보정]
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
-  swordmaster: [5, 12], gunner: [2, 8], fighter: [3, 8], magician: [1, 7], priest: [-1, -8],
-  thief: [-5, -7], summoner: [-2, -11], engineer: [1, 5], gambler: [2, -2], blood_mage: [-4, -14],
+  swordmaster: [4, 12], gunner: [3, 8], fighter: [4, 8], magician: [3, 7], priest: [-2, -8],
+  thief: [-3, -7], summoner: [-3, -11], engineer: [3, 5], gambler: [-1, -2], blood_mage: [-5, -14],
 };
 
 function ascHpAdj(characterClass: CharacterClass, l: number): number {
