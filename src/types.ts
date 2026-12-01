@@ -230,6 +230,8 @@ export interface RunState {
     bonusDot?: number;
     /** 판금: 전투 시작 시 금속화 +N (2026-12-01) */
     bonusPlating?: number;
+    /** 들어올 때 직업별로 얹은 최대 HP (rules.ts ENDLESS_ENTRY_HP) */
+    entryHp?: number;
   };
   dailyConfig?: {
     date: string;

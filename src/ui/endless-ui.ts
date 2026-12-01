@@ -142,6 +142,13 @@ export function renderEndlessWaveClear(): HTMLElement {
       wrapper.appendChild(el('div', { class: 'endless-rule-note', style: { color: 'var(--accent)', fontSize: '13px', maxWidth: '400px', textAlign: 'center', marginBottom: '16px' } },
         `🩸 ${t('무한 던전에서는 흡혈 회복이 카드에 적힌 수치까지만입니다.')}`));
     }
+    // 직업별 입장 보정 (state.ts ENDLESS_ENTRY_HP) — 이미 최대 HP에 들어가 있다
+    const entryHp = run.endless.entryHp ?? 0;
+    if (entryHp > 0) {
+      const note = el('div', { class: 'endless-rule-note', style: { color: 'var(--good)', fontSize: '13px', maxWidth: '400px', textAlign: 'center', marginBottom: '16px' } });
+      note.innerHTML = `${ic('heart')} ${t('직업 보정: 무한 던전 최대 HP +{n}').replace('{n}', String(entryHp))} (${run.player.hp}/${run.player.maxHp})`;
+      wrapper.appendChild(note);
+    }
     const startBtn = el('button', {
       style: { fontSize: '16px' },
       onClick: () => startNextWave(),

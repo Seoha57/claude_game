@@ -162,6 +162,8 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['sync-ui', 'renderSync', () => {}],
     ['settings-ui', 'renderSettings', () => {}],
     ['endless-ui', 'renderEndlessWaveClear', () => {}],
+    // 무한 던전 입장 화면 (직업 보정 안내까지)
+    ['endless-ui', 'renderEndlessWaveClear', () => { state.getRun().endless = { wave: 0, score: 0, entryHp: 10 }; }],
     ['endless-ui', 'renderEndlessResult', () => {}],
     ['endless-ui', 'renderLeaderboard', () => {}],
   ];

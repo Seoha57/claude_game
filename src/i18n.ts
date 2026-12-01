@@ -35,6 +35,7 @@ const EN: Record<string, string> = {
   '취소': 'Cancel',
   '닫기': 'Close',
   '단련': 'Temper',
+  '직업 보정: 무한 던전 최대 HP +{n}': 'Class bonus: Endless max HP +{n}',
   '독술': 'Venomcraft',
   '판금': 'Plating',
   '공격 카드 1장 영구 데미지 +{n}': 'One attack card: +{n} permanent damage',

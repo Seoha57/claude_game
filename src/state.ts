@@ -598,10 +598,29 @@ export function startNextChapter(): void {
   setScreen('map');
 }
 
+/**
+ * 무한 던전에 들어갈 때 직업별로 더 얹는 최대 HP (2026-12-02). 본편(등반 승률)에는 안 걸린다.
+ * 하위 직업은 일반·엘리트 웨이브에서 HP가 깎여 죽는 비중이 컸다(소모전). 휴식 회복이 최대 HP의 30%라
+ * 입장 HP는 뒤 웨이브까지 값을 한다. +25에 1.8~3.9웨이브, 그 뒤로는 줄어든다.
+ * 300런, 평균 웨이브 편차: 맞춘 시드 13 5.95 → 2.02, 9100000 → 2.17, 처음 보는 시드 7700000 6.65 → 2.80.
+ * 자세한 표는 tools/endless-sim.ts 머리 주석 2026-12-02.
+ */
+export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
+  swordmaster: 10, gunner: 30, fighter: 25, magician: 30, priest: 0,
+  thief: 35, summoner: 0, engineer: 10, gambler: 0, blood_mage: 0,
+};
+
+/** 무한 던전 시작: 직업별 최대 HP를 얹고 만피로 웨이브 0에 선다. 화면(state.startEndless)과 시뮬이 같이 쓴다. */
+export function enterEndless(run: RunState): void {
+  const bonus = ENDLESS_ENTRY_HP[run.characterClass] ?? 0;
+  run.player.maxHp += bonus;
+  run.player.hp = run.player.maxHp;
+  run.endless = { wave: 0, score: 0, ...(bonus ? { entryHp: bonus } : {}) };
+}
+
 export function startEndless(): void {
   if (!runState) return;
-  runState.player.hp = runState.player.maxHp;
-  runState.endless = { wave: 0, score: 0 };
+  enterEndless(runState);
   combatState = null;
   setScreen('endless_wave_clear');
 }

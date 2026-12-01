@@ -8,7 +8,7 @@
 // 사람보다 못 두는 것: 선택지 하나하나의 판단(아래 정책 함수들). 모든 캐릭터에
 // 같은 기준을 쓰므로 직업 간 비교와 변경 전후 비교에는 쓸 만하다.
 
-import { startNewRun, getRun, makeCard, startNextChapter, canAddCard } from '../state';
+import { startNewRun, getRun, makeCard, startNextChapter, canAddCard, enterEndless } from '../state';
 import { ACHIEVEMENTS } from '../achievements';
 import { CARD_DEFS, canUpgrade, getEffectiveDef } from '../content/cards';
 import { startNode, nextNodes } from '../map/map';
@@ -374,7 +374,7 @@ function dotCardCount(run: RunState): number {
     (e.kind === 'apply_enemy' || e.kind === 'apply_all') && (e.status === 'poison' || e.status === 'burn'))).length;
 }
 
-function takeEndlessReward(run: RunState): void {
+export function takeEndlessReward(run: RunState): void {
   const choices = endlessRewardChoices(run);
   const hurt = run.player.hp / run.player.maxHp < 0.55;
   if (hurt && choices.includes('heal')) {
@@ -394,12 +394,12 @@ function takeEndlessReward(run: RunState): void {
 }
 
 export function simulateEndless(run: RunState, maxWaves = 60): EndlessOutcome {
-  run.player.hp = run.player.maxHp;
-  run.endless = { wave: 0, score: 0 };
+  enterEndless(run);
+  const endless = run.endless!;
 
-  while (run.endless.wave < maxWaves) {
-    run.endless.wave += 1;
-    const wave = run.endless.wave;
+  while (endless.wave < maxWaves) {
+    endless.wave += 1;
+    const wave = endless.wave;
 
     if (isEndlessRestWave(wave)) {
       applyEndlessRest(run);
@@ -413,7 +413,7 @@ export function simulateEndless(run: RunState, maxWaves = 60): EndlessOutcome {
       (cs) => applyEndlessScaling(run, cs, wave),
     );
     if (result !== 'won') {
-      run.endless.wave = wave - 1;
+      endless.wave = wave - 1;
       break;
     }
 
@@ -421,7 +421,7 @@ export function simulateEndless(run: RunState, maxWaves = 60): EndlessOutcome {
     if (hasEndlessReward(wave)) takeEndlessReward(run);
   }
 
-  return { wavesCleared: run.endless.wave, score: calcEndlessScore(run) };
+  return { wavesCleared: endless.wave, score: calcEndlessScore(run) };
 }
 
 export const ENDLESS_MILESTONES = [5, 10, 15, 20, 25, 30];

@@ -1,6 +1,6 @@
 // 무한 던전 새 성장 길 (2026-12-01): 단련·독술·판금이 실제로 효과를 내는지, 언제 나오는지.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { startNewRun, getRun } from './state';
+import { startNewRun, getRun, enterEndless, ENDLESS_ENTRY_HP } from './state';
 import { startCombat } from './combat/combat';
 import { applyEffect } from './combat/effects';
 import {
@@ -89,6 +89,19 @@ describe('무한 던전 새 성장 길', () => {
       const c = endlessRewardChoices(run);
       expect(c.filter((id) => growth.has(id))).toHaveLength(1);
       expect(c.filter((id) => !growth.has(id))).toHaveLength(w % 10 === 0 ? 4 : 3);
+    }
+  });
+
+  it('입장 보정: 직업별 최대 HP를 얹고 만피로 시작한다 (본편 최대 HP는 그대로였다가 입장 때만)', () => {
+    for (const cls of Object.keys(ENDLESS_ENTRY_HP) as (keyof typeof ENDLESS_ENTRY_HP)[]) {
+      startNewRun(4242, 0, cls);
+      const run = getRun();
+      run.player.hp = 10;
+      const before = run.player.maxHp;
+      enterEndless(run);
+      expect(run.player.maxHp).toBe(before + ENDLESS_ENTRY_HP[cls]);
+      expect(run.player.hp).toBe(run.player.maxHp);
+      expect(run.endless?.entryHp ?? 0).toBe(ENDLESS_ENTRY_HP[cls]);
     }
   });
 });
