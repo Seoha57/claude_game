@@ -10,6 +10,7 @@ import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip } from '../combat/statuses';
 import { kwDesc, STATUS_ICON } from './keywords';
 import { ENEMY_SVG, POTION_SVG, RELIC_SVG, ic } from './art';
+import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
 import { buildIntentDisplay } from '../combat/intent';
 import { endPlayerTurn } from '../combat/combat';
 import { playCard, modifyAttackAmount } from '../combat/effects';
@@ -213,6 +214,16 @@ export function renderCombat(): HTMLElement {
   return screen;
 }
 
+/** 챕터 배경을 CSS url()로 — 한 번 만들어 둔다 */
+const bgUrlCache = new Map<string, string>();
+function combatBgUrl(set: Record<number, string>, chapter: number): string | undefined {
+  const svg = set[chapter];
+  if (!svg) return undefined;
+  let url = bgUrlCache.get(svg);
+  if (!url) { url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`; bgUrlCache.set(svg, url); }
+  return url;
+}
+
 /** 적 등장 연출을 이미 보여 준 전투 */
 let introPlayedFor: CombatState | null = null;
 
@@ -249,6 +260,10 @@ function renderTop(state: CombatState): HTMLElement {
   // 휴대폰에서는 적이 많으면 이 칸만 세로로 스크롤된다. 다시 그릴 때마다(카드 한 장마다) 맨 위로
   // 돌아가서 아래 적의 상태를 보려면 매번 다시 내려야 했다. 같은 전투 안에서는 자리를 지킨다.
   const top = el('div', { class: 'combat-top' }, enemiesEl, log);
+  const ch = getRunOrNull()?.chapter ?? 1;
+  const bg = combatBgUrl(COMBAT_BG, ch), bgNarrow = combatBgUrl(COMBAT_BG_NARROW, ch);
+  if (bg) top.style.setProperty('--combat-bg', bg);
+  if (bgNarrow) top.style.setProperty('--combat-bg-narrow', bgNarrow);
   top.addEventListener('scroll', () => { savedTopScroll = { state, y: top.scrollTop }; }, { passive: true });
   if (savedTopScroll?.state === state && savedTopScroll.y > 0) {
     const y = savedTopScroll.y;

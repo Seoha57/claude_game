@@ -461,11 +461,13 @@ button:disabled {
   position: relative;
   transition: background 0.6s ease;
 }
-/* Chapter-specific combat backgrounds */
-.ch-1 .combat-top { background: linear-gradient(180deg, #1a2a1a 0%, #141a14 60%, #1a1416 100%); }
-.ch-2 .combat-top { background: linear-gradient(180deg, #1a1a2e 0%, #141428 60%, #1a1416 100%); }
-.ch-3 .combat-top { background: linear-gradient(180deg, #2a1a2e 0%, #201428 60%, #1a1416 100%); }
-.ch-4 .combat-top { background: linear-gradient(180deg, #2e1a1a 0%, #281414 60%, #1a1416 100%); }
+.combat-top { --combat-bg-use: var(--combat-bg, none); }
+/* Chapter-specific combat backgrounds — 챕터 장면(art-backgrounds.ts)을 combat-ui가 --combat-bg로 넣는다.
+   아래쪽 기준으로 덮어서 좁은 휴대폰은 양옆이, 넓은 화면은 위가 잘린다. */
+.ch-1 .combat-top { background: var(--combat-bg-use, none) center bottom / cover no-repeat, linear-gradient(180deg, #1a2a1a 0%, #141a14 60%, #1a1416 100%); }
+.ch-2 .combat-top { background: var(--combat-bg-use, none) center bottom / cover no-repeat, linear-gradient(180deg, #1a1a2e 0%, #141428 60%, #1a1416 100%); }
+.ch-3 .combat-top { background: var(--combat-bg-use, none) center bottom / cover no-repeat, linear-gradient(180deg, #2a1a2e 0%, #201428 60%, #1a1416 100%); }
+.ch-4 .combat-top { background: var(--combat-bg-use, none) center bottom / cover no-repeat, linear-gradient(180deg, #2e1a1a 0%, #281414 60%, #1a1416 100%); }
 .enemy {
   display: flex;
   flex-direction: column;
@@ -3575,7 +3577,11 @@ button:disabled {
   /* 적은 몇 마리든 한 줄에 나눠 선다. 예전엔 줄바꿈(wrap)이라 적 2~3마리에 상태가 서너 개씩
      붙으면 적이 세로로 쌓였고, 전투 화면은 스크롤이 안 돼서 손패와 턴 종료 버튼이 화면 밖으로
      사라졌다 (2026-12-01 휴대폰 전수 점검). 그래도 넘치면 적 영역만 스크롤된다. */
+  /* 휴대폰 전투 위쪽은 적 수에 따라 300~470px로 세로가 길다. 덮기(cover)로 늘리면 양옆이 또 잘려서,
+     폭에 맞춰 아래에 붙이고 남는 위쪽은 챕터 그라데이션(하늘)이 채운다. */
+  .combat-screen .combat-top { background-size: 100% auto, auto; }
   .combat-top {
+    --combat-bg-use: var(--combat-bg-narrow, none);  /* 세로로 긴 휴대폰용 배치 (art-backgrounds.ts) */
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
