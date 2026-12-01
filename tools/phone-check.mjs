@@ -5,9 +5,16 @@
 //   npm run check:phones -- iphone  # 아이폰만 (WebKit)
 //
 // 결과는 .phone-check/ 에 남는다: 화면별 스크린샷, 기기·언어별 모아 보기(sheet-*.png),
-// report.json. 7일 넘은 파일은 다음 실행 때 지운다. 콘솔에는 기계로 잡히는 것만 찍는다 (옆으로 스크롤, 화면 밖 요소,
-// 잘린 글자, 손가락으로 카드를 냈을 때 안 나가는 것). 겹침·가림 같은 건 모아 보기를
-// 눈으로 봐야 한다 — 2026-11-30에 찾은 문제 대부분이 그랬다.
+// report.json. 7일 넘은 파일은 다음 실행 때 지운다. 콘솔에는 기계로 잡히는 것만 찍는다:
+//  - 옆으로 스크롤, 화면 밖 요소, 잘린 글자, 카드 밖으로 넘친 카드 글
+//  - 스크롤도 안 되는데 화면 아래로 밀려 안 보이는 버튼·카드 (붐비는 전투에서 손패가 사라진 것)
+//  - 누를 것의 가운데를 다른 요소가 덮음 (업적·시너지 알림처럼 잠깐 뜨는 건 뺀다)
+//  - 영어 화면에 남은 한글
+//  - 설명 상자(.float-tip)가 화면 밖으로 나감 — 설명이 있는 요소를 하나씩 눌러 본다
+//  - 손가락으로 카드를 냈을 때 안 나감
+//  - 가로로 든 폰에서 "세로로 돌려 주세요" 안내가 안 뜸
+// 2026-12-01 전수 점검에서 찾은 문제(붐비는 전투 손패 사라짐, 설명 잘림, 영어 한글 남음)는 이걸로 다
+// 잡힌다. 그래도 색·대비·어색한 배치는 모아 보기를 눈으로 봐야 한다.
 //
 // 준비:
 //  - npx playwright install chromium webkit
@@ -38,7 +45,9 @@ const DEVICES = {
 
 const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 'reward', 'shop', 'rest', 'event',
   'chapter_clear', 'win', 'lose', 'true_ending_choice', 'true_win', 'codex', 'stats', 'help', 'achievements',
-  'history', 'daily', 'settings', 'challenge', 'sync', 'endless_wave_clear', 'endless_result', 'leaderboard'];
+  'history', 'daily', 'settings', 'challenge', 'sync', 'endless_wave_clear', 'endless_result', 'leaderboard',
+  // 적 셋에 상태가 잔뜩 — 2026-12-01에 이 상황에서 적이 세로로 쌓여 손패와 턴 종료가 화면 밖으로 밀렸다.
+  'combat_crowded'];
 
 const slug = (s) => s.replace(/[^A-Za-z0-9]/g, '');
 
@@ -62,11 +71,12 @@ async function worker(engineName, devices, url) {
     for (const screen of SCREENS) {
       const res = await page.evaluate(gotoAndInspect, screen).catch((e) => ({ error: String(e).slice(0, 160) }));
       await page.screenshot({ path: `${OUT}/${lang}-${slug(dev)}-${screen}.png`, fullPage: true }).catch(() => {});
-      if (screen === 'combat') res.touch = await touchPlay(page);
+      if (screen.startsWith('combat')) res.touch = await touchPlay(page);
       report.push({ engine: engineName, device: dev, lang, screen, ...res });
     }
     if (errors.length) report.push({ engine: engineName, device: dev, lang, pageErrors: [...new Set(errors)] });
     await ctx.close();
+    if (lang === 'ko' && pw.devices[`${dev} landscape`]) report.push({ engine: engineName, device: dev, lang, screen: 'landscape', ...(await landscapeCheck(browser, pw.devices[`${dev} landscape`], url)) });
   }
   await browser.close();
   return report;
@@ -76,31 +86,95 @@ async function worker(engineName, devices, url) {
 async function gotoAndInspect(screen) {
   const state = await import('/src/state.ts');
   const combat = await import('/src/combat/combat.ts');
+  const i18n = await import('/src/i18n.ts');
   state.startNewRun(1234, 0, 'swordmaster');
   const run = state.getRun();
   const stand = (kind) => { const n = run.map.find((m) => m.kind === kind) ?? run.map[1]; n.kind = kind; run.currentNodeId = n.id; run.floor = n.y; };
   if (screen === 'combat') state.setCombat(combat.startCombat(run.player, ['jaw_worm', 'cultist'], 7));
+  if (screen === 'combat_crowded') {
+    run.player.potions = ['fire_potion', 'health_potion', 'block_potion'];
+    const cs = combat.startCombat(run.player, ['cultist', 'jaw_worm', 'fungi_beast'], 7);
+    const st = { vulnerable: 3, poison: 12, weak: 2, burn: 4, strength: 5, metallicize: 4, freeze: 1 };
+    for (const e of cs.enemies) Object.assign(e.statuses, st);
+    Object.assign(cs.player.statuses, { strength: 3, dexterity: 2, regen: 4, thorns: 3 });
+    state.setCombat(cs);
+  }
   if (['reward', 'shop', 'rest', 'event'].includes(screen)) stand(screen);
   if (screen.startsWith('endless')) run.endless = { wave: 12, score: 0 };
-  state.setScreen(screen);
-  await new Promise((r) => setTimeout(r, 700));
-  document.querySelectorAll('.tutorial-overlay, .mini-tutorial').forEach((e) => e.remove());
+  state.setScreen(screen === 'combat_crowded' ? 'combat' : screen);
+  await new Promise((r) => setTimeout(r, 900));
+  document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast').forEach((e) => e.remove());
 
-  const vw = window.innerWidth;
+  const lang = i18n.getLang();
+  const vw = window.innerWidth, vh = window.innerHeight;
   const issues = [];
-  if (document.documentElement.scrollWidth > vw + 1) issues.push(`옆으로 스크롤: ${document.documentElement.scrollWidth}px > ${vw}px`);
-  const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
-  const label = (el) => `${el.tagName.toLowerCase()}.${String(el.className).trim().split(/\s+/).slice(0, 2).join('.')} "${(el.textContent || '').trim().slice(0, 30)}"`;
+  const add = (x) => issues.push(x);
+  const label = (el) => { const cls = String(el.className?.baseVal ?? el.className ?? '').trim().split(/\s+/).slice(0, 2).join('.'); return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} "${(el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)}"`; };
+  const visible = (el) => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05; };
+  const inScrollerX = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const st = getComputedStyle(p); if (/(auto|scroll)/.test(st.overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
+  if (document.documentElement.scrollWidth > vw + 1) add(`옆으로 스크롤: ${document.documentElement.scrollWidth}px > ${vw}px`);
+
   for (const el of document.querySelectorAll('#app *')) {
-    if (el.children.length) continue;
+    if (el.closest('svg')) continue;
     const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
+    if (!r.width || !r.height || !visible(el)) continue;
     const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.position === 'fixed') continue;
-    if ((r.right > vw + 2 || r.left < -2) && !inScroller(el)) issues.push(`화면 밖: ${label(el)}`);
-    if (el.scrollWidth > el.clientWidth + 2 && /(hidden|clip)/.test(cs.overflow + cs.overflowX) && (el.textContent || '').trim()) issues.push(`글자 잘림: ${label(el)}`);
+    const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+    if (!el.children.length && cs.position !== 'fixed' && (r.right > vw + 2 || r.left < -2) && !inScrollerX(el)) add(`화면 밖: ${label(el)}`);
+    if (ownText && /(hidden|clip)/.test(cs.overflow + cs.overflowX) && el.scrollWidth > el.clientWidth + 2) add(`글자 잘림: ${label(el)}`);
+    if (lang === 'en' && /[가-힣]/.test(ownText) && ownText !== '한국어') add(`영어 화면에 한글: ${label(el)}`);
+  }
+  for (const card of document.querySelectorAll('#app .card')) {
+    const cr = card.getBoundingClientRect(); if (!cr.width) continue;
+    for (const part of card.querySelectorAll('.card-desc, .card-name')) {
+      const pr = part.getBoundingClientRect();
+      if (pr.bottom > cr.bottom + 1 || pr.right > cr.right + 1) add(`카드 밖으로 넘침: ${label(card.querySelector('.card-name') ?? card)}`);
+    }
+  }
+  // 누를 것의 가운데를 다른 요소가 덮고 있나. 옆으로 넘기는 손패가 카드 더미 밑으로 들어가는 건 정상.
+  const tappable = '#app button, #app .hand-cards .card, #app [data-enemy-uid], #app .map-node.accessible, #app .potion-slot, #app .event-choices > *, #app .reward-cards .card, #app .shop-item';
+  for (const el of document.querySelectorAll(tappable)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || !visible(el) || el.disabled) continue;
+    const cx = r.left + r.width / 2, cy = r.top + Math.min(r.height / 2, 20);
+    if (cx < 0 || cx > vw || cy < 0 || cy > vh) continue;
+    const hit = document.elementFromPoint(cx, cy);
+    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
+    if (el.closest('.hand-cards') && hit.closest('.deck-pile')) continue;
+    add(`가림: ${label(el)} ← ${label(hit)}`);
+  }
+  // 스크롤도 안 되는데 아래로 밀린 버튼·카드 — 손이 닿지 않는다.
+  const scrollsY = document.documentElement.scrollHeight > vh + 2 || [...document.querySelectorAll('#app *')].some((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
+  if (!scrollsY) for (const el of document.querySelectorAll('#app button, #app .hand-cards .card')) {
+    const r = el.getBoundingClientRect();
+    if (r.height && visible(el) && r.bottom - r.height * 0.15 > vh + 1) add(`화면 아래로 밀림: ${label(el)}`);
+  }
+  // 설명 상자: 설명이 있는 요소를 하나씩 눌러(touchstart) 떠 있는 상자가 화면 안인지 본다.
+  const touch = (target) => { const ev = new Event('touchstart', { bubbles: true }); const tl = [{ clientX: 1, clientY: 1, target, identifier: 1 }]; Object.defineProperty(ev, 'touches', { value: tl }); Object.defineProperty(ev, 'changedTouches', { value: tl }); target.dispatchEvent(ev); };
+  const hosts = [...document.querySelectorAll('#app [data-tooltip]')].filter((h) => { const r = h.getBoundingClientRect(); return r.width && visible(h) && r.bottom > 0 && r.top < vh && h.getAttribute('data-tooltip') && !h.closest('.hand-cards'); });
+  for (const host of hosts.slice(0, 40)) {
+    touch(host);
+    const tip = document.querySelector('.float-tip');
+    if (tip && getComputedStyle(tip).display !== 'none') {
+      const r = tip.getBoundingClientRect();
+      if (r.left < -1 || r.right > vw + 1 || r.top < -1 || r.bottom > vh + 1) add(`설명 상자가 화면 밖: ${label(host)}`);
+      if (tip.scrollWidth > tip.clientWidth + 2) add(`설명 글자가 상자 밖: ${label(host)}`);
+    }
+    touch(host); // 다시 눌러 닫는다
   }
   return { issues: [...new Set(issues)] };
+}
+
+// 가로로 든 폰: 전투가 안 되므로 "세로로 돌려 주세요"가 덮어야 한다 (router.ts placeRotateHint).
+async function landscapeCheck(browser, device, url) {
+  const ctx = await browser.newContext({ ...device });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { localStorage.setItem('dod_rebrand_seen', '1'); localStorage.setItem('dod_pwa_dismiss', String(Date.now())); });
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+  const shown = await page.evaluate(() => { const h = document.querySelector('.rotate-hint'); return !!h && getComputedStyle(h).display !== 'none'; });
+  await ctx.close();
+  return { issues: shown ? [] : ['가로로 든 폰인데 "세로로 돌려 주세요" 안내가 안 뜬다'] };
 }
 
 // 손가락으로 공격 카드를 누르고 적을 눌러 본다.
