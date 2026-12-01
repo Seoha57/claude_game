@@ -32,10 +32,17 @@ const P: Record<CardFrame, BackPalette> = {
   obsidian:  { bg: '#08060c', bg2: '#1a1620', metal: '#5a5068', metalD: '#2a2432', metalL: '#c8c0d8', gem: '#ff7a20', glow: '#ff5010' },
   crimson:   { bg: '#120406', bg2: '#2a0a0e', metal: '#a03030', metalD: '#4a1010', metalL: '#e07070', gem: '#ff2a30', glow: '#d01828' },
   celestial: { bg: '#080a20', bg2: '#1c1a4a', metal: '#e8c870', metalD: '#8a7030', metalL: '#fff8d0', gem: '#ffffff', glow: '#ffe080' },
+  bronze:    { bg: '#241810', bg2: '#45301c', metal: '#c88850', metalD: '#7a4a24', metalL: '#f0c090', gem: '#40a090', glow: '#e09050' },
+  dawn:      { bg: '#1a1030', bg2: '#6a3050', metal: '#ffc878', metalD: '#b06838', metalL: '#fff0d0', gem: '#ff8a50', glow: '#ffb070' },
+  abyss:     { bg: '#020a10', bg2: '#0a3440', metal: '#4ab8b0', metalD: '#165a5a', metalL: '#a8fff0', gem: '#40ffe0', glow: '#20c0b0' },
+  crown:     { bg: '#141014', bg2: '#33282c', metal: '#f0c850', metalD: '#8a6a20', metalL: '#fff4c0', gem: '#e83040', glow: '#ffd860' },
+  prism:     { bg: '#0c0c14', bg2: '#26263e', metal: '#e8e8f8', metalD: '#7878a0', metalL: '#ffffff', gem: '#ffffff', glow: '#c8c8ff' },
+  mythic:    { bg: '#0a0814', bg2: '#2a1c40', metal: '#f4e0a0', metalD: '#a08840', metalL: '#ffffff', gem: '#80f0ff', glow: '#fff0c0' },
 };
 
 /** 어렵게 얻는 프레임 — 고유 그림·앞면 장식·드로우 이펙트가 있다. */
-export const FANCY_FRAMES = ['diamond', 'ruby', 'sapphire', 'emerald', 'amethyst', 'obsidian', 'crimson', 'celestial'] as const;
+export const FANCY_FRAMES = ['diamond', 'ruby', 'sapphire', 'dawn', 'emerald', 'amethyst', 'obsidian', 'crimson', 'abyss', 'celestial', 'crown', 'prism', 'mythic'] as const;
+const RAINBOW = ['#ff4848', '#ff9a30', '#ffe040', '#40d060', '#4088ff', '#a058ff'];
 type Fancy = typeof FANCY_FRAMES[number];
 const isFancy = (f: CardFrame): f is Fancy => (FANCY_FRAMES as readonly string[]).includes(f);
 
@@ -66,6 +73,11 @@ const TILES: Record<Fancy, Tile> = {
   obsidian: { w: 16, h: 16, body: c => `<path d="M0 0 L9 3 L6 12Z" fill="${c.metalL}" fill-opacity=".05"/><path d="M9 3 L16 0 L16 10 L6 12Z" fill="${c.metal}" fill-opacity=".07"/><path d="M0 16 L6 12 L16 10 L16 16Z" fill="${c.metalL}" fill-opacity=".03"/><path d="M0 0 L9 3 L16 0 M6 12 L0 16 M6 12 L16 10" fill="none" stroke="${c.metalL}" stroke-opacity=".07" stroke-width=".4"/>` },
   crimson: { w: 12, h: 12, body: c => `<path d="M0 12 L12 0" stroke="${c.metal}" stroke-opacity=".22" stroke-width=".6"/><path d="M4 8 L3 5.5 L5.5 6.5Z M8 4 L9 6.5 L6.5 5.5Z" fill="${c.metal}" fill-opacity=".22"/>` },
   celestial: { w: 14, h: 14, body: c => `<circle cx="2" cy="3" r=".6" fill="${c.metalL}" fill-opacity=".6"/><circle cx="9" cy="6" r=".35" fill="${c.metalL}" fill-opacity=".45"/><circle cx="5" cy="11" r=".45" fill="${c.metalL}" fill-opacity=".5"/><circle cx="12.5" cy="12" r=".3" fill="${c.metalL}" fill-opacity=".4"/>` },
+  dawn: { w: 14, h: 10, body: c => `<path d="M1 7 q2 -3 4 0 q2 -3 4 0 M8 2 q1.5 -2 3 0" fill="none" stroke="${c.metal}" stroke-opacity=".2" stroke-width=".6" stroke-linecap="round"/>` },
+  abyss: { w: 14, h: 14, body: c => `<circle cx="4" cy="4" r="1.6" fill="none" stroke="${c.metalL}" stroke-opacity=".16" stroke-width=".5"/><circle cx="10" cy="10" r=".9" fill="none" stroke="${c.metalL}" stroke-opacity=".14" stroke-width=".4"/><circle cx="11" cy="3" r=".5" fill="${c.metalL}" fill-opacity=".12"/>` },
+  crown: { w: 12, h: 14, body: c => `<path d="M3 3 l1 2.6 l-1 1.8 l-1 -1.8z M9 10 l1 2.6 l-1 1.8 l-1 -1.8z" fill="${c.metal}" fill-opacity=".2"/><circle cx="3" cy="1.6" r=".5" fill="${c.metal}" fill-opacity=".2"/><circle cx="9" cy="8.6" r=".5" fill="${c.metal}" fill-opacity=".2"/>` },
+  prism: { w: 12, h: 12, body: c => `<path d="M0 12 L6 0 L12 12" fill="none" stroke="${c.metalL}" stroke-opacity=".08" stroke-width=".5"/><circle cx="6" cy="8" r=".5" fill="${RAINBOW[4]}" fill-opacity=".35"/><circle cx="1" cy="2" r=".4" fill="${RAINBOW[0]}" fill-opacity=".35"/><circle cx="11" cy="2" r=".4" fill="${RAINBOW[2]}" fill-opacity=".35"/>` },
+  mythic: { w: 12, h: 8, body: c => `<path d="M0 8 Q3 1 6 8 Q9 1 12 8 M-6 4 Q-3 -3 0 4 Q3 -3 6 4 Q9 -3 12 4 Q15 -3 18 4" fill="none" stroke="${c.metal}" stroke-opacity=".13" stroke-width=".5"/>` },
 };
 
 // ── 가운데 그림 ──
@@ -238,6 +250,107 @@ ${star4(35, 48, 4, '#ffffff')}
 ${con([[13, 20], [19, 14], [27, 18], [24, 26]])}${con([[46, 72], [52, 66], [58, 73], [50, 80]])}
 <path d="M53 17 A5 5 0 1 0 58 23 A4 4 0 1 1 53 17Z" fill="${c.metalL}"/>`;
   },
+  // 산 너머로 떠오르는 해, 구름, 새
+  dawn: c => {
+    const rays: string[] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = rad(190 + i * 20), w = rad(4);
+      rays.push(poly([[35, 60], [35 + 40 * Math.cos(a - w), 60 + 40 * Math.sin(a - w)], [35 + 40 * Math.cos(a + w), 60 + 40 * Math.sin(a + w)]], c.glow, ' fill-opacity=".22"'));
+    }
+    return `<circle cx="35" cy="58" r="30" fill="url(#h)"/>
+${rays.join('')}
+<path d="M19 60 A16 16 0 0 1 51 60Z" fill="url(#s)"/>
+<path d="M23 60 A12 12 0 0 1 29 50" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width="1"/>
+<ellipse cx="19" cy="40" rx="8" ry="2.4" fill="#ffa0a8" fill-opacity=".55"/><ellipse cx="24" cy="38.4" rx="4.5" ry="2.2" fill="#ffc0b8" fill-opacity=".55"/>
+<ellipse cx="50" cy="46" rx="9" ry="2.2" fill="#ffa0a8" fill-opacity=".45"/><ellipse cx="46" cy="44.6" rx="4" ry="2" fill="#ffc0b8" fill-opacity=".5"/>
+<path d="M8 88 L8 66 L17 57 L23 62 L33 51 L43 63 L50 55 L62 67 L62 88Z" fill="#3a1c3c"/>
+<path d="M33 51 L36 55 L33 54 L30 56Z M50 55 L52 58 L49 57Z" fill="${c.metalL}" fill-opacity=".45"/>
+<path d="M8 88 L8 74 Q20 66 35 72 Q50 78 62 70 L62 88Z" fill="#1c0c22"/>
+<path d="M40 28 q2 -2 4 0 q2 -2 4 0 M47 22 q1.4 -1.4 2.8 0 q1.4 -1.4 2.8 0 M15 28 q1.2 -1.2 2.4 0 q1.2 -1.2 2.4 0" fill="none" stroke="#2a1230" stroke-width=".9" stroke-linecap="round"/>
+${star4(55, 16, 2.6, c.metalL)}${star4(14, 18, 1.8, c.metalL, .8)}`;
+  },
+  // 심해의 눈과 촉수, 거품
+  abyss: c => {
+    const tent = (d: string) => `<path d="${d}" fill="none" stroke="${c.metalD}" stroke-width="3.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c.metal}" stroke-width="1" stroke-linecap="round" stroke-dasharray="0.1 2.4"/>`;
+    return `<circle cx="35" cy="46" r="28" fill="url(#h)"/>
+${tent('M14 88 C9 74 22 68 17 58 C14 52 19 47 23 51')}${tent('M56 88 C61 74 48 68 53 58 C56 52 51 47 47 51')}
+${tent('M26 88 C24 78 31 74 28 66')}${tent('M44 88 C46 78 39 74 42 66')}
+<path d="M17 44 Q35 26 53 44 Q35 62 17 44Z" fill="#031216" stroke="${c.metal}" stroke-width="1.2"/>
+<circle cx="35" cy="44" r="8.6" fill="${c.glow}" fill-opacity=".35" filter="url(#b)"/>
+<circle cx="35" cy="44" r="7.4" fill="${c.gem}"/><circle cx="35" cy="44" r="5.2" fill="${c.metal}"/>
+<ellipse cx="35" cy="44" rx="1.5" ry="5.6" fill="#000000"/>
+<circle cx="32.4" cy="41" r="1.4" fill="#ffffff" fill-opacity=".85"/>
+<path d="M17 44 Q35 26 53 44" fill="none" stroke="${c.metalL}" stroke-opacity=".5" stroke-width=".6"/>
+<circle cx="22" cy="24" r="2" fill="none" stroke="${c.metalL}" stroke-opacity=".6" stroke-width=".6"/><circle cx="26" cy="18" r="1.1" fill="none" stroke="${c.metalL}" stroke-opacity=".5" stroke-width=".5"/>
+<circle cx="50" cy="28" r="1.5" fill="none" stroke="${c.metalL}" stroke-opacity=".6" stroke-width=".5"/><circle cx="47" cy="21" r=".9" fill="none" stroke="${c.metalL}" stroke-opacity=".5" stroke-width=".5"/>
+<circle cx="35" cy="68" r="1.2" fill="none" stroke="${c.metalL}" stroke-opacity=".5" stroke-width=".5"/>`;
+  },
+  // 홀 두 자루 위의 왕관, 담비털 방석, 열 직업의 보석
+  crown: c => {
+    const CLASS_GEMS = ['#e04040', '#e0a030', '#f0e040', '#50d060', '#40c0e0', '#4070ff', '#9050ff', '#e050c0', '#ffffff', '#a02040'];
+    const ring = CLASS_GEMS.map((g, i) => {
+      const a = rad(-90 + i * 36), x = 35 + 25 * Math.cos(a), y = 48 + 25 * Math.sin(a);
+      return poly([[x, y - 2.2], [x + 1.6, y], [x, y + 2.2], [x - 1.6, y]], g, ` stroke="${c.metalD}" stroke-width=".4"`);
+    }).join('');
+    const scepter = (rot: number) => `<g transform="rotate(${rot} 35 50)"><rect x="34" y="24" width="2" height="44" rx="1" fill="${c.metalD}"/><rect x="34.4" y="24" width=".8" height="44" fill="${c.metalL}" fill-opacity=".5"/><circle cx="35" cy="23" r="2.6" fill="${c.metal}"/><circle cx="35" cy="23" r="1.2" fill="${c.gem}"/></g>`;
+    return `<circle cx="35" cy="46" r="27" fill="url(#h)"/>
+<circle cx="35" cy="48" r="25" fill="none" stroke="${c.metal}" stroke-opacity=".35" stroke-width=".6"/>
+${ring}${scepter(-32)}${scepter(32)}
+<ellipse cx="35" cy="62" rx="17" ry="4.6" fill="#f4eee4"/>
+<path d="M24 61 l.7 1.8 l-.7 1.2 l-.7 -1.2z M31 63 l.7 1.8 l-.7 1.2 l-.7 -1.2z M39 63 l.7 1.8 l-.7 1.2 l-.7 -1.2z M46 61 l.7 1.8 l-.7 1.2 l-.7 -1.2z" fill="#1a1416"/>
+<path d="M22 58 L20 37 L28 45 L35 30 L42 45 L50 37 L48 58Z" fill="${c.metal}" stroke="${c.metalD}" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M35 30 L42 45 L50 37 L48 58 L35 58Z" fill="${c.metalD}" fill-opacity=".35"/>
+<rect x="21.5" y="54" width="27" height="5" rx="1" fill="${c.metalD}"/>
+<circle cx="20" cy="37" r="1.9" fill="${c.metalL}"/><circle cx="35" cy="30" r="2.1" fill="${c.metalL}"/><circle cx="50" cy="37" r="1.9" fill="${c.metalL}"/>
+<path d="M35 45 l2.4 3.2 l-2.4 3.2 l-2.4 -3.2z" fill="${c.gem}" stroke="${c.metalL}" stroke-width=".5"/>
+<circle cx="27" cy="56.5" r="1.3" fill="#4070ff"/><circle cx="35" cy="56.5" r="1.5" fill="${c.gem}"/><circle cx="43" cy="56.5" r="1.3" fill="#50d060"/>
+<path d="M24 42 L26 52" stroke="#ffffff" stroke-opacity=".5" stroke-width=".7" stroke-linecap="round"/>`;
+  },
+  // 흰 빛이 삼각 프리즘을 지나 무지개로 갈라진다
+  prism: c => {
+    const bands = RAINBOW.map((col, i) => poly([[41.5, 47 + i * 0.9], [62, 38 + i * 6.6], [62, 44.6 + i * 6.6], [41.5, 47.9 + i * 0.9]], col, ' fill-opacity=".85"')).join('');
+    return `<circle cx="35" cy="48" r="27" fill="url(#h)"/>
+<path d="M8 36 L31 47" stroke="#ffffff" stroke-width="5" stroke-opacity=".25" filter="url(#b)"/>
+<path d="M8 36 L31 47" stroke="#ffffff" stroke-width="1.8"/>
+${bands}
+${poly([[35, 30], [49, 62], [21, 62]], '#ffffff', ` fill-opacity=".12" stroke="${c.metalL}" stroke-width="1.3" stroke-linejoin="round"`)}
+${poly([[35, 30], [49, 62], [38, 62]], '#ffffff', ' fill-opacity=".14"')}
+<path d="M31 47 L41.5 47.5" stroke="#ffffff" stroke-opacity=".7" stroke-width="1"/>
+<path d="M33 36 L26 54" stroke="#ffffff" stroke-opacity=".6" stroke-width=".7" stroke-linecap="round"/>
+${star4(18, 22, 2.6, RAINBOW[2])}${star4(52, 22, 2.2, RAINBOW[4])}${star4(16, 72, 2.2, RAINBOW[5])}${star4(52, 78, 1.8, RAINBOW[0])}${star4(28, 78, 1.6, RAINBOW[3])}`;
+  },
+  // 날개 달린 검과 후광
+  mythic: c => {
+    const wing = (side: number) => {
+      const out: string[] = [];
+      for (const [L, ry, col, n] of [[23, 2.6, c.metalL, 7], [15, 2.3, c.metal, 6], [8, 2, c.metalD, 4]] as const) {
+        for (let i = 0; i < n; i++) {
+          // 왼쪽 날개 기준 각도: 160°(조금 아래) ~ 250°(위쪽 바깥). 오른쪽은 거울로.
+          const a = 160 + i * (90 / (n - 1)), bx = 35 + side * 3, by = 46;
+          const mx = bx - side * (L / 2) * Math.cos(rad(a)), my = by + (L / 2) * Math.sin(rad(a));
+          const ang = side > 0 ? 180 - a : a;
+          out.push(`<ellipse cx="${r1(mx)}" cy="${r1(my)}" rx="${L / 2}" ry="${ry}" transform="rotate(${r1(ang)} ${r1(mx)} ${r1(my)})" fill="${col}" stroke="${c.metalD}" stroke-width=".3"/>`);
+        }
+      }
+      return out.join('');
+    };
+    const rays = Array.from({ length: 8 }, (_, i) => {
+      const a = rad(i * 45 + 22.5);
+      return `<path d="M35 46 L${r1(35 + 34 * Math.cos(a))} ${r1(46 + 34 * Math.sin(a))}" stroke="${c.metalL}" stroke-opacity=".18" stroke-width="1.2"/>`;
+    }).join('');
+    return `<circle cx="35" cy="46" r="30" fill="url(#h)"/>${rays}
+${wing(-1)}${wing(1)}
+<ellipse cx="35" cy="22" rx="8" ry="2.6" fill="none" stroke="${c.glow}" stroke-width="2.6" stroke-opacity=".4" filter="url(#b)"/>
+<ellipse cx="35" cy="22" rx="8" ry="2.6" fill="none" stroke="${c.metal}" stroke-width="1.1"/>
+${poly([[33.3, 33], [35, 26], [36.7, 33], [36.7, 64], [33.3, 64]], c.metalL, ` stroke="${c.metalD}" stroke-width=".4"`)}
+${poly([[35, 26], [36.7, 33], [36.7, 64], [35, 64]], c.metal, ' fill-opacity=".6"')}
+<path d="M35 34 L35 62" stroke="${c.gem}" stroke-width=".7" stroke-opacity=".8"/>
+<rect x="26.5" y="63.5" width="17" height="3" rx="1.5" fill="${c.metal}" stroke="${c.metalD}" stroke-width=".4"/>
+<rect x="34" y="66.5" width="2" height="9" fill="${c.metalD}"/>
+<circle cx="35" cy="77" r="2.3" fill="${c.gem}" stroke="${c.metal}" stroke-width=".6"/>
+<path d="M35 62.6 l1.8 2.4 l-1.8 2.4 l-1.8 -2.4z" fill="${c.gem}"/>
+${star4(35, 26, 3.2, '#ffffff')}`;
+  },
 };
 
 /** 모서리 장식 — 왼쪽 위 모서리(0,0) 기준 16×16 */
@@ -250,6 +363,11 @@ const CORNER: Record<Fancy, (c: BackPalette) => string> = {
   obsidian: c => `${poly([[0, 0], [12, 0], [7, 4], [4, 9], [0, 12]], '#050308', ` stroke="${c.metal}" stroke-width=".8"`)}<path d="M2 2 L6 5 L9 11 M6 5 L12 6" fill="none" stroke="${c.gem}" stroke-width=".8"/>`,
   crimson: c => `<path d="M1 14 C2 8 6 3 14 1" fill="none" stroke="${c.metalL}" stroke-width="1.2"/>${poly([[3.4, 8], [1.4, 6.6], [4.2, 6.4]], c.metalL)}${poly([[7, 3.8], [6.2, 1.6], [8.6, 3]], c.metalL)}<circle cx="9" cy="9" r="2" fill="${c.gem}"/>`,
   celestial: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/>${star5(7, 7, 4.2, c.metalL)}<circle cx="13" cy="5" r=".8" fill="${c.metalL}"/><circle cx="5" cy="13" r=".8" fill="${c.metalL}"/>`,
+  dawn: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/><circle cx="7" cy="7" r="2.6" fill="${c.glow}"/><path d="M7 2.4 L7 3.6 M11.6 7 L10.4 7 M10.3 3.7 L9.4 4.6 M3.7 10.3 L4.6 9.4 M2.4 7 L3.6 7 M7 11.6 L7 10.4" stroke="${c.metalL}" stroke-width=".8" stroke-linecap="round"/>`,
+  abyss: c => `<path d="M1 14 C1 6 6 2 12 2.6 C9 4.6 8 7.6 10.4 8.6" fill="none" stroke="${c.metal}" stroke-width="1.5" stroke-linecap="round"/><circle cx="2.6" cy="9" r=".6" fill="${c.metalL}"/><circle cx="4.6" cy="5" r=".6" fill="${c.metalL}"/><circle cx="8" cy="3" r=".6" fill="${c.metalL}"/>`,
+  crown: c => `<path d="M1 13 L1 1 L13 1" fill="none" stroke="${c.metalD}" stroke-width="1.2"/><path d="M3.4 11 L2.8 4.4 L5.4 6.8 L7.4 3.2 L9.4 6.8 L12 4.4 L11.4 11Z" fill="${c.metal}"/><circle cx="7.4" cy="8.6" r="1" fill="${c.gem}"/>`,
+  prism: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/>${poly([[7, 3], [11, 10], [3, 10]], '#ffffff', ` fill-opacity=".15" stroke="${c.metalL}" stroke-width=".8"`)}${RAINBOW.map((col, i) => `<path d="M9.6 ${7 + i * 0.5} L14 ${6 + i * 1.4}" stroke="${col}" stroke-width=".6"/>`).join('')}`,
+  mythic: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metalD}" stroke-width="1.2"/><ellipse cx="7" cy="5" rx="4.4" ry="1.4" transform="rotate(-20 7 5)" fill="${c.metalL}"/><ellipse cx="6.4" cy="7.6" rx="3.6" ry="1.3" transform="rotate(-35 6.4 7.6)" fill="${c.metal}"/><ellipse cx="5.4" cy="10" rx="2.8" ry="1.2" transform="rotate(-50 5.4 10)" fill="${c.metalD}"/>`,
 };
 
 /** 70×96 카드 뒷면 SVG */
@@ -271,13 +389,14 @@ export function cardBackSvg(frame: CardFrame): string {
   <radialGradient id="m" cx="40%" cy="38%" r="65%"><stop offset="0" stop-color="#ff6a50"/><stop offset=".6" stop-color="#c01020"/><stop offset="1" stop-color="#5a0610"/></radialGradient>
   <radialGradient id="s" cx="40%" cy="38%" r="65%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="${c.glow}"/><stop offset="1" stop-color="${c.metal}"/></radialGradient>
   <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  <clipPath id="c"><rect x="4" y="4" width="62" height="88" rx="4"/></clipPath>
   ${pattern}
 </defs>
 <rect width="70" height="96" rx="6" fill="url(#g)"/>
 <rect x="4" y="4" width="62" height="88" rx="4" fill="url(#p)"/>
 <rect x="4" y="4" width="62" height="88" rx="4" fill="none" stroke="${c.metal}" stroke-width="1.2" stroke-opacity=".85"/>
 <rect x="7.5" y="7.5" width="55" height="81" rx="3" fill="none" stroke="${c.metalD}" stroke-width="1"/>
-${fancy ? CENTER[frame](c) : centerPlain(c)}
+<g clip-path="url(#c)">${fancy ? CENTER[frame](c) : centerPlain(c)}</g>
 ${corner(9, 9, 1, 1)}${corner(61, 9, -1, 1)}${corner(9, 87, 1, -1)}${corner(61, 87, -1, -1)}
 <path d="M35 13 l3 3 l-3 3 l-3 -3z M35 77 l3 3 l-3 3 l-3 -3z" fill="${c.metal}"/>
 </svg>`;
@@ -303,6 +422,11 @@ const PARTICLE: Record<Fancy, (c: BackPalette) => string> = {
   obsidian: c => `${poly([[6, 0.5], [11, 9], [2, 11]], '#140c10', ` stroke="${c.gem}" stroke-width="1"`)}<path d="M6 3 L5 9" stroke="${c.gem}" stroke-width=".8"/>`,
   crimson: c => `<path d="M6 0.5 C11 3 11 9 6 11.5 C1 9 1 3 6 0.5Z" fill="${c.gem}"/><path d="M6 2 C8 5 8 8 6 10" fill="none" stroke="#7a0010" stroke-width=".6"/>`,
   celestial: c => star5(6, 6, 6, c.glow) + `<circle cx="6" cy="6" r="1.4" fill="#ffffff"/>`,
+  dawn: c => `<circle cx="6" cy="6" r="5.4" fill="${c.glow}" fill-opacity=".35"/><circle cx="6" cy="6" r="2.4" fill="#fff0d0"/>`,
+  abyss: c => `<circle cx="6" cy="6" r="4.6" fill="${c.gem}" fill-opacity=".12" stroke="${c.metalL}" stroke-width="1"/><circle cx="4.4" cy="4.4" r="1" fill="#ffffff" fill-opacity=".8"/>`,
+  crown: c => `<path d="M1.6 10 L1 3 L4 5.6 L6 1.6 L8 5.6 L11 3 L10.4 10Z" fill="${c.metal}" stroke="${c.metalD}" stroke-width=".6"/><circle cx="6" cy="7.6" r="1" fill="${c.gem}"/>`,
+  prism: () => poly([[6, 0.5], [11.5, 10], [0.5, 10]], RAINBOW[0], ' stroke="#ffffff" stroke-width=".8"'),
+  mythic: c => `<path d="M2 11 Q2 4 10 1 Q9 8 2 11Z" fill="#ffffff" stroke="${c.metal}" stroke-width=".5"/><path d="M2 11 L8 4" stroke="${c.metalD}" stroke-width=".5"/>`,
 };
 const particleCache = new Map<Fancy, string>();
 function particleUrl(frame: Fancy): string {
@@ -324,6 +448,11 @@ const DRIFT: Record<Fancy, { dy: [number, number]; spin: number; scale: number; 
   obsidian:  { dy: [-30, -14], spin: 160, scale: 0.4, spread: 12 },
   crimson:   { dy: [14, 28], spin: 260,  scale: 0.7, spread: 18 },
   celestial: { dy: [-12, 12], spin: 144, scale: 0,   spread: 16 },
+  dawn:      { dy: [-26, -12], spin: 0,  scale: 0.3, spread: 12 },
+  abyss:     { dy: [-30, -16], spin: 0,  scale: 1.3, spread: 8 },
+  crown:     { dy: [-14, 8], spin: 70,   scale: 0.3, spread: 14 },
+  prism:     { dy: [-12, 12], spin: 180, scale: 0,   spread: 16 },
+  mythic:    { dy: [16, 30], spin: 200,  scale: 0.8, spread: 20 },
 };
 
 function reducedMotion(): boolean {
@@ -339,6 +468,7 @@ function spawnParticle(frame: Fancy, x: number, y: number, burst: boolean): void
   p.style.left = `${x - size / 2 + (Math.random() - 0.5) * 10}px`;
   p.style.top = `${y - size / 2 + (Math.random() - 0.5) * 10}px`;
   p.style.backgroundImage = particleUrl(frame);
+  if (frame === 'prism') p.style.filter = `hue-rotate(${Math.floor(Math.random() * 360)}deg)`;
   let dx = (Math.random() - 0.5) * 2 * d.spread;
   let dy = d.dy[0] + Math.random() * (d.dy[1] - d.dy[0]);
   if (burst) { const a = Math.random() * Math.PI * 2; dx = Math.cos(a) * 26; dy = Math.sin(a) * 26; }
@@ -372,17 +502,33 @@ export function drawTrail(frame: CardFrame, from: { x: number; y: number }, to: 
  * 어렵게 얻는 프레임의 전투 카드 앞면 장식 규칙을 한 번 붙인다 — 바탕에 뒷면과 같은 무늬를 옅게 깔고,
  * 비용 원이 있는 왼쪽 위를 뺀 세 모서리에 장식을 단다. 날아가는 카드의 테두리·빛도 프레임 색으로.
  */
+/** 앞면 무늬 진하기. 천상의 별무늬는 글자 뒤에서 자글거려 눈이 아프다는 제보가 있어 옅게 (2026-12-01). */
+const FACE_TILE_OPACITY: Partial<Record<CardFrame, number>> = { celestial: 0.45 };
+
+const NEW_FRAME_SHADOW: Partial<Record<CardFrame, string>> = {
+  bronze: '0 0 8px rgba(200,136,80,.35)',
+  dawn: '0 0 14px rgba(255,160,100,.45)',
+  abyss: '0 0 16px rgba(32,192,176,.45),inset 0 0 8px rgba(64,255,224,.08)',
+  crown: '0 0 16px rgba(240,200,80,.5),0 0 4px rgba(232,48,64,.5)',
+  prism: '-3px 0 10px rgba(255,72,72,.55),3px 0 10px rgba(64,136,255,.55),0 -3px 10px rgba(255,224,64,.5),0 3px 10px rgba(64,208,96,.5)',
+  mythic: '0 0 18px rgba(255,240,192,.55),0 0 34px rgba(128,240,255,.3)',
+};
+
 export function installFrameStyles(): void {
   if (typeof document === 'undefined' || document.getElementById('frame-art-styles')) return;
   const rules: string[] = [];
   for (const f of FANCY_FRAMES) {
     const c = P[f], tile = TILES[f];
-    const tileUrl = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${tile.w}" height="${tile.h}" viewBox="0 0 ${tile.w} ${tile.h}">${tile.body(c)}</svg>`);
+    const tileUrl = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${tile.w}" height="${tile.h}" viewBox="0 0 ${tile.w} ${tile.h}"><g opacity="${FACE_TILE_OPACITY[f] ?? 1}">${tile.body(c)}</g></svg>`);
     const corner = (sx: number, sy: number) => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g transform="translate(${sx < 0 ? 16 : 0} ${sy < 0 ? 16 : 0}) scale(${sx} ${sy})">${CORNER[f](c)}</g></svg>`);
     rules.push(`.card.frame-${f}:not(.curse){background-image:${corner(-1, 1)},${corner(1, -1)},${corner(-1, -1)},${tileUrl};` +
       `background-position:top 2px right 2px,bottom 2px left 2px,bottom 2px right 2px,0 0;` +
       `background-repeat:no-repeat,no-repeat,no-repeat,repeat;background-size:14px 14px,14px 14px,14px 14px,${tile.w * 1.4}px ${tile.h * 1.4}px;}`);
     rules.push(`.deck-fly-card.frame-${f}{border-color:${c.metal};box-shadow:0 0 14px ${c.glow},0 4px 12px rgba(0,0,0,.6);}`);
+  }
+  // 2026-12-01에 새로 넣은 프레임은 style.css에 테두리 규칙이 없어서 여기서 만든다.
+  for (const [f, shadow] of Object.entries(NEW_FRAME_SHADOW)) {
+    rules.push(`.card.frame-${f}{border-width:${f === 'bronze' ? 2.5 : 3}px;border-color:${P[f as CardFrame].metal}!important;box-shadow:${shadow};}`);
   }
   const style = document.createElement('style');
   style.id = 'frame-art-styles';

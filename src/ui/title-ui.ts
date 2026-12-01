@@ -5,8 +5,8 @@ import { unlockProgress } from '../unlocks';
 import { CARD_DEFS } from '../content/cards';
 import { RELIC_LIST } from '../content/relics';
 import { isCurseLike } from './deck-overlay';
-import { FRAMES, getCardFrame, setCardFrame } from '../card-frame';
-import type { CardFrame } from '../card-frame';
+import { FRAMES, getCardFrame } from '../card-frame';
+import { openFramePicker } from './frame-picker';
 import { ic } from './art';
 import { cardBackUrl } from './art-cardback';
 import { t, getLang } from '../i18n';
@@ -203,27 +203,16 @@ export function renderTitle(): HTMLElement {
     row2.appendChild(accentBtn(`${ic('trophy')} ${t('리더보드')}`, 'leaderboard'));
     wrapper.appendChild(row2);
 
-    // Card frame selector
-    const currentFrame = getCardFrame();
+    // Card frame — 뒷면 미리보기와 이름을 보여 주는 버튼, 누르면 뒷면 격자에서 고른다 (frame-picker.ts)
+    const currentFrame = FRAMES.find((f) => f.id === getCardFrame()) ?? FRAMES[0];
     const frameBox = el('div', {
       style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '8px' },
     });
     frameBox.appendChild(el('span', { style: { color: 'var(--muted)', fontSize: '12px' } }, t('카드 프레임')));
-    const frameSelect = document.createElement('select');
-    frameSelect.className = 'frame-select';
-    for (const f of FRAMES) {
-      const unlocked = f.check();
-      const opt = document.createElement('option');
-      opt.value = f.id;
-      opt.textContent = unlocked ? `${f.emoji} ${f.name}` : `🔒 ${f.name} — ${f.unlockLabel}`;
-      opt.disabled = !unlocked;
-      opt.selected = f.id === currentFrame;
-      frameSelect.appendChild(opt);
-    }
-    frameSelect.onchange = () => { setCardFrame(frameSelect.value as CardFrame); rebuild(); };
-    frameBox.appendChild(frameSelect);
-    // 고른 프레임의 카드 뒷면 미리보기 — 어렵게 얻는 프레임은 그림이 다 다르다
-    frameBox.appendChild(el('div', { class: 'frame-back-preview', style: { backgroundImage: cardBackUrl(currentFrame) } }));
+    const frameBtn = el('button', { class: 'frame-open-btn', onClick: () => openFramePicker(() => rebuild()) });
+    frameBtn.appendChild(el('span', { class: 'frame-back-preview', style: { backgroundImage: cardBackUrl(currentFrame.id) } }));
+    frameBtn.appendChild(el('span', {}, `${currentFrame.name} ▸`));
+    frameBox.appendChild(frameBtn);
     wrapper.appendChild(frameBox);
 
     // Title (칭호) selector

@@ -50,11 +50,20 @@ test('제목 화면에서 칭호와 카드 프레임을 고를 수 있다', asyn
   await page.waitForTimeout(1200);
   await dismissNotices(page);
 
-  const selects = page.locator('select.frame-select');
-  await expect(selects).toHaveCount(2);
-
   // 아무것도 달성하지 않은 상태 → 칭호는 전부 잠겨 있어야 한다
-  const titleSelect = selects.nth(1);
+  const titleSelect = page.locator('select.frame-select');
+  await expect(titleSelect).toHaveCount(1);
   const enabled = await titleSelect.locator('option:not(:disabled)').allTextContents();
   expect(enabled).toEqual(['칭호 없음']);
+
+  // 카드 프레임은 뒷면 격자 창에서 고른다. 처음엔 기본만 열려 있고 잠긴 칸은 눌러도 안 바뀐다.
+  await page.locator('.frame-open-btn').click();
+  await expect(page.locator('.frame-tile')).toHaveCount(17);
+  await expect(page.locator('.frame-tile:not(.locked)')).toHaveCount(1);
+  // 잠긴 칸은 aria-disabled라 Playwright가 풀리길 기다린다 — 그래도 눌러 보려고 force
+  await page.locator('.frame-tile[data-frame="celestial"]').click({ force: true });
+  await expect(page.locator('.frame-picker-overlay')).toHaveCount(1);
+  await page.locator('.frame-tile[data-frame="default"]').click();
+  await expect(page.locator('.frame-picker-overlay')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('dod_card_frame'))).toBe('default');
 });

@@ -166,6 +166,15 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['endless-ui', 'renderLeaderboard', () => {}],
   ];
 
+  it('카드 프레임 고르기 창 (잠긴 칸의 조건·진행도까지)', async () => {
+    document.body.innerHTML = '';
+    const { openFramePicker } = await import('./ui/frame-picker');
+    openFramePicker(() => {});
+    const root = document.querySelector<HTMLElement>('.frame-picker-overlay')!;
+    expect(root.querySelectorAll('.frame-tile.locked').length).toBeGreaterThan(0);
+    expect([...new Set(hangulIn(root))]).toEqual([]);
+  });
+
   let state: typeof import('./state');
   function standOn(kind: 'reward' | 'shop' | 'rest') {
     const run = state.getRun();

@@ -4,7 +4,7 @@ import { loadStats } from './stats';
 import { t } from './i18n';
 import { SYNERGY_SETS } from './content/relics';
 
-const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage'];
+export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage'];
 
 /**
  * 적 도감 전체 수. content/enemies를 여기서 불러오면 순환 import(achievements →

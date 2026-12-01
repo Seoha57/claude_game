@@ -1,8 +1,16 @@
 import { t } from './i18n';
+import { ACHIEVEMENTS, ALL_CLASSES } from './achievements';
+import { loadStats } from './stats';
+import { getAllDailyResults } from './daily';
+import { getAttendance } from './daily-attendance';
+import { CARD_DEFS } from './content/cards';
+import { RELIC_LIST } from './content/relics';
 
 const STORAGE_KEY = 'dod_card_frame';
 
-export type CardFrame = 'default' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'sapphire' | 'emerald' | 'amethyst' | 'obsidian' | 'crimson' | 'celestial';
+export type CardFrame =
+  | 'default' | 'bronze' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'sapphire' | 'dawn' | 'emerald'
+  | 'amethyst' | 'obsidian' | 'crimson' | 'abyss' | 'celestial' | 'crown' | 'prism' | 'mythic';
 
 export interface FrameDef {
   id: CardFrame;
@@ -10,15 +18,24 @@ export interface FrameDef {
   emoji: string;
   unlockLabel: string;
   check: () => boolean;
+  /** 해금까지 [지금, 목표] — 프레임 고르기 화면에 "12/15"로 보인다. 둘 중 하나뿐인 조건은 없음. */
+  progress?: () => [number, number];
 }
 
-function readStats(): any {
-  try { return JSON.parse(localStorage.getItem('dod_stats') ?? '{}'); } catch { return {}; }
-}
-function readAch(): any {
+// 화면에 숫자를 손으로 적지 않는다(CLAUDE.md). 조건 숫자는 여기 한 곳에 두고 문구도 이걸로 만든다.
+// 2026-12-01: 황금은 "도감 50%"라고 적혀 있었지만 실제 조건은 카드·유물 62종이었다(지금 도감은 456종이라
+// 14%). 이미 연 사람이 잃지 않게 조건은 두고 문구를 맞췄다. 에메랄드는 "7캐릭"이라 적혀 있었는데 직업이
+// 열 개로 늘었다. 진홍은 해금된 최고 등반(dod_ascension ≥ 7)을 봐서 A6만 깨도 열렸다 — A7을 깨야 연다.
+const N = {
+  bronzeDays: 7, silverWins: 5, goldCodex: 62, diamondAch: 15, sapphireWave: 20, dawnDaily: 10,
+  obsidianAch: 22, crimsonAsc: 7, abyssWave: 40,
+};
+const tn = (korean: string, n: number) => t(korean).replace('{n}', String(n));
+
+function readAch(): { unlocked?: string[]; perCharClear?: Record<string, boolean>; perCharTrue?: Record<string, boolean> } {
   try { return JSON.parse(localStorage.getItem('dod_achievements') ?? '{}'); } catch { return {}; }
 }
-function readCodex(): any {
+function readCodex(): { cards?: string[]; relics?: string[] } {
   try { return JSON.parse(localStorage.getItem('dod_codex') ?? '{}'); } catch { return {}; }
 }
 function readEndless(): number {
@@ -27,19 +44,57 @@ function readEndless(): number {
     return raw ? parseInt(raw, 10) || 0 : 0;
   } catch { return 0; }
 }
+const wins = () => { const s = loadStats(); return (s.totalWins ?? 0) + (s.totalTrueWins ?? 0); };
+const achCount = () => readAch().unlocked?.length ?? 0;
+const hasAch = (id: string) => (readAch().unlocked ?? []).includes(id);
+const codexAny = () => { const c = readCodex(); return (c.cards?.length ?? 0) + (c.relics?.length ?? 0); };
+const bestAsc = () => { const s = loadStats(); return Math.max(-1, ...ALL_CLASSES.map((c) => s.perCharacter[c]?.bestAscension ?? -1)); };
+const dailyClears = () => getAllDailyResults().filter((r) => r.outcome === 'won' || r.outcome === 'true_won').length;
+const classCount = (k: 'perCharClear' | 'perCharTrue') => { const m = readAch()[k] ?? {}; return ALL_CLASSES.filter((c) => m[c]).length; };
+
+/** 도감 화면과 같은 기준 — 저주를 뺀 모든 카드와 모든 유물. 지금 정의에 있는 것만 센다. */
+const CURSES = new Set(['wound', 'decay', 'parasite', 'doubt']);
+function codexFull(): [number, number] {
+  const cards = Object.keys(CARD_DEFS).filter((id) => !CURSES.has(id));
+  const c = readCodex(), seenC = new Set(c.cards ?? []), seenR = new Set(c.relics ?? []);
+  const have = cards.filter((id) => seenC.has(id)).length + RELIC_LIST.filter((r) => seenR.has(r.id)).length;
+  return [have, cards.length + RELIC_LIST.length];
+}
 
 export const FRAMES: FrameDef[] = [
   { id: 'default', get name() { return t('기본'); }, emoji: '🃏', unlockLabel: '', check: () => true },
-  { id: 'silver', get name() { return t('은빛'); }, emoji: '🥈', get unlockLabel() { return t('5승 달성'); }, check: () => { const s = readStats(); return (s.totalWins ?? 0) + (s.totalTrueWins ?? 0) >= 5; } },
-  { id: 'gold', get name() { return t('황금'); }, emoji: '🥇', get unlockLabel() { return t('도감 50%'); }, check: () => { const c = readCodex(); return ((c.cards?.length ?? 0) + (c.relics?.length ?? 0)) >= 62; } },
-  { id: 'diamond', get name() { return t('다이아'); }, emoji: '💎', get unlockLabel() { return t('업적 15개'); }, check: () => (readAch().unlocked?.length ?? 0) >= 15 },
-  { id: 'ruby', get name() { return t('루비'); }, emoji: '🔴', get unlockLabel() { return t('진엔딩 달성'); }, check: () => (readStats().totalTrueWins ?? 0) >= 1 },
-  { id: 'sapphire', get name() { return t('사파이어'); }, emoji: '🔵', get unlockLabel() { return t('무한 웨이브 20'); }, check: () => readEndless() >= 20 },
-  { id: 'emerald', get name() { return t('에메랄드'); }, emoji: '🟢', get unlockLabel() { return t('7캐릭 클리어'); }, check: () => { const a = readAch(); return (a.unlocked ?? []).includes('all_classes_win'); } },
-  { id: 'amethyst', get name() { return t('자수정'); }, emoji: '🟣', get unlockLabel() { return t('등반 A5 클리어'); }, check: () => { const a = readAch(); return (a.unlocked ?? []).includes('asc5'); } },
-  { id: 'obsidian', get name() { return t('흑요석'); }, emoji: '⚫', get unlockLabel() { return t('업적 22개'); }, check: () => (readAch().unlocked?.length ?? 0) >= 22 },
-  { id: 'crimson', get name() { return t('진홍'); }, emoji: '🩸', get unlockLabel() { return t('등반 A7 클리어'); }, check: () => { try { return parseInt(localStorage.getItem('dod_ascension') ?? '0', 10) >= 7; } catch { return false; } } },
-  { id: 'celestial', get name() { return t('천상'); }, emoji: '✨', get unlockLabel() { return t('등반 A10 클리어'); }, check: () => { const a = readAch(); return (a.unlocked ?? []).includes('asc10'); } },
+  { id: 'bronze', get name() { return t('청동'); }, emoji: '🥉', get unlockLabel() { return tn('출석 {n}일', N.bronzeDays); },
+    check: () => getAttendance().totalDays >= N.bronzeDays, progress: () => [getAttendance().totalDays, N.bronzeDays] },
+  { id: 'silver', get name() { return t('은빛'); }, emoji: '🥈', get unlockLabel() { return tn('{n}승 달성', N.silverWins); },
+    check: () => wins() >= N.silverWins, progress: () => [wins(), N.silverWins] },
+  { id: 'gold', get name() { return t('황금'); }, emoji: '🥇', get unlockLabel() { return tn('카드·유물 {n}종 발견', N.goldCodex); },
+    check: () => codexAny() >= N.goldCodex, progress: () => [codexAny(), N.goldCodex] },
+  { id: 'diamond', get name() { return t('다이아'); }, emoji: '💎', get unlockLabel() { return tn('업적 {n}개', N.diamondAch); },
+    check: () => achCount() >= N.diamondAch, progress: () => [achCount(), N.diamondAch] },
+  { id: 'ruby', get name() { return t('루비'); }, emoji: '🔴', get unlockLabel() { return t('진엔딩 달성'); },
+    check: () => (loadStats().totalTrueWins ?? 0) >= 1 },
+  { id: 'sapphire', get name() { return t('사파이어'); }, emoji: '🔵', get unlockLabel() { return tn('무한 웨이브 {n}', N.sapphireWave); },
+    check: () => readEndless() >= N.sapphireWave, progress: () => [readEndless(), N.sapphireWave] },
+  { id: 'dawn', get name() { return t('여명'); }, emoji: '🌅', get unlockLabel() { return tn('오늘의 도전 {n}번 클리어', N.dawnDaily); },
+    check: () => dailyClears() >= N.dawnDaily, progress: () => [dailyClears(), N.dawnDaily] },
+  { id: 'emerald', get name() { return t('에메랄드'); }, emoji: '🟢', get unlockLabel() { return tn('{n}직업 모두 클리어', ALL_CLASSES.length); },
+    check: () => hasAch('all_classes_win'), progress: () => [classCount('perCharClear'), ALL_CLASSES.length] },
+  { id: 'amethyst', get name() { return t('자수정'); }, emoji: '🟣', get unlockLabel() { return t('등반 A5 클리어'); },
+    check: () => hasAch('asc5') },
+  { id: 'obsidian', get name() { return t('흑요석'); }, emoji: '⚫', get unlockLabel() { return tn('업적 {n}개', N.obsidianAch); },
+    check: () => achCount() >= N.obsidianAch, progress: () => [achCount(), N.obsidianAch] },
+  { id: 'crimson', get name() { return t('진홍'); }, emoji: '🩸', get unlockLabel() { return t('등반 A7 클리어'); },
+    check: () => bestAsc() >= N.crimsonAsc },
+  { id: 'abyss', get name() { return t('심연'); }, emoji: '🐙', get unlockLabel() { return tn('무한 웨이브 {n}', N.abyssWave); },
+    check: () => readEndless() >= N.abyssWave, progress: () => [readEndless(), N.abyssWave] },
+  { id: 'celestial', get name() { return t('천상'); }, emoji: '✨', get unlockLabel() { return t('등반 A10 클리어'); },
+    check: () => hasAch('asc10') },
+  { id: 'crown', get name() { return t('왕관'); }, emoji: '👑', get unlockLabel() { return tn('{n}직업 모두 진엔딩', ALL_CLASSES.length); },
+    check: () => hasAch('all_classes_true'), progress: () => [classCount('perCharTrue'), ALL_CLASSES.length] },
+  { id: 'prism', get name() { return t('프리즘'); }, emoji: '🌈', get unlockLabel() { return t('카드·유물 도감 완성'); },
+    check: () => { const [a, b] = codexFull(); return a >= b; }, progress: codexFull },
+  { id: 'mythic', get name() { return t('신화'); }, emoji: '🪽', get unlockLabel() { return t('업적 모두 달성'); },
+    check: () => achCount() >= ACHIEVEMENTS.length, progress: () => [Math.min(achCount(), ACHIEVEMENTS.length), ACHIEVEMENTS.length] },
 ];
 
 export function getCardFrame(): CardFrame {
