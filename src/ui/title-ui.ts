@@ -200,6 +200,7 @@ export function renderTitle(): HTMLElement {
     const row2 = el('div', { style: { display: 'flex', gap: '8px', marginTop: '6px', justifyContent: 'center', flexWrap: 'wrap' } });
     row2.appendChild(accentBtn(`${ic('daily')} ${t('오늘의 도전')}`, 'daily'));
     row2.appendChild(accentBtn(`${ic('sword')} ${t('챌린지 모드')}`, 'challenge'));
+    row2.appendChild(accentBtn(`${ic('crown')} ${t('시련의 탑')}`, 'tower'));
     row2.appendChild(accentBtn(`${ic('trophy')} ${t('리더보드')}`, 'leaderboard'));
     wrapper.appendChild(row2);
 

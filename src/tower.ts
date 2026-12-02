@@ -1,0 +1,141 @@
+// 시련의 탑 (2026-12-02) — 일반 런에서 깎은 덱을 저장해 두고, 그 덱으로 30웨이브를 난이도 1~20단계로 오른다.
+//
+// - 저장: 3챕터 보스를 깬 런에서 "덱 저장". 칸은 모두 합쳐 3개다(직업별이 아니다). 덱·유물·최대 HP·최대 에너지를
+//   통째로 남긴다(보스 유물로 오른 에너지까지). 물약·골드·열쇠는 안 남긴다. 저장한 덱은 몇 번이고 다시 쓴다.
+// - 진행: 캐릭터 선택이 없다. 덱을 고르면 그 덱의 직업으로 들어간다. 웨이브 규칙·성장 보상·휴식은
+//   무한 던전(run/rules.ts endless*)을 그대로 쓰고, 난이도 배수만 더 얹는다(towerHpMult·towerStrBonus).
+// - 해금: 어떤 덱으로든 N단계를 깨면 N+1이 열린다. 무한 던전 기록(최고 웨이브·리더보드·칭호·프레임)과는 섞지 않는다.
+import type { CardInstance, CharacterClass, RunState } from './types';
+import { markDirty } from './sync/sync';
+
+export const TOWER_SLOTS = 3;
+export const TOWER_WAVES = 30;
+export const TOWER_LEVELS = 20;
+
+export const SAVED_DECKS_KEY = 'dod_saved_decks';
+export const TOWER_BEST_KEY = 'dod_tower_best';
+
+export interface SavedDeck {
+  id: string;
+  cls: CharacterClass;
+  cards: Omit<CardInstance, 'uid'>[];
+  relics: string[];
+  maxHp: number;
+  maxEnergy: number;
+  /** 저장한 런의 등반 단계 (칸에 보여 주기만 한다) */
+  ascension: number;
+  /** 진엔딩까지 깬 런인가 (칸에 보여 주기만 한다) */
+  trueWin?: boolean;
+  savedAt: number;
+  /** 이 덱으로 깬 가장 높은 단계 */
+  best?: number;
+  /** 성장 보상을 이미 받은 단계 (tower-growth.ts) — 단계마다 처음 깰 때 한 번 */
+  grown?: number[];
+}
+
+/**
+ * 난이도 — 무한 던전 웨이브 배수 위에 곱하고(HP), 웨이브 힘에 더한다(힘). 1단계는 게임을 깬 덱이면 대개 깨고,
+ * 덱이 단계마다 자라며(tower-growth.ts) 오르면 20단계는 한 자릿수 %가 되게 맞췄다.
+ * 봇 사다리(단계마다 3번, 처음 깨면 성장): 1단계 첫 판 79%, 10단계 45%, 15단계 18%, 20단계 5%.
+ * 표와 버린 후보는 tools/tower-sim.ts 머리 주석.
+ */
+export const TOWER_TUNING = { hpBase: 0.4, hpPerLevel: 0.04, strEvery: 3, strBase: -2 };
+
+export function towerHpMult(level: number): number {
+  return TOWER_TUNING.hpBase + TOWER_TUNING.hpPerLevel * (level - 1);
+}
+
+/** 웨이브 힘(무한 던전: 3웨이브마다 +1)에 더한다. 음수면 낮은 단계에서 적 힘을 덜어 준다(합이 0 아래면 0). */
+export function towerStrBonus(level: number): number {
+  return TOWER_TUNING.strBase + Math.floor((level - 1) / TOWER_TUNING.strEvery);
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** 언제나 길이 TOWER_SLOTS — 빈 칸은 null */
+export function loadSavedDecks(): (SavedDeck | null)[] {
+  const raw = readJson<unknown>(SAVED_DECKS_KEY, []);
+  const list = Array.isArray(raw) ? raw : [];
+  return Array.from({ length: TOWER_SLOTS }, (_, i) => {
+    const d = list[i] as SavedDeck | null | undefined;
+    return d && typeof d === 'object' && Array.isArray(d.cards) && d.cls ? d : null;
+  });
+}
+
+export function writeSavedDecks(decks: (SavedDeck | null)[]): void {
+  try {
+    localStorage.setItem(SAVED_DECKS_KEY, JSON.stringify(decks));
+  } catch {
+    // ignore storage errors
+  }
+  markDirty();
+}
+
+export function deckFromRun(run: RunState): SavedDeck {
+  const p = run.player;
+  return {
+    id: `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
+    cls: run.characterClass,
+    cards: p.deck.map(({ defId, upgraded, bonusDamage }) => ({
+      defId, ...(upgraded ? { upgraded } : {}), ...(bonusDamage ? { bonusDamage } : {}),
+    })),
+    relics: p.relics.slice(),
+    maxHp: p.maxHp,
+    maxEnergy: p.maxEnergy,
+    ascension: run.ascension,
+    ...(run.chapter >= 4 && run.winRecorded ? { trueWin: true } : {}),
+    savedAt: Date.now(),
+  };
+}
+
+/** 저장할 수 있는 런인가 — 3챕터 보스를 깬 런(승리로 센 런)만. 이 런을 이미 저장했으면 false. */
+export function canSaveRunDeck(run: RunState | null): boolean {
+  return !!run && !!run.winRecorded && !run.endless && !run.deckSavedId;
+}
+
+export function saveRunDeck(run: RunState, slot: number): SavedDeck {
+  const decks = loadSavedDecks();
+  const deck = deckFromRun(run);
+  decks[slot] = deck;
+  writeSavedDecks(decks);
+  run.deckSavedId = deck.id;
+  return deck;
+}
+
+export function deleteSavedDeck(slot: number): void {
+  const decks = loadSavedDecks();
+  decks[slot] = null;
+  writeSavedDecks(decks);
+}
+
+export function getTowerBest(): number {
+  const v = readJson<number>(TOWER_BEST_KEY, 0);
+  return Math.min(TOWER_LEVELS, Math.max(0, Number(v) || 0));
+}
+
+/** 고를 수 있는 가장 높은 단계 */
+export function towerUnlockedLevel(): number {
+  return Math.min(TOWER_LEVELS, getTowerBest() + 1);
+}
+
+/** N단계를 깼다. 새로 연 단계를 돌려준다(없으면 0). 덱별 최고 기록도 남긴다. */
+export function recordTowerClear(level: number, deckId?: string): number {
+  const prevBest = getTowerBest();
+  if (level > prevBest) {
+    try { localStorage.setItem(TOWER_BEST_KEY, String(level)); } catch { /* ignore */ }
+  }
+  if (deckId) {
+    const decks = loadSavedDecks();
+    const d = decks.find((x) => x?.id === deckId);
+    if (d && level > (d.best ?? 0)) { d.best = level; writeSavedDecks(decks); }
+  }
+  markDirty();
+  return level > prevBest && level < TOWER_LEVELS ? level + 1 : 0;
+}

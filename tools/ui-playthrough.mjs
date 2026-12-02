@@ -4,7 +4,7 @@
 //   npm run check:playthrough -- gunner thief # 고른 직업만
 //   npm run check:playthrough -- --lang en    # 영어로
 //   npm run check:playthrough -- --random --seed 7  # 화면마다 누를 수 있는 것 중 무작위로 (상점 구매·대장간·물약·리롤·일반 엔딩 등)
-//   npm run check:playthrough -- --endless    # 엔딩 화면에서 무한 던전으로 들어가 웨이브 21까지 (보상·단련 고르기·휴식·보스 웨이브)
+//   npm run check:playthrough -- --endless    # 3챕터 갈림길(열쇠가 없으면 엔딩 화면)에서 무한 던전으로 들어가 웨이브 21까지 (보상·단련 고르기·휴식·보스 웨이브)
 //
 // 시뮬(tools/*-sim.ts)은 게임 규칙만 돌리고 화면은 안 거친다. 이건 그 반대로, 화면 버튼을 눌러서만 진행한다.
 // "어떤 순서로 누르면 멈춘다", "이 화면에서 누를 게 없다", "페이지 오류" 같은 걸 잡으려고 2026-12-01에 만들었다.
@@ -44,6 +44,7 @@ const L = {
   toMap: ['지도로 돌아가기', 'Return to Map'],
   skip: ['건너뛰기', 'Skip', '계속', 'Continue'],
   endless: ['무한 던전 도전', 'Endless Dungeon'],
+  endlessChoice: ['무한 던전으로', 'To the Endless Dungeon'],
   quit: ['그만두기', 'Give Up'],
   temper: ['단련', 'Temper'],
   rest: ['휴식', 'Rest'],
@@ -243,6 +244,13 @@ async function botRun(browser, cls) {
         did = (await tapText(L.temper)) || (await tapAnyButton());
         break;
       case 'true_ending_choice':
+        // 무한 던전 모드는 갈림길의 "무한 던전으로"로 들어간다 (열쇠가 없는 런은 승리 화면의 버튼으로)
+        if (ENDLESS && !endlessIn) {
+          did = await tapText(L.endlessChoice);
+          await page.waitForTimeout(400);
+          endlessIn = (await read().catch(() => st)).screen === 'endless_wave_clear';
+          break;
+        }
         did = RANDOM ? await tapPick(`#app button:not(${SKIP_SELECTOR})`) : ((await tapText(L.trueEnding)) || (await tapAnyButton()));
         break;
       default:

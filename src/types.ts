@@ -195,7 +195,7 @@ export interface MapNode {
   visited: boolean;
 }
 
-export type Screen = 'title' | 'character_select' | 'map' | 'combat' | 'reward' | 'rest' | 'shop' | 'chapter_clear' | 'win' | 'lose' | 'event' | 'true_ending_choice' | 'true_win' | 'stats' | 'help' | 'codex' | 'achievements' | 'neow_blessing' | 'sync' | 'daily' | 'history' | 'endless_wave_clear' | 'endless_result' | 'leaderboard' | 'settings' | 'challenge';
+export type Screen = 'title' | 'character_select' | 'map' | 'combat' | 'reward' | 'rest' | 'shop' | 'chapter_clear' | 'win' | 'lose' | 'event' | 'true_ending_choice' | 'true_win' | 'stats' | 'help' | 'codex' | 'achievements' | 'neow_blessing' | 'sync' | 'daily' | 'history' | 'endless_wave_clear' | 'endless_result' | 'leaderboard' | 'settings' | 'challenge' | 'tower';
 
 export type CharacterClass = 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage';
 
@@ -232,9 +232,13 @@ export interface RunState {
     bonusDot?: number;
     /** 판금: 전투 시작 시 금속화 +N (2026-12-01) */
     bonusPlating?: number;
-    /** 들어올 때 직업별로 얹은 최대 HP (rules.ts ENDLESS_ENTRY_HP) */
+    /** 들어올 때 직업별로 얹은 최대 HP (state.ts ENDLESS_ENTRY_HP) */
     entryHp?: number;
+    /** 시련의 탑 런이면 (src/tower.ts) — 단계와 덱. 웨이브 30을 깨면 끝난다. */
+    tower?: { level: number; deckId: string; cleared?: boolean; unlocked?: number; growth?: boolean };
   };
+  /** 이 런의 덱을 시련의 탑 칸에 저장했다 (같은 런을 두 번 저장하지 않게) */
+  deckSavedId?: string;
   dailyConfig?: {
     date: string;
     constraintId: string;

@@ -10,6 +10,7 @@ import { getEffectiveDef } from '../content/cards';
 import { isCurseLike } from './deck-overlay';
 import type { RunState } from '../types';
 import { CHARACTER_SVG, CHAR_NAMES, artEl, ic } from './art';
+import { saveDeckButton } from './tower-ui';
 import { shareRun } from './share-run';
 import { chapterClearHeal, bossRelicChoices, applyBossRelicOnPickup as applyRelicPickup } from '../run/rules';
 import { t } from '../i18n';
@@ -183,6 +184,7 @@ export function renderWin(): HTMLElement {
       style: { background: 'var(--accent-2)', color: 'white' },
       onClick: () => startEndless(),
     }, t('무한 던전 도전')),
+    saveDeckButton(run),
     againButton(run),
     el('button', { onClick: () => endRun() }, t('제목 화면으로')),
   );
@@ -203,7 +205,7 @@ export function renderTrueEndingChoice(): HTMLElement {
     ),
     el(
       'div',
-      { style: { display: 'flex', gap: '16px', marginTop: '20px' } },
+      { style: { display: 'flex', gap: '12px', marginTop: '20px', flexWrap: 'wrap', justifyContent: 'center' } },
       el(
         'button',
         {
@@ -220,6 +222,17 @@ export function renderTrueEndingChoice(): HTMLElement {
         },
         t('차원의 문으로 (진엔딩 도전)'),
       ),
+      // 세 갈래 (2026-12-02): 진엔딩에 도전하다 죽으면 무한 던전에 못 들어가서, 갈림길에서 미리 고르게 했다.
+      // 진엔딩을 깨면 진엔딩 화면에서도 들어갈 수 있다.
+      el(
+        'button',
+        {
+          class: 'choice-endless-btn',
+          style: { background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)' },
+          onClick: () => { if (getScreen() === 'true_ending_choice') startEndless(); },
+        },
+        t('무한 던전으로'),
+      ),
       el(
         'button',
         {
@@ -229,6 +242,8 @@ export function renderTrueEndingChoice(): HTMLElement {
         t('여기서 멈춘다 (일반 엔딩)'),
       ),
     ),
+    // 무한 던전·진엔딩으로 가면 이 런의 덱을 저장할 기회가 사라지므로 갈림길에서도 저장할 수 있다
+    saveDeckButton(run),
     (() => { const d = el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginTop: '20px' } }); d.innerHTML = `${ic('key')} ${run.player.keys.length}/3 ${t('획득')}`; return d; })(),
   );
 }
@@ -265,6 +280,7 @@ export function renderTrueWin(): HTMLElement {
       style: { marginTop: '20px', background: 'var(--accent-2)', color: 'white' },
       onClick: () => startEndless(),
     }, t('무한 던전 도전')),
+    saveDeckButton(run),
     againButton(run),
     el('button', { style: { marginTop: '8px' }, onClick: () => endRun() }, t('제목 화면으로')),
   );
@@ -334,6 +350,7 @@ export function renderLose(): HTMLElement {
       style: { background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)', fontSize: '13px', padding: '8px 16px' },
       onClick: () => shareRun(run, false),
     }, t('결과 공유')),
+    saveDeckButton(run),
     againButton(run),
     el('button', { onClick: () => endRun() }, t('제목 화면으로')),
   );

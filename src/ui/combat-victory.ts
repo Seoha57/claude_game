@@ -1,6 +1,7 @@
 // 전투 승리 화면 — 보상으로 넘어가기 전 한 장짜리 화면.
 // combat-ui.ts에서 떼어냈다. 전투 로직과는 승리 보상 적용만 공유한다.
 import { el } from './dom';
+import { TOWER_WAVES } from '../tower';
 import { getRun, setCombat, setScreen } from '../state';
 import { bossDefeatFlavor } from '../content/lore';
 import { applyVictoryRewards } from '../run/rules';
@@ -41,9 +42,10 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
         el('button', {
           onClick: () => {
             setCombat(null);
-            setScreen('endless_wave_clear');
+            // 시련의 탑은 마지막 웨이브를 깨면 끝난다
+            setScreen(run.endless?.tower && wave >= TOWER_WAVES ? 'endless_result' : 'endless_wave_clear');
           },
-        }, t('다음 웨이브')),
+        }, run.endless?.tower && wave >= TOWER_WAVES ? t('탑 정복!') : t('다음 웨이브')),
       ),
     );
   }

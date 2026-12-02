@@ -8,7 +8,9 @@
 // 사람보다 못 두는 것: 선택지 하나하나의 판단(아래 정책 함수들). 모든 캐릭터에
 // 같은 기준을 쓰므로 직업 간 비교와 변경 전후 비교에는 쓸 만하다.
 
-import { startNewRun, getRun, makeCard, startNextChapter, canAddCard, enterEndless } from '../state';
+import { startNewRun, getRun, makeCard, startNextChapter, canAddCard, enterEndless, startTowerRun } from '../state';
+import { TOWER_WAVES } from '../tower';
+import type { SavedDeck } from '../tower';
 import { ACHIEVEMENTS } from '../achievements';
 import { CARD_DEFS, canUpgrade, getEffectiveDef } from '../content/cards';
 import { startNode, nextNodes } from '../map/map';
@@ -422,6 +424,27 @@ export function simulateEndless(run: RunState, maxWaves = 60): EndlessOutcome {
   }
 
   return { wavesCleared: endless.wave, score: calcEndlessScore(run) };
+}
+
+/**
+ * 시련의 탑 한 판 (src/tower.ts) — 저장한 덱으로 level단계 30웨이브. 웨이브 규칙은 simulateEndless와 같고
+ * startTowerRun이 난이도와 직업 입장 보정을 건다. 깬 웨이브 수(30이면 클리어)를 돌려준다.
+ */
+export function simulateTower(deck: SavedDeck, level: number, seed: number): number {
+  startTowerRun(deck, level, seed);
+  const run = getRun();
+  const endless = run.endless!;
+  while (endless.wave < TOWER_WAVES) {
+    const wave = ++endless.wave;
+    if (isEndlessRestWave(wave)) { applyEndlessRest(run); continue; }
+    const enemyIds = endlessEncounterIds(run, wave);
+    run.combatEnemyDefIds = enemyIds.slice();
+    const result = simulateCombat(run.player, enemyIds, endlessCombatSeed(run, wave), (cs) => applyEndlessScaling(run, cs, wave));
+    if (result !== 'won') return wave - 1;
+    applyVictoryRewards(run, null);
+    if (hasEndlessReward(wave)) takeEndlessReward(run);
+  }
+  return TOWER_WAVES;
 }
 
 export const ENDLESS_MILESTONES = [5, 10, 15, 20, 25, 30];

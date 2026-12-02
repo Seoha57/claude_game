@@ -4391,3 +4391,46 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(var(--sc)); }
 }
 @media (prefers-reduced-motion: reduce) { .draw-fx { display: none; } }
+
+/* ── 시련의 탑 (src/ui/tower-ui.ts) ── */
+.tower-intro { color: var(--muted); max-width: 420px; text-align: center; line-height: 1.6; margin-bottom: 8px; font-size: 13px; }
+.tower-best { color: var(--accent); font-size: 13px; margin-bottom: 12px; }
+.tower-decks { display: flex; flex-direction: column; gap: 8px; width: min(440px, 100%); margin-bottom: 14px; }
+.tower-deck {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  cursor: pointer; text-align: left;
+}
+.tower-deck.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tower-deck.empty { cursor: default; opacity: 0.7; flex-direction: column; align-items: flex-start; }
+.tower-deck-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tower-deck-head { display: flex; align-items: center; gap: 8px; }
+.tower-deck-name { font-weight: bold; font-size: 14px; }
+.tower-deck-stats { color: var(--muted); font-size: 12px; }
+.tower-deck-stats svg, .tower-deck-head svg { vertical-align: -2px; }
+.tower-deck-relics { display: flex; flex-wrap: wrap; gap: 3px; }
+.tower-relic { display: inline-flex; width: 18px; height: 18px; }
+.tower-relic svg { width: 18px; height: 18px; }
+.tower-deck-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.tower-small-btn { font-size: 12px; padding: 6px 10px; background: transparent; border: 1px solid var(--border); }
+.tower-small-btn.danger { color: var(--bad); border-color: var(--bad); }
+.tower-level { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.tower-level-btn { width: 40px; height: 40px; padding: 0; font-size: 20px; }
+.tower-level-num { font-size: 20px; font-weight: bold; color: var(--accent); min-width: 90px; text-align: center; }
+.tower-level-desc { color: var(--muted); font-size: 12px; margin-bottom: 14px; text-align: center; }
+.tower-start-btn { font-size: 16px; }
+.tower-back-btn { margin-top: 8px; background: transparent; }
+.deck-save-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+.deck-save-btn { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.deck-saved-note { color: var(--good); font-size: 13px; margin-top: 8px; text-align: center; }
+.deck-save-pick { display: flex; flex-direction: column; gap: 6px; width: min(420px, 100%); }
+.deck-save-pick-title { color: var(--accent); font-size: 13px; text-align: center; }
+.deck-save-slot { text-align: left; background: var(--panel); border: 1px solid var(--border); padding: 8px 10px; }
+.growth-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 8px 0 14px; width: min(560px, 100%); }
+.growth-title { color: var(--accent); font-size: 13px; text-align: center; line-height: 1.5; }
+.growth-options { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.growth-option { font-size: 13px; padding: 8px 12px; }
+.growth-cards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-height: 55vh; overflow-y: auto; }
+.growth-relics { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.growth-relic { text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border); }
+.growth-relic-desc { flex-basis: 100%; color: var(--muted); font-size: 12px; }

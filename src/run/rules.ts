@@ -39,6 +39,7 @@ import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
 import { makeCard, canAddCard } from '../state';
+import { towerHpMult, towerStrBonus } from '../tower';
 import type { CardDef, CardInstance, CombatState, Effect, Enemy, MapNode, RelicDef, RunState } from '../types';
 
 // ── 카드 풀 ──
@@ -609,8 +610,10 @@ export const ENDLESS_LIFESTEAL_CAP = 1;
 
 export function applyEndlessScaling(run: RunState, state: CombatState, wave: number): void {
   state.flags.endlessLifestealCap = ENDLESS_LIFESTEAL_CAP;
-  const hpMult = endlessHpMult(wave);
-  const strBonus = endlessStrBonus(wave);
+  // 시련의 탑이면 단계 배수를 더 얹는다 (src/tower.ts)
+  const tower = run.endless?.tower;
+  const hpMult = endlessHpMult(wave) * (tower ? towerHpMult(tower.level) : 1);
+  const strBonus = endlessStrBonus(wave) + (tower ? towerStrBonus(tower.level) : 0);
   for (const e of state.enemies) {
     e.maxHp = Math.round(e.maxHp * hpMult);
     e.hp = e.maxHp;

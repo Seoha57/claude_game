@@ -20,6 +20,9 @@ import { shareRun } from './share-run';
 import type { RunState } from '../types';
 import { t } from '../i18n';
 import { getEffectiveDef } from '../content/cards';
+import { towerHpMult, towerStrBonus, loadSavedDecks, TOWER_WAVES, TOWER_LEVELS } from '../tower';
+import { startTowerRun } from '../state';
+import { renderGrowthPanel } from './tower-ui';
 
 const LB_NICK_KEY = 'dod_lb_nickname';
 
@@ -37,8 +40,9 @@ function nextWaveLabel(nextWave: number): string {
 }
 
 function waveScalingText(wave: number): string {
-  const strBonus = endlessStrBonus(wave);
-  const parts: string[] = [`HP ×${endlessHpMult(wave).toFixed(1)}`];
+  const tower = getRunOrNull()?.endless?.tower;
+  const strBonus = endlessStrBonus(wave) + (tower ? towerStrBonus(tower.level) : 0);
+  const parts: string[] = [`HP ×${(endlessHpMult(wave) * (tower ? towerHpMult(tower.level) : 1)).toFixed(1)}`];
   if (strBonus > 0) parts.push(`${t('힘')}+${strBonus}`);
   return parts.join(' · ');
 }
@@ -130,10 +134,13 @@ export function renderEndlessWaveClear(): HTMLElement {
 
   if (wave === 0) {
     // Entry point — first time
-    wrapper.appendChild(el('h1', { style: { color: 'var(--accent)' } }, t('무한 던전')));
+    const tw0 = run.endless.tower;
+    wrapper.appendChild(el('h1', { style: { color: 'var(--accent)' } },
+      tw0 ? `${t('시련의 탑')} · ${t('{n}단계').replace('{n}', String(tw0.level))}` : t('무한 던전')));
     wrapper.appendChild(
       el('div', { style: { color: 'var(--muted)', maxWidth: '400px', textAlign: 'center', lineHeight: '1.7', marginBottom: '20px' } },
-        t('끝없는 적의 물결이 밀려옵니다. 얼마나 오래 버틸 수 있을까요? 웨이브가 올라갈수록 적이 강해지지만, 매 웨이브 보상으로 성장할 수 있습니다.')),
+        tw0 ? t('{w}웨이브를 버티면 클리어입니다. 웨이브가 올라갈수록 적이 강해지지만, 매 웨이브 보상으로 성장할 수 있습니다.').replace('{w}', String(TOWER_WAVES))
+          : t('끝없는 적의 물결이 밀려옵니다. 얼마나 오래 버틸 수 있을까요? 웨이브가 올라갈수록 적이 강해지지만, 매 웨이브 보상으로 성장할 수 있습니다.')),
     );
     // 무한 던전 전용 규칙(rules.ts ENDLESS_LIFESTEAL_CAP). 흡혈 카드가 있을 때만 알린다.
     const hasLifesteal = run.player.deck.some((c) =>
@@ -337,6 +344,7 @@ export function renderEndlessResult(): HTMLElement {
   const run = getRunOrNull();
   const wave = run?.endless?.wave ?? 0;
   const score = run ? calcEndlessScore(run) : 0;
+  if (run?.endless?.tower) return renderTowerResult(run);
 
   // Save best wave record
   saveEndlessBest(wave);
@@ -558,5 +566,38 @@ export function renderLeaderboard(): HTMLElement {
       onClick: () => run ? setScreen('endless_result') : setScreen('title'),
     }, t('← 돌아가기')),
   );
+  return wrapper;
+}
+
+/** 시련의 탑 결과 — 무한 던전 기록(최고 웨이브·리더보드)에는 넣지 않는다. 클리어 기록은 state.ts setScreen에서 이미 했다. */
+function renderTowerResult(run: RunState): HTMLElement {
+  const tw = run.endless!.tower!;
+  const wave = run.endless!.wave;
+  const wrapper = el('div', { class: 'end-screen' });
+  const h = el('h1', { class: tw.cleared ? 'win' : 'lose' });
+  h.innerHTML = tw.cleared
+    ? `${ic('crown')} ${t('{n}단계 클리어!').replace('{n}', String(tw.level))}`
+    : `${t('시련의 탑')} · ${t('{n}단계').replace('{n}', String(tw.level))}`;
+  wrapper.appendChild(h);
+  wrapper.appendChild(el('div', { style: { fontSize: '18px', color: 'var(--accent)', marginBottom: '8px' } },
+    `${t('웨이브')} ${Math.min(wave, TOWER_WAVES)} / ${TOWER_WAVES}`));
+  if (tw.unlocked) {
+    const u = el('div', { style: { color: 'var(--good)', marginBottom: '12px' } });
+    u.innerHTML = `${ic('unlock')} ${t('{n}단계 해금!').replace('{n}', String(tw.unlocked))}`;
+    wrapper.appendChild(u);
+  } else if (tw.cleared && tw.level >= TOWER_LEVELS) {
+    wrapper.appendChild(el('div', { style: { color: 'var(--good)', marginBottom: '12px' } }, t('시련의 탑 정복!')));
+  }
+  // 덱 성장 — 이 덱으로 이 단계를 처음 깼을 때 (tower-growth.ts)
+  if (tw.cleared && tw.growth) wrapper.appendChild(renderGrowthPanel(tw.deckId, tw.level, () => rerender()));
+  const deck = loadSavedDecks().find((d) => d?.id === tw.deckId);
+  const nextLevel = tw.unlocked ?? tw.level;
+  if (deck) {
+    wrapper.appendChild(el('button', {
+      onClick: () => { endRun(); startTowerRun(deck, nextLevel, Math.floor(Math.random() * 1e9)); },
+    }, tw.unlocked ? t('{n}단계 오르기').replace('{n}', String(nextLevel)) : t('다시 도전')));
+  }
+  wrapper.appendChild(el('button', { style: { marginTop: '8px' }, onClick: () => { endRun(); setScreen('tower'); } }, t('시련의 탑으로')));
+  wrapper.appendChild(el('button', { style: { marginTop: '8px' }, onClick: () => endRun() }, t('제목 화면으로')));
   return wrapper;
 }

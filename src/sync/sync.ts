@@ -27,6 +27,9 @@ const SYNC_KEYS = [
   'dod_save',
   'dod_daily',
   'dod_history',
+  // 시련의 탑 (src/tower.ts) — 저장한 덱과 깬 단계
+  'dod_saved_decks',
+  'dod_tower_best',
   // 한 번 본 안내. 예전엔 기기마다 따로 남아서 기종을 바꿔 접속할 때마다 튜토리얼이 다시 떴다.
   ...SEEN_FLAGS,
 ];

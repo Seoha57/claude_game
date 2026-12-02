@@ -3,6 +3,8 @@ import { CARD_DEFS } from './content/cards';
 import { generateMap, startNode } from './map/map';
 import { uid } from './rng';
 import { getModifiers, unlockAfterWin } from './ascension';
+import { recordTowerClear, loadSavedDecks, TOWER_WAVES } from './tower';
+import type { SavedDeck } from './tower';
 import { recordRunStart, recordWin, recordTrueWin, recordLoss } from './stats';
 import { checkWin, checkTrueWin, getUnlockedCount } from './achievements';
 import { recordCards, recordRelic, getCodexCounts } from './codex';
@@ -153,6 +155,16 @@ export function setScreen(s: Screen): void {
         recordHistory(runState, 'lost');
       }
     }
+  }
+  // 시련의 탑: 웨이브 30을 깨고 결과로 오면 그 단계를 깬 것으로 한 번만 센다
+  const tw = runState?.endless?.tower;
+  if (s === 'endless_result' && tw && !tw.cleared && (runState?.endless?.wave ?? 0) >= TOWER_WAVES) {
+    tw.cleared = true;
+    // 이 덱으로 이 단계를 처음 깼으면 덱 성장 보상 (tower-growth.ts) — 기록보다 먼저 본다
+    const savedDeck = loadSavedDecks().find((d) => d?.id === tw.deckId);
+    if (savedDeck && !(savedDeck.grown ?? []).includes(tw.level)) tw.growth = true;
+    const opened = recordTowerClear(tw.level, tw.deckId);
+    if (opened) tw.unlocked = opened;
   }
   // Clear save on terminal screens.
   // 'title'은 넣지 않는다. 제목 → 도감·설정·통계 → "← 제목으로"가 모두 setScreen('title')이라
@@ -621,8 +633,30 @@ export function enterEndless(run: RunState): void {
   run.endless = { wave: 0, score: 0, ...(bonus ? { entryHp: bonus } : {}) };
 }
 
+/**
+ * 시련의 탑 런을 시작한다 (src/tower.ts). 저장한 덱·유물·최대 HP·최대 에너지로 플레이어를 세우고
+ * 무한 던전과 같은 웨이브 0에 선다. 런 시작 통계·도감에는 안 센다(새 런이 아니라 저장한 덱이다).
+ * 등반 단계는 0 — 난이도는 탑 단계가 맡는다.
+ */
+export function startTowerRun(deck: SavedDeck, level: number, seed: number): void {
+  abandonSavedDaily();
+  const player: Player = {
+    hp: deck.maxHp, maxHp: deck.maxHp, block: 0, energy: 0, maxEnergy: deck.maxEnergy, gold: 0, statuses: {},
+    deck: deck.cards.map((c) => ({ ...makeCard(c.defId), ...(c.upgraded ? { upgraded: c.upgraded } : {}), ...(c.bonusDamage ? { bonusDamage: c.bonusDamage } : {}) })),
+    draw: [], hand: [], discard: [], exhaust: [], relics: deck.relics.slice(), potions: [], keys: [],
+  };
+  const map = generateMap(makeSeedRng(seed), 3);
+  runState = { player, map, currentNodeId: startNode(map).id, floor: 0, seed, chapter: 3, ascension: 0, characterClass: deck.cls };
+  enterEndless(runState);
+  runState.endless!.tower = { level, deckId: deck.id };
+  combatState = null;
+  setScreen('endless_wave_clear');
+}
+
 export function startEndless(): void {
   if (!runState) return;
+  // 3챕터 갈림길에서 바로 들어오면 승리 화면을 안 거치므로 기록(히스토리)을 여기서 남긴다
+  if (currentScreen === 'true_ending_choice') recordHistory(runState, 'won');
   enterEndless(runState);
   combatState = null;
   setScreen('endless_wave_clear');

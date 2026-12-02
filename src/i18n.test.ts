@@ -11,6 +11,7 @@
 // 불러올 때 t()를 불러 그때 언어로 굳어 있었다. 영어로 켜고 한국어로 바꾸면
 // 상점 물약이 영어로 남았다. 예전 이 테스트는 영어로 바꾼 뒤 불러와서 못 봤다.
 
+import { saveRunDeck } from './tower';
 import { describe, it, expect, beforeAll } from 'vitest';
 
 const HANGUL = /[가-힣]/;
@@ -166,6 +167,14 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['endless-ui', 'renderEndlessWaveClear', () => { state.getRun().endless = { wave: 0, score: 0, entryHp: 10 }; }],
     ['endless-ui', 'renderEndlessResult', () => {}],
     ['endless-ui', 'renderLeaderboard', () => {}],
+    // 시련의 탑 (2026-12-02): 탑 화면, 탑 입장, 탑 클리어 결과, 엔딩의 덱 저장 버튼
+    ['tower-ui', 'renderTower', () => { const r = state.getRun(); r.winRecorded = true; saveRunDeck(r, 0); }],
+    ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); }],
+    ['endless-ui', 'renderEndlessResult', () => {
+      const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 1, 3);
+      state.getRun().endless!.wave = 30; state.setScreen('endless_result');
+    }],
+    ['end-ui', 'renderWin', () => { state.getRun().winRecorded = true; }],
   ];
 
   it('카드 프레임 고르기 창 (잠긴 칸의 조건·진행도까지)', async () => {
