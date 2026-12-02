@@ -57,7 +57,12 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   'chapter_clear', 'win', 'lose', 'true_ending_choice', 'true_win', 'codex', 'stats', 'help', 'achievements',
   'history', 'daily', 'settings', 'challenge', 'sync', 'endless_wave_clear', 'endless_result', 'leaderboard',
   // 적 셋에 상태가 잔뜩 — 2026-12-01에 이 상황에서 적이 세로로 쌓여 손패와 턴 종료가 화면 밖으로 밀렸다.
-  'combat_crowded'];
+  'combat_crowded',
+  // 시련의 탑 (2026-12-02): 덱 셋을 저장한 탑 화면, 5단계를 깬 결과(성장 칸), 성장 칸의 카드 목록, 리더보드 탑 탭.
+  // 탑 화면들은 통계를 A3 클리어로 세워 둔다(잠금 해제). 앞 화면에 영향이 없게 맨 끝에 둔다.
+  'tower', 'tower_result', 'tower_result_cards', 'leaderboard_tower',
+  // 저장 칸 셋이 꽉 찬 채 승리 화면에서 덱 저장 → 덮어쓸 칸 고르기
+  'win_save_full'];
 
 const slug = (s) => s.replace(/[^A-Za-z0-9]/g, '');
 
@@ -113,8 +118,28 @@ async function gotoAndInspect(screen) {
   }
   if (['reward', 'shop', 'rest', 'event'].includes(screen)) stand(screen);
   if (screen.startsWith('endless')) run.endless = { wave: 12, score: 0 };
-  state.setScreen(screen === 'combat_crowded' ? 'combat' : screen);
+  if (screen.startsWith('tower') || screen === 'leaderboard_tower' || screen === 'win_save_full') {
+    localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } }));
+  }
+  if (screen.startsWith('tower') || screen === 'win_save_full') {
+    const tower = await import('/src/tower.ts');
+    for (const [i, c] of ['thief', 'blood_mage', 'gambler'].entries()) {
+      state.startNewRun(10 + i, 3, c); const r = state.getRun(); r.chapter = 3; r.winRecorded = true; tower.saveRunDeck(r, i);
+    }
+    if (screen.startsWith('tower_result')) {
+      localStorage.removeItem('dod_tower_best');
+      const d = tower.loadSavedDecks()[0]; d.grown = []; d.best = 0;
+      state.startTowerRun(d, 5, 3); state.getRun().endless.wave = 30;
+    }
+    if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
+  }
+  // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
+  const REAL_SCREEN = { win_save_full: 'win', combat_crowded: 'combat', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
+  state.setScreen(REAL_SCREEN[screen] ?? screen);
   await new Promise((r) => setTimeout(r, 900));
+  if (screen === 'win_save_full') { document.querySelector('.deck-save-btn')?.click(); await new Promise((r) => setTimeout(r, 300)); }
+  if (screen === 'tower_result_cards') { document.querySelectorAll('.growth-option')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
+  if (screen === 'leaderboard_tower') { document.querySelectorAll('.lb-tab')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
   document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast').forEach((e) => e.remove());
   // 들어오는 애니메이션(손패 card-draw-in 등)은 끝난 자리로 넘긴다. 화면 없이 도는 WebKit은 그리지 않는 동안
   // 애니메이션이 2초 넘게 멈춰 있기도 해서, 아직 올라오는 중인 카드를 "화면 아래로 밀림"으로 잡았다 (2026-12-01).

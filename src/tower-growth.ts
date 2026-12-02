@@ -17,6 +17,8 @@ import type { CardInstance, RunState } from './types';
 
 export const GROWTH_MAXHP = 6;
 export const GROWTH_ELITE_FROM = 8;
+/** 이 배수 단계를 처음 깨면 유물도 고를 수 있다 */
+export const GROWTH_RELIC_EVERY = 5;
 
 export type GrowthChoice =
   | { kind: 'card'; defId: string }
@@ -26,7 +28,7 @@ export type GrowthChoice =
   | { kind: 'relic'; id: string };
 
 export function isRelicLevel(level: number): boolean {
-  return level % 5 === 0;
+  return level % GROWTH_RELIC_EVERY === 0;
 }
 
 function deckSeed(deck: SavedDeck, level: number, salt: number): number {

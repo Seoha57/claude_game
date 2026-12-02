@@ -2,6 +2,9 @@ import { el } from './dom';
 import { setScreen, getRunOrNull, getCombatOrNull } from '../state';
 import { ic } from './art';
 import { t } from '../i18n';
+import { ALL_MODES, MODE_UNLOCK_ASC, modeName } from '../mode-unlocks';
+import { TOWER_SLOTS, TOWER_WAVES, TOWER_LEVELS } from '../tower';
+import { GROWTH_MAXHP, GROWTH_RELIC_EVERY } from '../tower-growth';
 
 type HelpLine = string | { text: string; highlight?: boolean };
 
@@ -96,6 +99,26 @@ export function renderHelp(): HTMLElement {
     t('  • 챕터 3 → 육체의 열쇠'),
     t('키 3개 모두 모은 채로 챕터 3 보스 클리어 → 진엔딩 도전 가능.'),
     t('진엔딩(챕터 4)은 짧지만 강력한 보스(차원의 지배자 / 시간의 군주 / 공허의 화신 중 하나)가 기다림. 빌드 잘 짜고 가기.'),
+  ]));
+
+  // 모드와 해금 (2026-12-02) — 숫자는 정의(mode-unlocks.ts, tower.ts, tower-growth.ts)에서 읽는다
+  wrapper.appendChild(section(`${ic('lock')} ${t('모드 해금')}`, [
+    t('처음에는 본편만 열려 있고, 등반을 깨면 모드가 열립니다:'),
+    ...ALL_MODES.map((m) => `  • ${modeName(m)} — ${t('등반 A{n} 클리어').replace('{n}', String(MODE_UNLOCK_ASC[m]))}`),
+  ]));
+
+  wrapper.appendChild(section(`${ic('crown')} ${t('무한 던전')}`, [
+    t('3챕터를 깬 직후(갈림길·엔딩 화면)에 그 덱 그대로 들어갑니다. 끝이 없고, 웨이브마다 적이 강해집니다.'),
+    t('웨이브 보상으로 힘·민첩·단련·독술·판금 등을 쌓아 성장합니다. 기록은 리더보드에 등록.'),
+  ]));
+
+  wrapper.appendChild(section(`${ic('crown')} ${t('시련의 탑')}`, [
+    t('3챕터를 깬 런의 결과 화면에서 "덱 저장" — 모두 합쳐 {n}칸, 덱·유물·최대 HP·에너지를 남깁니다.').replace('{n}', String(TOWER_SLOTS)),
+    t('제목 화면 → 시련의 탑 → 덱과 단계를 골라 {w}웨이브. 캐릭터 선택은 없습니다.').replace('{w}', String(TOWER_WAVES)),
+    t('N단계를 깨면 다음 단계가 열립니다 (최대 {n}단계).').replace('{n}', String(TOWER_LEVELS)),
+    { text: t('어떤 단계를 그 덱으로 처음 깨면 덱이 자랍니다: 카드 추가·강화·제거·최대 HP +{hp}, {r}의 배수 단계는 유물.')
+      .replace('{hp}', String(GROWTH_MAXHP)).replace('{r}', String(GROWTH_RELIC_EVERY)), highlight: true },
+    t('리더보드는 무한 던전과 따로입니다 (단계 → 웨이브 순).'),
   ]));
 
   wrapper.appendChild(section(`${ic('lightning')} ${t('핫키 (PC)')}`, [

@@ -4,6 +4,7 @@
 //   npm run check:playthrough -- gunner thief # 고른 직업만
 //   npm run check:playthrough -- --lang en    # 영어로
 //   npm run check:playthrough -- --random --seed 7  # 화면마다 누를 수 있는 것 중 무작위로 (상점 구매·대장간·물약·리롤·일반 엔딩 등)
+//   npm run check:playthrough -- --tower      # 런을 깨고 덱 저장 → 제목 → 시련의 탑 2단계까지(성장 보상 고르기 포함)
 //   npm run check:playthrough -- --endless    # 3챕터 갈림길(열쇠가 없으면 엔딩 화면)에서 무한 던전으로 들어가 웨이브 21까지 (보상·단련 고르기·휴식·보스 웨이브)
 //
 // 시뮬(tools/*-sim.ts)은 게임 규칙만 돌리고 화면은 안 거친다. 이건 그 반대로, 화면 버튼을 눌러서만 진행한다.
@@ -30,11 +31,16 @@ const RANDOM = args.includes('--random');
 // 무한 던전: 엔딩 뒤 "무한 던전 도전"을 눌러 이 웨이브를 넘길 때까지 돈다(보스 웨이브 10·20, 휴식, 성장 보상·단련 고르기를 다 지난다).
 const ENDLESS = args.includes('--endless');
 const ENDLESS_TO = 21;
+// 시련의 탑: 엔딩(또는 3챕터 갈림길)에서 덱을 저장하고 제목으로 나가 탑에 들어간다. 이 단계 수만큼 깨며
+// 매번 성장 보상을 다른 종류로 고른다(카드 추가 → 강화 → 제거 …, 5의 배수면 유물).
+const TOWER = args.includes('--tower');
+const TOWER_TO = 2;
+const GROWTH_ORDER = [['카드 추가', 'Add a card'], ['카드 강화', 'Upgrade a card'], ['카드 제거', 'Remove a card'], ['최대 HP', 'Max HP']];
 const SEED = args.includes('--seed') ? Number(args[args.indexOf('--seed') + 1]) : 1;
 const classes = args.filter((a, i) => !a.startsWith('--') && !['--lang', '--seed'].includes(args[i - 1]));
 const which = classes.length ? classes : ALL;
 const PARALLEL = 4;
-const MAX_ACTIONS = ENDLESS ? 8000 : 4000;
+const MAX_ACTIONS = ENDLESS || TOWER ? 8000 : 4000;
 const STUCK_AFTER = 40; // 같은 상태로 이만큼 눌러도 그대로면 멈춘 것
 
 // 버튼 글자 (한국어, 영어)
@@ -62,13 +68,19 @@ async function botRun(browser, cls) {
   page.on('pageerror', (e) => issues.push(`페이지 오류: ${e.message.slice(0, 160)}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|adsbygoogle|googlesyndication|firebase|ERR_|net::/.test(m.text())) issues.push(`콘솔 오류: ${m.text().slice(0, 160)}`); });
   page.on('dialog', (d) => d.accept());
-  await page.addInitScript((l) => {
+  await page.addInitScript(({ l, tower }) => {
     localStorage.setItem('dod_lang', l);
     for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map']) localStorage.setItem(k, '1');
     localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
     // 무한 던전·시련의 탑은 A3을 깨야 열린다 (src/mode-unlocks.ts) — 봇은 A0로 돌므로 열어 둔다
     if (!localStorage.getItem('dod_stats')) localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } }));
-  }, lang);
+    // 탑 모드: 저장 칸 셋을 미리 채워 둔다 — 덱 저장이 "덮어쓸 칸 고르기"를 거치게 (2026-12-02 요청)
+    if (tower && !localStorage.getItem('dod_saved_decks')) {
+      const dummy = (i) => ({ id: `filler${i}`, cls: 'swordmaster', cards: Array.from({ length: 8 }, (_, k) => ({ defId: k % 2 ? 'defend' : 'strike' })),
+        relics: [], maxHp: 70, maxEnergy: 3, ascension: 0, savedAt: i });
+      localStorage.setItem('dod_saved_decks', JSON.stringify([dummy(0), dummy(1), dummy(2)]));
+    }
+  }, { l: lang, tower: TOWER });
   await page.goto(URL, { waitUntil: 'load' });
   await page.waitForTimeout(1200);
 
@@ -89,6 +101,7 @@ async function botRun(browser, cls) {
       turn: cs?.turn ?? 0, phase: cs?.phase ?? '', energy: cs?.player.energy ?? 0, hand: cs?.player.hand.length ?? 0,
       enemyHp: cs ? cs.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0) : 0,
       wave: run?.endless?.wave ?? -1, endlessBuffs: run?.endless ? JSON.stringify(run.endless) : '',
+      towerLevel: run?.endless?.tower?.level ?? 0, towerCleared: !!run?.endless?.tower?.cleared,
     };
   });
   const tapFirst = async (selector) => {
@@ -133,6 +146,77 @@ async function botRun(browser, cls) {
   };
   const tapAnyButton = async () => tapFirst(`#app button:not(${SKIP_SELECTOR}):not(:has-text("포기")):not(:has-text("Give Up")):not(:has-text("그만두기"))`);
   let endlessIn = false, maxWave = 0, tempered = 0;
+  let deckSaved = false, towerIn = false, towerClears = 0, grown = 0;
+  /** 탑 모드의 화면별 행동. 'acted'면 눌렀다, 'done'이면 끝, 아니면 보통 처리로 */
+  const towerStep = async (st) => {
+    const save = async () => {
+      if (deckSaved) return true;
+      if (!(await tapFirst('.deck-save-btn'))) return false;
+      await page.waitForTimeout(200);
+      // 칸이 꽉 찼으면 덮어쓸 칸 고르기가 떠야 한다 — 첫 칸을 덮어쓴다
+      if (!(await page.locator('.deck-save-slot').count())) issues.push('칸이 꽉 찼는데 덮어쓸 칸 고르기가 안 뜸');
+      await tapFirst('.deck-save-slot');
+      await page.waitForTimeout(200);
+      deckSaved = (await page.locator('.deck-saved-note').count()) > 0;
+      if (!deckSaved) issues.push(`덱 저장이 안 됨: ${st.screen}`);
+      if (process.env.PT_DEBUG) {
+        const snap = await page.evaluate(async () => ({ slots: JSON.parse(localStorage.getItem('dod_saved_decks') ?? '[]').map((d) => d?.id), run: (await import('/src/state.ts')).getRunOrNull()?.deckSavedId, note: document.querySelector('.deck-saved-note')?.textContent }));
+        issues.push(`[debug] 저장 직후 ${st.screen}: ${JSON.stringify(snap)}`);
+      }
+      return deckSaved;
+    };
+    if (!towerIn && st.screen === 'true_ending_choice') {
+      if (!deckSaved) { await save(); return 'acted'; }
+      return (await tapText(['여기서 멈춘다', 'Stop here'])) ? 'acted' : 'none';
+    }
+    if (!towerIn && ['win', 'true_win'].includes(st.screen)) {
+      if (!deckSaved) { if (!(await save())) issues.push(`엔딩 화면에 덱 저장 버튼이 없음: ${st.screen}`); }
+      return (await tapText(['제목 화면으로', 'Title Screen'])) ? 'acted' : 'none';
+    }
+    if (!towerIn && st.screen === 'title' && deckSaved) {
+      return (await tapFirst('#app button:has-text("시련의 탑"), #app button:has-text("Trial Tower")')) ? 'acted' : 'none';
+    }
+    if (st.screen === 'tower') {
+      // 칸 셋이 차 있었으니 덱 저장은 한 칸을 덮어썼어야 한다 — 채워 둔 덱 하나가 방금 깬 덱으로 바뀌었는지.
+      // 어느 칸인지는 보지 않는다(엔딩 직후 업적 알림이 목록을 덮으면 봇의 탭이 다른 칸에 떨어지기도 한다).
+      const slots = await page.evaluate(() => JSON.parse(localStorage.getItem('dod_saved_decks') ?? '[]'));
+      const mine = slots.findIndex((d) => d && !String(d.id).startsWith('filler') && d.cls === cls);
+      const fillers = slots.filter((d) => d && String(d.id).startsWith('filler')).length;
+      if (mine < 0 || fillers !== 2) issues.push(`덮어쓰기 결과가 이상함: ${slots.map((d) => d?.cls ?? '빈칸').join(',')}`);
+      // 그 덱을 골라 시작한다
+      if (mine >= 0) { await page.locator('.tower-deck').nth(mine).click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); }
+      if (!(await tapFirst('.tower-start-btn'))) { issues.push('탑 화면에서 시작을 못 누름'); return 'done'; }
+      towerIn = true;
+      await page.waitForTimeout(300);
+      const started = await page.evaluate(async () => (await import('/src/state.ts')).getRunOrNull()?.characterClass);
+      if (started !== cls) issues.push(`탑이 다른 덱으로 시작함 (${started})`);
+      return 'acted';
+    }
+    if (towerIn && st.screen === 'endless_result') {
+      // 성장 칸: 종류 고르기 → (카드·유물 목록이면) 첫 번째 → "덱이 자랐습니다"
+      if (await page.locator('.growth-cards .card').count()) { await tapFirst('.growth-cards .card'); return 'acted'; }
+      if (await page.locator('.growth-relic').count()) { await tapFirst('.growth-relic'); return 'acted'; }
+      if (await page.locator('.growth-option').count()) {
+        const pickRelic = st.towerLevel % 5 === 0 && await tapFirst('.growth-option:has-text("유물"), .growth-option:has-text("A relic")');
+        if (!pickRelic) {
+          const [ko, en] = GROWTH_ORDER[grown % GROWTH_ORDER.length];
+          if (!(await tapFirst(`.growth-option:has-text("${ko}"), .growth-option:has-text("${en}")`))) await tapFirst('.growth-option');
+        }
+        await page.waitForTimeout(150);
+        if (!(await page.locator('.growth-cards, .growth-relics').count())) grown++; // 최대 HP는 바로 받는다
+        return 'acted';
+      }
+      if (await page.locator('.growth-panel .deck-saved-note').count()) {
+        // 카드·유물 목록에서 고른 경우는 여기서 센다
+        if (grown < towerClears + 1) grown = towerClears + 1;
+      }
+      if (st.towerCleared) towerClears++;
+      else issues.push(`탑 ${st.towerLevel}단계에서 짐 (웨이브 ${st.wave})`);
+      if (towerClears >= TOWER_TO || !st.towerCleared) return 'done';
+      return (await tapFirst('#app button:has-text("오르기"), #app button:has-text("Climb")')) ? 'acted' : 'done';
+    }
+    return 'none';
+  };
 
   while (actions < MAX_ACTIONS) {
     const st = await read().catch(() => null);
@@ -151,6 +235,11 @@ async function botRun(browser, cls) {
     }
     if (ENDLESS && st.screen === 'endless_wave_clear' && st.wave >= ENDLESS_TO) {
       if (await tapText(L.quit)) { actions++; await page.waitForTimeout(300); continue; }
+    }
+    if (TOWER) {
+      const r = await towerStep(st);
+      if (r === 'done') { ended = 'tower_done'; break; }
+      if (r === 'acted') { actions++; await page.waitForTimeout(300); continue; }
     }
     if (['true_win', 'win', 'lose', 'endless_result'].includes(st.screen)) {
       ended = st.screen; break;
@@ -276,9 +365,11 @@ async function botRun(browser, cls) {
   if (process.env.PT_TRACE) (await import('node:fs')).writeFileSync(`${OUT}/${lang}-${cls}-trace.txt`, trace.join('\n'));
   if (issues.length) await page.screenshot({ path: `${OUT}/${lang}-${RANDOM ? `r${SEED}-` : ''}${cls}.png`, fullPage: true }).catch(() => {});
   await ctx.close();
+  if (TOWER && towerClears < TOWER_TO && ended !== 'long_combat') issues.push(`시련의 탑 ${TOWER_TO}단계까지 못 감 (깬 단계 ${towerClears})`);
+  if (TOWER && grown < Math.min(towerClears, TOWER_TO)) issues.push(`덱 성장을 ${towerClears}번 중 ${grown}번만 받음`);
   if (ENDLESS && maxWave < ENDLESS_TO && ended !== 'long_combat') issues.push(`무한 던전 웨이브 ${ENDLESS_TO}까지 못 감 (최고 ${maxWave})`);
   if (ENDLESS && !RANDOM && tempered === 0) issues.push('무한 던전에서 단련을 한 번도 못 고름');
-  return { cls, ended: ended || fin.screen, chapter: fin.chapter, wave: maxWave, tempered, actions, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
+  return { cls, ended: ended || fin.screen, chapter: fin.chapter, wave: maxWave, tempered, towerClears, grown, actions, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
 }
 
 async function main() {
@@ -300,14 +391,14 @@ async function main() {
         const cls = queue.shift();
         const r = await botRun(browser, cls).catch((e) => ({ cls, ended: 'crash', issues: [String(e).slice(0, 200)], screens: [] }));
         results.push(r);
-        console.log(`${r.issues.length ? '✗' : '✓'} ${cls.padEnd(12)} ${String(r.ended).padEnd(14)} 챕터 ${r.chapter ?? '-'}${ENDLESS ? ` · 웨이브 ${r.wave ?? '-'} · 단련 ${r.tempered ?? 0}` : ''} · 행동 ${r.actions ?? '-'} · ${r.secs ?? '-'}초${r.issues.length ? '\n    ' + r.issues.join('\n    ') : ''}`);
+        console.log(`${r.issues.length ? '✗' : '✓'} ${cls.padEnd(12)} ${String(r.ended).padEnd(14)} 챕터 ${r.chapter ?? '-'}${ENDLESS ? ` · 웨이브 ${r.wave ?? '-'} · 단련 ${r.tempered ?? 0}` : ''}${TOWER ? ` · 탑 ${r.towerClears ?? 0}단계 · 성장 ${r.grown ?? 0}` : ''} · 행동 ${r.actions ?? '-'} · ${r.secs ?? '-'}초${r.issues.length ? '\n    ' + r.issues.join('\n    ') : ''}`);
       }
     }));
     await browser.close();
-    const okEnd = ENDLESS ? ['endless_result', 'lose', 'long_combat'] : RANDOM ? ['true_win', 'win', 'long_combat'] : ['true_win'];
+    const okEnd = TOWER ? ['tower_done', 'long_combat'] : ENDLESS ? ['endless_result', 'lose', 'long_combat'] : RANDOM ? ['true_win', 'win', 'long_combat'] : ['true_win'];
     const bad = results.filter((r) => r.issues.length || !okEnd.includes(r.ended));
     if (results.some((r) => r.ended === 'long_combat')) console.log('long_combat: 덱이 소멸로 바닥나 60턴을 넘긴 전투 — HP를 올려 둔 봇에서만 생긴다(실제로는 진다).');
-    console.log(`\n${results.length}개 직업 · ${ENDLESS ? `무한 던전 웨이브 ${ENDLESS_TO}까지 간 직업 ${results.filter((r) => (r.wave ?? 0) >= ENDLESS_TO).length}` : `진엔딩까지 간 직업 ${results.filter((r) => r.ended === 'true_win').length}`} · 문제 ${bad.length} · 지나간 화면: ${[...new Set(results.flatMap((r) => r.screens))].join(', ')}`);
+    console.log(`\n${results.length}개 직업 · ${TOWER ? `시련의 탑 ${TOWER_TO}단계까지 간 직업 ${results.filter((r) => (r.towerClears ?? 0) >= TOWER_TO).length}` : ENDLESS ? `무한 던전 웨이브 ${ENDLESS_TO}까지 간 직업 ${results.filter((r) => (r.wave ?? 0) >= ENDLESS_TO).length}` : `진엔딩까지 간 직업 ${results.filter((r) => r.ended === 'true_win').length}`} · 문제 ${bad.length} · 지나간 화면: ${[...new Set(results.flatMap((r) => r.screens))].join(', ')}`);
     process.exitCode = bad.length ? 1 : 0;
   } finally {
     vite.kill();
