@@ -22,7 +22,9 @@
     </style>
 
 
+    <!-- 안드로이드 12+는 시작 화면을 이 바탕색 + 앱 아이콘으로 그린다. 기본값은 흰 바탕이었다 (2026-12-03) -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/dodBackground</item>
     </style>
 </resources>

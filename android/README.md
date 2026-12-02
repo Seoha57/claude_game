@@ -33,13 +33,18 @@ ANDROID_HOME=~/.bubblewrap/android_sdk ./gradlew assembleRelease bundleRelease
 `~/.dungeoncard-keys/` (저장소 밖, 커밋 안 함): `upload.keystore`, 비밀번호는 `README-KEEP-SAFE.txt`, gradle이 읽는 `keystore.properties`.
 **잃어버리면 앱을 업데이트할 수 없다 — 따로 백업한다.** 플레이 콘솔에서 "Play 앱 서명"을 쓰면 이 키는 업로드 키가 된다.
 
-## 출시 전에 바꿀 것
+## 아이콘·시작 화면
 
-1. **패키지 이름**(`capacitor.config.ts`의 `appId`) — 아직 임시 `com.deckofdungeon.game`. 스토어에 처음 올리면 못 바꾼다.
-   바꾸려면 appId를 고치고 `android/` 폴더를 지운 뒤 `npx cap add android`로 다시 만들고, 아래 AdMob 메타데이터와
-   `app/build.gradle`의 서명 설정(`signingConfigs`)을 다시 넣는다.
-2. **AdMob 실제 ID** — 지금은 구글 테스트 ID. `app/src/main/AndroidManifest.xml`의 `APPLICATION_ID`(앱 ID `~`)와
-   `src/ads.ts`의 `REWARDED_AD_ID`(광고 단위 ID `/`)를 바꾸고 `ADS_TESTING`을 false로.
-3. **구글 로그인(앱)** — Firebase 콘솔에 안드로이드 앱(패키지 이름)을 추가하고 SHA-1·SHA-256 지문을 넣은 뒤
-   `google-services.json`을 `android/app/`에 둔다. 지문은 업로드 키와, 플레이 콘솔 → 앱 무결성의 **앱 서명 키** 둘 다.
-   이게 없으면 앱에서 구글 로그인만 안 되고 게스트·이메일은 된다.
+`node tools/android-icons.mjs`가 `public/icon.svg`로 런처 아이콘(옛 아이콘·둥근 아이콘·적응형 앞면), 시작 화면 그림,
+스토어 아이콘(`play-store/icon-512.png`)을 만든다. 적응형 아이콘 바탕색은 `res/values/ic_launcher_background.xml`.
+2026-12-03까지 Capacitor 기본 그림(파란 X, 흰 바탕)이 그대로 들어가 있었다.
+
+## 출시
+
+스토어 등록 자료(설명 글, 그림, 데이터 보안·콘텐츠 등급 답)는 `play-store/README.md`.
+
+- 패키지 이름 `com.deckofdungeon.game` — Firebase·AdMob에 등록했고, 스토어에 처음 올리면 못 바꾼다.
+- AdMob 앱 ID는 `AndroidManifest.xml`, 보상형 광고 단위는 `src/ads.ts`. **정식 출시 전에 `ADS_TESTING`을 false로.**
+- 구글 로그인(앱): Firebase 안드로이드 앱에 업로드 키 지문은 넣어 두었다. 플레이에 처음 올린 뒤
+  플레이 콘솔 → 앱 무결성의 **앱 서명 키** SHA-1·SHA-256도 넣고 `google-services.json`을 새로 받는다.
+  이게 없으면 스토어에서 받은 앱에서 구글 로그인만 안 되고 게스트·이메일은 된다.

@@ -1,0 +1,164 @@
+# 플레이 스토어 등록 자료
+
+플레이 콘솔에 올릴 것들을 모아 둔 곳이다. 그림은 `node tools/android-icons.mjs`(아이콘)로 다시 만들 수 있고,
+스크린샷·대표 그래픽은 dev 서버 화면을 찍은 것이다(2026-12-03).
+
+| 파일 | 콘솔 위치 | 규격 |
+|---|---|---|
+| `DeckOfDungeon-1.0-vc1.aab` (git에 안 올림) | 테스트 → 비공개 테스트 → 새 버전 | 업로드 키로 서명, versionCode 1, targetSdk 36 |
+| `icon-512.png` | 기본 스토어 등록정보 → 앱 아이콘 | 512×512, 32비트 PNG |
+| `feature-graphic-ko.png`, `-en.png` | 기본 스토어 등록정보 → 그래픽 이미지 | 1024×500 |
+| `screenshots/ko-*.png`, `en-*.png` | 기본 스토어 등록정보 → 휴대전화 스크린샷 | 1080×1920, 언어별 7장 |
+
+영어 그림은 콘솔에서 **번역 관리 → 영어(en-US)** 등록정보를 추가한 뒤 그쪽에 넣는다. 기본 언어는 한국어(ko-KR).
+
+---
+
+## 앱 이름 (30자)
+
+- 한국어·영어 모두: **Deck of Dungeon**
+
+## 간단한 설명 (80자)
+
+- 한국어: `카드를 모아 덱을 짜고 던전을 오르는 덱빌딩 로그라이트. 10개 직업, 시련의 탑과 무한 던전.`
+- English: `Build a deck, climb the dungeon. A deckbuilding roguelite with 10 classes.`
+
+## 자세한 설명 (4000자)
+
+### 한국어
+
+```
+카드 한 장 한 장으로 덱을 짜고, 매번 달라지는 던전을 끝까지 올라가세요.
+
+덱 오브 던전은 턴제 덱빌딩 로그라이트입니다. 전투에서 이길 때마다 새 카드와 유물을 고르고, 갈림길마다 전투·엘리트·상점·휴식·이벤트 중 어디로 갈지 정합니다. 같은 직업이라도 어떤 카드를 모았느냐에 따라 완전히 다른 덱이 됩니다.
+
+■ 10개 직업
+검사, 총잡이, 격투가, 마법사, 성직자, 도적, 정령술사, 공학자, 갬블러, 혈술사. 직업마다 전용 카드와 시작 유물, 플레이 방식이 다릅니다.
+
+■ 370장이 넘는 카드와 70개가 넘는 유물
+카드는 강화하고, 유물과 시너지를 엮어 나만의 조합을 만드세요.
+
+■ 4개 챕터와 진엔딩
+세 챕터의 보스를 넘으면 숨겨진 마지막 챕터가 열립니다. 클리어할수록 오르는 등반 단계가 새 도전을 엽니다.
+
+■ 시련의 탑
+클리어한 덱을 저장해 30웨이브를 버티는 탑에 도전하세요. 20단계까지, 단계를 처음 깰 때마다 덱이 성장합니다.
+
+■ 무한 던전과 리더보드
+끝없이 이어지는 웨이브에서 얼마나 버티는지 다른 플레이어와 겨뤄 보세요. 시련의 탑 리더보드도 따로 있습니다.
+
+■ 오늘의 도전 · 챌린지 모드
+매일 같은 시드로 모두가 도전하는 오늘의 도전, 특별한 규칙의 챌린지 모드.
+
+■ 도감 · 업적 · 카드 프레임
+만난 카드와 유물, 쓰러뜨린 적을 도감에 모으고 업적을 달성해 카드 프레임을 얻으세요.
+
+■ 계정과 클라우드 저장
+게스트로 바로 시작하고, 나중에 구글이나 이메일 계정에 이어 다른 기기에서도 이어서 할 수 있습니다.
+
+■ 광고는 원할 때만
+광고는 보고 싶을 때만 누르는 보상형 광고뿐입니다(무한 모드에서 한 번 더 버티기, 골드가 모자랄 때 리롤). 광고를 보지 않아도 게임 전체를 즐길 수 있고, 유료 아이템은 없습니다.
+
+한국어와 영어를 지원합니다. 웹(deck-of-dungeon.pages.dev)과 진행을 이어서 할 수 있습니다.
+```
+
+### English
+
+```
+Build your deck one card at a time and climb a dungeon that changes every run.
+
+Deck of Dungeon is a turn-based deckbuilding roguelite. Win a fight, pick a new card or relic, then choose your path: battles, elites, shops, rest sites and events. The same class becomes a completely different deck depending on what you collect.
+
+■ 10 classes
+Swordmaster, Gunner, Fighter, Mage, Priest, Thief, Summoner, Engineer, Gambler and Blood Mage — each with its own cards, starting relic and play style.
+
+■ 370+ cards and 70+ relics
+Upgrade cards and chain relic synergies into your own combos.
+
+■ 4 chapters and a true ending
+Beat the third boss to open a hidden final chapter. Each clear unlocks a higher ascension level.
+
+■ Trial Tower
+Save a deck you cleared with and take it into a 30-wave tower. 20 levels — your deck grows the first time you clear each one.
+
+■ Endless dungeon and leaderboards
+See how long you can last against endless waves and compare with other players. The Trial Tower has its own leaderboard.
+
+■ Daily Challenge and Challenge Mode
+Everyone gets the same seed each day, plus special-rule challenge runs.
+
+■ Codex, achievements and card frames
+Collect every card, relic and defeated enemy, and earn card frames from achievements.
+
+■ Account and cloud save
+Start as a guest, link a Google or email account later, and continue on another device.
+
+■ Ads only when you want them
+The only ads are optional rewarded ads you choose to watch (keep going once more in endless modes, reroll when short on gold). You can play the whole game without watching any, and there are no paid items.
+
+Available in Korean and English. Progress carries over with the web version (deck-of-dungeon.pages.dev).
+```
+
+---
+
+## 앱 콘텐츠 (정책) 답 초안
+
+### 개인정보처리방침
+`https://deck-of-dungeon.pages.dev/privacy`
+
+### 앱 액세스 권한
+**모든 기능을 특별한 액세스 권한 없이 이용 가능** — 로그인은 선택이고 게스트로도 모든 기능이 된다.
+
+### 광고
+**예, 광고가 포함되어 있음** (AdMob 보상형).
+
+### 광고 ID
+**예** — 용도: **광고 또는 마케팅**. (AdMob이 `AD_ID` 권한을 넣는다.)
+
+### 계정 삭제
+- 앱에서 계정을 만들 수 있음: **예**
+- 삭제 요청 링크: `https://deck-of-dungeon.pages.dev/delete-account`
+- 앱 안: 제목 화면 오른쪽 위 계정 버튼 → 계정 삭제
+
+### 타겟층 및 콘텐츠
+- 타겟 연령: **13~15세, 16~17세, 18세 이상** (13세 미만은 고르지 않는다 — 고르면 가족 정책과 광고 SDK 제한이 붙는다)
+- 아동에게 호소력: **아니요**
+
+### 콘텐츠 등급 (IARC 설문)
+- 카테고리: **게임**
+- 폭력: **예 — 판타지/만화풍 폭력**(카드로 몬스터와 싸움, 사실적 묘사·유혈 표현 없음)
+- 성적 콘텐츠·욕설·약물·차별: **아니요**
+- 도박: **실제 돈 도박 없음, 모의 도박 없음** — "갬블러" 직업은 주사위·동전 운을 쓰는 카드 효과일 뿐 카지노 게임이 아니다
+- 사용자 간 상호작용: **아니요**(채팅·메시지 없음). 리더보드 닉네임만 공개된다 — 설문에 "사용자 생성 콘텐츠 공유"가 있으면 닉네임 때문에 **예**로 답하고, 닉네임은 정해진 글자·금칙어 검사를 거친다고 적는다
+- 위치 공유: **아니요** · 디지털 구매: **아니요**
+- 예상 결과: 전체이용가~12세 정도
+
+### 데이터 보안 (Data safety)
+공통: 전송 중 암호화 **예**, 삭제 요청 가능 **예**, 데이터 수집 여부 **예**.
+
+| 데이터 유형 | 수집 | 공유 | 선택/필수 | 목적 | 어디서 |
+|---|---|---|---|---|---|
+| 개인 정보 → 이메일 주소 | 예 | 아니요 | 선택 | 계정 관리 | Firebase Auth(구글·이메일 로그인) |
+| 개인 정보 → 사용자 ID | 예 | 아니요 | 선택 | 계정 관리, 앱 기능 | Firebase uid, 닉네임 |
+| 앱 활동 → 기타 사용자 생성 콘텐츠 | 예 | 아니요 | 선택 | 앱 기능 | 클라우드 세이브·리더보드 기록 |
+| 앱 활동 → 앱 상호작용 | 예 | 예(Google) | 필수 | 광고, 사기 방지 | AdMob |
+| 기기 또는 기타 ID | 예 | 예(Google) | 필수 | 광고, 사기 방지 | AdMob 광고 ID |
+| 위치 → 대략적인 위치 | 예 | 예(Google) | 필수 | 광고 | AdMob(IP로 추정) |
+| 앱 정보 및 성능 → 비정상 종료·진단 | 예 | 아니요 | 필수 | 분석, 사기 방지 | AdMob SDK |
+
+AdMob 항목은 구글 공식 안내(“Google Mobile Ads SDK 데이터 공개”)를 콘솔 제출 직전에 한 번 더 대조한다 — SDK 버전마다 조금씩 바뀐다.
+
+### 기타
+- 앱 카테고리: **게임 → 카드** (또는 전략)
+- 연락처 이메일: `ksh1994kr@gmail.com` · 웹사이트: `https://deck-of-dungeon.pages.dev`
+- 정부 앱·금융·건강·뉴스: 모두 **아니요**
+
+---
+
+## 올리기 전에 할 일
+
+1. `src/ads.ts`의 `ADS_TESTING`을 `false`로 — 지금은 구글 테스트 광고. (웹 배포만 하면 앱에도 바로 적용된다.)
+   비공개 테스트 동안은 테스트 광고로 두는 편이 안전하다(본인 광고를 누르면 AdMob 계정이 막힐 수 있다).
+2. 첫 AAB를 올린 뒤 **설정 → 앱 무결성 → 앱 서명 키 인증서**의 SHA-1·SHA-256을 Firebase 프로젝트 설정의 안드로이드 앱에 추가하고,
+   새 `google-services.json`을 받아 `android/app/`에 넣는다. 그래야 스토어에서 받은 앱의 구글 로그인이 된다.
+3. 개인 개발자 계정이면 **비공개 테스트에 테스터 12명 이상, 14일 연속** 참여해야 프로덕션 신청이 열린다.
