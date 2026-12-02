@@ -4,6 +4,7 @@
 //   npm run check:playthrough -- gunner thief # 고른 직업만
 //   npm run check:playthrough -- --lang en    # 영어로
 //   npm run check:playthrough -- --random --seed 7  # 화면마다 누를 수 있는 것 중 무작위로 (상점 구매·대장간·물약·리롤·일반 엔딩 등)
+//   npm run check:playthrough -- --endless    # 엔딩 화면에서 무한 던전으로 들어가 웨이브 21까지 (보상·단련 고르기·휴식·보스 웨이브)
 //
 // 시뮬(tools/*-sim.ts)은 게임 규칙만 돌리고 화면은 안 거친다. 이건 그 반대로, 화면 버튼을 눌러서만 진행한다.
 // "어떤 순서로 누르면 멈춘다", "이 화면에서 누를 게 없다", "페이지 오류" 같은 걸 잡으려고 2026-12-01에 만들었다.
@@ -26,11 +27,14 @@ const ALL = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 
 const args = process.argv.slice(2);
 const lang = args.includes('--lang') ? args[args.indexOf('--lang') + 1] : 'ko';
 const RANDOM = args.includes('--random');
+// 무한 던전: 엔딩 뒤 "무한 던전 도전"을 눌러 이 웨이브를 넘길 때까지 돈다(보스 웨이브 10·20, 휴식, 성장 보상·단련 고르기를 다 지난다).
+const ENDLESS = args.includes('--endless');
+const ENDLESS_TO = 21;
 const SEED = args.includes('--seed') ? Number(args[args.indexOf('--seed') + 1]) : 1;
 const classes = args.filter((a, i) => !a.startsWith('--') && !['--lang', '--seed'].includes(args[i - 1]));
 const which = classes.length ? classes : ALL;
 const PARALLEL = 4;
-const MAX_ACTIONS = 4000;
+const MAX_ACTIONS = ENDLESS ? 8000 : 4000;
 const STUCK_AFTER = 40; // 같은 상태로 이만큼 눌러도 그대로면 멈춘 것
 
 // 버튼 글자 (한국어, 영어)
@@ -39,6 +43,9 @@ const L = {
   leaveShop: ['상점 나가기', 'Leave Shop'],
   toMap: ['지도로 돌아가기', 'Return to Map'],
   skip: ['건너뛰기', 'Skip', '계속', 'Continue'],
+  endless: ['무한 던전 도전', 'Endless Dungeon'],
+  quit: ['그만두기', 'Give Up'],
+  temper: ['단련', 'Temper'],
   rest: ['휴식', 'Rest'],
   getRelic: ['유물 획득', 'Get Relic'],
   trueEnding: ['차원의 문으로', 'Dimensional Gate', 'True Ending'],
@@ -78,6 +85,7 @@ async function botRun(browser, cls) {
       deck: run?.player.deck.length ?? 0, relics: run?.player.relics.length ?? 0, keys: run?.player.keys.length ?? 0,
       turn: cs?.turn ?? 0, phase: cs?.phase ?? '', energy: cs?.player.energy ?? 0, hand: cs?.player.hand.length ?? 0,
       enemyHp: cs ? cs.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0) : 0,
+      wave: run?.endless?.wave ?? -1, endlessBuffs: run?.endless ? JSON.stringify(run.endless) : '',
     };
   });
   const tapFirst = async (selector) => {
@@ -120,12 +128,27 @@ async function botRun(browser, cls) {
     }
     return false;
   };
-  const tapAnyButton = async () => tapFirst(`#app button:not(${SKIP_SELECTOR}):not(:has-text("포기")):not(:has-text("Give Up"))`);
+  const tapAnyButton = async () => tapFirst(`#app button:not(${SKIP_SELECTOR}):not(:has-text("포기")):not(:has-text("Give Up")):not(:has-text("그만두기"))`);
+  let endlessIn = false, maxWave = 0, tempered = 0;
 
   while (actions < MAX_ACTIONS) {
     const st = await read().catch(() => null);
     if (!st) { issues.push('상태를 못 읽음'); break; }
     seen.add(st.screen);
+    if (st.wave > maxWave) maxWave = st.wave;
+    if (ENDLESS && !endlessIn && ['true_win', 'win'].includes(st.screen)) {
+      // 엔딩 직후에는 업적·해금 알림이 버튼 위를 덮고 있을 수 있다 — 눌렀다고 넘어가지 말고 화면이 바뀔 때까지 다시 누른다
+      for (let k = 0; k < 20 && !endlessIn; k++) {
+        await tapText(L.endless); actions++;
+        await page.waitForTimeout(500);
+        endlessIn = (await read().catch(() => st)).screen === 'endless_wave_clear';
+      }
+      if (endlessIn) continue;
+      issues.push(`엔딩 화면에서 무한 던전으로 못 들어감: ${st.screen}`);
+    }
+    if (ENDLESS && st.screen === 'endless_wave_clear' && st.wave >= ENDLESS_TO) {
+      if (await tapText(L.quit)) { actions++; await page.waitForTimeout(300); continue; }
+    }
     if (['true_win', 'win', 'lose', 'endless_result'].includes(st.screen)) {
       ended = st.screen; break;
     }
@@ -209,6 +232,16 @@ async function botRun(browser, cls) {
         await page.waitForTimeout(120);
         did = await tapText(['시작', 'Start']);
         break;
+      case 'endless_wave_clear':
+        // 단련 고르기 화면이면 카드를 고른다. 아니면 기본 모드는 단련 → 아무 보상 → 다음 웨이브 순.
+        if (await page.locator('.temper-cards .card').count()) {
+          did = RANDOM ? await tapPick('.temper-cards .card, #app button') : await tapPick('.temper-cards .card');
+          if (did && !(await page.locator('.temper-cards').count())) tempered++;
+          break;
+        }
+        if (RANDOM) { did = await tapPick(`#app button:not(${SKIP_SELECTOR}):not(:has-text("그만두기"))`); break; }
+        did = (await tapText(L.temper)) || (await tapAnyButton());
+        break;
       case 'true_ending_choice':
         did = RANDOM ? await tapPick(`#app button:not(${SKIP_SELECTOR})`) : ((await tapText(L.trueEnding)) || (await tapAnyButton()));
         break;
@@ -233,7 +266,9 @@ async function botRun(browser, cls) {
   if (process.env.PT_TRACE) (await import('node:fs')).writeFileSync(`${OUT}/${lang}-${cls}-trace.txt`, trace.join('\n'));
   if (issues.length) await page.screenshot({ path: `${OUT}/${lang}-${RANDOM ? `r${SEED}-` : ''}${cls}.png`, fullPage: true }).catch(() => {});
   await ctx.close();
-  return { cls, ended: ended || fin.screen, chapter: fin.chapter, actions, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
+  if (ENDLESS && maxWave < ENDLESS_TO && ended !== 'long_combat') issues.push(`무한 던전 웨이브 ${ENDLESS_TO}까지 못 감 (최고 ${maxWave})`);
+  if (ENDLESS && !RANDOM && tempered === 0) issues.push('무한 던전에서 단련을 한 번도 못 고름');
+  return { cls, ended: ended || fin.screen, chapter: fin.chapter, wave: maxWave, tempered, actions, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
 }
 
 async function main() {
@@ -255,13 +290,14 @@ async function main() {
         const cls = queue.shift();
         const r = await botRun(browser, cls).catch((e) => ({ cls, ended: 'crash', issues: [String(e).slice(0, 200)], screens: [] }));
         results.push(r);
-        console.log(`${r.issues.length ? '✗' : '✓'} ${cls.padEnd(12)} ${String(r.ended).padEnd(14)} 챕터 ${r.chapter ?? '-'} · 행동 ${r.actions ?? '-'} · ${r.secs ?? '-'}초${r.issues.length ? '\n    ' + r.issues.join('\n    ') : ''}`);
+        console.log(`${r.issues.length ? '✗' : '✓'} ${cls.padEnd(12)} ${String(r.ended).padEnd(14)} 챕터 ${r.chapter ?? '-'}${ENDLESS ? ` · 웨이브 ${r.wave ?? '-'} · 단련 ${r.tempered ?? 0}` : ''} · 행동 ${r.actions ?? '-'} · ${r.secs ?? '-'}초${r.issues.length ? '\n    ' + r.issues.join('\n    ') : ''}`);
       }
     }));
     await browser.close();
-    const bad = results.filter((r) => r.issues.length || !(RANDOM ? ['true_win', 'win', 'long_combat'] : ['true_win']).includes(r.ended));
+    const okEnd = ENDLESS ? ['endless_result', 'lose', 'long_combat'] : RANDOM ? ['true_win', 'win', 'long_combat'] : ['true_win'];
+    const bad = results.filter((r) => r.issues.length || !okEnd.includes(r.ended));
     if (results.some((r) => r.ended === 'long_combat')) console.log('long_combat: 덱이 소멸로 바닥나 60턴을 넘긴 전투 — HP를 올려 둔 봇에서만 생긴다(실제로는 진다).');
-    console.log(`\n${results.length}개 직업 · 진엔딩까지 간 직업 ${results.filter((r) => r.ended === 'true_win').length} · 문제 ${bad.length} · 지나간 화면: ${[...new Set(results.flatMap((r) => r.screens))].join(', ')}`);
+    console.log(`\n${results.length}개 직업 · ${ENDLESS ? `무한 던전 웨이브 ${ENDLESS_TO}까지 간 직업 ${results.filter((r) => (r.wave ?? 0) >= ENDLESS_TO).length}` : `진엔딩까지 간 직업 ${results.filter((r) => r.ended === 'true_win').length}`} · 문제 ${bad.length} · 지나간 화면: ${[...new Set(results.flatMap((r) => r.screens))].join(', ')}`);
     process.exitCode = bad.length ? 1 : 0;
   } finally {
     vite.kill();
