@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "224075374203",
+    "project_id": "deck-of-dungeon",
+    "storage_bucket": "deck-of-dungeon.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:224075374203:android:bcffa5125b107164ab0cde",
+        "android_client_info": {
+          "package_name": "com.deckofdungeon.game"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "224075374203-qkb26hoccu48f478thb3n2bsibnp1510.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzHlKbVgUSg-AAFpCPxrzactod_hicYcM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "224075374203-qkb26hoccu48f478thb3n2bsibnp1510.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

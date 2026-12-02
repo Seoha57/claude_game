@@ -1,4 +1,6 @@
 ext {
+    // @capacitor-firebase/authentication: 네이티브 구글 로그인 라이브러리를 넣는다 (앱 구글 로그인, 2026-12-02)
+    rgcfaIncludeGoogle = true
     minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36
