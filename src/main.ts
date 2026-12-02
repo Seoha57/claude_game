@@ -7,7 +7,6 @@ import { setAchievementNotifier, reconcileAchievements } from './achievements';
 import { showAchievementToast } from './ui/achievement-toast';
 import { initializeSync } from './sync/sync';
 import { loadHeavyArt } from './ui/art-loader';
-import { showRebrandNotice } from './ui/rebrand-notice';
 import { initPwaInstall } from './ui/pwa-install';
 import { initTooltips } from './ui/touch-tooltip';
 import { applyToDOM } from './game-settings';
@@ -85,7 +84,6 @@ if (seedParam) {
   }
 }
 
-showRebrandNotice();
 initPwaInstall();
 initTooltips();
 
