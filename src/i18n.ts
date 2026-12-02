@@ -139,6 +139,7 @@ const EN: Record<string, string> = {
   '중독': 'Poison',
   '화상': 'Burn',
   '빙결': 'Freeze',
+  '빙결: 이번 턴 행동하지 않습니다': 'Frozen: will not act this turn',
   '재생': 'Regen',
   '가시': 'Thorns',
   '금속화': 'Metallicize',

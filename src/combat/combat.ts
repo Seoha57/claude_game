@@ -128,8 +128,9 @@ export function beginPlayerTurn(state: CombatState): void {
     }
     p.draw = rest;
     for (const c of innates) {
-      if (p.hand.length >= 10) break;
-      p.hand.push(c);
+      // 손패가 차면 남은 선천 카드는 뽑을 더미 맨 위로 돌려놓는다 (예전엔 그 전투에서 사라졌다)
+      if (p.hand.length >= 10) p.draw.push(c);
+      else p.hand.push(c);
     }
   }
 

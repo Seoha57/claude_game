@@ -640,6 +640,16 @@ button:disabled {
   color: inherit;
 }
 
+/* 빙결: 이번 턴 행동 안 함 — 예고는 지운 줄로 흐리게 */
+.intent.frozen {
+  background: rgba(120,190,240,0.16);
+  border-color: rgba(120,190,240,0.55);
+  color: rgba(190,215,235,0.7);
+}
+.intent.frozen > span:not(.frozen-mark) { text-decoration: line-through; text-decoration-thickness: 2px; }
+.intent.frozen .intent-dmg { color: inherit !important; text-shadow: none !important; }
+.frozen-mark { color: #9fd3ff; font-weight: bold; text-decoration: none; }
+
 /* Perfect guard: damage fully blocked by player's current block */
 .intent.perfect-guard {
   background: rgba(96,160,220,0.18);

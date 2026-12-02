@@ -42,6 +42,26 @@ describe('적 예고의 ✓(다 막힘)', () => {
   });
 });
 
+describe('빙결된 적의 예고', () => {
+  it('행동하지 않으니 빙결 표시를 달고, ✓·큰 한방 표시도 받을 피해 합계도 없다', async () => {
+    const { renderCombat } = await import('./combat-ui');
+    startNewRun(5, 0, 'swordmaster');
+    const cs = startCombat(getRun().player, ['jaw_worm'], 7);
+    cs.enemies[0].intent = { kind: 'attack', damage: 30 } as typeof cs.enemies[0]['intent'];
+    cs.enemies[0].statuses.freeze = 1;
+    setCombat(cs);
+    let root = renderCombat();
+    const intent = root.querySelector('.intent')!;
+    expect(intent.classList.contains('frozen')).toBe(true);
+    expect(intent.classList.contains('danger-hit')).toBe(false);
+    expect(root.querySelector('.incoming-badge')).toBeNull();
+    cs.enemies[0].statuses.freeze = 0;
+    root = renderCombat();
+    expect(root.querySelector('.intent')!.classList.contains('frozen')).toBe(false);
+    expect(root.querySelector('.incoming-badge')).not.toBeNull();
+  });
+});
+
 describe('같은 직업으로 다시', () => {
   it('패배 화면에서 같은 직업·같은 등반으로 바로 새 런을 시작한다', async () => {
     const { renderLose } = await import('./end-ui');

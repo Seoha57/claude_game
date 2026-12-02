@@ -337,17 +337,21 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
     ? modifiedAttackDamage(intent.damage, e as any, state.player as any)
     : 0;
   const totalIncoming = perTickDmg * (intent.hits ?? 1);
-  const perfectGuard = isAttack && totalIncoming > 0 && state.player.block >= turnIncoming(state);
+  // 빙결된 적은 이번 턴 행동하지 않는다(combat.ts 적 턴). 예고는 지운 줄로 남겨 다음에 뭘 할지는 보이게 한다
+  // (2026-12-02 제보: 빙결인데 머리 위에 데미지가 그대로 떠 있었다). 받을 피해 합계도 이미 뺀다.
+  const frozen = getStatus(e.statuses, 'freeze') > 0;
+  const perfectGuard = !frozen && isAttack && totalIncoming > 0 && state.player.block >= turnIncoming(state);
 
-  const dangerHit = isAttack && !perfectGuard && totalIncoming >= 20;
+  const dangerHit = !frozen && isAttack && !perfectGuard && totalIncoming >= 20;
   const intentEl = el(
     'div',
     {
       class: `intent ${intent.kind === 'block' ? 'block' : ''} ${
         intent.kind === 'buff' ? 'buff' : ''
-      } ${intent.kind === 'debuff' ? 'debuff' : ''} ${perfectGuard ? 'perfect-guard' : ''} ${dangerHit ? 'danger-hit' : ''}`,
-      'data-tooltip': perfectGuard ? t('안전: 방어도로 모두 막힘') : dangerHit ? t('큰 한방 — 대비하세요') : '',
+      } ${intent.kind === 'debuff' ? 'debuff' : ''} ${perfectGuard ? 'perfect-guard' : ''} ${dangerHit ? 'danger-hit' : ''} ${frozen ? 'frozen' : ''}`,
+      'data-tooltip': frozen ? t('빙결: 이번 턴 행동하지 않습니다') : perfectGuard ? t('안전: 방어도로 모두 막힘') : dangerHit ? t('큰 한방 — 대비하세요') : '',
     },
+    frozen ? el('span', { class: 'frozen-mark' }, `${t('빙결')} `) : el('span'),
     isAttack
       ? el(
           'span',
