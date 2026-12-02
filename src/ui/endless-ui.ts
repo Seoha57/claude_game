@@ -340,6 +340,69 @@ export function renderEndlessWaveClear(): HTMLElement {
   return wrapper;
 }
 
+/** 닉네임 칸과 등록 버튼 — 무한 던전 결과와 시련의 탑 결과가 같이 쓴다. body는 서버에 보낼 본문. */
+function leaderboardSubmit(body: (nickname: string) => Record<string, unknown>): HTMLElement {
+  const box = el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center' } });
+  const savedNick = (() => { try { return localStorage.getItem(LB_NICK_KEY) ?? ''; } catch { return ''; } })();
+  const inputRow = el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '16px' } });
+  const input = el('input', {
+    type: 'text',
+    placeholder: t('닉네임 (최대 12자)'),
+    maxLength: 12,
+    value: savedNick,
+    style: {
+      background: 'var(--panel)', color: 'var(--fg)', border: '1px solid var(--accent)',
+      // 160px이면 영어 안내("Nickname (max 12 chars)")와 한글 12자 닉네임이 잘렸다.
+      // 휴대폰에서는 제출 버튼과 한 줄에 들어가도록 화면 폭의 60%까지만.
+      borderRadius: '6px', padding: '8px 12px', fontSize: '14px', width: '200px', maxWidth: '60vw',
+    },
+  }) as HTMLInputElement;
+
+  let submitted = false;
+  const statusEl = el('div', { style: { color: 'var(--muted)', fontSize: '13px', minHeight: '20px' } });
+
+  const submitBtn = el('button', {
+    class: 'lb-submit-btn',
+    style: { fontSize: '14px' },
+    onClick: async () => {
+      if (submitted) return;
+      const nickname = input.value.trim() || t('익명 모험가');
+      try { localStorage.setItem(LB_NICK_KEY, input.value.trim()); } catch { /* */ }
+      submitted = true;
+      statusEl.textContent = t('제출 중...');
+      try {
+        const res = await fetch('/api/leaderboard/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body(nickname)),
+        });
+        if (res.ok) {
+          const data = await res.json() as { rank?: number };
+          lastSubmitNickname = nickname;
+          if (data.rank) {
+            statusEl.textContent = `${t('등록 완료!')} #${data.rank}`;
+          } else {
+            statusEl.textContent = t('등록 완료!');
+          }
+          playSfx('upgrade');
+        } else {
+          statusEl.textContent = t('등록 실패');
+          submitted = false;
+        }
+      } catch {
+        statusEl.textContent = t('네트워크 오류');
+        submitted = false;
+      }
+    },
+  }, t('점수 등록'));
+
+  inputRow.appendChild(input);
+  inputRow.appendChild(submitBtn);
+  box.appendChild(inputRow);
+  box.appendChild(statusEl);
+  return box;
+}
+
 export function renderEndlessResult(): HTMLElement {
   const run = getRunOrNull();
   const wave = run?.endless?.wave ?? 0;
@@ -366,69 +429,12 @@ export function renderEndlessResult(): HTMLElement {
   wrapper.appendChild(multEl);
 
   // Nickname input + submit
-  const savedNick = (() => { try { return localStorage.getItem(LB_NICK_KEY) ?? ''; } catch { return ''; } })();
-  const inputRow = el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '16px' } });
-  const input = el('input', {
-    type: 'text',
-    placeholder: t('닉네임 (최대 12자)'),
-    maxLength: 12,
-    value: savedNick,
-    style: {
-      background: 'var(--panel)', color: 'var(--fg)', border: '1px solid var(--accent)',
-      // 160px이면 영어 안내("Nickname (max 12 chars)")와 한글 12자 닉네임이 잘렸다.
-      // 휴대폰에서는 제출 버튼과 한 줄에 들어가도록 화면 폭의 60%까지만.
-      borderRadius: '6px', padding: '8px 12px', fontSize: '14px', width: '200px', maxWidth: '60vw',
-    },
-  }) as HTMLInputElement;
-
-  let submitted = false;
-  const statusEl = el('div', { style: { color: 'var(--muted)', fontSize: '13px', minHeight: '20px' } });
-
-  const submitBtn = el('button', {
-    style: { fontSize: '14px' },
-    onClick: async () => {
-      if (submitted) return;
-      const nickname = input.value.trim() || t('익명 모험가');
-      try { localStorage.setItem(LB_NICK_KEY, input.value.trim()); } catch { /* */ }
-      submitted = true;
-      statusEl.textContent = t('제출 중...');
-      try {
-        const res = await fetch('/api/leaderboard/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nickname,
-            score,
-            wave,
-            characterClass: run?.characterClass ?? 'swordmaster',
-            title: getSelectedTitle()?.name ?? getAchievementTitle()?.name ?? '',
-            ascension: run?.ascension ?? 0,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json() as { rank?: number };
-          lastSubmitNickname = nickname;
-          if (data.rank) {
-            statusEl.textContent = `${t('등록 완료!')} #${data.rank}`;
-          } else {
-            statusEl.textContent = t('등록 완료!');
-          }
-          playSfx('upgrade');
-        } else {
-          statusEl.textContent = t('등록 실패');
-          submitted = false;
-        }
-      } catch {
-        statusEl.textContent = t('네트워크 오류');
-        submitted = false;
-      }
-    },
-  }, t('점수 등록'));
-
-  inputRow.appendChild(input);
-  inputRow.appendChild(submitBtn);
-  wrapper.appendChild(inputRow);
-  wrapper.appendChild(statusEl);
+  wrapper.appendChild(leaderboardSubmit((nickname) => ({
+    nickname, score, wave,
+    characterClass: run?.characterClass ?? 'swordmaster',
+    title: getSelectedTitle()?.name ?? getAchievementTitle()?.name ?? '',
+    ascension: run?.ascension ?? 0,
+  })));
 
   if (run) {
     wrapper.appendChild(el('button', {
@@ -439,7 +445,7 @@ export function renderEndlessResult(): HTMLElement {
 
   const lbBtn = el('button', {
     style: { marginTop: '12px' },
-    onClick: () => setScreen('leaderboard'),
+    onClick: () => { lbBoard = 'endless'; setScreen('leaderboard'); },
   });
   lbBtn.innerHTML = `${ic('trophy')} ${t('리더보드 보기')}`;
   wrapper.appendChild(lbBtn);
@@ -453,6 +459,13 @@ export function renderEndlessResult(): HTMLElement {
 }
 
 let lastSubmitNickname = '';
+/** 리더보드 판 — 무한 던전 / 시련의 탑 (2026-12-02) */
+let lbBoard: 'endless' | 'tower' = 'endless';
+/** 탑 기록은 "N단계 · W웨이브", 무한 던전은 "W웨이브 · A등반" */
+function lbMeta(e: any): string {
+  if (lbBoard === 'tower') return `${t('{n}단계').replace('{n}', String(e.level))} · W${e.wave}`;
+  return `W${e.wave}${e.ascension > 0 ? ` · A${e.ascension}` : ''}`;
+}
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 
@@ -469,12 +482,20 @@ export function renderLeaderboard(): HTMLElement {
   const lbTitle = el('h1', { style: { color: 'var(--accent)' } });
   lbTitle.innerHTML = `${ic('trophy')} ${t('리더보드')}`;
   wrapper.appendChild(lbTitle);
+  const tabs = el('div', { class: 'lb-tabs' });
+  for (const [board, label] of [['endless', t('무한 던전')], ['tower', t('시련의 탑')]] as const) {
+    tabs.appendChild(el('button', {
+      class: `lb-tab${lbBoard === board ? ' active' : ''}`,
+      onClick: () => { if (lbBoard !== board) { lbBoard = board; setScreen('leaderboard'); } },
+    }, label));
+  }
+  wrapper.appendChild(tabs);
 
   const listEl = el('div', { class: 'lb-container' });
   wrapper.appendChild(listEl);
   listEl.textContent = t('로딩 중...');
 
-  fetch('/api/leaderboard/top')
+  fetch(lbBoard === 'tower' ? '/api/leaderboard/top?board=tower' : '/api/leaderboard/top')
     .then((r) => r.json())
     .then((data: any) => {
       listEl.textContent = '';
@@ -499,9 +520,9 @@ export function renderLeaderboard(): HTMLElement {
           if (e.title) {
             card.appendChild(el('div', { class: 'lb-podium-title' }, e.title));
           }
-          card.appendChild(el('div', { class: 'lb-podium-score' }, `${e.score}`));
-          const meta = `W${e.wave}${e.ascension > 0 ? ` · A${e.ascension}` : ''}`;
-          card.appendChild(el('div', { class: 'lb-podium-meta' }, meta));
+          if (lbBoard === 'tower') card.appendChild(el('div', { class: 'lb-podium-score' }, t('{n}단계').replace('{n}', String(e.level))));
+          else card.appendChild(el('div', { class: 'lb-podium-score' }, `${e.score}`));
+          card.appendChild(el('div', { class: 'lb-podium-meta' }, lbBoard === 'tower' ? `W${e.wave}` : lbMeta(e)));
           if (e.timestamp) {
             card.appendChild(el('div', { class: 'lb-podium-time' }, relativeTime(e.timestamp)));
           }
@@ -523,7 +544,7 @@ export function renderLeaderboard(): HTMLElement {
             el('span', { class: 'lb-name' }, t('닉네임')),
             el('span', { class: 'lb-class' }),
             el('span', { class: 'lb-wave' }, t('웨이브')),
-            el('span', { class: 'lb-score' }, t('점수')),
+            el('span', { class: 'lb-score' }, lbBoard === 'tower' ? t('단계') : t('점수')),
           ));
         }
         const tableStart = entries.length < 3 ? 0 : startIdx;
@@ -532,7 +553,6 @@ export function renderLeaderboard(): HTMLElement {
           const isMe = lastSubmitNickname && e.nickname === lastSubmitNickname;
           const rowCls = `lb-row${i < 3 ? ' lb-top' : ''}${isMe ? ' lb-me' : ''}`;
           const rankText = i < 3 ? MEDAL[i] : `${i + 1}`;
-          const ascLabel = e.ascension > 0 ? ` A${e.ascension}` : '';
           const classCell = el('span', { class: 'lb-class' });
           classCell.appendChild(artEl(CHARACTER_SVG[e.characterClass], 16));
           const nameCell = el('span', { class: 'lb-name' });
@@ -544,8 +564,8 @@ export function renderLeaderboard(): HTMLElement {
             el('span', { class: 'lb-rank' }, rankText),
             nameCell,
             classCell,
-            el('span', { class: 'lb-wave' }, `W${e.wave}${ascLabel}`),
-            el('span', { class: 'lb-score' }, `${e.score}`),
+            el('span', { class: 'lb-wave' }, lbBoard === 'tower' ? `W${e.wave}` : `W${e.wave}${e.ascension > 0 ? ` A${e.ascension}` : ''}`),
+            el('span', { class: 'lb-score' }, lbBoard === 'tower' ? t('{n}단계').replace('{n}', String(e.level)) : `${e.score}`),
           );
           table.appendChild(row);
         }
@@ -597,6 +617,14 @@ function renderTowerResult(run: RunState): HTMLElement {
       onClick: () => { endRun(); startTowerRun(deck, nextLevel, Math.floor(Math.random() * 1e9)); },
     }, tw.unlocked ? t('{n}단계 오르기').replace('{n}', String(nextLevel)) : t('다시 도전')));
   }
+  // 시련의 탑 리더보드 — 점수는 서버가 단계·웨이브로 계산한다 (functions/_lib/leaderboard.ts)
+  if (wave >= 1) {
+    wrapper.appendChild(leaderboardSubmit((nickname) => ({
+      board: 'tower', nickname, level: tw.level, wave: Math.min(wave, TOWER_WAVES),
+      characterClass: run.characterClass, title: getSelectedTitle()?.name ?? getAchievementTitle()?.name ?? '',
+    })));
+  }
+  wrapper.appendChild(el('button', { style: { marginTop: '8px' }, onClick: () => { lbBoard = 'tower'; setScreen('leaderboard'); } }, `${t('리더보드')}`));
   wrapper.appendChild(el('button', { style: { marginTop: '8px' }, onClick: () => { endRun(); setScreen('tower'); } }, t('시련의 탑으로')));
   wrapper.appendChild(el('button', { style: { marginTop: '8px' }, onClick: () => endRun() }, t('제목 화면으로')));
   return wrapper;

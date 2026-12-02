@@ -4438,3 +4438,6 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .mode-locked { background: transparent; color: var(--muted); border: 1px dashed var(--border); font-size: 13px; padding: 8px 14px; opacity: 0.75; cursor: not-allowed; }
 .mode-lock-cond { display: block; font-size: 11px; margin-top: 2px; }
 .mode-lock-note { color: var(--muted); font-size: 12px; min-height: 16px; margin-top: 6px; text-align: center; }
+.lb-tabs { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; }
+.lb-tab { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 13px; padding: 6px 14px; }
+.lb-tab.active { border-color: var(--accent); color: var(--accent); }

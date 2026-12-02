@@ -71,6 +71,23 @@ const icy = (peaks: string) => [
   peaks,
 ].join('');
 
+// ── 시련의 탑: 흉벽과 깃발이 있는 돌탑, 몸통(y 34~46)에 숫자를 얹는다 ──
+const TGOLD = '#f0c030';
+const tower = (numeral: string) => [
+  p('M22 57 L22 30 L25 30 L25 18 L39 18 L39 30 L42 30 L42 57Z', '#c8d0dc'),
+  p('M32 18 L39 18 L39 30 L42 30 L42 57 L32 57Z', '#98a4b8'),
+  rc(24.4, 13, 3.4, 5, '#c8d0dc'), rc(29, 13, 3, 5, '#c8d0dc'), rc(33.4, 13, 3, 5, '#98a4b8'), rc(37.6, 13, 3, 5, '#98a4b8'),
+  st('M31 13 L31 4', '#e8dcc0', 1.6), p('M31 4 L40 6.4 L31 9Z', '#e04030'),
+  rc(30.5, 22, 3, 4.4, '#24507e'),
+  p('M29 57 L29 51.5 A3 3 0 0 1 35 51.5 L35 57Z', '#24507e'),
+  numeral,
+].join('');
+/** 로마 숫자 X — 가운데 cx, 반폭 w, 높이 34~46 */
+const romanX = (cx: number, w: number) => {
+  const a = w * 0.48, m = w * 0.32;
+  return p(`M${n1(cx - w)} 34 L${n1(cx - w + a)} 34 L${n1(cx)} 38.4 L${n1(cx + w - a)} 34 L${n1(cx + w)} 34 L${n1(cx + m)} 40 L${n1(cx + w)} 46 L${n1(cx + w - a)} 46 L${n1(cx)} 41.6 L${n1(cx - w + a)} 46 L${n1(cx - w)} 46 L${n1(cx - m)} 40Z`, TGOLD);
+};
+
 /** 카드 한 장 (기울기 a도, 회전 없이 꼭짓점 계산). */
 const card = (cx: number, cy: number, a: number, f: string, edge: string, mark: string) => {
   const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
@@ -259,6 +276,25 @@ export const ACHIEVEMENTS_ART: Record<string, string> = {
     star(51, 12, 4.4, 1.4, '#ffffff', 4), star(12, 18, 3, 1, '#ffffff', 4),
     p('M20 33 L27 33 L32 40.4 L37 33 L44 33 L35.6 45 L44 57 L37 57 L32 49.6 L27 57 L20 57 L28.4 45Z', '#ffffff'),
     p('M32 40.4 L37 33 L44 33 L35.6 45 L44 57 L37 57 L32 49.6Z', '#d0e8f8'),
+  ].join(''))),
+
+  // ═══ 시련의 탑 (2026-12-02) — 난이도와 같은 얼음빛 원에 돌탑, 몸통에 금빛 로마 숫자 ═══
+  tower_1: C(icy(tower(rc(30.4, 34, 3.2, 12, TGOLD)))),
+  tower_5: C(icy(tower(p('M26 34 L29.4 34 L32 42 L34.6 34 L38 34 L33.6 46 L30.4 46Z', TGOLD)))),
+  tower_10: C(icy(tower(romanX(32, 6)))),
+  // 탑의 정점 — XX와 정상의 반짝임
+  tower_20: C(icy(tower(romanX(28.2, 3.8) + romanX(35.8, 3.8)) + star(50, 12, 4.4, 1.4, '#ffffff', 4) + star(13, 17, 3, 1, '#ffffff', 4))),
+  // 자라는 덱 — 카드에서 돋아난 새싹
+  tower_grow: C(icy([
+    card(32, 40, 0, '#f4ead0', '#b08a40', '#d04040'),
+    st('M32 26 L32 15', '#3a9a4a', 2.2),
+    p('M32 19 Q24 12 20 18 Q26 23 32 19Z', '#5ac060'), p('M32 16 Q39 8 44 13 Q38 19 32 16Z', '#4aa850'),
+  ].join(''))),
+  // 세 개의 덱 — 부챗살로 편 카드 세 장
+  tower_full: C(icy([
+    card(21, 36, -16, '#e8dcc0', '#8a6a30', '#4a7ad0'),
+    card(43, 36, 16, '#e8dcc0', '#8a6a30', '#40a060'),
+    card(32, 32, 0, '#f4ead0', '#b08a40', '#d04040'),
   ].join(''))),
 
   // ═══ 전투 (붉은 방패 문장) ═══

@@ -35,13 +35,15 @@ const P: Record<CardFrame, BackPalette> = {
   bronze:    { bg: '#241810', bg2: '#45301c', metal: '#c88850', metalD: '#7a4a24', metalL: '#f0c090', gem: '#40a090', glow: '#e09050' },
   dawn:      { bg: '#1a1030', bg2: '#6a3050', metal: '#ffc878', metalD: '#b06838', metalL: '#fff0d0', gem: '#ff8a50', glow: '#ffb070' },
   abyss:     { bg: '#020a10', bg2: '#0a3440', metal: '#4ab8b0', metalD: '#165a5a', metalL: '#a8fff0', gem: '#40ffe0', glow: '#20c0b0' },
+  spire:     { bg: '#0a0e18', bg2: '#22304a', metal: '#b8c4d8', metalD: '#4a5670', metalL: '#eef2ff', gem: '#ffc850', glow: '#7090c8' },
+  zenith:    { bg: '#1a0e06', bg2: '#5a3410', metal: '#f0c060', metalD: '#8a5a18', metalL: '#fff4c8', gem: '#ffe070', glow: '#ffb040' },
   crown:     { bg: '#141014', bg2: '#33282c', metal: '#f0c850', metalD: '#8a6a20', metalL: '#fff4c0', gem: '#e83040', glow: '#ffd860' },
   prism:     { bg: '#0c0c14', bg2: '#26263e', metal: '#e8e8f8', metalD: '#7878a0', metalL: '#ffffff', gem: '#ffffff', glow: '#c8c8ff' },
   mythic:    { bg: '#0a0814', bg2: '#2a1c40', metal: '#f4e0a0', metalD: '#a08840', metalL: '#ffffff', gem: '#80f0ff', glow: '#fff0c0' },
 };
 
 /** 어렵게 얻는 프레임 — 고유 그림·앞면 장식·드로우 이펙트가 있다. */
-export const FANCY_FRAMES = ['diamond', 'ruby', 'sapphire', 'dawn', 'emerald', 'amethyst', 'obsidian', 'crimson', 'abyss', 'celestial', 'crown', 'prism', 'mythic'] as const;
+export const FANCY_FRAMES = ['diamond', 'ruby', 'sapphire', 'dawn', 'emerald', 'amethyst', 'obsidian', 'crimson', 'abyss', 'spire', 'zenith', 'celestial', 'crown', 'prism', 'mythic'] as const;
 const RAINBOW = ['#ff4848', '#ff9a30', '#ffe040', '#40d060', '#4088ff', '#a058ff'];
 type Fancy = typeof FANCY_FRAMES[number];
 const isFancy = (f: CardFrame): f is Fancy => (FANCY_FRAMES as readonly string[]).includes(f);
@@ -75,6 +77,9 @@ const TILES: Record<Fancy, Tile> = {
   celestial: { w: 14, h: 14, body: c => `<circle cx="2" cy="3" r=".6" fill="${c.metalL}" fill-opacity=".6"/><circle cx="9" cy="6" r=".35" fill="${c.metalL}" fill-opacity=".45"/><circle cx="5" cy="11" r=".45" fill="${c.metalL}" fill-opacity=".5"/><circle cx="12.5" cy="12" r=".3" fill="${c.metalL}" fill-opacity=".4"/>` },
   dawn: { w: 14, h: 10, body: c => `<path d="M1 7 q2 -3 4 0 q2 -3 4 0 M8 2 q1.5 -2 3 0" fill="none" stroke="${c.metal}" stroke-opacity=".2" stroke-width=".6" stroke-linecap="round"/>` },
   abyss: { w: 14, h: 14, body: c => `<circle cx="4" cy="4" r="1.6" fill="none" stroke="${c.metalL}" stroke-opacity=".16" stroke-width=".5"/><circle cx="10" cy="10" r=".9" fill="none" stroke="${c.metalL}" stroke-opacity=".14" stroke-width=".4"/><circle cx="11" cy="3" r=".5" fill="${c.metalL}" fill-opacity=".12"/>` },
+  // 첨탑: 어긋나게 쌓은 벽돌 / 정점: 흩어진 햇살 조각
+  spire: { w: 12, h: 8, body: c => `<path d="M0 0.5 L12 0.5 M0 4.5 L12 4.5 M3 0.5 L3 4.5 M9 4.5 L9 8.5" fill="none" stroke="${c.metal}" stroke-opacity=".08" stroke-width=".5"/>` },
+  zenith: { w: 14, h: 14, body: c => `<path d="M3 1 L3 5 M1 3 L5 3 M10 8 L10 11 M8.5 9.5 L11.5 9.5" stroke="${c.metalL}" stroke-opacity=".22" stroke-width=".5" stroke-linecap="round"/><circle cx="11" cy="3" r=".5" fill="${c.gem}" fill-opacity=".3"/>` },
   crown: { w: 12, h: 14, body: c => `<path d="M3 3 l1 2.6 l-1 1.8 l-1 -1.8z M9 10 l1 2.6 l-1 1.8 l-1 -1.8z" fill="${c.metal}" fill-opacity=".2"/><circle cx="3" cy="1.6" r=".5" fill="${c.metal}" fill-opacity=".2"/><circle cx="9" cy="8.6" r=".5" fill="${c.metal}" fill-opacity=".2"/>` },
   prism: { w: 12, h: 12, body: c => `<path d="M0 12 L6 0 L12 12" fill="none" stroke="${c.metalL}" stroke-opacity=".08" stroke-width=".5"/><circle cx="6" cy="8" r=".5" fill="${RAINBOW[4]}" fill-opacity=".35"/><circle cx="1" cy="2" r=".4" fill="${RAINBOW[0]}" fill-opacity=".35"/><circle cx="11" cy="2" r=".4" fill="${RAINBOW[2]}" fill-opacity=".35"/>` },
   mythic: { w: 12, h: 8, body: c => `<path d="M0 8 Q3 1 6 8 Q9 1 12 8 M-6 4 Q-3 -3 0 4 Q3 -3 6 4 Q9 -3 12 4 Q15 -3 18 4" fill="none" stroke="${c.metal}" stroke-opacity=".13" stroke-width=".5"/>` },
@@ -285,6 +290,43 @@ ${tent('M26 88 C24 78 31 74 28 66')}${tent('M44 88 C46 78 39 74 42 66')}
 <circle cx="50" cy="28" r="1.5" fill="none" stroke="${c.metalL}" stroke-opacity=".6" stroke-width=".5"/><circle cx="47" cy="21" r=".9" fill="none" stroke="${c.metalL}" stroke-opacity=".5" stroke-width=".5"/>
 <circle cx="35" cy="68" r="1.2" fill="none" stroke="${c.metalL}" stroke-opacity=".5" stroke-width=".5"/>`;
   },
+  // 첨탑 (시련의 탑 10단계): 별밤의 돌탑, 불 켜진 창, 초승달, 꼭대기 깃발
+  spire: c => {
+    // 위아래 가운데의 테두리 마름모(y≈20, 83)를 피해 탑을 그 사이에 세운다
+    const merlons = [29, 32.4, 35.8, 39.2].map((x, i) => `<rect x="${x - 1}" y="44" width="2.4" height="3.4" fill="${i < 2 ? c.metal : c.metalD}"/>`).join('');
+    return `<circle cx="35" cy="46" r="27" fill="url(#h)"/>
+${star4(16, 26, 1.8, c.metalL)}${star4(19, 42, 1.1, c.metalL, .7)}${star4(56, 46, 1.4, c.metalL, .8)}
+<path d="M47 23 A7.4 7.4 0 1 0 54.6 33.6 A5.6 5.6 0 1 1 47 23Z" fill="${c.metalL}" fill-opacity=".9"/>
+<path d="M8 90 Q35 66 62 90Z" fill="${c.bg}"/>
+<path d="M28 77 L28 50 L42 50 L42 77Z" fill="${c.metal}"/><path d="M35 50 L42 50 L42 77 L35 77Z" fill="${c.metalD}"/>
+<path d="M27 50 L43 50 L43 47.4 L27 47.4Z" fill="${c.metalD}"/>${merlons}
+<path d="M30.6 44 L30.6 36 L39.4 36 L39.4 44Z" fill="${c.metal}"/><path d="M35 36 L39.4 36 L39.4 44 L35 44Z" fill="${c.metalD}"/>
+<path d="M29.4 36.4 L35 25 L40.6 36.4Z" fill="${c.metalD}"/><path d="M29.4 36.4 L35 25 L35 36.4Z" fill="${c.metal}"/>
+<path d="M35 25.4 L35 24" stroke="${c.metalL}" stroke-width=".8"/><path d="M36 24 L43 26 L36 28Z" fill="${c.gem}"/><path d="M36 23.6 L36 29" stroke="${c.metalL}" stroke-width=".7"/>
+<circle cx="35" cy="58" r="6" fill="${c.gem}" fill-opacity=".18" filter="url(#b)"/>
+<rect x="33.6" y="38.4" width="2.8" height="3.6" rx="1.4" fill="${c.gem}"/><rect x="33.4" y="55" width="3.2" height="4.6" rx="1.6" fill="${c.gem}"/>
+<rect x="33.4" y="63.6" width="3.2" height="4.4" rx="1.6" fill="${c.gem}" fill-opacity=".8"/>
+<path d="M31.6 77 L31.6 73 A3.4 3.4 0 0 1 38.4 73 L38.4 77Z" fill="${c.bg}"/>
+<path d="M28 53 L42 53 M28 61 L42 61 M28 70 L42 70" stroke="${c.bg}" stroke-opacity=".25" stroke-width=".5"/>`;
+  },
+  // 정점 (시련의 탑 20단계): 구름 바다 위로 솟은 탑 꼭대기와 떠오르는 해
+  zenith: c => {
+    const rays = Array.from({ length: 12 }, (_, i) => {
+      const a = rad(i * 30), b = rad(i * 30 + 6);
+      return poly([[35, 40], [35 + 30 * Math.cos(a), 40 + 30 * Math.sin(a)], [35 + 30 * Math.cos(b), 40 + 30 * Math.sin(b)]], c.metalL, ' fill-opacity=".18"');
+    }).join('');
+    return `<circle cx="35" cy="46" r="27" fill="url(#h)"/>${rays}
+<circle cx="35" cy="40" r="13" fill="${c.glow}" fill-opacity=".45" filter="url(#b)"/>
+<circle cx="35" cy="40" r="10" fill="${c.gem}"/><circle cx="35" cy="40" r="7.4" fill="${c.metalL}"/>
+<path d="M30.8 74 L30.8 56 L39.2 56 L39.2 74Z" fill="${c.metalD}"/><path d="M30.8 56 L35 56 L35 74 L30.8 74Z" fill="${c.metal}"/>
+<path d="M29.6 56.4 L35 41 L40.4 56.4Z" fill="${c.metalD}"/><path d="M29.6 56.4 L35 41 L35 56.4Z" fill="${c.metal}"/>
+<path d="M35 41.4 L35 34" stroke="${c.metalL}" stroke-width=".8"/><path d="M35 34 L41.6 36 L35 38Z" fill="#e04030"/>
+<rect x="33.8" y="60" width="2.4" height="3.6" rx="1.2" fill="${c.gem}"/>
+<ellipse cx="20" cy="70" rx="13" ry="5" fill="#fff4e0" fill-opacity=".92"/><ellipse cx="50" cy="71" rx="14" ry="5.4" fill="#fff4e0" fill-opacity=".92"/>
+<ellipse cx="35" cy="76" rx="22" ry="6" fill="#ffe8c8"/><ellipse cx="13" cy="76" rx="9" ry="4" fill="#ffe8c8"/><ellipse cx="58" cy="76" rx="9" ry="4" fill="#ffe8c8"/>
+<ellipse cx="27" cy="68" rx="6" ry="2.4" fill="#ffffff" fill-opacity=".8"/>
+${star4(14, 26, 1.6, c.metalL)}${star4(56, 24, 2, c.metalL)}`;
+  },
   // 홀 두 자루 위의 왕관, 담비털 방석, 열 직업의 보석
   crown: c => {
     const CLASS_GEMS = ['#e04040', '#e0a030', '#f0e040', '#50d060', '#40c0e0', '#4070ff', '#9050ff', '#e050c0', '#ffffff', '#a02040'];
@@ -365,6 +407,8 @@ const CORNER: Record<Fancy, (c: BackPalette) => string> = {
   celestial: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/>${star5(7, 7, 4.2, c.metalL)}<circle cx="13" cy="5" r=".8" fill="${c.metalL}"/><circle cx="5" cy="13" r=".8" fill="${c.metalL}"/>`,
   dawn: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/><circle cx="7" cy="7" r="2.6" fill="${c.glow}"/><path d="M7 2.4 L7 3.6 M11.6 7 L10.4 7 M10.3 3.7 L9.4 4.6 M3.7 10.3 L4.6 9.4 M2.4 7 L3.6 7 M7 11.6 L7 10.4" stroke="${c.metalL}" stroke-width=".8" stroke-linecap="round"/>`,
   abyss: c => `<path d="M1 14 C1 6 6 2 12 2.6 C9 4.6 8 7.6 10.4 8.6" fill="none" stroke="${c.metal}" stroke-width="1.5" stroke-linecap="round"/><circle cx="2.6" cy="9" r=".6" fill="${c.metalL}"/><circle cx="4.6" cy="5" r=".6" fill="${c.metalL}"/><circle cx="8" cy="3" r=".6" fill="${c.metalL}"/>`,
+  spire: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/><path d="M4 11 L4 5.4 L5.4 5.4 L5.4 4 L6.8 4 L6.8 5.4 L8.2 5.4 L8.2 4 L9.6 4 L9.6 5.4 L11 5.4 L11 11Z" fill="${c.metal}"/><rect x="6.6" y="7" width="1.6" height="2.2" rx=".8" fill="${c.gem}"/>`,
+  zenith: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/><circle cx="7" cy="7" r="2.8" fill="${c.gem}"/><path d="M7 2 L7 3.2 M12 7 L10.8 7 M10.5 3.5 L9.7 4.3 M3.5 10.5 L4.3 9.7 M2 7 L3.2 7 M7 12 L7 10.8 M10.5 10.5 L9.7 9.7 M3.5 3.5 L4.3 4.3" stroke="${c.metalL}" stroke-width=".8" stroke-linecap="round"/>`,
   crown: c => `<path d="M1 13 L1 1 L13 1" fill="none" stroke="${c.metalD}" stroke-width="1.2"/><path d="M3.4 11 L2.8 4.4 L5.4 6.8 L7.4 3.2 L9.4 6.8 L12 4.4 L11.4 11Z" fill="${c.metal}"/><circle cx="7.4" cy="8.6" r="1" fill="${c.gem}"/>`,
   prism: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/>${poly([[7, 3], [11, 10], [3, 10]], '#ffffff', ` fill-opacity=".15" stroke="${c.metalL}" stroke-width=".8"`)}${RAINBOW.map((col, i) => `<path d="M9.6 ${7 + i * 0.5} L14 ${6 + i * 1.4}" stroke="${col}" stroke-width=".6"/>`).join('')}`,
   mythic: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metalD}" stroke-width="1.2"/><ellipse cx="7" cy="5" rx="4.4" ry="1.4" transform="rotate(-20 7 5)" fill="${c.metalL}"/><ellipse cx="6.4" cy="7.6" rx="3.6" ry="1.3" transform="rotate(-35 6.4 7.6)" fill="${c.metal}"/><ellipse cx="5.4" cy="10" rx="2.8" ry="1.2" transform="rotate(-50 5.4 10)" fill="${c.metalD}"/>`,
@@ -424,6 +468,8 @@ const PARTICLE: Record<Fancy, (c: BackPalette) => string> = {
   celestial: c => star5(6, 6, 6, c.glow) + `<circle cx="6" cy="6" r="1.4" fill="#ffffff"/>`,
   dawn: c => `<circle cx="6" cy="6" r="5.4" fill="${c.glow}" fill-opacity=".35"/><circle cx="6" cy="6" r="2.4" fill="#fff0d0"/>`,
   abyss: c => `<circle cx="6" cy="6" r="4.6" fill="${c.gem}" fill-opacity=".12" stroke="${c.metalL}" stroke-width="1"/><circle cx="4.4" cy="4.4" r="1" fill="#ffffff" fill-opacity=".8"/>`,
+  spire: c => `<path d="M2 3 L10 2 L10.6 9 L2.6 10Z" fill="${c.metal}" stroke="${c.metalD}" stroke-width=".8"/><path d="M2.3 6 L10.3 5.5" stroke="${c.metalD}" stroke-width=".6"/>`,
+  zenith: c => star4(6, 6, 5.4, c.gem) + `<circle cx="6" cy="6" r="1.4" fill="#ffffff"/>`,
   crown: c => `<path d="M1.6 10 L1 3 L4 5.6 L6 1.6 L8 5.6 L11 3 L10.4 10Z" fill="${c.metal}" stroke="${c.metalD}" stroke-width=".6"/><circle cx="6" cy="7.6" r="1" fill="${c.gem}"/>`,
   prism: () => poly([[6, 0.5], [11.5, 10], [0.5, 10]], RAINBOW[0], ' stroke="#ffffff" stroke-width=".8"'),
   mythic: c => `<path d="M2 11 Q2 4 10 1 Q9 8 2 11Z" fill="#ffffff" stroke="${c.metal}" stroke-width=".5"/><path d="M2 11 L8 4" stroke="${c.metalD}" stroke-width=".5"/>`,
@@ -456,6 +502,8 @@ const DRIFT: Record<Fancy, { dy: [number, number]; spin: number; scale: number; 
   celestial: { dy: [-12, 12], spin: 144, scale: 0,   spread: 16 },
   dawn:      { dy: [-26, -12], spin: 0,  scale: 0.3, spread: 12 },
   abyss:     { dy: [-30, -16], spin: 0,  scale: 1.3, spread: 8 },
+  spire:     { dy: [14, 28], spin: 120,  scale: 0.5, spread: 12 },
+  zenith:    { dy: [-28, -12], spin: 90, scale: 0.3, spread: 14 },
   crown:     { dy: [-14, 8], spin: 70,   scale: 0.3, spread: 14 },
   prism:     { dy: [-12, 12], spin: 180, scale: 0,   spread: 16 },
   mythic:    { dy: [16, 30], spin: 200,  scale: 0.8, spread: 20 },
@@ -527,6 +575,8 @@ const NEW_FRAME_SHADOW: Partial<Record<CardFrame, string>> = {
   bronze: '0 0 8px rgba(200,136,80,.35)',
   dawn: '0 0 14px rgba(255,160,100,.45)',
   abyss: '0 0 16px rgba(32,192,176,.45),inset 0 0 8px rgba(64,255,224,.08)',
+  spire: '0 0 12px rgba(112,144,200,.45),0 0 3px rgba(255,200,80,.4)',
+  zenith: '0 0 18px rgba(255,176,64,.55),0 0 6px rgba(255,244,200,.5)',
   crown: '0 0 16px rgba(240,200,80,.5),0 0 4px rgba(232,48,64,.5)',
   prism: '-3px 0 10px rgba(255,72,72,.55),3px 0 10px rgba(64,136,255,.55),0 -3px 10px rgba(255,224,64,.5),0 3px 10px rgba(64,208,96,.5)',
   mythic: '0 0 18px rgba(255,240,192,.55),0 0 34px rgba(128,240,255,.3)',

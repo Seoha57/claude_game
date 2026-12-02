@@ -76,3 +76,50 @@ export function validateSubmission(
     },
   };
 }
+
+// ── 시련의 탑 리더보드 (2026-12-02) ──
+// 점수는 서버가 계산한다: 단계 × 100 + 도달 웨이브(깨면 30). 클라이언트가 보낸 점수는 안 믿는다.
+// 더 높은 단계에서 웨이브 17까지 간 기록이 낮은 단계 클리어보다 위다 — 그 단계에 서려면 아래를 깨야 했다.
+// 닉네임마다 가장 좋은 기록 하나만 남긴다.
+export const TOWER_MAX_LEVEL = 20;
+export const TOWER_MAX_WAVE = 30;
+
+export interface TowerEntry {
+  nickname: string;
+  score: number;
+  level: number;
+  wave: number;
+  characterClass: string;
+  title?: string;
+  timestamp: number;
+}
+
+export function towerScore(level: number, wave: number): number {
+  return level * 100 + wave;
+}
+
+export function validateTowerSubmission(body: unknown, now: number): { entry: TowerEntry } | { error: string } {
+  if (!body || typeof body !== 'object') return { error: 'invalid body' };
+  const b = body as Record<string, unknown>;
+  if (!isInt(b.level) || b.level < 1 || b.level > TOWER_MAX_LEVEL) return { error: 'invalid level' };
+  if (!isInt(b.wave) || b.wave < 1 || b.wave > TOWER_MAX_WAVE) return { error: 'invalid wave' };
+  const characterClass = String(b.characterClass ?? '');
+  if (!(LB_CLASSES as readonly string[]).includes(characterClass)) return { error: 'invalid class' };
+  const nickname = String(b.nickname ?? '').trim().slice(0, 12) || '익명 모험가';
+  const title = String(b.title ?? '').trim().slice(0, 20);
+  return {
+    entry: {
+      nickname, score: towerScore(b.level, b.wave), level: b.level, wave: b.wave, characterClass,
+      ...(title && { title }), timestamp: now,
+    },
+  };
+}
+
+/** 닉네임마다 최고 기록 하나 — 새 기록이 더 낮으면 예전 것을 둔다. 점수 내림차순, 같으면 먼저 낸 쪽. */
+export function mergeTowerEntry(entries: TowerEntry[], entry: TowerEntry, max: number): { list: TowerEntry[]; kept: TowerEntry } {
+  const prev = entries.find((e) => e.nickname === entry.nickname);
+  const kept = prev && prev.score >= entry.score ? prev : entry;
+  const list = entries.filter((e) => e.nickname !== entry.nickname).concat(kept);
+  list.sort((a, b) => b.score - a.score || a.timestamp - b.timestamp);
+  return { list: list.slice(0, max), kept };
+}

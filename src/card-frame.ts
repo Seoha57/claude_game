@@ -10,7 +10,7 @@ const STORAGE_KEY = 'dod_card_frame';
 
 export type CardFrame =
   | 'default' | 'bronze' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'sapphire' | 'dawn' | 'emerald'
-  | 'amethyst' | 'obsidian' | 'crimson' | 'abyss' | 'celestial' | 'crown' | 'prism' | 'mythic';
+  | 'amethyst' | 'obsidian' | 'crimson' | 'abyss' | 'spire' | 'zenith' | 'celestial' | 'crown' | 'prism' | 'mythic';
 
 export interface FrameDef {
   id: CardFrame;
@@ -28,7 +28,7 @@ export interface FrameDef {
 // 열 개로 늘었다. 진홍은 해금된 최고 등반(dod_ascension ≥ 7)을 봐서 A6만 깨도 열렸다 — A7을 깨야 연다.
 const N = {
   bronzeDays: 7, silverWins: 5, goldCodex: 62, diamondAch: 15, sapphireWave: 20, dawnDaily: 10,
-  obsidianAch: 22, crimsonAsc: 7, abyssWave: 40,
+  obsidianAch: 22, crimsonAsc: 7, abyssWave: 40, spireLevel: 10, zenithLevel: 20,
 };
 const tn = (korean: string, n: number) => t(korean).replace('{n}', String(n));
 
@@ -43,6 +43,10 @@ function readEndless(): number {
     const raw = localStorage.getItem('dod_endless_best');
     return raw ? parseInt(raw, 10) || 0 : 0;
   } catch { return 0; }
+}
+/** 시련의 탑에서 깬 가장 높은 단계 (src/tower.ts TOWER_BEST_KEY) */
+function readTower(): number {
+  try { return parseInt(localStorage.getItem('dod_tower_best') ?? '0', 10) || 0; } catch { return 0; }
 }
 const wins = () => { const s = loadStats(); return (s.totalWins ?? 0) + (s.totalTrueWins ?? 0); };
 const achCount = () => readAch().unlocked?.length ?? 0;
@@ -87,6 +91,10 @@ export const FRAMES: FrameDef[] = [
     check: () => bestAsc() >= N.crimsonAsc },
   { id: 'abyss', get name() { return t('심연'); }, emoji: '🐙', get unlockLabel() { return tn('무한 웨이브 {n}', N.abyssWave); },
     check: () => readEndless() >= N.abyssWave, progress: () => [readEndless(), N.abyssWave] },
+  { id: 'spire', get name() { return t('첨탑'); }, emoji: '🗼', get unlockLabel() { return tn('시련의 탑 {n}단계', N.spireLevel); },
+    check: () => readTower() >= N.spireLevel, progress: () => [Math.min(readTower(), N.spireLevel), N.spireLevel] },
+  { id: 'zenith', get name() { return t('정점'); }, emoji: '🌅', get unlockLabel() { return tn('시련의 탑 {n}단계', N.zenithLevel); },
+    check: () => readTower() >= N.zenithLevel, progress: () => [Math.min(readTower(), N.zenithLevel), N.zenithLevel] },
   { id: 'celestial', get name() { return t('천상'); }, emoji: '✨', get unlockLabel() { return t('등반 A10 클리어'); },
     check: () => hasAch('asc10') },
   { id: 'crown', get name() { return t('왕관'); }, emoji: '👑', get unlockLabel() { return tn('{n}직업 모두 진엔딩', ALL_CLASSES.length); },

@@ -7,6 +7,7 @@
 // - 해금: 어떤 덱으로든 N단계를 깨면 N+1이 열린다. 무한 던전 기록(최고 웨이브·리더보드·칭호·프레임)과는 섞지 않는다.
 import type { CardInstance, CharacterClass, RunState } from './types';
 import { markDirty } from './sync/sync';
+import { checkTowerClear, checkTowerDecks } from './achievements';
 
 export const TOWER_SLOTS = 3;
 export const TOWER_WAVES = 30;
@@ -106,6 +107,7 @@ export function saveRunDeck(run: RunState, slot: number): SavedDeck {
   decks[slot] = deck;
   writeSavedDecks(decks);
   run.deckSavedId = deck.id;
+  checkTowerDecks(0, decks.filter(Boolean).length, TOWER_SLOTS);
   return deck;
 }
 
@@ -137,5 +139,6 @@ export function recordTowerClear(level: number, deckId?: string): number {
     if (d && level > (d.best ?? 0)) { d.best = level; writeSavedDecks(decks); }
   }
   markDirty();
+  checkTowerClear(level);
   return level > prevBest && level < TOWER_LEVELS ? level + 1 : 0;
 }

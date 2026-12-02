@@ -186,6 +186,30 @@ describe('리더보드 화면', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('시련의 탑 탭 — ?board=tower를 불러 "N단계 · W웨이브"로 그린다', async () => {
+    const { renderLeaderboard } = await import('./endless-ui');
+    const { vi } = await import('vitest');
+    const entries = [
+      { nickname: 'a', score: 1230, level: 12, wave: 30, characterClass: 'gunner', timestamp: 1 },
+      { nickname: 'b', score: 917, level: 9, wave: 17, characterClass: 'priest', timestamp: 1 },
+    ];
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ entries }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      let root = renderLeaderboard();
+      document.body.replaceChildren(root);
+      root.querySelectorAll<HTMLButtonElement>('.lb-tab')[1].click();
+      root = renderLeaderboard();
+      const calls = fetchMock.mock.calls as unknown[][];
+      expect(String(calls[calls.length - 1][0])).toContain('board=tower');
+      await vi.waitFor(() => expect(root.querySelectorAll('.lb-row:not(.lb-header)').length).toBe(2));
+      expect([...root.querySelectorAll('.lb-row .lb-score')].map((x) => x.textContent)).toContain('12단계');
+      root.querySelectorAll<HTMLButtonElement>('.lb-tab')[0].click(); // 다음 테스트를 위해 되돌린다
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('설치 안내 배너', () => {

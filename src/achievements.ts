@@ -51,6 +51,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   // ── Difficulty ──
   { id: 'asc5',  get title() { return t('등반자'); },  get description() { return t('등반 A5 이상에서 일반 엔딩 달성.'); },  emoji: '⛰', category: 'difficulty' },
   { id: 'asc10', get title() { return t('정상 정복'); }, get description() { return t('등반 A10에서 일반 엔딩 달성.'); },     emoji: '🏔', category: 'difficulty' },
+  // 시련의 탑 (2026-12-02, src/tower.ts)
+  { id: 'tower_1',    get title() { return t('탑의 문턱'); },   get description() { return t('시련의 탑 1단계 클리어.'); },          emoji: '🗼', category: 'difficulty' },
+  { id: 'tower_5',    get title() { return t('탑을 오르다'); }, get description() { return t('시련의 탑 5단계 클리어.'); },          emoji: '🗼', category: 'difficulty' },
+  { id: 'tower_10',   get title() { return t('시련의 중턱'); }, get description() { return t('시련의 탑 10단계 클리어.'); },         emoji: '🗼', category: 'difficulty' },
+  { id: 'tower_20',   get title() { return t('탑의 정점'); },   get description() { return t('시련의 탑 20단계 클리어.'); },         emoji: '🗼', category: 'difficulty' },
+  { id: 'tower_grow', get title() { return t('자라는 덱'); },   get description() { return t('한 덱을 시련의 탑에서 10번 성장시킴.'); }, emoji: '🌱', category: 'difficulty' },
+  { id: 'tower_full', get title() { return t('세 개의 덱'); },  get description() { return t('덱 저장 칸 3개를 모두 채움.'); },      emoji: '🃏', category: 'difficulty' },
 
   // ── Combat ──
   { id: 'one_shot',   get title() { return t('일격필살'); },  get description() { return t('단일 카드로 30 이상 데미지.'); }, emoji: '💥', category: 'combat' },
@@ -186,6 +193,17 @@ export function checkWin(cls: CharacterClass, ascension: number): void {
   d.perCharClear[cls] = true;
   persist(d);
   if (ALL_CLASSES.every((c) => d.perCharClear[c])) unlockId('all_classes_win');
+}
+
+/** 시련의 탑 N단계를 깼다 */
+export function checkTowerClear(level: number): void {
+  for (const n of [1, 5, 10, 20]) if (level >= n) unlockId(`tower_${n}`);
+}
+
+/** 덱 성장 횟수(그 덱), 저장 칸이 다 찼는지 */
+export function checkTowerDecks(maxGrowth: number, slotsFilled: number, slots: number): void {
+  if (maxGrowth >= 10) unlockId('tower_grow');
+  if (slotsFilled >= slots) unlockId('tower_full');
 }
 
 export function checkTrueWin(cls: CharacterClass, ascension: number): void {

@@ -230,3 +230,35 @@ describe('덱 성장 (처음 깬 단계마다 한 번)', () => {
     expect(renderEndlessResult().textContent).toContain('덱이 자랐습니다');
   });
 });
+
+describe('탑 업적·카드 프레임', () => {
+  it('단계 클리어·덱 성장 10번·저장 칸 셋이 업적을 연다', async () => {
+    const { isUnlocked } = await import('./achievements');
+    const { applyGrowth } = await import('./tower-growth');
+    const saved = saveRunDeck(wonRun('thief'), 0);
+    startTowerRun(saved, 1, 5);
+    getRun().endless!.wave = TOWER_WAVES;
+    setScreen('endless_result');
+    expect(isUnlocked('tower_1')).toBe(true);
+    expect(isUnlocked('tower_5')).toBe(false);
+    for (let lv = 1; lv <= 10; lv++) applyGrowth(saved.id, lv, { kind: 'maxhp' });
+    expect(isUnlocked('tower_grow')).toBe(true);
+    expect(isUnlocked('tower_full')).toBe(false);
+    saveRunDeck(wonRun('priest'), 1);
+    saveRunDeck(wonRun('gunner'), 2);
+    expect(isUnlocked('tower_full')).toBe(true);
+  });
+
+  it('첨탑은 10단계, 정점은 20단계', async () => {
+    const { FRAMES } = await import('./card-frame');
+    const f = (id: string) => FRAMES.find((x) => x.id === id)!;
+    localStorage.setItem('dod_tower_best', '9');
+    expect(f('spire').check()).toBe(false);
+    expect(f('spire').progress!()).toEqual([9, 10]);
+    localStorage.setItem('dod_tower_best', '10');
+    expect(f('spire').check()).toBe(true);
+    expect(f('zenith').check()).toBe(false);
+    localStorage.setItem('dod_tower_best', '20');
+    expect(f('zenith').check()).toBe(true);
+  });
+});

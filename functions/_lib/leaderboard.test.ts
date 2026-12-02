@@ -1,7 +1,8 @@
 // 리더보드 제출 검사 — 진짜 기록은 통과하고 말이 안 되는 기록만 걸러지는지 본다.
 
 import { describe, it, expect } from 'vitest';
-import { validateSubmission, maxPlausibleScore, LB_CLASSES, MAX_WAVE } from './leaderboard';
+import { validateSubmission, maxPlausibleScore, LB_CLASSES, MAX_WAVE, validateTowerSubmission, mergeTowerEntry } from './leaderboard';
+import type { TowerEntry } from './leaderboard';
 import { ALL_CLASSES } from '../../src/sim/simulator';
 import { calcEndlessScore } from '../../src/run/rules';
 import type { RunState } from '../../src/types';
@@ -79,5 +80,28 @@ describe('리더보드 제출 검사', () => {
 
   it('서버의 직업 목록이 게임과 같다', () => {
     expect([...LB_CLASSES]).toEqual(ALL_CLASSES);
+  });
+});
+
+describe('시련의 탑 리더보드', () => {
+  const tw = { board: 'tower', nickname: '탑꾼', level: 7, wave: 30, characterClass: 'thief', score: 999999 };
+  it('점수는 서버가 단계 × 100 + 웨이브로 계산한다 — 보낸 점수는 무시', () => {
+    expect(validateTowerSubmission(tw, 5)).toEqual({ entry: { nickname: '탑꾼', score: 730, level: 7, wave: 30, characterClass: 'thief', timestamp: 5 } });
+  });
+  it('없는 단계·웨이브·직업은 거른다', () => {
+    for (const bad of [{ level: 0 }, { level: 21 }, { wave: 0 }, { wave: 31 }, { level: 2.5 }, { characterClass: 'x' }]) {
+      expect(validateTowerSubmission({ ...tw, ...bad }, 1), JSON.stringify(bad)).toHaveProperty('error');
+    }
+  });
+  it('닉네임마다 최고 기록 하나, 더 높은 단계에서 진 기록이 낮은 단계 클리어보다 위', () => {
+    const mk = (nickname: string, level: number, wave: number, timestamp = 1) =>
+      (validateTowerSubmission({ ...tw, nickname, level, wave }, timestamp) as { entry: TowerEntry }).entry;
+    let list: TowerEntry[] = [];
+    list = mergeTowerEntry(list, mk('a', 5, 30), 50).list;
+    list = mergeTowerEntry(list, mk('b', 6, 12), 50).list;
+    list = mergeTowerEntry(list, mk('a', 3, 30), 50).list; // a의 더 낮은 기록은 버린다
+    expect(list.map((e) => [e.nickname, e.score])).toEqual([['b', 612], ['a', 530]]);
+    list = mergeTowerEntry(list, mk('a', 7, 2), 50).list; // a가 올라감
+    expect(list.map((e) => [e.nickname, e.score])).toEqual([['a', 702], ['b', 612]]);
   });
 });

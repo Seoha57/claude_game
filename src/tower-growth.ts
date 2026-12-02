@@ -11,6 +11,7 @@ import { isRelicUnlocked } from './unlocks';
 import { makeRng, pick, shuffle } from './rng';
 import { canAddCard, makeCard } from './state';
 import { loadSavedDecks, writeSavedDecks } from './tower';
+import { checkTowerDecks } from './achievements';
 import type { SavedDeck } from './tower';
 import type { CardInstance, RunState } from './types';
 
@@ -73,6 +74,7 @@ export function applyGrowth(deckId: string, level: number, choice: GrowthChoice)
   const deck = decks.find((d) => d?.id === deckId);
   if (!deck || !applyGrowthTo(deck, level, choice)) return false;
   writeSavedDecks(decks);
+  checkTowerDecks((deck.grown ?? []).length, decks.filter(Boolean).length, decks.length);
   return true;
 }
 

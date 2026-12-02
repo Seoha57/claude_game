@@ -58,7 +58,10 @@ test('제목 화면에서 칭호와 카드 프레임을 고를 수 있다', asyn
 
   // 카드 프레임은 뒷면 격자 창에서 고른다. 처음엔 기본만 열려 있고 잠긴 칸은 눌러도 안 바뀐다.
   await page.locator('.frame-open-btn').click();
-  await expect(page.locator('.frame-tile')).toHaveCount(17);
+  // 프레임 수는 늘어난다(2026-12-02 첨탑·정점) — 개수를 손으로 적지 않고 처음과 끝, 새 칸만 본다
+  await expect(page.locator('.frame-tile[data-frame="default"]')).toHaveCount(1);
+  await expect(page.locator('.frame-tile[data-frame="mythic"]')).toHaveCount(1);
+  await expect(page.locator('.frame-tile[data-frame="spire"].locked')).toHaveCount(1);
   await expect(page.locator('.frame-tile:not(.locked)')).toHaveCount(1);
   // 잠긴 칸은 aria-disabled라 Playwright가 풀리길 기다린다 — 그래도 눌러 보려고 force
   await page.locator('.frame-tile[data-frame="celestial"]').click({ force: true });
