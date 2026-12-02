@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Deck of Dungeon</string>
+    <string name="title_activity_main">Deck of Dungeon</string>
+    <string name="package_name">com.deckofdungeon.game</string>
+    <string name="custom_url_scheme">com.deckofdungeon.game</string>
+</resources>

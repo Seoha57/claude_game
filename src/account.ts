@@ -35,11 +35,14 @@ export function cachedAccount(): AccountInfo | null {
 }
 
 function writeCache(info: AccountInfo | null): void {
+  // 바뀌었을 때만 알린다 — 제목 화면이 이 신호에 다시 그려져서, 같은 값을 다시 쓸 때마다 알리면 시작 직후
+  // 열어 둔 메뉴(☰)가 닫혔다 (2026-12-02 e2e "설정에서 언어를 바꿔도").
+  const before = JSON.stringify(cachedAccount());
   try {
     if (info) localStorage.setItem(CACHE_KEY, JSON.stringify(info));
     else localStorage.removeItem(CACHE_KEY);
   } catch { /* ignore */ }
-  window.dispatchEvent(new CustomEvent('dod:account-changed'));
+  if (JSON.stringify(info) !== before) window.dispatchEvent(new CustomEvent('dod:account-changed'));
 }
 
 export function accountSeen(): boolean {
@@ -92,6 +95,31 @@ export async function claimNickname(nickname: string): Promise<{ nickname: strin
     return { nickname: body.nickname };
   } catch {
     return { error: 'network' };
+  }
+}
+
+/**
+ * 계정 삭제 — 로그인 확인 → 클라우드 세이브 → 로그인 계정 → 서버(닉네임·프로필·리더보드 기록).
+ * 서버 호출은 로그인 계정을 지운 뒤라 미리 받아 둔 토큰으로 한다(서명만 보므로 한 시간은 유효하다).
+ * 이 기기의 진행(로컬 저장)은 남긴다 — 계정이 아니라 기기 데이터다.
+ */
+export async function deleteAccount(password?: string): Promise<{ ok: true } | { error: unknown }> {
+  const mod = await fb();
+  try {
+    await mod.reauthForDelete(password);
+    const token = await mod.idToken();
+    const { cancelPendingPush } = await import('./sync/sync');
+    cancelPendingPush();
+    await mod.deleteCloudSave();
+    await mod.deleteFirebaseUser();
+    if (token) {
+      const res = await fetch('/api/profile', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`server ${res.status}`);
+    }
+    writeCache(null);
+    return { ok: true };
+  } catch (e) {
+    return { error: e };
   }
 }
 

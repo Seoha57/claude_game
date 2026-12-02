@@ -13,6 +13,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
+  reauthenticateWithPopup,
+  reauthenticateWithCredential,
+  deleteUser,
   type Auth,
   type User,
   type AuthCredential,
@@ -22,9 +25,11 @@ import {
   doc,
   getDoc,
   setDoc,
+  deleteDoc,
   type Firestore,
 } from 'firebase/firestore';
 import type { SyncSnapshot } from './sync';
+import { isNativeApp } from '../native';
 
 // ── Firebase 설정 ──────────────────────────────────────────────
 // Firebase Console → 프로젝트 설정 → 내 앱 → 웹앱 설정값 입력
@@ -103,9 +108,33 @@ export class AccountInUseError extends Error {
   constructor(public credential: AuthCredential | null) { super('auth/credential-already-in-use'); }
 }
 
+/**
+ * 안드로이드 앱(웹뷰)에서는 구글 로그인 팝업이 막힌다 — 네이티브 구글 로그인으로 토큰만 받아 웹의 Firebase에 넘긴다.
+ * (@capacitor-firebase/authentication, skipNativeAuth: capacitor.config.ts)
+ */
+async function nativeGoogleCredential(): Promise<AuthCredential> {
+  const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+  const res = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+  const idToken = res.credential?.idToken;
+  if (!idToken) throw Object.assign(new Error('no google token'), { code: 'auth/popup-closed-by-user' });
+  return GoogleAuthProvider.credential(idToken);
+}
+
 /** 구글로 로그인. 게스트였으면 그 게스트를 구글에 잇는다. */
 export async function googleSignInOrLink(): Promise<User> {
   const { auth } = ensureInit();
+  if (isNativeApp()) {
+    const cred = await nativeGoogleCredential();
+    if (auth.currentUser?.isAnonymous) {
+      try {
+        return (await linkWithCredential(auth.currentUser, cred)).user;
+      } catch (e) {
+        if ((e as { code?: string }).code === 'auth/credential-already-in-use') throw new AccountInUseError(GoogleAuthProvider.credentialFromError(e as never) ?? cred);
+        throw e;
+      }
+    }
+    return (await signInWithCredential(auth, cred)).user;
+  }
   const provider = new GoogleAuthProvider();
   if (auth.currentUser?.isAnonymous) {
     try {
@@ -148,8 +177,50 @@ export async function idToken(): Promise<string | null> {
   return currentUser ? currentUser.getIdToken() : null;
 }
 
+// ── 계정 삭제 (2026-12-02, 플레이 정책) ─────────────────────────────
+/** 지우기 전에 다시 로그인을 확인한다 — 구글은 팝업, 이메일은 비밀번호. 게스트는 확인할 길이 없어 건너뛴다. */
+export async function reauthForDelete(password?: string): Promise<void> {
+  const { auth } = ensureInit();
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return;
+  const provider = accountProvider(user);
+  if (provider === 'google.com') {
+    if (isNativeApp()) await reauthenticateWithCredential(user, await nativeGoogleCredential());
+    else await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  }
+  else if (provider === 'password') await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password ?? ''));
+}
+
+/** 클라우드 세이브(saves/{uid})를 지운다. 예전 규칙(삭제 불가)이면 빈 문서로 덮어쓴다. */
+export async function deleteCloudSave(): Promise<void> {
+  if (!currentUser) return;
+  const { db } = ensureInit();
+  const ref = doc(db, 'saves', currentUser.uid);
+  try {
+    await deleteDoc(ref);
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'permission-denied') throw e;
+    await setDoc(ref, {});
+  }
+}
+
+/** Firebase 로그인 계정을 지운다. 게스트가 오래돼 다시 로그인이 필요하면 지우지 못하고 로그아웃만 한다(남는 게 없다). */
+export async function deleteFirebaseUser(): Promise<void> {
+  const { auth } = ensureInit();
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await deleteUser(user);
+  } catch (e) {
+    if (user.isAnonymous && (e as { code?: string }).code === 'auth/requires-recent-login') { await fbSignOut(auth); return; }
+    throw e;
+  }
+}
+
 export async function googleSignOut(): Promise<void> {
   const { auth } = ensureInit();
+  // 앱: 네이티브 구글 로그인 상태도 지워 다음에 다른 구글 계정을 고를 수 있게
+  if (isNativeApp()) { try { (await import('@capacitor-firebase/authentication')).FirebaseAuthentication.signOut(); } catch { /* ignore */ } }
   await fbSignOut(auth);
 }
 

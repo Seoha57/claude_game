@@ -44,3 +44,11 @@ test-results/
 playwright-report/
 .phone-check/
 .playthrough/
+
+# 안드로이드 앱(Capacitor) — android/ 프로젝트는 커밋한다(빌드 결과는 android/.gitignore가 뺀다).
+# 서명 키는 저장소 밖(~/.dungeoncard-keys)에 둔다. *.keystore가 여기 생겨도 커밋하지 않는다.
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig

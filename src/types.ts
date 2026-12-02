@@ -236,6 +236,8 @@ export interface RunState {
     entryHp?: number;
     /** 시련의 탑 런이면 (src/tower.ts) — 단계와 덱. 웨이브 30을 깨면 끝난다. */
     tower?: { level: number; deckId: string; cleared?: boolean; unlocked?: number; growth?: boolean };
+    /** 리워드 광고로 한 번 더 버텼다 (런당 한 번, 리더보드 등록 안 됨) */
+    revived?: boolean;
   };
   /** 이 런의 덱을 시련의 탑 칸에 저장했다 (같은 런을 두 번 저장하지 않게) */
   deckSavedId?: string;

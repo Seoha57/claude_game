@@ -348,6 +348,11 @@ export function renderEndlessWaveClear(): HTMLElement {
  */
 function leaderboardSubmit(body: () => Record<string, unknown>): HTMLElement {
   const box = el('div', { class: 'lb-submit' });
+  // 광고로 한 번 더 버틴 판은 올리지 않는다 — 웹에는 광고가 없어 앱만 유리해진다 (2026-12-02)
+  if (getRunOrNull()?.endless?.revived) {
+    box.appendChild(el('div', { class: 'lb-submit-note' }, t('되살아난 판은 리더보드에 올라가지 않습니다.')));
+    return box;
+  }
   const acc = cachedAccount();
   const statusEl = el('div', { style: { color: 'var(--muted)', fontSize: '13px', minHeight: '20px' } });
   if (!acc?.nickname) {

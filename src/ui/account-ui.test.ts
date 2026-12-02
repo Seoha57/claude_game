@@ -17,6 +17,9 @@ const fake = vi.hoisted(() => {
       emailSignIn: vi.fn(), emailSignUp: vi.fn(), resetPassword: vi.fn(),
       signInWithExisting: vi.fn(async () => { state.user = { uid: 'other', isAnonymous: false, kind: 'google.com' }; }),
       googleSignOut: vi.fn(async () => { state.user = null; }),
+      reauthForDelete: vi.fn(async () => {}),
+      deleteCloudSave: vi.fn(async () => {}),
+      deleteFirebaseUser: vi.fn(async () => { state.user = null; }),
       AccountInUseError,
     },
   };
@@ -29,6 +32,11 @@ function fakeFetch() {
     const auth = new Headers(init.headers).get('Authorization');
     const uid = auth?.replace('Bearer tok-', '');
     if (url === '/api/profile' && (init.method ?? 'GET') === 'GET') return new Response(JSON.stringify({ nickname: uid ? server.nick.get(uid) ?? null : null }));
+    if (url === '/api/profile' && init.method === 'DELETE') {
+      if (!uid) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+      server.nick.delete(uid);
+      return new Response(JSON.stringify({ ok: true, removed: 0 }));
+    }
     if (url === '/api/profile') {
       const { nickname } = JSON.parse(String(init.body));
       if ([...server.nick.values()].includes(nickname)) return new Response(JSON.stringify({ error: 'taken' }), { status: 409 });
@@ -156,3 +164,33 @@ describe('리더보드 등록 (계정 닉네임)', () => {
     expect(root.textContent).toContain('#3');
   });
 });
+
+describe('계정 삭제', () => {
+  it('다시 로그인 확인 → 클라우드 세이브 → 로그인 계정 → 서버, 끝나면 로그인 전 화면', async () => {
+    fake.state.user = { uid: 'd1', isAnonymous: false, email: 'a@b.c', kind: 'password' };
+    server.nick.set('d1', '지울이');
+    const { refreshAccount } = await import('../account');
+    await refreshAccount();
+    const { openAccount } = await import('./account-ui');
+    openAccount('title', { deleteOpen: true });
+    let root = await screen();
+    expect(root.textContent).toContain('영구히 삭제');
+    root.querySelector<HTMLInputElement>('.account-delete input[type="password"]')!.value = 'pw123456';
+    btn(root, '계정 영구 삭제').click();
+    await flush(); await flush(); await flush();
+    expect(fake.mod.reauthForDelete).toHaveBeenCalledWith('pw123456');
+    expect(fake.mod.deleteCloudSave).toHaveBeenCalled();
+    expect(fake.mod.deleteFirebaseUser).toHaveBeenCalled();
+    expect(server.nick.has('d1')).toBe(false);
+    root = await screen();
+    expect(root.querySelector('.account-msg')?.textContent).toContain('삭제했습니다');
+    expect(btn(root, '게스트로 시작')).toBeTruthy();
+  });
+
+  it('로그인 안 한 채 삭제 주소로 오면 먼저 로그인하라고 알린다', async () => {
+    const { openAccount } = await import('./account-ui');
+    openAccount('title', { deleteOpen: true });
+    expect((await screen()).textContent).toContain('먼저 그 계정으로 로그인');
+  });
+});
+

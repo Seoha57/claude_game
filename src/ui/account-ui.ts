@@ -8,7 +8,7 @@ import { setScreen, getScreen } from '../state';
 import { t } from '../i18n';
 import { playSfx } from '../audio';
 import {
-  cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen,
+  cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount,
 } from '../account';
 import type { NicknameError } from '../account';
 import type { Screen } from '../types';
@@ -19,13 +19,16 @@ let message = '';
 let emailOpen = false;
 /** 구글 계정이 이미 다른 계정에 쓰이고 있을 때, 그 계정으로 들어갈 수 있는 자격 */
 let pendingCredential: unknown = null;
+/** 계정 삭제 칸을 펼쳤나 (웹 주소 /?account=delete로 들어오면 펼친 채) */
+let deleteOpen = false;
 
 /** 계정 화면을 연다. 닫으면 from 화면으로 돌아간다. */
-export function openAccount(from: Screen = getScreen()): void {
+export function openAccount(from: Screen = getScreen(), opts: { deleteOpen?: boolean } = {}): void {
   if (from !== 'account') returnTo = from;
   message = '';
   emailOpen = false;
   pendingCredential = null;
+  deleteOpen = !!opts.deleteOpen;
   setScreen('account');
 }
 
@@ -154,6 +157,9 @@ export function renderAccount(): HTMLElement {
     wrapper.appendChild(col);
     wrapper.appendChild(msg);
     wrapper.appendChild(el('div', { class: 'account-note' }, t('게스트는 나중에 구글·이메일 계정에 이을 수 있습니다. 이어도 닉네임과 기록은 그대로입니다.')));
+    if (deleteOpen) {
+      wrapper.appendChild(el('div', { class: 'account-warn' }, t('계정을 지우려면 먼저 그 계정으로 로그인하세요. 게스트였다면 그 기기·브라우저에서 이 화면을 여세요.')));
+    }
     wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, t('나중에')));
     return wrapper;
   }
@@ -210,6 +216,30 @@ export function renderAccount(): HTMLElement {
     wrapper.appendChild(msg);
   }
 
+  // 계정 삭제 (플레이 정책: 앱에서 가입하면 앱에서 지울 수 있어야 한다)
+  if (deleteOpen) {
+    const box = el('div', { class: 'account-col account-delete' });
+    box.appendChild(el('div', { class: 'account-warn' },
+      t('계정을 지우면 닉네임·클라우드 세이브·리더보드 기록이 영구히 삭제되고 되돌릴 수 없습니다. 이 기기의 진행은 남습니다.')));
+    const pw = el('input', { type: 'password', placeholder: t('비밀번호'), autocomplete: 'current-password', class: 'account-input' }) as HTMLInputElement;
+    if (acc.kind === 'password') box.appendChild(pw);
+    box.appendChild(disable(el('button', {
+      class: 'account-btn danger',
+      onClick: () => {
+        if (busy || !confirm(t('정말 계정을 삭제할까요? 되돌릴 수 없습니다.'))) return;
+        busy = true; message = ''; rerender();
+        void deleteAccount(acc.kind === 'password' ? pw.value : undefined).then((r) => {
+          busy = false;
+          if ('ok' in r) { deleteOpen = false; message = t('계정을 삭제했습니다.'); }
+          else message = authErrorText(r.error);
+          rerender();
+        });
+      },
+    }, t('계정 영구 삭제'))));
+    box.appendChild(el('button', { class: 'account-link-btn', onClick: () => { deleteOpen = false; rerender(); } }, t('취소')));
+    wrapper.appendChild(box);
+  }
+
   wrapper.appendChild(el('button', {
     class: 'account-link-btn danger',
     onClick: () => {
@@ -220,6 +250,7 @@ export function renderAccount(): HTMLElement {
       void run(() => signOutAccount());
     },
   }, t('로그아웃')));
+  if (!deleteOpen) wrapper.appendChild(el('button', { class: 'account-link-btn danger', onClick: () => { deleteOpen = true; rerender(); } }, t('계정 삭제')));
   wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
   return wrapper;
 }

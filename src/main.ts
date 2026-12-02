@@ -15,6 +15,8 @@ import { setPendingRunParams } from './ui/title-ui';
 import { setScreen, hasSave, getScreen } from './state';
 import { refreshAccount, accountSeen } from './account';
 import { openAccount } from './ui/account-ui';
+import { initBackNav } from './ui/back-nav';
+import { initAds } from './ads';
 import { t } from './i18n';
 
 setAchievementNotifier(showAchievementToast);
@@ -22,22 +24,28 @@ applyToDOM();
 setRenderer(render);
 reconcileAchievements();
 render();
-// 첫 화면을 그린 뒤에 무거운 그림과 동기화(파이어베이스)를 받는다. 예전엔 앱 코드·파이어베이스·광고를
+// 첫 화면을 그린 뒤에 무거운 그림과 동기화(파이어베이스)를 받는다. 예전엔 앱 코드·파이어베이스(와 그때의 광고 스크립트)를
 // 한꺼번에 받아 느린 4G 휴대폰에서 제목 화면이 4초 걸렸다 (2026-12-01).
 loadHeavyArt().then(() => render());
 afterFirstPaint(() => initializeSync());
+// 설치한 앱(TWA·홈 화면)에서 안드로이드 뒤로 가기가 앱을 끄지 않고 화면을 되돌린다
+initBackNav();
+// 안드로이드 앱에서만: AdMob을 켜고(유럽 등은 동의 창) 리워드 광고를 쓸 수 있게 한다. 웹에서는 아무것도 안 한다.
+afterFirstPaint(() => { void initAds(); }, 1500);
 // 계정 (2026-12-02): 로그인 상태·닉네임을 맞춰 둔다(파이어베이스는 늦게 불러온다).
 // 처음 실행이면 계정 화면을 한 번 띄운다 — 게스트·구글·이메일·나중에. 도전 링크로 들어왔으면 띄우지 않는다.
 afterFirstPaint(() => { void refreshAccount().catch(() => { /* 오프라인 */ }); }, 800);
 window.addEventListener('dod:account-changed', () => { if (getScreen() === 'title') render(); });
 window.addEventListener('dod:auth-changed', () => { void refreshAccount().catch(() => { /* 오프라인 */ }); });
-if (!accountSeen() && getScreen() === 'title' && !new URLSearchParams(window.location.search).get('seed')) {
+// 계정 삭제 웹 주소 (플레이 스토어에 적는다): /?account=delete → 계정 화면의 삭제 칸을 펼쳐 연다
+if (new URLSearchParams(window.location.search).get('account') === 'delete') {
+  openAccount('title', { deleteOpen: true });
+  render();
+  history.replaceState(null, '', window.location.pathname);
+} else if (!accountSeen() && getScreen() === 'title' && !new URLSearchParams(window.location.search).get('seed')) {
   openAccount('title');
   render();
 }
-// 광고(애드센스 자동 광고)도 첫 화면 뒤에. 머리에 async로 두었을 땐 앱 코드와 같이 받아서 느린 4G 휴대폰의
-// 제목 화면이 2.5초 → 1.5초 차이였다. 사이트 확인은 index.html의 google-adsense-account 메타가 맡는다.
-afterFirstPaint(loadAds, 1200);
 
 // Handle challenge URL: ?seed=X&char=Y&asc=Z
 //
@@ -99,13 +107,4 @@ if ('serviceWorker' in navigator) {
 /** 첫 화면이 그려진 다음(두 번의 그리기 뒤) 조금 쉬었다가 부른다. */
 function afterFirstPaint(fn: () => void, wait = 300): void {
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, wait)));
-}
-
-function loadAds(): void {
-  if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
-  const s = document.createElement('script');
-  s.async = true;
-  s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5439702032857712';
-  s.crossOrigin = 'anonymous';
-  document.head.appendChild(s);
 }

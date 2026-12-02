@@ -10,7 +10,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/guide\.html/, /^\/guide-en\.html/, /^\/privacy\.html/, /^\/terms\.html/, /^\/robots\.txt/, /^\/sitemap\.xml/],
+        // 게임이 아닌 페이지는 서비스워커가 index.html로 바꿔치지 않게. 확장자 없는 주소(/privacy — Cloudflare Pages가
+        // .html 없이 내준다, canonical도 이것)도 막는다 — 예전엔 /privacy.html만 막아서 /privacy가 게임으로 떴다 (2026-12-02).
+        // /.well-known/assetlinks.json은 안드로이드 앱(TWA)이 이 사이트 것임을 확인하는 파일.
+        navigateFallbackDenylist: [/^\/(guide|guide-en|privacy|terms|delete-account)(\.html)?$/, /^\/robots\.txt/, /^\/sitemap\.xml/, /^\/\.well-known\//],
         skipWaiting: true,
         clientsClaim: true,
       },

@@ -1,6 +1,7 @@
 import { el, holdTaps } from './dom';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
+import { adsAvailable, showRewarded } from '../ads';
 import { showMiniTutorial } from './tutorial-overlay';
 import { getRun, makeCard, setScreen, rerender, canAddCard } from '../state';
 import { cardDef } from '../content/cards';
@@ -23,17 +24,25 @@ interface RewardChoiceUI {
   rerollCount: number;
   /** 카드를 이미 한 번 뒤집어 보였나 */
   shown?: boolean;
+  /** 이 보상 화면에서 광고로 리롤했다 (화면마다 한 번) */
+  adReroll?: boolean;
 }
 
 let cachedReward: RewardChoiceUI | null = null;
 let lastRewardKey: string | null = null;
 
-function rerollCards(): void {
+/** byAd: 골드 대신 리워드 광고로 (앱에서, 골드가 모자랄 때, 보상 화면마다 한 번 — 2026-12-02) */
+function rerollCards(byAd = false): void {
   if (!cachedReward) return;
   const run = getRun();
   const cost = REROLL_COSTS[Math.min(cachedReward.rerollCount, REROLL_COSTS.length - 1)];
-  if (run.player.gold < cost) return;
-  run.player.gold -= cost;
+  if (byAd) {
+    if (cachedReward.adReroll) return;
+    cachedReward.adReroll = true;
+  } else {
+    if (run.player.gold < cost) return;
+    run.player.gold -= cost;
+  }
   cachedReward.rerollCount++;
 
   const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
@@ -157,6 +166,18 @@ export function renderReward(): HTMLElement {
           disabled: reward.picked ? true : undefined,
         }, `🔄 ${t('카드 리롤')} (${cost}G)`),
         el('span', { style: { color: 'var(--muted)', fontSize: '12px' } }, `${t('보유')}: ${run.player.gold}G`),
+        // 앱에서 골드가 모자라면 광고 보고 리롤 (보상 화면마다 한 번)
+        ...(!canAfford && !reward.picked && !reward.adReroll && adsAvailable() ? [el('button', {
+          class: 'ad-reroll-btn',
+          onClick: async (e: Event) => {
+            const b = e.currentTarget as HTMLButtonElement;
+            if (b.disabled) return;
+            b.disabled = true;
+            b.textContent = t('광고 불러오는 중...');
+            if (await showRewarded()) rerollCards(true);
+            else { b.disabled = false; b.textContent = `📺 ${t('광고 보고 리롤')}`; }
+          },
+        }, `📺 ${t('광고 보고 리롤')}`)] : []),
       );
     })(),
     el(

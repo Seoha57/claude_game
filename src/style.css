@@ -4467,3 +4467,17 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .lb-submit { display: flex; flex-direction: column; align-items: center; margin-bottom: 8px; }
 .lb-submit-note { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 .lb-submit-nick { color: var(--accent); font-weight: bold; }
+
+.account-btn.danger { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+.account-delete { margin-top: 8px; }
+.back-toast { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); background: rgba(20,16,18,.92); color: var(--fg); border: 1px solid var(--border); border-radius: 18px; padding: 8px 16px; font-size: 13px; z-index: 9999; pointer-events: none; max-width: 86vw; text-align: center; }
+
+/* 한 번 더 버티기·광고 리롤 (2026-12-02, 앱에서만) */
+.revive-screen { display: flex; align-items: center; justify-content: center; }
+.revive-box { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 360px; padding: 24px 16px; text-align: center; }
+.revive-desc { color: var(--fg); line-height: 1.6; font-size: 14px; }
+.revive-note { color: var(--muted); font-size: 12px; }
+.revive-btn { background: var(--good); color: #1a1416; font-weight: bold; font-size: 16px; padding: 12px 18px; }
+.revive-msg { color: var(--accent); font-size: 13px; }
+.revive-skip { background: transparent; }
+.ad-reroll-btn { background: transparent; color: var(--good); border: 1px solid var(--good); font-size: 13px; padding: 8px 12px; }

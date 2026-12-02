@@ -133,4 +133,21 @@ describe('계정 리더보드', () => {
     expect(endless.body.entries.map((e: any) => e.nickname)).toEqual(['탑꾼']);
     expect(env.SYNC_KV.m.get('leaderboard:top')).toBe('[{"nickname":"옛사람"}]');
   });
+
+  it('계정 삭제: 닉네임·프로필·리더보드 기록이 지워지고, 그 닉네임은 다시 쓸 수 있다', async () => {
+    const submit = await import('../api/leaderboard/submit');
+    const profile = await import('../api/profile');
+    const top = await import('../api/leaderboard/top');
+    await call(profile, 'onRequestPost', await req('/api/profile', { nickname: '지울사람' }, 'u1'));
+    await call(profile, 'onRequestPost', await req('/api/profile', { nickname: '남을사람' }, 'u2'));
+    for (const u of ['u1', 'u2']) await call(submit, 'onRequestPost', await req('/api/leaderboard/submit', { board: 'tower', level: 2, wave: 30, characterClass: 'thief' }, u));
+    expect((await call(profile, 'onRequestDelete', new Request('https://x/api/profile', { method: 'DELETE' }))).status).toBe(401);
+    const del = await call(profile, 'onRequestDelete', await (async () => new Request('https://x/api/profile', { method: 'DELETE', headers: { authorization: `Bearer ${await sign(claims({ sub: 'u1' }))}` } }))());
+    expect(del.body).toEqual({ ok: true, removed: 1 });
+    const list = await call(top, 'onRequestGet', await req('/api/leaderboard/top?board=tower'));
+    expect(list.body.entries.map((e: any) => e.nickname)).toEqual(['남을사람']);
+    expect((await call(profile, 'onRequestGet', await req('/api/profile', undefined, 'u1'))).body).toEqual({ nickname: null });
+    // 지운 닉네임은 다른 계정이 쓸 수 있다
+    expect((await call(profile, 'onRequestPost', await req('/api/profile', { nickname: '지울사람' }, 'u3'))).body).toEqual({ nickname: '지울사람' });
+  });
 });

@@ -1,3 +1,4 @@
+import { isNativeApp } from '../native';
 import { el } from './dom';
 import { t } from '../i18n';
 import { getScreen } from '../state';
@@ -27,8 +28,11 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 function isStandalone(): boolean {
-  return window.matchMedia('(display-mode: standalone)').matches
-    || (navigator as any).standalone === true;
+  // 안드로이드 앱(Capacitor)에서는 설치 안내가 필요 없다 (2026-12-02)
+  return isNativeApp()
+    || window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as any).standalone === true
+    || document.referrer.startsWith('android-app://');
 }
 
 function isDismissed(): boolean {

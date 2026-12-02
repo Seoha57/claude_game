@@ -468,6 +468,11 @@ function isAnyLinked(): boolean {
   return isLinked() || _fbLinked;
 }
 
+/** 올리려고 기다리던 세이브를 버린다 — 계정을 지운 뒤 예전 세이브가 다시 올라가지 않게 */
+export function cancelPendingPush(): void {
+  if (pushTimer != null) { clearTimeout(pushTimer); pushTimer = null; }
+}
+
 export function markDirty(): void {
   if (!isAnyLinked()) return;
   if (pushTimer != null) clearTimeout(pushTimer);

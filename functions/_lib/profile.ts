@@ -57,3 +57,26 @@ export async function claimNickname(kv: Kv, uid: string, raw: unknown, now: numb
   await kv.put(`profile:${uid}`, JSON.stringify(profile));
   return { profile };
 }
+
+/**
+ * 계정 삭제 (2026-12-02, 플레이 정책: 앱에서 가입하면 앱에서 지울 수 있어야 한다).
+ * 닉네임·프로필과 리더보드의 그 계정 기록을 지운다. 닉네임은 다시 비어 다른 사람이 쓸 수 있다.
+ * Firebase 로그인 계정과 클라우드 세이브는 클라이언트가 지운다(src/account.ts deleteAccount).
+ */
+export async function deleteAccountData(kv: Kv, uid: string, boards: readonly string[]): Promise<{ nickname: string | null; removed: number }> {
+  const profile = await getProfile(kv, uid);
+  if (profile) {
+    const key = `nick:${nicknameKey(profile.nickname)}`;
+    if ((await kv.get(key)) === uid) await kv.delete(key);
+    await kv.delete(`profile:${uid}`);
+  }
+  let removed = 0;
+  for (const board of boards) {
+    const raw = await kv.get(board);
+    if (!raw) continue;
+    const list = JSON.parse(raw) as { uid?: string }[];
+    const kept = list.filter((e) => e.uid !== uid);
+    if (kept.length !== list.length) { removed += list.length - kept.length; await kv.put(board, JSON.stringify(kept)); }
+  }
+  return { nickname: profile?.nickname ?? null, removed };
+}
