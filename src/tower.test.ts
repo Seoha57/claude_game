@@ -13,7 +13,8 @@ beforeEach(() => { localStorage.clear(); document.body.innerHTML = '<div id="app
 
 /** 3챕터를 깬 런 하나 (승리로 센 상태) */
 function wonRun(cls: Parameters<typeof startNewRun>[2] = 'thief') {
-  startNewRun(4242, 2, cls);
+  // 시련의 탑은 A3을 깨야 열린다 (mode-unlocks.ts)
+  startNewRun(4242, 3, cls);
   const run = getRun();
   run.chapter = 3;
   setScreen('win');
@@ -47,7 +48,7 @@ describe('덱 저장', () => {
     expect(back.relics).toContain('anchor');
     expect(back.maxHp).toBe(91);
     expect(back.maxEnergy).toBe(4);
-    expect(back.ascension).toBe(2);
+    expect(back.ascension).toBe(3);
   });
 
   it('칸은 모두 합쳐 3개, 지울 수 있다', () => {
@@ -160,7 +161,7 @@ describe('화면', () => {
 describe('3챕터 갈림길의 무한 던전 (2026-12-02)', () => {
   it('진엔딩 도전·무한 던전·멈추기 세 갈래 — 무한 던전으로 가면 기록이 한 번 남고, 덱도 갈림길에서 저장할 수 있다', async () => {
     const { renderTrueEndingChoice } = await import('./ui/end-ui');
-    startNewRun(4242, 0, 'thief');
+    startNewRun(4242, 3, 'thief'); // A3 — 무한 던전·탑이 열리는 런
     getRun().chapter = 3;
     getRun().player.keys = ['will', 'emotion', 'body'];
     setScreen('true_ending_choice');

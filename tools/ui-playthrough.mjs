@@ -66,6 +66,8 @@ async function botRun(browser, cls) {
     localStorage.setItem('dod_lang', l);
     for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map']) localStorage.setItem(k, '1');
     localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
+    // 무한 던전·시련의 탑은 A3을 깨야 열린다 (src/mode-unlocks.ts) — 봇은 A0로 돌므로 열어 둔다
+    if (!localStorage.getItem('dod_stats')) localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } }));
   }, lang);
   await page.goto(URL, { waitUntil: 'load' });
   await page.waitForTimeout(1200);

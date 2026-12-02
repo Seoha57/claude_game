@@ -36,6 +36,8 @@ const EN: Record<string, string> = {
   '닫기': 'Close',
   '단련': 'Temper',
   '시련의 탑': 'Trial Tower',
+  '등반 A{n}을 한 번 깨면 열립니다': 'Clear Ascension {n} once to unlock',
+  '새 모드 해금!': 'New mode unlocked!',
   '덱이 자랐습니다': 'Your deck has grown',
   '덱 성장 — 이 단계를 처음 깼습니다. 저장 덱에 영구로 하나를 고르세요': 'Deck growth — first clear of this level. Pick one permanent upgrade for the saved deck',
   '유물 하나': 'A relic',

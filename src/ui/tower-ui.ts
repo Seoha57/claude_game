@@ -14,6 +14,7 @@ import {
 import type { SavedDeck } from '../tower';
 import type { RunState } from '../types';
 import { playSfx } from '../audio';
+import { isModeUnlocked, modeLockText } from '../mode-unlocks';
 import { cardArt } from './art-cards';
 import { kwDesc } from './keywords';
 import { getEffectiveDef } from '../content/cards';
@@ -54,6 +55,12 @@ function deckSummary(d: SavedDeck): HTMLElement {
 }
 
 export function renderTower(): HTMLElement {
+  if (!isModeUnlocked('tower')) {
+    return el('div', { class: 'end-screen tower-screen' },
+      el('h1', { style: { color: 'var(--muted)' } }, t('시련의 탑')),
+      el('div', { class: 'tower-intro' }, modeLockText('tower')),
+      el('button', { class: 'tower-back-btn', onClick: () => setScreen('title') }, `← ${t('제목으로')}`));
+  }
   const decks = loadSavedDecks();
   const unlocked = towerUnlockedLevel();
   if (selectedLevel < 1 || selectedLevel > unlocked) selectedLevel = unlocked;
@@ -144,6 +151,8 @@ export function renderTower(): HTMLElement {
  * 꽉 차 있으면 덮어쓸 칸을 고른다. 저장할 수 없는 런이면 빈 요소.
  */
 export function saveDeckButton(run: RunState | null): HTMLElement {
+  // 시련의 탑이 열리기 전(A3 전)에는 저장도 안 보인다 — A3을 처음 깬 그 런부터 저장할 수 있다
+  if (!isModeUnlocked('tower')) return el('span');
   if (!run || !canSaveRunDeck(run)) {
     if (run?.deckSavedId) return el('div', { class: 'deck-saved-note' }, `✓ ${t('덱 저장됨 — 제목 화면의 시련의 탑에서 쓸 수 있습니다')}`);
     return el('span');

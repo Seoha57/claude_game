@@ -11,6 +11,21 @@ import { isCurseLike } from './deck-overlay';
 import type { RunState } from '../types';
 import { CHARACTER_SVG, CHAR_NAMES, artEl, ic } from './art';
 import { saveDeckButton } from './tower-ui';
+import { isModeUnlocked, modeLockText } from '../mode-unlocks';
+import type { GameMode } from '../mode-unlocks';
+
+/** 잠긴 모드 버튼 — 자물쇠와 열리는 조건 (mode-unlocks.ts) */
+function lockedModeButton(mode: GameMode, label: string): HTMLElement {
+  const b = el('button', { class: 'mode-locked', 'aria-disabled': 'true', title: modeLockText(mode) });
+  b.innerHTML = `${ic('lock')} ${label} <span class="mode-lock-cond">${modeLockText(mode)}</span>`;
+  return b;
+}
+
+/** 승리·진엔딩 화면의 무한 던전 버튼 — A3을 깨기 전에는 잠겨 있다 */
+function endlessButton(style: Record<string, string>): HTMLElement {
+  if (!isModeUnlocked('endless')) return lockedModeButton('endless', t('무한 던전 도전'));
+  return el('button', { style, onClick: () => startEndless() }, t('무한 던전 도전'));
+}
 import { shareRun } from './share-run';
 import { chapterClearHeal, bossRelicChoices, applyBossRelicOnPickup as applyRelicPickup } from '../run/rules';
 import { t } from '../i18n';
@@ -180,10 +195,7 @@ export function renderWin(): HTMLElement {
       style: { background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)', fontSize: '13px', padding: '8px 16px' },
       onClick: () => shareRun(run, true),
     }, t('결과 공유'))] : []),
-    el('button', {
-      style: { background: 'var(--accent-2)', color: 'white' },
-      onClick: () => startEndless(),
-    }, t('무한 던전 도전')),
+    endlessButton({ background: 'var(--accent-2)', color: 'white' }),
     saveDeckButton(run),
     againButton(run),
     el('button', { onClick: () => endRun() }, t('제목 화면으로')),
@@ -224,15 +236,17 @@ export function renderTrueEndingChoice(): HTMLElement {
       ),
       // 세 갈래 (2026-12-02): 진엔딩에 도전하다 죽으면 무한 던전에 못 들어가서, 갈림길에서 미리 고르게 했다.
       // 진엔딩을 깨면 진엔딩 화면에서도 들어갈 수 있다.
-      el(
-        'button',
-        {
-          class: 'choice-endless-btn',
-          style: { background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)' },
-          onClick: () => { if (getScreen() === 'true_ending_choice') startEndless(); },
-        },
-        t('무한 던전으로'),
-      ),
+      isModeUnlocked('endless')
+        ? el(
+          'button',
+          {
+            class: 'choice-endless-btn',
+            style: { background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)' },
+            onClick: () => { if (getScreen() === 'true_ending_choice') startEndless(); },
+          },
+          t('무한 던전으로'),
+        )
+        : lockedModeButton('endless', t('무한 던전으로')),
       el(
         'button',
         {
@@ -276,10 +290,7 @@ export function renderTrueWin(): HTMLElement {
       style: { background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)', fontSize: '13px', padding: '8px 16px' },
       onClick: () => shareRun(run, true),
     }, t('결과 공유'))] : []),
-    el('button', {
-      style: { marginTop: '20px', background: 'var(--accent-2)', color: 'white' },
-      onClick: () => startEndless(),
-    }, t('무한 던전 도전')),
+    endlessButton({ marginTop: '20px', background: 'var(--accent-2)', color: 'white' }),
     saveDeckButton(run),
     againButton(run),
     el('button', { style: { marginTop: '8px' }, onClick: () => endRun() }, t('제목 화면으로')),

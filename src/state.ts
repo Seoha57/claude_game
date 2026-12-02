@@ -4,6 +4,8 @@ import { generateMap, startNode } from './map/map';
 import { uid } from './rng';
 import { getModifiers, unlockAfterWin } from './ascension';
 import { recordTowerClear, loadSavedDecks, TOWER_WAVES } from './tower';
+import { unlockedModes, modeName } from './mode-unlocks';
+import type { GameMode } from './mode-unlocks';
 import type { SavedDeck } from './tower';
 import { recordRunStart, recordWin, recordTrueWin, recordLoss } from './stats';
 import { checkWin, checkTrueWin, getUnlockedCount } from './achievements';
@@ -132,7 +134,9 @@ export function setScreen(s: Screen): void {
         // 등반 해금은 여기서 한다. 승리 화면에서 하면 진엔딩 도전 중 죽을 때 안 열린다.
         const opened = unlockAfterWin(runState.ascension);
         if (opened > 0) runState.unlockedAscension = opened;
+        const modesBefore = unlockedModes();
         recordWin(runState.characterClass, runState.ascension);
+        maybeShowModeToast(modesBefore);
         checkWin(runState.characterClass, runState.ascension);
         maybeRecordDaily(runState, 'won');
         maybeShowUnlockToast(prev);
@@ -178,6 +182,20 @@ export function setScreen(s: Screen): void {
 function snapshotWins(): { wins: number; trueWins: number } {
   const s = loadStats();
   return { wins: s.totalWins + s.totalTrueWins, trueWins: s.totalTrueWins };
+}
+
+/** 이번 승리로 새로 열린 모드(mode-unlocks.ts)를 알린다 */
+function maybeShowModeToast(before: GameMode[]): void {
+  const news = unlockedModes().filter((m) => !before.includes(m));
+  if (!news.length) return;
+  void Promise.resolve().then(() => {
+    try {
+      showAchievementToast({
+        id: 'mode_unlock_toast', emoji: '🔓', title: t('새 모드 해금!'),
+        description: news.map(modeName).join(' · '), category: 'progression',
+      });
+    } catch { /* ignore */ }
+  });
 }
 
 function maybeShowUnlockToast(prev: { wins: number; trueWins: number }): void {

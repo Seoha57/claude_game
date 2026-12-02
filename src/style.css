@@ -4434,3 +4434,7 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .growth-relics { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .growth-relic { text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border); }
 .growth-relic-desc { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+/* 잠긴 모드 (src/mode-unlocks.ts) */
+.mode-locked { background: transparent; color: var(--muted); border: 1px dashed var(--border); font-size: 13px; padding: 8px 14px; opacity: 0.75; cursor: not-allowed; }
+.mode-lock-cond { display: block; font-size: 11px; margin-top: 2px; }
+.mode-lock-note { color: var(--muted); font-size: 12px; min-height: 16px; margin-top: 6px; text-align: center; }

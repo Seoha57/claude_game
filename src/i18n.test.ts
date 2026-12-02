@@ -168,13 +168,15 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['endless-ui', 'renderEndlessResult', () => {}],
     ['endless-ui', 'renderLeaderboard', () => {}],
     // 시련의 탑 (2026-12-02): 탑 화면, 탑 입장, 탑 클리어 결과, 엔딩의 덱 저장 버튼
-    ['tower-ui', 'renderTower', () => { const r = state.getRun(); r.winRecorded = true; saveRunDeck(r, 0); }],
+    ['tower-ui', 'renderTower', () => { localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } })); const r = state.getRun(); r.winRecorded = true; saveRunDeck(r, 0); }],
     ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); }],
     ['endless-ui', 'renderEndlessResult', () => {
       const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 1, 3);
       state.getRun().endless!.wave = 30; state.setScreen('endless_result');
     }],
-    ['end-ui', 'renderWin', () => { state.getRun().winRecorded = true; }],
+    ['end-ui', 'renderWin', () => { localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } })); state.getRun().winRecorded = true; }],
+    // 잠긴 모드 버튼(자물쇠와 조건)이 영어로 — 통계가 비어 있으면 무한 던전이 잠겨 있다
+    ['end-ui', 'renderWin', () => { localStorage.removeItem('dod_stats'); }],
   ];
 
   it('카드 프레임 고르기 창 (잠긴 칸의 조건·진행도까지)', async () => {

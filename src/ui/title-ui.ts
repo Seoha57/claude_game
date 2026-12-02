@@ -1,6 +1,8 @@
 import { el } from './dom';
 import { setScreen, hasSave, loadRun, getRunOrNull } from '../state';
 import { getUnlockedMax } from '../ascension';
+import { isModeUnlocked, modeLockText, modeName } from '../mode-unlocks';
+import type { GameMode } from '../mode-unlocks';
 import { unlockProgress } from '../unlocks';
 import { CARD_DEFS } from '../content/cards';
 import { RELIC_LIST } from '../content/relics';
@@ -198,11 +200,23 @@ export function renderTitle(): HTMLElement {
     wrapper.appendChild(hbWrap);
 
     const row2 = el('div', { style: { display: 'flex', gap: '8px', marginTop: '6px', justifyContent: 'center', flexWrap: 'wrap' } });
-    row2.appendChild(accentBtn(`${ic('daily')} ${t('오늘의 도전')}`, 'daily'));
-    row2.appendChild(accentBtn(`${ic('sword')} ${t('챌린지 모드')}`, 'challenge'));
-    row2.appendChild(accentBtn(`${ic('crown')} ${t('시련의 탑')}`, 'tower'));
-    row2.appendChild(accentBtn(`${ic('trophy')} ${t('리더보드')}`, 'leaderboard'));
+    // 모드는 기본 던전을 깨야 열린다 (mode-unlocks.ts). 잠긴 버튼은 자물쇠로 보이고, 누르면 조건을 알린다.
+    const lockNote = el('div', { class: 'mode-lock-note' });
+    const modeBtn = (icon: string, mode: GameMode) => {
+      if (isModeUnlocked(mode)) return accentBtn(`${ic(icon)} ${modeName(mode)}`, mode);
+      const b = el('button', {
+        class: 'mode-locked', 'aria-disabled': 'true',
+        onClick: () => { lockNote.textContent = `${modeName(mode)} — ${modeLockText(mode)}`; },
+      });
+      b.innerHTML = `${ic('lock')} ${modeName(mode)}`;
+      return b;
+    };
+    row2.appendChild(modeBtn('daily', 'daily'));
+    row2.appendChild(modeBtn('sword', 'challenge'));
+    row2.appendChild(modeBtn('crown', 'tower'));
+    row2.appendChild(modeBtn('trophy', 'leaderboard'));
     wrapper.appendChild(row2);
+    wrapper.appendChild(lockNote);
 
     // Card frame — 뒷면 미리보기와 이름을 보여 주는 버튼, 누르면 뒷면 격자에서 고른다 (frame-picker.ts)
     const currentFrame = FRAMES.find((f) => f.id === getCardFrame()) ?? FRAMES[0];

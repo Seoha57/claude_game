@@ -13,7 +13,11 @@ const deck = {
 };
 
 test('시련의 탑 — 저장한 덱으로 1단계를 시작해 첫 전투에 들어간다', async ({ page }) => {
-  await page.addInitScript((d) => localStorage.setItem('dod_saved_decks', JSON.stringify([null, d, null])), deck);
+  await page.addInitScript((d) => {
+    localStorage.setItem('dod_saved_decks', JSON.stringify([null, d, null]));
+    // 시련의 탑은 A3을 깨야 열린다 (src/mode-unlocks.ts)
+    localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } }));
+  }, deck);
   await page.goto('/', { waitUntil: 'load' });
   await page.waitForTimeout(800);
   await dismissNotices(page);
