@@ -52,3 +52,6 @@ playwright-report/
 *.apk
 *.aab
 *.idsig
+
+# 테스트용 APK·에뮬레이터 스크린샷 (저장소에 넣지 않는다)
+.apk-out/
