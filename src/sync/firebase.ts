@@ -5,8 +5,17 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signOut as fbSignOut,
+  signInAnonymously,
+  linkWithPopup,
+  linkWithCredential,
+  signInWithCredential,
+  EmailAuthProvider,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   type Auth,
   type User,
+  type AuthCredential,
 } from 'firebase/auth';
 import {
   getFirestore,
@@ -72,6 +81,71 @@ export async function googleSignIn(): Promise<User> {
   const provider = new GoogleAuthProvider();
   const result = await signInWithPopup(auth, provider);
   return result.user;
+}
+
+// ── 계정 (2026-12-02) — 게스트(익명)·구글·이메일, 게스트를 계정에 잇기 ──────────────
+// 게스트를 구글·이메일에 이으면(link) uid가 그대로라 세이브(saves/{uid})·닉네임·리더보드 기록이 따라간다.
+
+/** 지금 로그인한 계정의 방식: 'anonymous' | 'google.com' | 'password' */
+export function accountProvider(user: User | null = currentUser): string | null {
+  if (!user) return null;
+  if (user.isAnonymous) return 'anonymous';
+  return user.providerData[0]?.providerId ?? 'unknown';
+}
+
+export async function guestSignIn(): Promise<User> {
+  const { auth } = ensureInit();
+  return (await signInAnonymously(auth)).user;
+}
+
+/** 이 구글 계정이 이미 다른 계정에 쓰이고 있다 — credential로 그 계정에 들어갈 수 있다 */
+export class AccountInUseError extends Error {
+  constructor(public credential: AuthCredential | null) { super('auth/credential-already-in-use'); }
+}
+
+/** 구글로 로그인. 게스트였으면 그 게스트를 구글에 잇는다. */
+export async function googleSignInOrLink(): Promise<User> {
+  const { auth } = ensureInit();
+  const provider = new GoogleAuthProvider();
+  if (auth.currentUser?.isAnonymous) {
+    try {
+      return (await linkWithPopup(auth.currentUser, provider)).user;
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code === 'auth/credential-already-in-use') throw new AccountInUseError(GoogleAuthProvider.credentialFromError(e as never));
+      throw e;
+    }
+  }
+  return (await signInWithPopup(auth, provider)).user;
+}
+
+/** 이미 있는 계정으로 들어간다 (게스트를 잇지 못했을 때). 게스트의 이 기기 진행은 세이브 합치기로 따라간다. */
+export async function signInWithExisting(credential: AuthCredential): Promise<User> {
+  const { auth } = ensureInit();
+  return (await signInWithCredential(auth, credential)).user;
+}
+
+/** 이메일로 가입. 게스트였으면 그 게스트를 이메일 계정으로 잇는다. */
+export async function emailSignUp(email: string, password: string): Promise<User> {
+  const { auth } = ensureInit();
+  if (auth.currentUser?.isAnonymous) {
+    return (await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(email, password))).user;
+  }
+  return (await createUserWithEmailAndPassword(auth, email, password)).user;
+}
+
+export async function emailSignIn(email: string, password: string): Promise<User> {
+  const { auth } = ensureInit();
+  return (await signInWithEmailAndPassword(auth, email, password)).user;
+}
+
+export async function resetPassword(email: string): Promise<void> {
+  const { auth } = ensureInit();
+  await sendPasswordResetEmail(auth, email);
+}
+
+export async function idToken(): Promise<string | null> {
+  return currentUser ? currentUser.getIdToken() : null;
 }
 
 export async function googleSignOut(): Promise<void> {

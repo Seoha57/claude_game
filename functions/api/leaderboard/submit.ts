@@ -1,13 +1,22 @@
 import { Env, jsonResponse, errorResponse, checkKv } from '../../_lib/sync';
-import { validateSubmission, validateTowerSubmission, mergeTowerEntry, type LeaderboardEntry, type TowerEntry } from '../../_lib/leaderboard';
+import { validateSubmission, validateTowerSubmission, mergeBest, type LeaderboardEntry, type TowerEntry } from '../../_lib/leaderboard';
+import { userFromRequest } from '../../_lib/auth';
+import { getProfile } from '../../_lib/profile';
 
-const LB_KEY = 'leaderboard:top';
-const TOWER_KEY = 'leaderboard:tower';
+// 2026-12-02 계정 리더보드: 로그인(게스트 포함) 토큰이 있어야 올릴 수 있고, 닉네임은 계정에 고정된 것을
+// 서버가 붙인다 — 보낸 nickname은 무시한다. 계정마다 최고 기록 하나.
+// 판은 새로 시작했다(v2). 예전 자유 닉네임 판(leaderboard:top, leaderboard:tower)은 지우지 않고 그대로 둔다.
+export const LB_KEYS = { endless: 'leaderboard:v2:endless', tower: 'leaderboard:v2:tower' } as const;
 const MAX_ENTRIES = 50;
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const kvErr = checkKv(env);
   if (kvErr) return kvErr;
+
+  const user = await userFromRequest(request);
+  if (!user) return errorResponse('unauthorized', 401);
+  const profile = await getProfile(env.SYNC_KV, user.uid);
+  if (!profile) return errorResponse('no_nickname', 403);
 
   let body: any;
   try {
@@ -15,31 +24,25 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   } catch {
     return errorResponse('invalid json');
   }
+  const signed = { ...body, nickname: profile.nickname };
 
-  // 시련의 탑은 판이 따로다 (board: 'tower'). 점수는 서버가 단계·웨이브로 계산한다.
+  // 시련의 탑 (board: 'tower'). 점수는 서버가 단계·웨이브로 계산한다.
   if (body?.board === 'tower') {
-    const checked = validateTowerSubmission(body, Date.now());
+    const checked = validateTowerSubmission(signed, Date.now());
     if ('error' in checked) return errorResponse(checked.error);
-    const raw = await env.SYNC_KV.get(TOWER_KEY);
+    const raw = await env.SYNC_KV.get(LB_KEYS.tower);
     const entries: TowerEntry[] = raw ? JSON.parse(raw) : [];
-    const { list, kept } = mergeTowerEntry(entries, checked.entry, MAX_ENTRIES);
-    await env.SYNC_KV.put(TOWER_KEY, JSON.stringify(list));
-    return jsonResponse({ ok: true, rank: list.indexOf(kept) + 1, best: kept.score > checked.entry.score ? kept : undefined });
+    const { list, kept } = mergeBest(entries, { ...checked.entry, uid: user.uid }, MAX_ENTRIES);
+    await env.SYNC_KV.put(LB_KEYS.tower, JSON.stringify(list));
+    return jsonResponse({ ok: true, rank: list.indexOf(kept) + 1, nickname: profile.nickname, improved: kept.uid === user.uid && kept.timestamp === checked.entry.timestamp });
   }
 
-  // 점수 공식으로 나올 수 없는 값, 없는 직업, 숫자가 아닌 값을 거른다.
-  const checked = validateSubmission(body, Date.now());
+  // 무한 던전. 점수 공식으로 나올 수 없는 값, 없는 직업, 숫자가 아닌 값을 거른다.
+  const checked = validateSubmission(signed, Date.now());
   if ('error' in checked) return errorResponse(checked.error);
-  const entry = checked.entry;
-
-  const raw = await env.SYNC_KV.get(LB_KEY);
+  const raw = await env.SYNC_KV.get(LB_KEYS.endless);
   const entries: LeaderboardEntry[] = raw ? JSON.parse(raw) : [];
-  entries.push(entry);
-  entries.sort((a, b) => b.score - a.score);
-  const trimmed = entries.slice(0, MAX_ENTRIES);
-
-  await env.SYNC_KV.put(LB_KEY, JSON.stringify(trimmed));
-
-  const rank = trimmed.findIndex((e) => e === entry) + 1;
-  return jsonResponse({ ok: true, rank });
+  const { list, kept } = mergeBest(entries, { ...checked.entry, uid: user.uid }, MAX_ENTRIES);
+  await env.SYNC_KV.put(LB_KEYS.endless, JSON.stringify(list));
+  return jsonResponse({ ok: true, rank: list.indexOf(kept) + 1, nickname: profile.nickname, improved: kept.timestamp === checked.entry.timestamp });
 };

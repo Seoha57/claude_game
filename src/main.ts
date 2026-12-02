@@ -12,7 +12,9 @@ import { initPwaInstall } from './ui/pwa-install';
 import { initTooltips } from './ui/touch-tooltip';
 import { applyToDOM } from './game-settings';
 import { setPendingRunParams } from './ui/title-ui';
-import { setScreen, hasSave } from './state';
+import { setScreen, hasSave, getScreen } from './state';
+import { refreshAccount, accountSeen } from './account';
+import { openAccount } from './ui/account-ui';
 import { t } from './i18n';
 
 setAchievementNotifier(showAchievementToast);
@@ -24,6 +26,15 @@ render();
 // 한꺼번에 받아 느린 4G 휴대폰에서 제목 화면이 4초 걸렸다 (2026-12-01).
 loadHeavyArt().then(() => render());
 afterFirstPaint(() => initializeSync());
+// 계정 (2026-12-02): 로그인 상태·닉네임을 맞춰 둔다(파이어베이스는 늦게 불러온다).
+// 처음 실행이면 계정 화면을 한 번 띄운다 — 게스트·구글·이메일·나중에. 도전 링크로 들어왔으면 띄우지 않는다.
+afterFirstPaint(() => { void refreshAccount().catch(() => { /* 오프라인 */ }); }, 800);
+window.addEventListener('dod:account-changed', () => { if (getScreen() === 'title') render(); });
+window.addEventListener('dod:auth-changed', () => { void refreshAccount().catch(() => { /* 오프라인 */ }); });
+if (!accountSeen() && getScreen() === 'title' && !new URLSearchParams(window.location.search).get('seed')) {
+  openAccount('title');
+  render();
+}
 // 광고(애드센스 자동 광고)도 첫 화면 뒤에. 머리에 async로 두었을 땐 앱 코드와 같이 받아서 느린 4G 휴대폰의
 // 제목 화면이 2.5초 → 1.5초 차이였다. 사이트 확인은 index.html의 google-adsense-account 메타가 맡는다.
 afterFirstPaint(loadAds, 1200);

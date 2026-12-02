@@ -272,7 +272,7 @@ function bgmTrackForScreen(s: Screen): BgmTrack | null {
     return 'map';
   }
   if (s === 'endless_wave_clear') return 'map';
-  if (s === 'endless_result' || s === 'leaderboard') return 'title';
+  if (s === 'endless_result' || s === 'leaderboard' || s === 'tower' || s === 'account') return 'title';
   if (s === 'title' || s === 'character_select' || s === 'help' || s === 'stats' || s === 'codex' || s === 'challenge') {
     return 'title';
   }

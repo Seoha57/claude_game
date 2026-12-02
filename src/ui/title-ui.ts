@@ -2,6 +2,8 @@ import { el } from './dom';
 import { setScreen, hasSave, loadRun, getRunOrNull } from '../state';
 import { getUnlockedMax } from '../ascension';
 import { isModeUnlocked, modeLockText, modeName } from '../mode-unlocks';
+import { cachedAccount } from '../account';
+import { openAccount } from './account-ui';
 import type { GameMode } from '../mode-unlocks';
 import { unlockProgress } from '../unlocks';
 import { CARD_DEFS } from '../content/cards';
@@ -198,6 +200,12 @@ export function renderTitle(): HTMLElement {
     hbPanel.appendChild(menuBtn(`${ic('gear')} ${t('설정')}`, 'settings'));
     hbWrap.appendChild(hbPanel);
     wrapper.appendChild(hbWrap);
+
+    // 계정 (2026-12-02) — 닉네임(없으면 "로그인"·"닉네임 정하기"). 누르면 계정 화면.
+    const acc = cachedAccount();
+    const accBtn = el('button', { class: 'title-account-btn', onClick: () => { playSfx('click'); openAccount('title'); } });
+    accBtn.innerHTML = `${ic('mask')} ${acc?.nickname ?? (acc ? t('닉네임 정하기') : t('로그인'))}${acc?.kind === 'anonymous' ? ` <span class="title-account-guest">${t('게스트')}</span>` : ''}`;
+    wrapper.appendChild(accBtn);
 
     const row2 = el('div', { style: { display: 'flex', gap: '8px', marginTop: '6px', justifyContent: 'center', flexWrap: 'wrap' } });
     // 모드는 기본 던전을 깨야 열린다 (mode-unlocks.ts). 잠긴 버튼은 자물쇠로 보이고, 누르면 조건을 알린다.

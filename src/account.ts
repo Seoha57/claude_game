@@ -1,0 +1,113 @@
+// 계정 (2026-12-02) — 게스트·구글·이메일 로그인과 고정 닉네임.
+//
+// 로그인은 Firebase Auth(src/sync/firebase.ts, 늦게 불러온다). 닉네임은 서버(functions/api/profile.ts)가
+// 계정마다 한 번 정해 고정하고, 리더보드는 그 닉네임으로만 올라간다. 이 파일은 화면이 쓰는 얇은 층:
+//   - 제목 화면이 Firebase를 안 불러와도 "누구로 로그인했나"를 그릴 수 있게 마지막 상태를 저장해 둔다
+//   - 서버 호출에 로그인 토큰을 붙인다
+// 로그인 없이도 게임은 다 된다(오프라인). 리더보드 등록에만 계정과 닉네임이 필요하다.
+
+export type AccountKind = 'anonymous' | 'google.com' | 'password' | 'unknown';
+
+export interface AccountInfo {
+  uid: string;
+  kind: AccountKind;
+  email?: string;
+  nickname?: string | null;
+}
+
+const CACHE_KEY = 'dod_account';
+/** 처음 실행 때 계정 화면을 한 번 보여 줬다 */
+export const ACCOUNT_SEEN_KEY = 'dod_account_seen';
+
+type Fb = typeof import('./sync/firebase');
+let fbMod: Fb | null = null;
+export async function fb(): Promise<Fb> {
+  return fbMod ??= await import('./sync/firebase');
+}
+
+export function cachedAccount(): AccountInfo | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? JSON.parse(raw) as AccountInfo : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(info: AccountInfo | null): void {
+  try {
+    if (info) localStorage.setItem(CACHE_KEY, JSON.stringify(info));
+    else localStorage.removeItem(CACHE_KEY);
+  } catch { /* ignore */ }
+  window.dispatchEvent(new CustomEvent('dod:account-changed'));
+}
+
+export function accountSeen(): boolean {
+  try { return !!localStorage.getItem(ACCOUNT_SEEN_KEY); } catch { return true; }
+}
+export function markAccountSeen(): void {
+  try { localStorage.setItem(ACCOUNT_SEEN_KEY, '1'); } catch { /* ignore */ }
+}
+
+/** 지금 Firebase 로그인 상태를 읽어 캐시를 맞춘다. 닉네임은 서버에서 다시 받는다(실패하면 예전 값). */
+export async function refreshAccount(): Promise<AccountInfo | null> {
+  const mod = await fb();
+  await mod.waitForAuth();
+  const user = mod.getFirebaseUser();
+  if (!user) { writeCache(null); return null; }
+  const prev = cachedAccount();
+  const info: AccountInfo = {
+    uid: user.uid,
+    kind: (mod.accountProvider(user) ?? 'unknown') as AccountKind,
+    ...(user.email ? { email: user.email } : {}),
+    nickname: prev?.uid === user.uid ? prev.nickname ?? null : null,
+  };
+  try {
+    const res = await authedFetch('/api/profile');
+    if (res.ok) info.nickname = ((await res.json()) as { nickname: string | null }).nickname;
+  } catch { /* 오프라인 — 예전 값 */ }
+  writeCache(info);
+  return info;
+}
+
+/** 로그인 토큰을 붙여 부른다 */
+export async function authedFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const token = await (await fb()).idToken();
+  const headers = new Headers(init.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  return fetch(url, { ...init, headers });
+}
+
+export type NicknameError = 'length' | 'chars' | 'reserved' | 'taken' | 'already_set' | 'unauthorized' | 'network';
+
+/** 닉네임을 정한다 (한 번만, 고정) */
+export async function claimNickname(nickname: string): Promise<{ nickname: string } | { error: NicknameError }> {
+  try {
+    const res = await authedFetch('/api/profile', { method: 'POST', body: JSON.stringify({ nickname }) });
+    const body = await res.json() as { nickname?: string; error?: NicknameError };
+    if (!res.ok || !body.nickname) return { error: body.error ?? 'network' };
+    const cur = cachedAccount();
+    if (cur) writeCache({ ...cur, nickname: body.nickname });
+    return { nickname: body.nickname };
+  } catch {
+    return { error: 'network' };
+  }
+}
+
+export async function signOutAccount(): Promise<void> {
+  await (await fb()).googleSignOut();
+  writeCache(null);
+}
+
+/** 리더보드 등록 — 닉네임은 서버가 계정에서 붙인다 */
+export async function submitLeaderboard(body: Record<string, unknown>): Promise<{ rank?: number; nickname?: string } | { error: string }> {
+  try {
+    const res = await authedFetch('/api/leaderboard/submit', { method: 'POST', body: JSON.stringify(body) });
+    const data = await res.json() as { rank?: number; nickname?: string; error?: string };
+    if (!res.ok) return { error: data.error ?? `http ${res.status}` };
+    return data;
+  } catch {
+    return { error: 'network' };
+  }
+}

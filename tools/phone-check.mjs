@@ -62,7 +62,9 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   // 탑 화면들은 통계를 A3 클리어로 세워 둔다(잠금 해제). 앞 화면에 영향이 없게 맨 끝에 둔다.
   'tower', 'tower_result', 'tower_result_cards', 'leaderboard_tower',
   // 저장 칸 셋이 꽉 찬 채 승리 화면에서 덱 저장 → 덮어쓸 칸 고르기
-  'win_save_full'];
+  'win_save_full',
+  // 계정 (2026-12-02): 로그인 전(이메일 칸 펼침), 게스트 닉네임 정하기, 게스트(잇기 칸)
+  'account', 'account_nick', 'account_guest'];
 
 const slug = (s) => s.replace(/[^A-Za-z0-9]/g, '');
 
@@ -79,7 +81,7 @@ async function worker(engineName, devices, url) {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((l) => {
       localStorage.setItem('dod_lang', l);
-      for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward']) localStorage.setItem(k, '1');
+      for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_account_seen']) localStorage.setItem(k, '1');
       localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
     }, lang);
     await page.goto(url, { waitUntil: 'load' });
@@ -134,9 +136,14 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { win_save_full: 'win', combat_crowded: 'combat', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
+  const REAL_SCREEN = { account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
+  if (screen.startsWith('account')) {
+    if (screen === 'account') localStorage.removeItem('dod_account');
+    else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));
+  }
   state.setScreen(REAL_SCREEN[screen] ?? screen);
   await new Promise((r) => setTimeout(r, 900));
+  if (screen === 'account') { [...document.querySelectorAll('.account-btn')].find((b) => /이메일|Email/.test(b.textContent))?.click(); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'win_save_full') { document.querySelector('.deck-save-btn')?.click(); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'tower_result_cards') { document.querySelectorAll('.growth-option')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'leaderboard_tower') { document.querySelectorAll('.lb-tab')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
@@ -212,7 +219,7 @@ async function gotoAndInspect(screen) {
 async function landscapeCheck(browser, device, url) {
   const ctx = await browser.newContext({ ...device });
   const page = await ctx.newPage();
-  await page.addInitScript(() => { localStorage.setItem('dod_rebrand_seen', '1'); localStorage.setItem('dod_pwa_dismiss', String(Date.now())); });
+  await page.addInitScript(() => { localStorage.setItem('dod_rebrand_seen', '1'); localStorage.setItem('dod_account_seen', '1'); localStorage.setItem('dod_pwa_dismiss', String(Date.now())); });
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(1200);
   const shown = await page.evaluate(() => { const h = document.querySelector('.rotate-hint'); return !!h && getComputedStyle(h).display !== 'none'; });

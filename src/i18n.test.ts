@@ -167,6 +167,11 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['endless-ui', 'renderEndlessWaveClear', () => { state.getRun().endless = { wave: 0, score: 0, entryHp: 10 }; }],
     ['endless-ui', 'renderEndlessResult', () => {}],
     ['endless-ui', 'renderLeaderboard', () => {}],
+    // 계정 화면 (2026-12-02): 로그인 전, 게스트(닉네임 없음), 게스트(닉네임 있음 — 계정 잇기 칸)
+    ['account-ui', 'renderAccount', () => { localStorage.removeItem('dod_account'); }],
+    ['account-ui', 'renderAccount', () => { localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: null })); }],
+    ['account-ui', 'renderAccount', () => { localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: 'Hero' })); }],
+    ['title-ui', 'renderTitle', () => { localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: null })); }],
     // 시련의 탑 (2026-12-02): 탑 화면, 탑 입장, 탑 클리어 결과, 엔딩의 덱 저장 버튼
     ['tower-ui', 'renderTower', () => { localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } })); const r = state.getRun(); r.winRecorded = true; saveRunDeck(r, 0); }],
     ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); }],

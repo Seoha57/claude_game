@@ -1,0 +1,225 @@
+// 계정 화면 (2026-12-02) — 처음 실행할 때 한 번, 그리고 제목 화면의 계정 버튼·리더보드 등록에서 연다.
+//   로그인 안 함 → 게스트로 시작 / 구글 / 이메일(로그인·가입·비밀번호 재설정) / 나중에
+//   로그인했는데 닉네임 없음 → 닉네임 정하기 (한 번, 고정)
+//   다 됨 → 닉네임·로그인 방식, 게스트면 구글·이메일 계정에 잇기, 로그아웃
+import { el } from './dom';
+import { ic } from './art';
+import { setScreen, getScreen } from '../state';
+import { t } from '../i18n';
+import { playSfx } from '../audio';
+import {
+  cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen,
+} from '../account';
+import type { NicknameError } from '../account';
+import type { Screen } from '../types';
+
+let returnTo: Screen = 'title';
+let busy = false;
+let message = '';
+let emailOpen = false;
+/** 구글 계정이 이미 다른 계정에 쓰이고 있을 때, 그 계정으로 들어갈 수 있는 자격 */
+let pendingCredential: unknown = null;
+
+/** 계정 화면을 연다. 닫으면 from 화면으로 돌아간다. */
+export function openAccount(from: Screen = getScreen()): void {
+  if (from !== 'account') returnTo = from;
+  message = '';
+  emailOpen = false;
+  pendingCredential = null;
+  setScreen('account');
+}
+
+// "본 것"은 화면을 연 순간이 아니라 떠나거나 로그인했을 때 남긴다. 처음 방문하면 서비스워커가 붙으며
+// 페이지를 한 번 다시 불러오는데(main.ts), 연 순간 남기면 계정 화면이 잠깐 떴다가 사라졌다 (2026-12-02 e2e).
+function close(): void {
+  markAccountSeen();
+  setScreen(returnTo === 'account' ? 'title' : returnTo);
+}
+
+function rerender(): void {
+  setScreen('account');
+}
+
+/** Firebase 오류 코드 → 사람이 읽을 문장 */
+export function authErrorText(e: unknown): string {
+  const code = (e as { code?: string; message?: string })?.code ?? (e as Error)?.message ?? '';
+  switch (code) {
+    case 'auth/popup-closed-by-user': case 'auth/cancelled-popup-request': return '';
+    case 'auth/operation-not-allowed': case 'auth/admin-restricted-operation':
+      return t('이 로그인 방식은 아직 열려 있지 않습니다. 다른 방식을 써 주세요.');
+    case 'auth/email-already-in-use': return t('이미 가입된 이메일입니다. 로그인해 주세요.');
+    case 'auth/invalid-credential': case 'auth/wrong-password': case 'auth/user-not-found': case 'auth/invalid-login-credentials':
+      return t('이메일 또는 비밀번호가 맞지 않습니다.');
+    case 'auth/weak-password': return t('비밀번호는 6자 이상이어야 합니다.');
+    case 'auth/invalid-email': case 'auth/missing-email': return t('이메일 형식이 아닙니다.');
+    case 'auth/missing-password': return t('비밀번호를 입력해 주세요.');
+    case 'auth/popup-blocked': return t('팝업이 막혔습니다. 브라우저에서 팝업을 허용해 주세요.');
+    case 'auth/network-request-failed': return t('네트워크 오류 — 연결을 확인해 주세요.');
+    case 'auth/too-many-requests': return t('시도가 너무 많습니다. 잠시 뒤에 다시 해 주세요.');
+    case 'auth/provider-already-linked': case 'auth/credential-already-in-use': case 'auth/email-already-linked':
+      return t('이미 다른 계정에 연결된 로그인입니다.');
+    default: return `${t('로그인에 실패했습니다.')} (${code || 'error'})`;
+  }
+}
+
+function nicknameErrorText(e: NicknameError): string {
+  switch (e) {
+    case 'length': return t('닉네임은 2~12자입니다.');
+    case 'chars': return t('한글·영문·숫자·밑줄(_)만 쓸 수 있습니다.');
+    case 'reserved': return t('쓸 수 없는 닉네임입니다.');
+    case 'taken': return t('이미 쓰는 사람이 있는 닉네임입니다.');
+    case 'already_set': return t('닉네임은 이미 정해져 있어 바꿀 수 없습니다.');
+    case 'unauthorized': return t('로그인이 풀렸습니다. 다시 로그인해 주세요.');
+    default: return t('네트워크 오류 — 연결을 확인해 주세요.');
+  }
+}
+
+/** 버튼 동작을 감싼다: 한 번에 하나, 끝나면 계정을 다시 읽고 다시 그린다 */
+async function run(action: () => Promise<unknown>): Promise<void> {
+  if (busy) return;
+  busy = true;
+  message = '';
+  rerender();
+  try {
+    await action();
+    markAccountSeen();
+    await refreshAccount();
+  } catch (e) {
+    const mod = await fb();
+    if (e instanceof mod.AccountInUseError) {
+      pendingCredential = e.credential;
+      message = t('이 구글 계정은 이미 다른 계정에 연결돼 있습니다. 그 계정으로 들어가면 지금 게스트의 닉네임은 버려지고, 이 기기의 진행은 그 계정 세이브와 합쳐집니다.');
+    } else {
+      message = authErrorText(e);
+    }
+  } finally {
+    busy = false;
+    rerender();
+  }
+}
+
+function emailForm(mode: 'login' | 'link'): HTMLElement {
+  const box = el('div', { class: 'account-email' });
+  const email = el('input', { type: 'email', placeholder: t('이메일'), autocomplete: 'email', class: 'account-input' }) as HTMLInputElement;
+  const pw = el('input', { type: 'password', placeholder: t('비밀번호 (6자 이상)'), autocomplete: mode === 'login' ? 'current-password' : 'new-password', class: 'account-input' }) as HTMLInputElement;
+  box.appendChild(email);
+  box.appendChild(pw);
+  const row = el('div', { class: 'account-row' });
+  if (mode === 'login') {
+    row.appendChild(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).emailSignIn(email.value.trim(), pw.value)) }, t('로그인')));
+    row.appendChild(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).emailSignUp(email.value.trim(), pw.value)) }, t('가입')));
+  } else {
+    row.appendChild(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).emailSignUp(email.value.trim(), pw.value)) }, t('이메일 계정으로 잇기')));
+  }
+  box.appendChild(row);
+  if (mode === 'login') {
+    box.appendChild(el('button', {
+      class: 'account-link-btn',
+      onClick: () => run(async () => {
+        await (await fb()).resetPassword(email.value.trim());
+        message = t('비밀번호 재설정 메일을 보냈습니다.');
+      }),
+    }, t('비밀번호를 잊었어요')));
+  }
+  return box;
+}
+
+function kindLabel(kind: string, email?: string): string {
+  if (kind === 'anonymous') return t('게스트');
+  if (kind === 'google.com') return `Google${email ? ` · ${email}` : ''}`;
+  if (kind === 'password') return `${t('이메일')}${email ? ` · ${email}` : ''}`;
+  return kind;
+}
+
+export function renderAccount(): HTMLElement {
+  const acc = cachedAccount();
+  const wrapper = el('div', { class: 'end-screen account-screen' });
+  const h = el('h1', { style: { color: 'var(--accent)' } });
+  h.innerHTML = `${ic('mask')} ${t('계정')}`;
+  wrapper.appendChild(h);
+  const msg = el('div', { class: 'account-msg' }, busy ? t('잠시만요...') : message);
+  const disable = (b: HTMLElement) => { if (busy) b.setAttribute('disabled', ''); return b; };
+
+  if (!acc) {
+    wrapper.appendChild(el('div', { class: 'account-intro' },
+      t('로그인하면 기기를 바꿔도 진행이 남고, 리더보드에 고정 닉네임으로 올라갑니다. 로그인 없이도 게임은 할 수 있습니다.')));
+    const col = el('div', { class: 'account-col' });
+    col.appendChild(disable(el('button', { class: 'account-btn primary', onClick: () => run(async () => (await fb()).guestSignIn()) },
+      t('게스트로 시작'))));
+    const g = disable(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).googleSignInOrLink()) }));
+    g.innerHTML = `<b>G</b> ${t('Google로 로그인')}`;
+    col.appendChild(g);
+    col.appendChild(disable(el('button', { class: 'account-btn', onClick: () => { emailOpen = !emailOpen; rerender(); } }, t('이메일로 로그인 / 가입'))));
+    if (emailOpen) col.appendChild(emailForm('login'));
+    wrapper.appendChild(col);
+    wrapper.appendChild(msg);
+    wrapper.appendChild(el('div', { class: 'account-note' }, t('게스트는 나중에 구글·이메일 계정에 이을 수 있습니다. 이어도 닉네임과 기록은 그대로입니다.')));
+    wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, t('나중에')));
+    return wrapper;
+  }
+
+  // 로그인함
+  const card = el('div', { class: 'account-card' });
+  card.appendChild(el('div', { class: 'account-nick' }, acc.nickname ?? t('닉네임 없음')));
+  card.appendChild(el('div', { class: 'account-kind' }, kindLabel(acc.kind, acc.email)));
+  wrapper.appendChild(card);
+
+  if (!acc.nickname) {
+    const box = el('div', { class: 'account-col' });
+    box.appendChild(el('div', { class: 'account-intro' },
+      t('리더보드에 쓸 닉네임을 정하세요. 2~12자, 한글·영문·숫자·밑줄(_). 한 번 정하면 바꿀 수 없습니다.')));
+    const input = el('input', { type: 'text', maxLength: 12, placeholder: t('닉네임'), class: 'account-input' }) as HTMLInputElement;
+    box.appendChild(input);
+    box.appendChild(disable(el('button', {
+      class: 'account-btn primary',
+      onClick: () => {
+        const name = input.value.trim();
+        if (!name || busy) return;
+        if (!confirm(t('"{n}"(으)로 정할까요? 나중에 바꿀 수 없습니다.').replace('{n}', name))) return;
+        busy = true; message = ''; rerender();
+        void claimNickname(name).then((r) => {
+          busy = false;
+          if ('error' in r) message = nicknameErrorText(r.error);
+          else { message = ''; playSfx('upgrade'); }
+          rerender();
+        });
+      },
+    }, t('닉네임 정하기'))));
+    wrapper.appendChild(box);
+  }
+
+  if (pendingCredential) {
+    wrapper.appendChild(msg);
+    wrapper.appendChild(disable(el('button', {
+      class: 'account-btn',
+      onClick: () => { const c = pendingCredential; pendingCredential = null; void run(async () => (await fb()).signInWithExisting(c as never)); },
+    }, t('그 계정으로 들어가기'))));
+    wrapper.appendChild(el('button', { class: 'account-link-btn', onClick: () => { pendingCredential = null; message = ''; rerender(); } }, t('취소')));
+  } else if (acc.kind === 'anonymous') {
+    const link = el('div', { class: 'account-col' });
+    link.appendChild(el('div', { class: 'account-warn' },
+      t('게스트 계정은 이 기기나 브라우저 데이터를 잃으면 되찾을 수 없습니다. 계정에 이어 두세요 — 닉네임과 기록은 그대로입니다.')));
+    const g = disable(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).googleSignInOrLink()) }));
+    g.innerHTML = `<b>G</b> ${t('Google 계정에 잇기')}`;
+    link.appendChild(g);
+    link.appendChild(disable(el('button', { class: 'account-btn', onClick: () => { emailOpen = !emailOpen; rerender(); } }, t('이메일 계정에 잇기'))));
+    if (emailOpen) link.appendChild(emailForm('link'));
+    wrapper.appendChild(link);
+    wrapper.appendChild(msg);
+  } else {
+    wrapper.appendChild(msg);
+  }
+
+  wrapper.appendChild(el('button', {
+    class: 'account-link-btn danger',
+    onClick: () => {
+      const warn = acc.kind === 'anonymous'
+        ? t('게스트에서 로그아웃하면 이 게스트 계정(닉네임·기록)으로 다시 들어올 수 없습니다. 로그아웃할까요?')
+        : t('로그아웃할까요? 이 기기의 진행은 남아 있습니다.');
+      if (!confirm(warn)) return;
+      void run(() => signOutAccount());
+    },
+  }, t('로그아웃')));
+  wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
+  return wrapper;
+}

@@ -14,6 +14,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
+    // 처음 실행이면 계정 화면(게스트·구글·이메일)이 먼저 뜬다(2026-12-02). 테스트는 이미 본 것으로 시작한다.
+    // 그 화면 자체를 보는 테스트는 e2e/account.spec.ts가 이 값을 지우고 시작한다.
+    storageState: 'e2e/storage-state.json',
   },
   projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }],
   // 빌드된 결과물로 돌린다 — 실제 배포물과 같은 경로를 검증한다.

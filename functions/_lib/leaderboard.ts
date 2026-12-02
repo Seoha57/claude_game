@@ -39,6 +39,8 @@ export interface LeaderboardEntry {
   /** 등반 단계. 점수에 (1 + 0.1 × 단계) 배율이 붙으므로 화면에 같이 보여준다. 예전 기록에는 없다. */
   ascension?: number;
   timestamp: number;
+  /** 계정 uid (2026-12-02 계정 리더보드부터). 저장만 하고 목록 응답에서는 뺀다. */
+  uid?: string;
 }
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
@@ -92,6 +94,7 @@ export interface TowerEntry {
   characterClass: string;
   title?: string;
   timestamp: number;
+  uid?: string;
 }
 
 export function towerScore(level: number, wave: number): number {
@@ -115,11 +118,23 @@ export function validateTowerSubmission(body: unknown, now: number): { entry: To
   };
 }
 
-/** 닉네임마다 최고 기록 하나 — 새 기록이 더 낮으면 예전 것을 둔다. 점수 내림차순, 같으면 먼저 낸 쪽. */
-export function mergeTowerEntry(entries: TowerEntry[], entry: TowerEntry, max: number): { list: TowerEntry[]; kept: TowerEntry } {
-  const prev = entries.find((e) => e.nickname === entry.nickname);
+/**
+ * 계정마다 최고 기록 하나 — 새 기록이 더 낮으면 예전 것을 둔다. 점수 내림차순, 같으면 먼저 낸 쪽.
+ * 계정은 uid로 가린다(닉네임도 계정마다 고정이지만 uid가 확실하다). uid가 없던 예전 기록은 닉네임으로.
+ */
+export function mergeBest<T extends { score: number; timestamp: number; nickname: string; uid?: string }>(
+  entries: T[], entry: T, max: number,
+): { list: T[]; kept: T } {
+  const who = (e: T) => e.uid ?? `nick:${e.nickname}`;
+  const prev = entries.find((e) => who(e) === who(entry));
   const kept = prev && prev.score >= entry.score ? prev : entry;
-  const list = entries.filter((e) => e.nickname !== entry.nickname).concat(kept);
+  const list = entries.filter((e) => who(e) !== who(entry)).concat(kept);
   list.sort((a, b) => b.score - a.score || a.timestamp - b.timestamp);
   return { list: list.slice(0, max), kept };
+}
+export const mergeTowerEntry = mergeBest<TowerEntry>;
+
+/** 목록 응답에서 uid를 뺀다 */
+export function publicEntries<T extends { uid?: string }>(entries: T[]): Omit<T, 'uid'>[] {
+  return entries.map(({ uid: _uid, ...rest }) => rest);
 }

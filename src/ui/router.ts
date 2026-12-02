@@ -20,6 +20,7 @@ import { renderDaily } from './daily-ui';
 import { renderHistory } from './history-ui';
 import { renderEndlessWaveClear, renderEndlessResult, renderLeaderboard } from './endless-ui';
 import { renderTower } from './tower-ui';
+import { renderAccount } from './account-ui';
 import { renderSettings } from './settings-ui';
 import { renderChallenge } from './challenge-ui';
 
@@ -125,6 +126,9 @@ export function render(): void {
       break;
     case 'tower':
       view = renderTower();
+      break;
+    case 'account':
+      view = renderAccount();
       break;
     case 'endless_wave_clear':
       view = renderEndlessWaveClear();

@@ -91,3 +91,26 @@ Cloudflare KV 무료 티어:
 **"code not found or expired"**: 코드가 15분 지나 만료됐거나 이미 한 번 쓰였다. 새 코드를 만든다 (연결된 기기에서는 "다른 기기 추가").
 
 **연결됐는데 데이터가 안 합쳐짐**: 페어링 후 "지금 받기 (Pull)"를 한 번 더 눌러보세요.
+
+## 계정 로그인 (게스트·구글·이메일, 2026-12-02)
+
+로그인은 위의 Firebase 프로젝트(`deck-of-dungeon`)의 Authentication을 쓴다. 구글은 이미 켜져 있고, **게스트와 이메일은 콘솔에서 직접 켜야 한다** — 안 켜면 그 버튼을 눌렀을 때 "이 로그인 방식은 아직 열려 있지 않습니다"가 뜬다.
+
+1. [Firebase 콘솔](https://console.firebase.google.com) → `deck-of-dungeon` → **Authentication** → **Sign-in method** 탭
+2. **익명(Anonymous)** → 사용 설정 → 저장 (게스트 로그인)
+3. **이메일/비밀번호(Email/Password)** → 사용 설정 → 저장 (이메일 링크 로그인은 끈 채로 둔다)
+4. **Settings → 승인된 도메인**에 `deck-of-dungeon.pages.dev`가 있는지 확인 (구글 로그인 때 이미 넣었다면 그대로)
+5. (선택) **Templates → 비밀번호 재설정** 메일의 언어를 한국어로
+
+게스트 세이브도 `saves/{uid}`에 저장된다. 게스트를 구글·이메일 계정에 이으면 uid가 그대로라 세이브·닉네임·리더보드 기록이 따라간다. Firestore 규칙(`firestore.rules`)은 바꿀 필요 없다.
+
+닉네임과 리더보드는 Cloudflare KV(`SYNC_KV`)에 있고, 서버(`functions/_lib/auth.ts`)가 Firebase 로그인 토큰을 Google 공개키로 직접 검증한다.
+
+| 키 | 내용 |
+|---|---|
+| `profile:<uid>` | `{ nickname, createdAt }` — 계정마다 한 번, 고정 |
+| `nick:<소문자 닉네임>` | 그 닉네임을 가진 uid (중복 막기) |
+| `leaderboard:v2:endless`, `leaderboard:v2:tower` | 계정 리더보드 (계정마다 최고 기록 하나) |
+| `leaderboard:top`, `leaderboard:tower` | 예전 자유 닉네임 판. 화면에는 안 나오고 보관만 한다 |
+
+닉네임을 바꿔 줘야 할 일이 생기면(욕설 등) KV에서 `profile:<uid>`와 `nick:<예전>`을 지우면 그 계정이 다음에 새로 정한다.
