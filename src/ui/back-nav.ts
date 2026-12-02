@@ -11,7 +11,7 @@
 // 브라우저 탭에서는 켜지 않는다(뒤로 가기로 사이트를 떠나는 게 맞다).
 import { getScreen, setScreen } from '../state';
 import { t } from '../i18n';
-import { isNativeApp, exitApp } from '../native';
+import { isNativeApp } from '../native';
 
 export function isInstalledApp(): boolean {
   try {
@@ -72,13 +72,18 @@ export function handleBack(now = Date.now()): 'handled' | 'exit' {
 
 export function initBackNav(): void {
   if (!isInstalledApp()) return;
+  // 안드로이드 앱(Capacitor): 뒤로 가기 키는 기록(popstate)이 아니라 App 플러그인의 backButton으로만 온다
+  // (2026-12-02 에뮬레이터에서 확인 — 기록을 깔아 둬도 popstate가 안 왔다).
+  if (isNativeApp()) {
+    void import('@capacitor/app').then(({ App }) => App.addListener('backButton', () => {
+      if (handleBack() === 'exit') void App.exitApp();
+    }));
+    return;
+  }
   history.pushState({ dodBack: true }, '');
   window.addEventListener('popstate', () => {
-    if (handleBack() === 'exit') {
-      // 안드로이드 앱(Capacitor)은 앱을 끈다. 홈 화면 PWA는 기록을 하나 더 빼면 운영체제가 닫는다.
-      if (isNativeApp()) void exitApp(); else history.back();
-      return;
-    }
+    // 홈 화면 PWA는 기록을 하나 더 빼면 운영체제가 닫는다
+    if (handleBack() === 'exit') { history.back(); return; }
     history.pushState({ dodBack: true }, '');
   });
 }

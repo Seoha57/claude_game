@@ -8,9 +8,3 @@ export function isNativeApp(): boolean {
     return false;
   }
 }
-
-/** 앱을 끈다 (앱에서만) */
-export async function exitApp(): Promise<void> {
-  const { App } = await import('@capacitor/app');
-  await App.exitApp();
-}

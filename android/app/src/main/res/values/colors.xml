@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 게임 바탕색 (src/style.css의 bg 색) -->
+    <color name="dodBackground">#1A1416</color>
+</resources>

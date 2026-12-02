@@ -6,6 +6,11 @@ const NOTICE_KEY = 'dod_rebrand_seen';
 
 export function showRebrandNotice(): void {
   try { if (localStorage.getItem(NOTICE_KEY)) return; } catch { return; }
+  // 이름 바뀐 걸 알리는 창이라 예전에 하던 사람에게만 — 처음 온 사람(앱을 새로 깐 사람)은 그냥 본 것으로 (2026-12-02)
+  try {
+    const played = ['dod_stats', 'dod_save', 'dod_codex', 'dod_achievements'].some((k) => localStorage.getItem(k));
+    if (!played) { localStorage.setItem(NOTICE_KEY, '1'); return; }
+  } catch { return; }
 
   const backdrop = el('div', {
     style: {

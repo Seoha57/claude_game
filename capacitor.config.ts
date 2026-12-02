@@ -8,14 +8,18 @@ const config: CapacitorConfig = {
   appId: 'com.deckofdungeon.game',
   appName: 'Deck of Dungeon',
   webDir: 'dist',
-  server: {
-    url: 'https://deck-of-dungeon.pages.dev',
-    androidScheme: 'https',
-  },
+  // CAP_SERVER_URL: 에뮬레이터로 푸시 전 코드를 볼 때만 (예: http://localhost:4180 + adb reverse). 평소엔 운영 사이트.
+  server: process.env.CAP_SERVER_URL
+    ? { url: process.env.CAP_SERVER_URL, cleartext: true, androidScheme: 'https' }
+    : { url: 'https://deck-of-dungeon.pages.dev', androidScheme: 'https' },
   android: {
     backgroundColor: '#1a1416',
   },
   plugins: {
+    // 게임은 늘 어두운 바탕이라 상태 표시줄 글자·아이콘을 밝게 (DEFAULT는 폰의 밝은 모드를 따라 어두운 아이콘이 됐다)
+    SystemBars: {
+      style: 'DARK',
+    },
     // 네이티브 구글 로그인으로 받은 토큰을 웹의 Firebase(JS)에 넘겨 로그인한다(src/sync/firebase.ts)
     FirebaseAuthentication: {
       skipNativeAuth: true,
