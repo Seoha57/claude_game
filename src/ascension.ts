@@ -1,4 +1,5 @@
 import { markDirty } from './sync/sync';
+import { loadStats } from './stats';
 
 const STORAGE_KEY = 'dod_ascension';
 
@@ -53,7 +54,7 @@ export function getModifiers(level: number): AscensionModifiers {
   return { enemyHpMult, enemyStrBonus, cursesInDeck, shopPriceMult, startingHpPenalty, restHealMult };
 }
 
-export function getUnlockedMax(): number {
+function storedMax(): number {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
     return v !== null ? Math.min(10, Math.max(0, parseInt(v, 10) || 0)) : 0;
@@ -62,14 +63,35 @@ export function getUnlockedMax(): number {
   }
 }
 
-export function unlockNextAscension(): void {
-  const cur = getUnlockedMax();
-  if (cur < 10) {
-    try {
-      localStorage.setItem(STORAGE_KEY, String(cur + 1));
-    } catch {
-      // ignore storage errors
-    }
-    markDirty();
+/** 통계에 남은 가장 높은 클리어 등반 + 1. 저장된 해금 값이 이보다 낮으면 이걸 쓴다 —
+ *  예전에는 해금이 승리 화면을 그릴 때만 일어나서, 3챕터를 깨고 진엔딩에 도전하다 죽으면
+ *  승리는 기록되는데 다음 등반은 안 열렸다. 그때 놓친 해금을 여기서 되찾는다. */
+function clearedFloor(): number {
+  try {
+    const best = Math.max(-1, ...Object.values(loadStats().perCharacter).map((c) => c.bestAscension ?? -1));
+    return Math.min(10, best + 1);
+  } catch {
+    return 0;
   }
+}
+
+export function getUnlockedMax(): number {
+  return Math.max(storedMax(), clearedFloor());
+}
+
+/**
+ * 승리를 기록할 때(state.ts setScreen — 'win'이든 진엔딩 도전 'true_ending_choice'든) 부른다.
+ * 열려 있는 가장 높은 등반을 깼으면 다음 등반을 연다. 새로 연 단계를 돌려주고, 없으면 0.
+ * recordWin보다 먼저 불러야 한다 (recordWin이 통계를 올리면 clearedFloor가 먼저 올라가 있다).
+ */
+export function unlockAfterWin(ascension: number): number {
+  const cur = getUnlockedMax();
+  if (ascension < cur || cur >= 10) return 0;
+  try {
+    localStorage.setItem(STORAGE_KEY, String(cur + 1));
+  } catch {
+    // ignore storage errors
+  }
+  markDirty();
+  return cur + 1;
 }

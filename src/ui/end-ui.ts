@@ -3,7 +3,6 @@ import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless
 import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
 import { recordRelics } from '../codex';
-import { unlockNextAscension, getUnlockedMax } from '../ascension';
 import { enemyName } from '../content/enemies';
 import { relicDef } from '../content/relics';
 import { synergyHintEl, announceNewSynergies } from './synergy-hint';
@@ -156,11 +155,10 @@ export function renderChapterClear(): HTMLElement {
 
 export function renderWin(): HTMLElement {
   const run = getRunOrNull();
-  const prevMax = getUnlockedMax();
   const runAscension = run?.ascension ?? 0;
-  const didUnlock = runAscension >= prevMax && prevMax < 10;
-  if (didUnlock) unlockNextAscension();
-  const newMax = getUnlockedMax();
+  // 해금은 승리를 기록할 때 이미 했다 (state.ts) — 여기서는 보여주기만
+  const newMax = run?.unlockedAscension ?? 0;
+  const didUnlock = newMax > 0;
 
   return el(
     'div',
@@ -237,11 +235,10 @@ export function renderTrueEndingChoice(): HTMLElement {
 
 export function renderTrueWin(): HTMLElement {
   const run = getRunOrNull();
-  const prevMax = getUnlockedMax();
   const runAscension = run?.ascension ?? 0;
-  const didUnlock = runAscension >= prevMax && prevMax < 10;
-  if (didUnlock) unlockNextAscension();
-  const newMax = getUnlockedMax();
+  // 해금은 승리를 기록할 때 이미 했다 (state.ts) — 여기서는 보여주기만
+  const newMax = run?.unlockedAscension ?? 0;
+  const didUnlock = newMax > 0;
 
   return el(
     'div',
@@ -313,6 +310,10 @@ export function renderLose(): HTMLElement {
     { class: 'end-screen' },
     el('h1', { class: 'lose' }, t('패배...')),
     el('div', { class: 'lose-loc' }, locLabel),
+    // 3챕터를 깨고 진엔딩에 도전하다 쓰러졌어도 승리는 승리다 — 그때 연 등반을 알린다
+    ...(run.unlockedAscension
+      ? [(() => { const d = el('div', { style: { color: 'var(--good)', marginTop: '8px' } }); d.innerHTML = `${ic('unlock')} ${t('등반')} A${run.unlockedAscension} ${t('해금!')}`; return d; })()]
+      : []),
     enemyNames.length > 0
       ? el('div', { class: 'lose-killer' }, `${enemyNames.join(' · ')} ${t('에게 쓰러졌다')}`)
       : el('div'),

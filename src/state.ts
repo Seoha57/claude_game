@@ -2,7 +2,7 @@ import type { CardInstance, CharacterClass, CombatState, Player, RunState, Scree
 import { CARD_DEFS } from './content/cards';
 import { generateMap, startNode } from './map/map';
 import { uid } from './rng';
-import { getModifiers } from './ascension';
+import { getModifiers, unlockAfterWin } from './ascension';
 import { recordRunStart, recordWin, recordTrueWin, recordLoss } from './stats';
 import { checkWin, checkTrueWin, getUnlockedCount } from './achievements';
 import { recordCards, recordRelic, getCodexCounts } from './codex';
@@ -127,6 +127,9 @@ export function setScreen(s: Screen): void {
       if (!runState.winRecorded) {
         runState.winRecorded = true;
         const prev = snapshotWins();
+        // 등반 해금은 여기서 한다. 승리 화면에서 하면 진엔딩 도전 중 죽을 때 안 열린다.
+        const opened = unlockAfterWin(runState.ascension);
+        if (opened > 0) runState.unlockedAscension = opened;
         recordWin(runState.characterClass, runState.ascension);
         checkWin(runState.characterClass, runState.ascension);
         maybeRecordDaily(runState, 'won');
