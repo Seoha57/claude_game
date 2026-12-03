@@ -26,7 +26,7 @@ const fake = vi.hoisted(() => {
 });
 vi.mock('../sync/firebase', () => fake.mod);
 
-const server = { nick: new Map<string, string>() };
+const server = { nick: new Map<string, string>(), banned: ['씨발놈'] };
 function fakeFetch() {
   return vi.fn(async (url: string, init: RequestInit = {}) => {
     const auth = new Headers(init.headers).get('Authorization');
@@ -36,6 +36,13 @@ function fakeFetch() {
       if (!uid) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
       server.nick.delete(uid);
       return new Response(JSON.stringify({ ok: true, removed: 0 }));
+    }
+    if (url === '/api/profile/check') {
+      if (!uid) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+      const { nickname } = JSON.parse(String(init.body));
+      if (server.banned.includes(nickname)) return new Response(JSON.stringify({ error: 'banned' }));
+      if ([...server.nick.values()].includes(nickname)) return new Response(JSON.stringify({ error: 'taken' }));
+      return new Response(JSON.stringify({ ok: true, nickname }));
     }
     if (url === '/api/profile') {
       const { nickname } = JSON.parse(String(init.body));
@@ -67,6 +74,7 @@ async function screen() {
   document.getElementById('app')!.replaceChildren(root);
   return root;
 }
+const rowBtn = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLButtonElement>('.account-email .account-row button')].find((b) => b.textContent === text)!;
 const btn = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(text))!;
 
 describe('계정 화면', () => {
@@ -83,9 +91,10 @@ describe('계정 화면', () => {
     expect(fake.mod.guestSignIn).toHaveBeenCalled();
     root = await screen();
     expect(root.textContent).toContain('리더보드에 쓸 닉네임');
-    root.querySelector<HTMLInputElement>('.account-input')!.value = '탑꾼';
+    const nickInput = root.querySelector<HTMLInputElement>('.account-input')!;
+    nickInput.value = '탑꾼'; nickInput.dispatchEvent(new Event('input'));
     btn(root, '닉네임 정하기').click();
-    await flush(); await flush();
+    for (let i = 0; i < 6; i++) await flush(); // 미리 확인 → 정하기
     root = await screen();
     expect(root.querySelector('.account-nick')?.textContent).toBe('탑꾼');
     expect(root.querySelector('.account-kind')?.textContent).toBe('게스트');
@@ -101,16 +110,86 @@ describe('계정 화면', () => {
     expect(btn(root, 'Google 계정에 잇기')).toBeUndefined();
   });
 
-  it('이미 쓰는 닉네임이면 알린다', async () => {
+  it('이미 쓰는 닉네임이면 누르기 전에 알리고, 정하기를 보내지 않는다', async () => {
     server.nick.set('someone', '용사');
     fake.state.user = { uid: 'g2', isAnonymous: true, kind: 'anonymous' };
     const { refreshAccount } = await import('../account');
     await refreshAccount();
     const root = await screen();
-    root.querySelector<HTMLInputElement>('.account-input')!.value = '용사';
+    const nickInput = root.querySelector<HTMLInputElement>('.account-input')!;
+    nickInput.value = '용사'; nickInput.dispatchEvent(new Event('input'));
     btn(root, '닉네임 정하기').click();
-    await flush(); await flush();
-    expect((await screen()).querySelector('.account-msg')?.textContent).toContain('이미 쓰는 사람이');
+    for (let i = 0; i < 6; i++) await flush();
+    const after = await screen();
+    expect(after.querySelector('.account-nick-status')?.textContent).toContain('이미 쓰는 사람이');
+    expect(btn(after, '닉네임 정하기').disabled).toBe(true);
+    const posts = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0] === '/api/profile' && c[1]?.method === 'POST');
+    expect(posts).toHaveLength(0);
+  });
+
+  // 2026-12-03: 정하기를 눌러야만 겹치는지 알 수 있었다
+  it('적는 동안 잠깐 뒤에 쓸 수 있는지 보여 준다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      server.nick.set('someone', '용사');
+      fake.state.user = { uid: 'g4', isAnonymous: true, kind: 'anonymous' };
+      const { refreshAccount } = await import('../account');
+      await refreshAccount();
+      const root = await screen();
+      const input = root.querySelector<HTMLInputElement>('.account-input')!;
+      const status = () => root.querySelector('.account-nick-status')!;
+      const type = async (v: string) => {
+        input.value = v; input.dispatchEvent(new Event('input'));
+        await vi.advanceTimersByTimeAsync(500);
+      };
+      await type('용사');
+      expect(status().textContent).toContain('이미 쓰는 사람이');
+      expect(status().classList.contains('bad')).toBe(true);
+      expect(btn(root, '닉네임 정하기').disabled).toBe(true);
+      await type('씨발놈');
+      expect(status().textContent).toContain('쓸 수 없는 낱말');
+      await type('새용사');
+      expect(status().textContent).toContain('쓸 수 있는');
+      expect(btn(root, '닉네임 정하기').disabled).toBe(false);
+      // 빠르게 고쳐 적으면 마지막 이름만 묻는다
+      const before = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
+      input.value = '가'; input.dispatchEvent(new Event('input'));
+      input.value = '가나'; input.dispatchEvent(new Event('input'));
+      await vi.advanceTimersByTimeAsync(500);
+      const asked = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.slice(before).map((c) => JSON.parse(String(c[1].body)).nickname);
+      expect(asked).toEqual(['가나']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('가입·잇기는 비밀번호가 8자보다 짧으면 보내지 않는다. 로그인은 막지 않는다(예전 6자 계정)', async () => {
+    const { openAccount, PASSWORD_MIN } = await import('./account-ui');
+    expect(PASSWORD_MIN).toBe(8);
+    openAccount('title');
+    let root = await screen();
+    btn(root, '이메일로 로그인').click();
+    root = await screen();
+    const [email, pw] = root.querySelectorAll<HTMLInputElement>('.account-email .account-input');
+    expect(pw.placeholder).toContain('8');
+    email.value = 'a@b.c'; email.dispatchEvent(new Event('input'));
+    pw.value = '1234567';
+    rowBtn(root, '가입').click();
+    for (let i = 0; i < 6; i++) await flush();
+    expect(fake.mod.emailSignUp).not.toHaveBeenCalled();
+    root = await screen();
+    expect(root.querySelector('.account-msg')?.textContent).toContain('8자 이상');
+    // 다시 그려도 적던 이메일은 남는다
+    expect(root.querySelector<HTMLInputElement>('.account-email .account-input')!.value).toBe('a@b.c');
+    root.querySelectorAll<HTMLInputElement>('.account-email .account-input')[1].value = '1234567';
+    rowBtn(root, '로그인').click();
+    for (let i = 0; i < 6; i++) await flush();
+    expect(fake.mod.emailSignIn).toHaveBeenCalledWith('a@b.c', '1234567');
+    root = await screen();
+    root.querySelectorAll<HTMLInputElement>('.account-email .account-input')[1].value = '12345678';
+    rowBtn(root, '가입').click();
+    for (let i = 0; i < 6; i++) await flush();
+    expect(fake.mod.emailSignUp).toHaveBeenCalledWith('a@b.c', '12345678');
   });
 
   it('구글 계정이 이미 다른 계정이면 그 계정으로 들어갈지 묻는다', async () => {
@@ -121,11 +200,11 @@ describe('계정 화면', () => {
     fake.mod.googleSignInOrLink.mockImplementationOnce(async () => { throw new fake.AccountInUseError({ c: 1 }); });
     let root = await screen();
     btn(root, 'Google 계정에 잇기').click();
-    await flush(); await flush();
+    for (let i = 0; i < 6; i++) await flush();
     root = await screen();
     expect(root.querySelector('.account-msg')?.textContent).toContain('이미 다른 계정에 연결');
     btn(root, '그 계정으로 들어가기').click();
-    await flush(); await flush();
+    for (let i = 0; i < 6; i++) await flush();
     expect(fake.mod.signInWithExisting).toHaveBeenCalledWith({ c: 1 });
   });
 
@@ -133,6 +212,8 @@ describe('계정 화면', () => {
     const { authErrorText } = await import('./account-ui');
     expect(authErrorText({ code: 'auth/operation-not-allowed' })).toContain('열려 있지 않습니다');
     expect(authErrorText({ code: 'auth/popup-closed-by-user' })).toBe('');
+    // 콘솔 비밀번호 정책(8자)에 걸렸을 때
+    expect(authErrorText({ code: 'auth/password-does-not-meet-requirements' })).toContain('8자 이상');
   });
 });
 

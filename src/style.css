@@ -4480,6 +4480,9 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .account-row { display: flex; gap: 6px; }
 .account-row .account-btn { flex: 1; }
 .account-input { background: var(--panel); color: var(--fg); border: 1px solid var(--accent); border-radius: 6px; padding: 9px 12px; font-size: 15px; }
+.account-nick-status { font-size: 12px; min-height: 16px; text-align: center; color: var(--muted); margin-top: -2px; }
+.account-nick-status.ok { color: var(--good, #6c6); }
+.account-nick-status.bad { color: var(--bad); }
 .account-msg { color: var(--accent); font-size: 13px; min-height: 18px; max-width: 360px; text-align: center; line-height: 1.5; margin: 4px 0; }
 .account-note { color: var(--muted); font-size: 12px; max-width: 360px; text-align: center; margin: 6px 0; }
 .account-warn { color: var(--bad); font-size: 12px; line-height: 1.5; text-align: center; }

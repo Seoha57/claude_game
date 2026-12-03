@@ -82,7 +82,19 @@ export async function authedFetch(url: string, init: RequestInit = {}): Promise<
   return fetch(url, { ...init, headers });
 }
 
-export type NicknameError = 'length' | 'chars' | 'reserved' | 'taken' | 'already_set' | 'unauthorized' | 'network';
+export type NicknameError = 'length' | 'chars' | 'reserved' | 'banned' | 'taken' | 'already_set' | 'unauthorized' | 'network';
+
+/** 정하기 전에 쓸 수 있는 닉네임인지 서버에 묻는다 (2026-12-03). 아무것도 쓰지 않는다. */
+export async function checkNicknameAvailable(nickname: string): Promise<{ ok: true } | { error: NicknameError }> {
+  try {
+    const res = await authedFetch('/api/profile/check', { method: 'POST', body: JSON.stringify({ nickname }) });
+    const body = await res.json() as { ok?: boolean; error?: NicknameError };
+    if (res.ok && body.ok) return { ok: true };
+    return { error: body.error ?? 'network' };
+  } catch {
+    return { error: 'network' };
+  }
+}
 
 /** 닉네임을 정한다 (한 번만, 고정) */
 export async function claimNickname(nickname: string): Promise<{ nickname: string } | { error: NicknameError }> {

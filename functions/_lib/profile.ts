@@ -6,12 +6,12 @@
 //   nick:<정규화>   → uid        (정규화 = NFC + 소문자)
 // KV는 트랜잭션이 없어서, 두 사람이 같은 이름을 거의 동시에 잡으면 쓰고 나서 다시 읽어 확인한다.
 
+import { nicknameWordError } from './nickname-words';
+
 export const NICK_MIN = 2;
 export const NICK_MAX = 12;
 // 한글 완성형·영문·숫자·밑줄. 띄어쓰기와 기호는 받지 않는다(리더보드에서 헷갈리는 이름을 막으려고).
 const NICK_RE = /^[0-9A-Za-z가-힣_]+$/;
-const RESERVED = ['admin', 'administrator', 'operator', 'system', 'guest', 'anonymous', 'gm', 'dev', 'developer',
-  '운영자', '관리자', '시스템', '게스트', '익명', '익명모험가', '개발자'];
 
 export interface Profile { nickname: string; createdAt: number }
 
@@ -21,7 +21,7 @@ interface Kv {
   delete(key: string): Promise<void>;
 }
 
-export type NickError = 'length' | 'chars' | 'reserved' | 'taken' | 'already_set';
+export type NickError = 'length' | 'chars' | 'reserved' | 'banned' | 'taken' | 'already_set';
 
 export function nicknameKey(nickname: string): string {
   return nickname.normalize('NFC').toLowerCase();
@@ -32,8 +32,24 @@ export function checkNickname(raw: unknown): { nickname: string } | { error: Nic
   const len = [...nickname].length;
   if (len < NICK_MIN || len > NICK_MAX) return { error: 'length' };
   if (!NICK_RE.test(nickname)) return { error: 'chars' };
-  if (RESERVED.includes(nicknameKey(nickname))) return { error: 'reserved' };
+  // 예약어·욕설은 nickname-words.ts (2026-12-03: 정확히 같은 이름만 막던 것을 "들어 있으면"으로 넓혔다)
+  const word = nicknameWordError(nickname);
+  if (word) return { error: word };
   return { nickname };
+}
+
+/**
+ * 정하기 전에 미리 본다 (2026-12-03). 쓸 수 있으면 { ok: true }.
+ * 확인과 정하기 사이에 다른 사람이 잡을 수 있으니, 정할 때(claimNickname) 다시 본다.
+ */
+export async function previewNickname(kv: Kv, uid: string, raw: unknown): Promise<{ ok: true; nickname: string } | { error: NickError }> {
+  const checked = checkNickname(raw);
+  if ('error' in checked) return checked;
+  const existing = await getProfile(kv, uid);
+  if (existing) return { error: 'already_set' };
+  const owner = await kv.get(`nick:${nicknameKey(checked.nickname)}`);
+  if (owner && owner !== uid) return { error: 'taken' };
+  return { ok: true, nickname: checked.nickname };
 }
 
 export async function getProfile(kv: Kv, uid: string): Promise<Profile | null> {

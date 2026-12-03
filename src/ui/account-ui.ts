@@ -8,7 +8,7 @@ import { setScreen, getScreen } from '../state';
 import { t } from '../i18n';
 import { playSfx } from '../audio';
 import {
-  cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount,
+  cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount, checkNicknameAvailable,
 } from '../account';
 import type { NicknameError } from '../account';
 import type { Screen } from '../types';
@@ -21,6 +21,18 @@ let emailOpen = false;
 let pendingCredential: unknown = null;
 /** 계정 삭제 칸을 펼쳤나 (웹 주소 /?account=delete로 들어오면 펼친 채) */
 let deleteOpen = false;
+/** 화면을 다시 그려도 적던 이메일이 지워지지 않게 (비밀번호는 남기지 않는다) */
+let emailDraft = '';
+
+/** 새로 만드는 비밀번호의 최소 길이 (2026-12-03, Firebase 기본 6자에서 올렸다). 콘솔 비밀번호 정책도 8자. */
+export const PASSWORD_MIN = 8;
+
+// 닉네임 칸 — 적는 동안 쓸 수 있는지 서버에 미리 묻는다 (2026-12-03)
+let nickDraft = '';
+/** 마지막으로 확인한 이름과 결과. 'checking'은 묻는 중 */
+let nickStatus: { name: string; result: 'checking' | 'ok' | NicknameError } | null = null;
+let nickTimer: ReturnType<typeof setTimeout> | null = null;
+const NICK_CHECK_DELAY = 400;
 
 /** 계정 화면을 연다. 닫으면 from 화면으로 돌아간다. */
 export function openAccount(from: Screen = getScreen(), opts: { deleteOpen?: boolean } = {}): void {
@@ -29,6 +41,8 @@ export function openAccount(from: Screen = getScreen(), opts: { deleteOpen?: boo
   emailOpen = false;
   pendingCredential = null;
   deleteOpen = !!opts.deleteOpen;
+  nickDraft = '';
+  nickStatus = null;
   setScreen('account');
 }
 
@@ -53,7 +67,8 @@ export function authErrorText(e: unknown): string {
     case 'auth/email-already-in-use': return t('이미 가입된 이메일입니다. 로그인해 주세요.');
     case 'auth/invalid-credential': case 'auth/wrong-password': case 'auth/user-not-found': case 'auth/invalid-login-credentials':
       return t('이메일 또는 비밀번호가 맞지 않습니다.');
-    case 'auth/weak-password': return t('비밀번호는 6자 이상이어야 합니다.');
+    case 'auth/weak-password': case 'auth/password-does-not-meet-requirements':
+      return t('비밀번호는 {n}자 이상이어야 합니다.').replace('{n}', String(PASSWORD_MIN));
     case 'auth/invalid-email': case 'auth/missing-email': return t('이메일 형식이 아닙니다.');
     case 'auth/missing-password': return t('비밀번호를 입력해 주세요.');
     case 'auth/popup-blocked': return t('팝업이 막혔습니다. 브라우저에서 팝업을 허용해 주세요.');
@@ -70,6 +85,7 @@ function nicknameErrorText(e: NicknameError): string {
     case 'length': return t('닉네임은 2~12자입니다.');
     case 'chars': return t('한글·영문·숫자·밑줄(_)만 쓸 수 있습니다.');
     case 'reserved': return t('쓸 수 없는 닉네임입니다.');
+    case 'banned': return t('쓸 수 없는 낱말이 들어 있습니다.');
     case 'taken': return t('이미 쓰는 사람이 있는 닉네임입니다.');
     case 'already_set': return t('닉네임은 이미 정해져 있어 바꿀 수 없습니다.');
     case 'unauthorized': return t('로그인이 풀렸습니다. 다시 로그인해 주세요.');
@@ -101,18 +117,33 @@ async function run(action: () => Promise<unknown>): Promise<void> {
   }
 }
 
+/**
+ * 가입·잇기 전에 비밀번호 길이를 본다. Firebase 콘솔 정책도 8자라 서버에서도 거르지만,
+ * 정책을 켜기 전 만든 6~7자 계정의 로그인은 막지 않으려고 로그인에는 쓰지 않는다.
+ */
+async function signUpWithPassword(email: string, password: string): Promise<unknown> {
+  if (password.length < PASSWORD_MIN) throw Object.assign(new Error('weak'), { code: 'auth/weak-password' });
+  return (await fb()).emailSignUp(email, password);
+}
+
 function emailForm(mode: 'login' | 'link'): HTMLElement {
   const box = el('div', { class: 'account-email' });
   const email = el('input', { type: 'email', placeholder: t('이메일'), autocomplete: 'email', class: 'account-input' }) as HTMLInputElement;
-  const pw = el('input', { type: 'password', placeholder: t('비밀번호 (6자 이상)'), autocomplete: mode === 'login' ? 'current-password' : 'new-password', class: 'account-input' }) as HTMLInputElement;
+  email.value = emailDraft;
+  email.addEventListener('input', () => { emailDraft = email.value; });
+  const pw = el('input', {
+    type: 'password', minLength: mode === 'link' ? PASSWORD_MIN : undefined,
+    placeholder: (mode === 'login' ? t('비밀번호 (가입은 {n}자 이상)') : t('비밀번호 ({n}자 이상)')).replace('{n}', String(PASSWORD_MIN)),
+    autocomplete: mode === 'login' ? 'current-password' : 'new-password', class: 'account-input',
+  }) as HTMLInputElement;
   box.appendChild(email);
   box.appendChild(pw);
   const row = el('div', { class: 'account-row' });
   if (mode === 'login') {
     row.appendChild(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).emailSignIn(email.value.trim(), pw.value)) }, t('로그인')));
-    row.appendChild(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).emailSignUp(email.value.trim(), pw.value)) }, t('가입')));
+    row.appendChild(el('button', { class: 'account-btn', onClick: () => run(() => signUpWithPassword(email.value.trim(), pw.value)) }, t('가입')));
   } else {
-    row.appendChild(el('button', { class: 'account-btn', onClick: () => run(async () => (await fb()).emailSignUp(email.value.trim(), pw.value)) }, t('이메일 계정으로 잇기')));
+    row.appendChild(el('button', { class: 'account-btn', onClick: () => run(() => signUpWithPassword(email.value.trim(), pw.value)) }, t('이메일 계정으로 잇기')));
   }
   box.appendChild(row);
   if (mode === 'login') {
@@ -175,22 +206,61 @@ export function renderAccount(): HTMLElement {
     box.appendChild(el('div', { class: 'account-intro' },
       t('리더보드에 쓸 닉네임을 정하세요. 2~12자, 한글·영문·숫자·밑줄(_). 한 번 정하면 바꿀 수 없습니다.')));
     const input = el('input', { type: 'text', maxLength: 12, placeholder: t('닉네임'), class: 'account-input' }) as HTMLInputElement;
-    box.appendChild(input);
-    box.appendChild(disable(el('button', {
+    input.value = nickDraft;
+    const status = el('div', { class: 'account-nick-status' });
+    const claimBtn = el('button', {
       class: 'account-btn primary',
-      onClick: () => {
+      onClick: async () => {
         const name = input.value.trim();
         if (!name || busy) return;
+        nickDraft = input.value;
+        // 미리 확인이 아직이거나 다른 이름이면 지금 묻는다
+        if (nickStatus?.name !== name || nickStatus.result !== 'ok') {
+          await checkNick(name);
+          if (nickStatus?.name !== name || nickStatus.result !== 'ok') return;
+        }
         if (!confirm(t('"{n}"(으)로 정할까요? 나중에 바꿀 수 없습니다.').replace('{n}', name))) return;
         busy = true; message = ''; rerender();
         void claimNickname(name).then((r) => {
           busy = false;
-          if ('error' in r) message = nicknameErrorText(r.error);
-          else { message = ''; playSfx('upgrade'); }
+          if ('error' in r) {
+            message = nicknameErrorText(r.error);
+            nickStatus = { name, result: r.error };
+          } else { message = ''; nickDraft = ''; nickStatus = null; playSfx('upgrade'); }
           rerender();
         });
       },
-    }, t('닉네임 정하기'))));
+    }, t('닉네임 정하기')) as HTMLButtonElement;
+    const paint = () => {
+      const name = input.value.trim();
+      const st = nickStatus?.name === name ? nickStatus.result : null;
+      status.textContent = !name || !st ? '' : st === 'checking' ? t('확인하는 중...') : st === 'ok' ? t('쓸 수 있는 닉네임입니다.') : nicknameErrorText(st);
+      status.className = `account-nick-status${st === 'ok' ? ' ok' : st && st !== 'checking' ? ' bad' : ''}`;
+      // 네트워크 오류면 막지 않는다 — 누르면 다시 묻는다
+      const blocked = busy || !name || (!!st && st !== 'ok' && st !== 'checking' && st !== 'network' && st !== 'unauthorized');
+      claimBtn.disabled = blocked;
+    };
+    const checkNick = async (name: string) => {
+      nickStatus = { name, result: 'checking' };
+      paint();
+      const r = await checkNicknameAvailable(name);
+      if (nickDraft.trim() !== name) return; // 그새 다른 이름을 적었다
+      nickStatus = { name, result: 'ok' in r ? 'ok' : r.error };
+      if (status.isConnected) paint();
+      else if (getScreen() === 'account') rerender(); // 묻는 사이 화면이 다시 그려졌다
+    };
+    input.addEventListener('input', () => {
+      nickDraft = input.value;
+      if (nickTimer) clearTimeout(nickTimer);
+      const name = input.value.trim();
+      paint();
+      if (!name) return;
+      nickTimer = setTimeout(() => { nickTimer = null; void checkNick(name); }, NICK_CHECK_DELAY);
+    });
+    paint();
+    box.appendChild(input);
+    box.appendChild(status);
+    box.appendChild(claimBtn);
     wrapper.appendChild(box);
   }
 

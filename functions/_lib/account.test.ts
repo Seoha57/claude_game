@@ -2,7 +2,7 @@
 // 계정 닉네임·계정 리더보드 (2026-12-02) — 토큰 검증, 고정 닉네임, 리더보드가 서버 닉네임만 쓰는지.
 import { describe, it, expect, beforeAll, beforeEach, vi, afterEach } from 'vitest';
 import { verifyIdToken, resetKeyCache, FIREBASE_PROJECT_ID, JWKS_URL } from './auth';
-import { checkNickname, claimNickname, getProfile } from './profile';
+import { checkNickname, claimNickname, getProfile, previewNickname } from './profile';
 
 const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 let keyA: CryptoKeyPair, keyB: CryptoKeyPair, jwks: { keys: unknown[] };
@@ -87,6 +87,30 @@ describe('고정 닉네임', () => {
     expect(await claimNickname(kv, 'u2', 'HERO', 4)).toEqual({ error: 'taken' });
     expect(await claimNickname(kv, 'u2', 'Hero2', 5)).toHaveProperty('profile');
     expect((await getProfile(kv, 'u2'))?.nickname).toBe('Hero2');
+  });
+
+  // 2026-12-03: 정확히 같은 이름만 막아서 "운영자김씨", "admin_01"이 통과했다. 욕설은 아예 안 봤다.
+  it('운영자 사칭은 이름 어디에 들어 있어도, 밑줄·숫자를 섞어도 막는다', () => {
+    for (const bad of ['운영자김씨', 'TheAdmin', 'admin_01', '운_영_자', '공식계정', 'GM', 'Guest', '게스트', 'Moderator7', '덱오브던전팀'])
+      expect(checkNickname(bad), bad).toEqual({ error: 'reserved' });
+  });
+  it('욕설·비하는 막는다 — 숫자를 글자 대신 써도', () => {
+    for (const bad of ['씨발놈', '병_신', 'FUCKer', 'sh1t_lord', 'b1tch', '개새기', 'n1gger'])
+      expect(checkNickname(bad), bad).toEqual({ error: 'banned' });
+  });
+  it('흔한 낱말이 걸리지 않는다', () => {
+    for (const ok of ['grape', 'peacock', '시바견', '새끼고양이', 'Essex', '용사_99', 'devil', '개발새발'])
+      expect(checkNickname(ok), ok).toEqual({ nickname: ok });
+  });
+  it('미리 확인: 쓸 수 있으면 ok, 남이 쓰면 taken, 이미 정했으면 already_set — 아무것도 쓰지 않는다', async () => {
+    const kv = memKv();
+    await claimNickname(kv, 'u1', 'Hero', 1);
+    expect(await previewNickname(kv, 'u2', 'hero')).toEqual({ error: 'taken' });
+    expect(await previewNickname(kv, 'u2', '운영자')).toEqual({ error: 'reserved' });
+    expect(await previewNickname(kv, 'u2', 'Brave')).toEqual({ ok: true, nickname: 'Brave' });
+    expect(await getProfile(kv, 'u2')).toBeNull();
+    expect(await claimNickname(kv, 'u3', 'Brave', 2)).toHaveProperty('profile'); // 확인만으로는 잡지 않는다
+    expect(await previewNickname(kv, 'u1', 'Other')).toEqual({ error: 'already_set' });
   });
 });
 
