@@ -1,4 +1,6 @@
 // 전투 승리 화면 — 보상으로 넘어가기 전 한 장짜리 화면.
+// 전투 위쪽 틀(.combat-top)을 빌려 쓰는데, 휴대폰 규칙이 그 틀을 왼쪽 위 정렬로 바꿔서 2026-12-03까지
+// 휴대폰에선 "승리!"와 버튼이 왼쪽 위 구석에 붙어 있었다. 가운데 패널(.victory-panel)로 감싼다.
 // combat-ui.ts에서 떼어냈다. 전투 로직과는 승리 보상 적용만 공유한다.
 import { el } from './dom';
 import { TOWER_WAVES } from '../tower';
@@ -36,8 +38,8 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
     }
     const wave = run.endless.wave;
     return el('div', { class: `combat-screen ch-${run.chapter}` },
-      el('div', { class: 'combat-top', style: { flexDirection: 'column', gap: '16px' } },
-        el('h2', { style: { color: 'var(--good)', margin: 0 } }, `${t('웨이브')} ${wave} ${t('클리어!')}`),
+      el('div', { class: 'combat-top victory-top' }, el('div', { class: 'victory-panel' },
+        el('h2', { class: 'victory-title' }, `${t('웨이브')} ${wave} ${t('클리어!')}`),
         el('div', { style: { color: 'var(--muted)' } }, `HP ${run.player.hp}/${run.player.maxHp} · ${t('점수')} ${run.endless.score + wave * 100 + run.player.hp + run.player.gold + run.player.relics.length * 25}`),
         el('button', {
           onClick: () => {
@@ -46,7 +48,7 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
             setScreen(run.endless?.tower && wave >= TOWER_WAVES ? 'endless_result' : 'endless_wave_clear');
           },
         }, run.endless?.tower && wave >= TOWER_WAVES ? t('탑 정복!') : t('다음 웨이브')),
-      ),
+      )),
     );
   }
 
@@ -99,8 +101,9 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
     { class: `combat-screen ch-${run.chapter}` },
     el(
       'div',
-      { class: 'combat-top', style: { flexDirection: 'column', gap: '16px' } },
-      (() => { const h = el('h2', { style: { color: 'var(--good)', margin: 0 } }); h.innerHTML = isBossNode ? `${ic('crown')} ${t('보스 처치!')}` : t('승리!'); return h; })(),
+      { class: 'combat-top victory-top' },
+      el('div', { class: 'victory-panel' },
+      (() => { const h = el('h2', { class: 'victory-title' }); h.innerHTML = isBossNode ? `${ic('crown')} ${t('보스 처치!')}` : t('승리!'); return h; })(),
       ...(defeatFlavor
         ? [el('div', {
             style: {
@@ -130,6 +133,7 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
           },
         },
         nextLabel,
+      ),
       ),
     ),
   );

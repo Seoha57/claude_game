@@ -23,13 +23,13 @@ function combatSteps(): TutorialStep[] {
     {
       target: '.hand-cards',
       title: t('카드 사용'),
-      text: t('카드를 클릭하면 사용합니다. 빨간색은 공격, 파란색은 방어, 보라색은 특수 효과입니다.'),
+      text: t('카드를 누르면 사용합니다. 주황색은 공격, 파란색은 방어, 보라색은 효과 카드입니다.'),
       position: 'top',
     },
     {
       target: '.hand-cards',
       title: t('카드 타게팅'),
-      text: t('공격 카드를 클릭하면 카드가 위로 떠오릅니다. 그 다음 공격할 적을 클릭하세요! 적이 1마리면 자동 발동됩니다.'),
+      text: t('공격 카드를 누르면 카드가 위로 떠오릅니다. 그 다음 공격할 적을 누르세요! 적이 1마리면 바로 사용됩니다.'),
       position: 'top',
     },
     {
@@ -59,9 +59,14 @@ export function isTutorialDone(): boolean {
 }
 
 /** 런을 한 판이라도 끝낸 사람은 처음이 아니다. 동기화로 기록만 넘어오고 안내 표시는 아직 없을 때
- *  (예전 저장, 첫 동기화 전) 새 기기에서 튜토리얼을 다시 띄우지 않으려고 본다. */
+ *  (예전 저장, 첫 동기화 전) 새 기기에서 튜토리얼을 다시 띄우지 않으려고 본다.
+ *  끝낸 판(승리·패배)으로 센다. totalRuns는 런을 시작할 때 오르므로, 그걸 보던 2026-12-01~03에는
+ *  첫 런의 첫 전투에서 이미 "해 본 사람"이 되어 새 플레이어에게 튜토리얼이 하나도 안 떴다. */
 function hasPlayedBefore(): boolean {
-  try { return (JSON.parse(localStorage.getItem('dod_stats') ?? '{}').totalRuns ?? 0) > 0; } catch { return false; }
+  try {
+    const s = JSON.parse(localStorage.getItem('dod_stats') ?? '{}');
+    return (s.totalWins ?? 0) + (s.totalTrueWins ?? 0) + (s.totalLosses ?? 0) > 0;
+  } catch { return false; }
 }
 
 function isKeyDone(key: string): boolean {
@@ -96,7 +101,7 @@ function showGuide(steps: TutorialStep[], storageKey: string): void {
   const titleEl = el('div', { class: 'tutorial-title' });
   const textEl = el('div', { class: 'tutorial-text' });
   const dotsEl = el('div', { class: 'tutorial-dots' });
-  const actionHint = el('div', { class: 'tutorial-action-hint' }, t('직접 클릭해보세요!'));
+  const actionHint = el('div', { class: 'tutorial-action-hint' }, t('직접 눌러 보세요!'));
   const nextBtn = el('button', { class: 'tutorial-next' });
   const skipBtn = el('button', {
     class: 'tutorial-skip',

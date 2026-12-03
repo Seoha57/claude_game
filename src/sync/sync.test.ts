@@ -25,7 +25,10 @@ describe('본 안내 표시는 기기를 따라간다', () => {
 
   it('런을 끝낸 기록이 있으면 표시가 없어도 튜토리얼을 띄우지 않는다', () => {
     expect(isTutorialDone()).toBe(false);
+    // 런을 시작만 한 기록(totalRuns)은 세지 않는다 — 첫 런 첫 전투가 바로 그 상태다 (2026-12-03)
     localStorage.setItem('dod_stats', JSON.stringify({ totalRuns: 1 }));
+    expect(isTutorialDone()).toBe(false);
+    localStorage.setItem('dod_stats', JSON.stringify({ totalRuns: 1, totalLosses: 1 }));
     expect(isTutorialDone()).toBe(true);
   });
 });

@@ -58,3 +58,5 @@ playwright-report/
 
 # 스토어에 올리는 서명된 번들 — 키로 다시 만들 수 있고 크다
 play-store/*.aab
+play-store/*.apk
+play-store/*.zip

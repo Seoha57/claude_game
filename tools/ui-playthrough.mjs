@@ -395,7 +395,8 @@ async function main() {
       }
     }));
     await browser.close();
-    const okEnd = TOWER ? ['tower_done', 'long_combat'] : ENDLESS ? ['endless_result', 'lose', 'long_combat'] : RANDOM ? ['true_win', 'win', 'long_combat'] : ['true_win'];
+    const okEnd = TOWER ? ['tower_done', 'long_combat'] : ENDLESS ? ['endless_result', 'lose', 'long_combat'] : RANDOM ? ['true_win', 'win', 'endless_result', 'long_combat'] : ['true_win'];
+    // 무작위 봇은 3챕터 갈림길에서 무한 던전으로 들어가기도 한다 — 거기서 끝나도 정상 (2026-12-03, 문제로 잘못 셌다)
     const bad = results.filter((r) => r.issues.length || !okEnd.includes(r.ended));
     if (results.some((r) => r.ended === 'long_combat')) console.log('long_combat: 덱이 소멸로 바닥나 60턴을 넘긴 전투 — HP를 올려 둔 봇에서만 생긴다(실제로는 진다).');
     console.log(`\n${results.length}개 직업 · ${TOWER ? `시련의 탑 ${TOWER_TO}단계까지 간 직업 ${results.filter((r) => (r.towerClears ?? 0) >= TOWER_TO).length}` : ENDLESS ? `무한 던전 웨이브 ${ENDLESS_TO}까지 간 직업 ${results.filter((r) => (r.wave ?? 0) >= ENDLESS_TO).length}` : `진엔딩까지 간 직업 ${results.filter((r) => r.ended === 'true_win').length}`} · 문제 ${bad.length} · 지나간 화면: ${[...new Set(results.flatMap((r) => r.screens))].join(', ')}`);
