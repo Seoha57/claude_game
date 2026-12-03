@@ -39,7 +39,7 @@
 ## 플레이 스토어
 
 - 등록 자료와 콘솔 답 초안은 play-store/README.md. 직업·카드를 추가하면 `npm run store:art`로 스크린샷·대표 그래픽·개발자 페이지 헤더를 다시 만들고(직업 목록·숫자는 정의에서 읽는다), 설명 글의 숫자는 손으로 고친다.
-- 앱 아이콘·시작 화면은 `node tools/android-icons.mjs`. 앱 빌드·서명·출시 전 할 일은 android/README.md.
+- 앱 아이콘·시작 화면은 `node tools/app-icons.mjs`. 앱 빌드·서명·출시 전 할 일은 android/README.md.
 
 ## 계정
 

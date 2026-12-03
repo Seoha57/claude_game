@@ -1470,11 +1470,15 @@ button:disabled {
   color: #ffd080;
   text-shadow: 0 0 4px rgba(212, 160, 91, 0.5);
 }
+/* 별은 오른쪽 위 구석, 이름 칸은 그만큼 비운다 — right: 26px일 땐 가운데 정렬된 이름 글자 위에 별이 얹혀
+   "번개 일격+" 같은 이름이 가려졌다 (2026-12-03 휴대폰 스크린샷) */
+.card.upgraded .card-name { padding-right: 14px; }
+.card.upgraded-plus .card-name { padding-right: 22px; }
 .card.upgraded::after {
   content: '★';
   position: absolute;
-  top: 4px;
-  right: 26px;
+  top: 5px;
+  right: 5px;
   font-size: 14px;
   color: #ffd080;
   text-shadow: 0 0 6px rgba(212, 160, 91, 0.8);
@@ -3489,6 +3493,12 @@ button:disabled {
     width: 18px; height: 18px; font-size: 10px;
     top: 4px; right: 4px;
   }
+  /* 강화 별: 휴대폰 카드는 이름 옆에 별 자리가 없어(오른쪽에 두면 "Summon:" 같은 긴 낱말에 겹친다)
+     비용 원 오른쪽 아래에 작은 배지로 붙인다. 이름 칸은 데스크톱처럼 오른쪽을 비우지 않는다. */
+  .card.upgraded .card-name,
+  .card.upgraded-plus .card-name { padding-right: 0; }
+  .card.upgraded::after { top: 21px; left: 21px; right: auto; font-size: 11px; line-height: 1; z-index: 4; }
+  .card.upgraded-plus::after { font-size: 9px; left: 19px; letter-spacing: -2px; }
 
   /* Combat layout — let enemy area fill naturally; hand has fixed room */
   .combat-top {

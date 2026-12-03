@@ -13,7 +13,7 @@
   <rect x="0" y="0" width="512" height="512" fill="url(#bg)"/>
   <!-- Card frame within safe area (centered, 80% of canvas) -->
   <rect x="80" y="56" width="352" height="400" rx="36" fill="none" stroke="#d4a05b" stroke-width="10" opacity="0.85"/>
-  <text x="256" y="310"
+  <text x="256" y="310" textLength="300" lengthAdjust="spacingAndGlyphs"
         text-anchor="middle"
         font-family="Trebuchet MS, Segoe UI, Arial, sans-serif"
         font-size="180"

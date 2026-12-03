@@ -7,6 +7,9 @@
 - 네이티브 구글 로그인 (`src/sync/firebase.ts`) — 웹뷰에서는 구글 팝업 로그인이 막힌다
 - 안드로이드 뒤로 가기·앱 종료 (`src/ui/back-nav.ts`), 설치 안내 숨기기 (`src/ui/pwa-install.ts`)
 
+사이트를 못 불러오면(설치 직후 인터넷 없이 켰을 때) 앱에 든 `public/offline.html`이 뜬다(`server.errorPath`).
+한 번 켠 뒤로는 서비스워커가 게임을 저장해 두어 인터넷 없이도 열린다 — 2026-12-03 에뮬레이터에서 확인.
+
 스토어에 다시 올려야 하는 건 앱 껍데기(플러그인 추가, 아이콘, 이름, 권한, 버전)를 바꿀 때뿐이다.
 
 ## 도구
@@ -35,7 +38,7 @@ ANDROID_HOME=~/.bubblewrap/android_sdk ./gradlew assembleRelease bundleRelease
 
 ## 아이콘·시작 화면
 
-`node tools/android-icons.mjs`가 `public/icon.svg`로 런처 아이콘(옛 아이콘·둥근 아이콘·적응형 앞면), 시작 화면 그림,
+`node tools/app-icons.mjs`가 `public/icon.svg`로 런처 아이콘(옛 아이콘·둥근 아이콘·적응형 앞면), 시작 화면 그림,
 스토어 아이콘(`play-store/icon-512.png`)을 만든다. 적응형 아이콘 바탕색은 `res/values/ic_launcher_background.xml`.
 2026-12-03까지 Capacitor 기본 그림(파란 X, 흰 바탕)이 그대로 들어가 있었다.
 

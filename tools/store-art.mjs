@@ -7,10 +7,11 @@
 //  - feature  feature-graphic-{ko,en}.png     대표 그래픽 1024×500
 //  - header   developer-header.jpg            개발자 페이지 헤더 4096×2304, JPEG(투명 없음), 1MB 이하
 //  - devicon  developer-icon-512.png          개발자 아이콘 512×512, 32비트 PNG
-// 앱 아이콘·시작 화면·스토어 앱 아이콘은 tools/android-icons.mjs.
+//  - og       public/og-image.png             링크 공유 미리보기 1200×630 (사이트에 올라간다 — 푸시해야 바뀐다)
+// 앱 아이콘·시작 화면·스토어 앱 아이콘은 tools/app-icons.mjs.
 //
-// 직업 목록(ALL_CLASSES)과 카드·유물 수는 정의에서 읽는다. 직업을 추가하면 이걸 다시 돌리면 헤더에 새 캐릭터가 서고
-// 대표 그래픽의 "N개 직업"이 바뀐다. play-store/README.md의 설명 글(직업 이름·숫자)은 손으로 고친다 —
+// 직업 목록(ALL_CLASSES)과 카드·유물 수는 정의에서 읽는다. 직업을 추가하면 이걸 다시 돌리면 헤더·공유 그림에 새 캐릭터가 서고
+// 대표 그래픽·공유 그림의 "N개 직업"이 바뀐다. (2026-12-03까지 공유 그림은 손으로 만든 "9개 직업 · 300+ 카드"였다.) play-store/README.md의 설명 글(직업 이름·숫자)은 손으로 고친다 —
 // 돌리고 나면 콘솔에 지금 숫자를 찍어 준다.
 // dev 서버를 직접 띄운다(포트 5178). Chromium만 있으면 된다 (npx playwright install chromium).
 
@@ -24,7 +25,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'play-store');
 const PORT = 5178;
 const URL = `http://127.0.0.1:${PORT}/`;
-const PARTS = ['shots', 'feature', 'header', 'devicon'];
+const PARTS = ['shots', 'feature', 'header', 'devicon', 'og'];
 const want = process.argv.slice(2).filter((a) => PARTS.includes(a));
 const parts = want.length ? want : PARTS;
 
@@ -157,18 +158,23 @@ async function feature(browser, facts) {
   await ctx.close();
 }
 
+// 모든 직업을 한 줄로: 정의 순서(검사가 첫째)를 가운데부터 좌우로 번갈아 놓고, 가운데가 크고 양옆으로 갈수록 작고 살짝 뒤로.
+// 몇 명이든 width 안에 맞춘다. cx = 가운데 x, base = 가운데 캐릭터 발끝 y.
+function lineup(ids, cx, base0, width) {
+  const n = ids.length, order = new Array(n), mid = Math.floor((n - 1) / 2);
+  ids.forEach((id, k) => { order[mid + (k % 2 ? Math.ceil(k / 2) : -k / 2)] = id; });
+  const step = Math.min(94, width / n), big = step * 1.83;
+  return order.map((id, i) => {
+    const d = Math.abs(i - (n - 1) / 2), size = big - d * step * 0.106, x = cx + (i - (n - 1) / 2) * step - size / 2, base = base0 - d * 7;
+    return charBox(id, x, base - size, size, 20 - Math.round(d * 2), `;filter:drop-shadow(0 6px 12px rgba(0,0,0,.65)) brightness(${1 - d * 0.04})`);
+  }).join('');
+}
+
 // ── 개발자 페이지 헤더 4096×2304 ─────────────────────────────────
 // 모든 직업이 한 줄로 선다. 가운데가 크고 양옆으로 갈수록 작고 살짝 뒤로. 몇 명이든 폭 900px 안에 맞춘다.
 async function header(browser, facts) {
   const { ctx, page } = await newPage(browser, { viewport: { width: 1024, height: 576 }, deviceScaleFactor: 4 });
-  // 정의 순서(검사가 첫째)를 가운데부터 좌우로 번갈아 놓는다 → 검사가 가운데
-  const ids = facts.classes, n = ids.length, order = new Array(n), mid = Math.floor((n - 1) / 2);
-  ids.forEach((id, k) => { order[mid + (k % 2 ? Math.ceil(k / 2) : -k / 2)] = id; });
-  const step = Math.min(94, 900 / n), big = step * 1.83;
-  const chars = order.map((id, i) => {
-    const d = Math.abs(i - (n - 1) / 2), size = big - d * step * 0.106, x = 512 + (i - (n - 1) / 2) * step - size / 2, base = 330 - d * 7;
-    return charBox(id, x, base - size, size, 20 - Math.round(d * 2), `;filter:drop-shadow(0 6px 12px rgba(0,0,0,.65)) brightness(${1 - d * 0.04})`);
-  }).join('');
+  const chars = lineup(facts.classes, 512, 330, 900);
   await paint(page, `<div style="width:1024px;height:576px;position:relative;background:radial-gradient(ellipse at 50% 62%, #5a3826 0%, #2c1d1f 42%, #140e10 100%)">
     <div style="position:absolute;left:112px;width:800px;top:380px;height:150px;background:radial-gradient(closest-side, rgba(212,160,91,.22), transparent)"></div>
     <div style="position:absolute;left:0;right:0;top:40px;text-align:center">
@@ -200,6 +206,24 @@ async function devicon(browser) {
   await ctx.close();
 }
 
+// ── 링크 공유 미리보기 1200×630 (public/og-image.png) ────────────
+async function og(browser, facts) {
+  const { ctx, page } = await newPage(browser, { viewport: { width: 1200, height: 630 } });
+  const chips = [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, '시련의 탑 · 무한 던전', '무료 플레이'];
+  await paint(page, `<div style="width:1200px;height:630px;position:relative;background:radial-gradient(ellipse at 50% 70%, #5a3826 0%, #2c1d1f 45%, #140e10 100%)">
+    <div style="position:absolute;inset:12px;border:2px solid #d4a05b;border-radius:10px;opacity:.75"></div>
+    <div style="position:absolute;left:0;right:0;top:44px;text-align:center">
+      <div style="font-size:66px;font-weight:800;color:#f3e3c6;letter-spacing:3px;text-shadow:0 4px 20px rgba(0,0,0,.6)">덱 오브 던전</div>
+      <div style="font-size:26px;color:#d4a05b;margin-top:2px">Deck of Dungeon</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:18px">${chips.map((c) => `<span style="font-size:17px;color:#f3e3c6;background:rgba(212,160,91,.14);border:1px solid rgba(212,160,91,.5);border-radius:8px;padding:5px 12px">${c}</span>`).join('')}</div>
+    </div>
+    <div style="position:absolute;left:200px;width:800px;top:470px;height:130px;background:radial-gradient(closest-side, rgba(212,160,91,.22), transparent)"></div>
+    <div style="position:absolute;left:0;top:250px;width:1200px;height:340px">${lineup(facts.classes, 600, 330, 1000)}</div>
+  </div>`);
+  await page.screenshot({ path: resolve(ROOT, 'public/og-image.png'), clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  await ctx.close();
+}
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const vite = spawn(resolve(ROOT, 'node_modules/.bin/vite'), ['--port', String(PORT), '--host', '127.0.0.1', '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -212,7 +236,7 @@ async function main() {
     });
     const facts = await readFacts(browser);
     for (const part of parts) {
-      await { shots, feature, header, devicon }[part](browser, facts);
+      await { shots, feature, header, devicon, og }[part](browser, facts);
       console.log(`✓ ${part}`);
     }
     console.log(`\n지금 정의: 직업 ${facts.classes.length}개, 카드 ${facts.cards}장, 유물 ${facts.relics}개.`);

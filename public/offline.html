@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  안드로이드 앱이 게임 사이트를 못 불러올 때 보여 주는 화면 (capacitor.config.ts의 server.errorPath).
+  앱 안(https://localhost/offline.html)에서 열린다 — 사이트와 저장소가 달라 dod_lang을 못 읽으므로 기기 언어로 고른다.
+  한 번 켠 뒤로는 서비스워커가 게임을 저장해 두어 이 화면이 거의 안 뜬다. 설치 직후 인터넷 없이 켰을 때가 주로 이 경우.
+-->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>Deck of Dungeon</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1a1416; color: #e8dac8; font-family: system-ui, -apple-system, 'Noto Sans KR', sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; text-align: center; }
+    .box { max-width: 320px; }
+    .mark { width: 96px; height: 110px; margin: 0 auto 24px; border: 5px solid rgba(212,160,91,.85); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 30px; color: #e2a957; letter-spacing: 1px; }
+    h1 { font-size: 20px; color: #d4a05b; margin: 0 0 10px; }
+    p { font-size: 15px; line-height: 1.6; color: #cbb79a; margin: 0 0 28px; white-space: pre-line; }
+    button { font: inherit; font-size: 16px; font-weight: bold; color: #1a1416; background: #d4a05b; border: 0; border-radius: 10px; padding: 12px 36px; }
+    button:active { filter: brightness(.9); }
+    button[disabled] { opacity: .6; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="mark">DoD</div>
+    <h1 id="title">인터넷에 연결할 수 없어요</h1>
+    <p id="body">처음 실행할 때는 인터넷 연결이 필요해요.
+연결을 확인한 뒤 다시 시도해 주세요.</p>
+    <button id="retry" type="button">다시 시도</button>
+  </div>
+  <script>
+    var GAME = 'https://deck-of-dungeon.pages.dev/';
+    var en = !/^ko/i.test(navigator.language || '');
+    if (en) {
+      document.documentElement.lang = 'en';
+      document.getElementById('title').textContent = "Can't connect to the internet";
+      document.getElementById('body').textContent = 'An internet connection is needed the first time you play.\nCheck your connection and try again.';
+      document.getElementById('retry').textContent = 'Try again';
+    }
+    var btn = document.getElementById('retry');
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      location.href = GAME;
+    });
+    // 연결이 돌아오면 알아서 다시 시도한다
+    window.addEventListener('online', function () { location.href = GAME; });
+  </script>
+</body>
+</html>
