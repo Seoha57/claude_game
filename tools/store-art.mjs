@@ -1,0 +1,226 @@
+// 플레이 스토어 그림을 게임 화면·정의에서 만든다. 결과는 play-store/ (자세한 쓰임은 play-store/README.md).
+//
+//   npm run store:art                  # 전부
+//   npm run store:art -- shots header  # 고른 것만: shots | feature | header | devicon
+//
+//  - shots    screenshots/{ko,en}-N-화면.png  휴대폰 스크린샷 1080×1920 (360×640 @3x, 플레이 비율 제한 2:1 안)
+//  - feature  feature-graphic-{ko,en}.png     대표 그래픽 1024×500
+//  - header   developer-header.jpg            개발자 페이지 헤더 4096×2304, JPEG(투명 없음), 1MB 이하
+//  - devicon  developer-icon-512.png          개발자 아이콘 512×512, 32비트 PNG
+// 앱 아이콘·시작 화면·스토어 앱 아이콘은 tools/android-icons.mjs.
+//
+// 직업 목록(ALL_CLASSES)과 카드·유물 수는 정의에서 읽는다. 직업을 추가하면 이걸 다시 돌리면 헤더에 새 캐릭터가 서고
+// 대표 그래픽의 "N개 직업"이 바뀐다. play-store/README.md의 설명 글(직업 이름·숫자)은 손으로 고친다 —
+// 돌리고 나면 콘솔에 지금 숫자를 찍어 준다.
+// dev 서버를 직접 띄운다(포트 5178). Chromium만 있으면 된다 (npx playwright install chromium).
+
+import { chromium } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = resolve(ROOT, 'play-store');
+const PORT = 5178;
+const URL = `http://127.0.0.1:${PORT}/`;
+const PARTS = ['shots', 'feature', 'header', 'devicon'];
+const want = process.argv.slice(2).filter((a) => PARTS.includes(a));
+const parts = want.length ? want : PARTS;
+
+const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done'];
+
+async function newPage(browser, opts, lang = 'ko', extra = {}) {
+  const ctx = await browser.newContext(opts);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('페이지 오류:', e.message));
+  await page.addInitScript(({ lang, SEEN, extra }) => {
+    localStorage.setItem('dod_lang', lang);
+    for (const k of SEEN) localStorage.setItem(k, '1');
+    localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
+    for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v);
+  }, { lang, SEEN, extra });
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+  return { ctx, page };
+}
+
+// 정의에서 읽는 숫자 — 대표 그래픽 문구와 콘솔 안내에 쓴다
+async function readFacts(browser) {
+  const { ctx, page } = await newPage(browser, { viewport: { width: 400, height: 400 } });
+  const facts = await page.evaluate(async () => {
+    const { ALL_CLASSES } = await import('/src/achievements.ts');
+    const { CARD_DEFS } = await import('/src/content/cards.ts');
+    const { RELIC_DEFS } = await import('/src/content/relics.ts');
+    const { isCurseLike } = await import('/src/ui/deck-overlay.ts');
+    return { classes: [...ALL_CLASSES], cards: Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id)).length, relics: Object.keys(RELIC_DEFS).length };
+  });
+  await ctx.close();
+  return facts;
+}
+const floor10 = (n) => `${Math.floor(n / 10) * 10}+`;
+
+// ── 휴대폰 스크린샷 ─────────────────────────────────────────────
+const SHOTS = ['title', 'character_select', 'combat', 'map', 'reward', 'tower', 'codex'];
+async function shots(browser) {
+  mkdirSync(`${OUT}/screenshots`, { recursive: true });
+  for (const lang of ['ko', 'en']) {
+    const { ctx, page } = await newPage(browser, { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, lang, {
+      // 제목 화면이 처음 온 사람처럼 비어 보이지 않게: 몇 판 한 기록, 로그인한 계정
+      dod_stats: JSON.stringify({ version: 1, totalRuns: 12, perCharacter: { magician: { bestAscension: 4 }, gunner: { bestAscension: 3 } } }),
+      dod_account: JSON.stringify({ uid: 'g', kind: 'google', nickname: 'Hero' }),
+    });
+    for (const [i, s] of SHOTS.entries()) {
+      await page.evaluate(stageScreen, s);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${OUT}/screenshots/${lang}-${i + 1}-${s}.png` });
+    }
+    await ctx.close();
+  }
+}
+
+// 브라우저 안에서 돈다
+async function stageScreen(screen) {
+  const state = await import('/src/state.ts');
+  const combat = await import('/src/combat/combat.ts');
+  if (screen === 'tower') {
+    const tower = await import('/src/tower.ts');
+    for (const [i, c] of ['magician', 'thief', 'blood_mage'].entries()) {
+      state.startNewRun(10 + i, 3, c); const r = state.getRun(); r.chapter = 3; r.winRecorded = true; tower.saveRunDeck(r, i);
+    }
+  }
+  if (screen === 'codex') { // 빈 도감은 "???"뿐이라 4분의 3쯤 채운다
+    const codex = await import('/src/codex.ts');
+    const { CARD_DEFS } = await import('/src/content/cards.ts');
+    const { RELIC_DEFS } = await import('/src/content/relics.ts');
+    codex.recordCards(Object.keys(CARD_DEFS).filter((_, i) => i % 4 !== 3));
+    codex.recordRelics(Object.keys(RELIC_DEFS).filter((_, i) => i % 3 !== 2));
+  }
+  state.startNewRun(4242, 2, 'magician');
+  const run = state.getRun();
+  if (screen === 'combat') { // 2챕터 보스, 손패는 시작 카드 말고 마법사 카드가 보이게
+    run.player.potions = ['fire_potion', 'health_potion'];
+    const { MAGICIAN_CARD_DEFS: M } = await import('/src/content/magician-cards.ts');
+    const picks = Object.values(M).filter((d) => d.rarity !== 'starter' && d.rarity !== 'curse').slice(0, 40).filter((_, i) => i % 6 === 1).slice(0, 4);
+    picks.forEach((d, i) => run.player.deck.unshift({ uid: 'x' + i, defId: d.id, upgraded: i === 0 ? 1 : 0 }));
+    const cs = combat.startCombat(run.player, ['the_collector'], 11);
+    Object.assign(cs.enemies[0].statuses, { vulnerable: 2, burn: 6 });
+    Object.assign(cs.player.statuses, { strength: 2 });
+    const p = cs.player, seen = new Set(), hand = [];
+    const all = [...p.hand, ...p.draw].sort((a, b) => (a.uid.startsWith('x') ? -1 : 0) - (b.uid.startsWith('x') ? -1 : 0));
+    for (const c of all) if (!seen.has(c.defId) && hand.length < 5) { seen.add(c.defId); hand.push(c); }
+    for (const c of all) if (hand.length < 5 && !hand.includes(c)) hand.push(c);
+    p.hand = hand; p.draw = all.filter((c) => !hand.includes(c));
+    state.setCombat(cs);
+  }
+  if (screen === 'reward') { const n = run.map.find((m) => m.kind === 'combat') ?? run.map[1]; run.currentNodeId = n.id; run.floor = n.y; }
+  state.setScreen(screen);
+  await new Promise((r) => setTimeout(r, 1200));
+  document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast, .toast').forEach((e) => e.remove());
+  for (const a of document.getAnimations()) { if (Number.isFinite(a.effect?.getComputedTiming?.().endTime)) try { a.finish(); } catch { /* 무한 반복 */ } }
+  window.scrollTo(0, 0);
+}
+
+// 캐릭터 그림을 페이지 맨 위에 덮은 판에 그린다. html 안의 {{svg:직업}}을 그림으로 바꾼다.
+async function paint(page, html) {
+  await page.evaluate(async (html) => {
+    const { CHARACTER_SVG } = await import('/src/ui/art-characters.ts');
+    document.body.innerHTML = `<div id="art" style="position:fixed;left:0;top:0;z-index:99999;overflow:hidden;font-family:'Noto Sans KR','Trebuchet MS',sans-serif">${html.replace(/\{\{svg:(\w+)\}\}/g, (_, id) => CHARACTER_SVG[id] ?? '')}</div>`;
+    document.querySelectorAll('#art svg').forEach((s) => { s.setAttribute('width', '100%'); s.setAttribute('height', '100%'); });
+  }, html);
+  await page.waitForTimeout(500);
+}
+const charBox = (id, x, y, size, z = 1, extra = '') =>
+  `<div style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;z-index:${z};filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))${extra}">{{svg:${id}}}</div>`;
+
+// ── 대표 그래픽 1024×500 ─────────────────────────────────────────
+// 오른쪽 캐릭터 다섯은 고정(직업이 늘어도 자리가 그대로), 왼쪽 칩의 숫자만 정의에서 온다.
+async function feature(browser, facts) {
+  const { ctx, page } = await newPage(browser, { viewport: { width: 1024, height: 500 } });
+  const cast = [['swordmaster', 150, 20, 170], ['magician', 10, 120, 150], ['thief', 285, 120, 150], ['blood_mage', 60, 255, 135], ['gunner', 235, 255, 135]];
+  for (const lang of ['ko', 'en']) {
+    const T = lang === 'ko'
+      ? { big: '덱 오브 던전', small: 'Deck of Dungeon', tag: '덱빌딩 로그라이트 카드 게임', chips: [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, '시련의 탑 · 무한 던전'], size: 68, ls: 2 }
+      : { big: 'Deck of Dungeon', small: '덱 오브 던전', tag: 'Deckbuilding roguelite card game', chips: [`${facts.classes.length} classes`, `${floor10(facts.cards)} cards`, 'Trial Tower · Endless'], size: 60, ls: 0 };
+    await paint(page, `<div style="width:1024px;height:500px;position:relative;background:radial-gradient(ellipse at 72% 55%, #4a2e24 0%, #2a1c1e 45%, #160f11 100%)">
+      <div style="position:absolute;inset:14px;border:2px solid #d4a05b;border-radius:10px;opacity:.75"></div>
+      <div style="position:absolute;left:64px;top:118px;width:470px">
+        <div style="font-size:${T.size}px;font-weight:800;color:#f3e3c6;letter-spacing:${T.ls}px;line-height:1.05;text-shadow:0 4px 18px rgba(0,0,0,.6)">${T.big}</div>
+        <div style="font-size:26px;color:#d4a05b;margin-top:10px">${T.small}</div>
+        <div style="font-size:22px;color:#cbb79a;margin-top:28px">${T.tag}</div>
+        <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">${T.chips.map((c) => `<span style="font-size:17px;color:#f3e3c6;background:rgba(212,160,91,.14);border:1px solid rgba(212,160,91,.5);border-radius:8px;padding:6px 12px">${c}</span>`).join('')}</div>
+      </div>
+      <div style="position:absolute;right:40px;top:40px;width:430px;height:420px">${cast.map(([id, x, y, s]) => charBox(id, x, y, s)).join('')}</div>
+    </div>`);
+    await page.screenshot({ path: `${OUT}/feature-graphic-${lang}.png`, clip: { x: 0, y: 0, width: 1024, height: 500 } });
+  }
+  await ctx.close();
+}
+
+// ── 개발자 페이지 헤더 4096×2304 ─────────────────────────────────
+// 모든 직업이 한 줄로 선다. 가운데가 크고 양옆으로 갈수록 작고 살짝 뒤로. 몇 명이든 폭 900px 안에 맞춘다.
+async function header(browser, facts) {
+  const { ctx, page } = await newPage(browser, { viewport: { width: 1024, height: 576 }, deviceScaleFactor: 4 });
+  // 정의 순서(검사가 첫째)를 가운데부터 좌우로 번갈아 놓는다 → 검사가 가운데
+  const ids = facts.classes, n = ids.length, order = new Array(n), mid = Math.floor((n - 1) / 2);
+  ids.forEach((id, k) => { order[mid + (k % 2 ? Math.ceil(k / 2) : -k / 2)] = id; });
+  const step = Math.min(94, 900 / n), big = step * 1.83;
+  const chars = order.map((id, i) => {
+    const d = Math.abs(i - (n - 1) / 2), size = big - d * step * 0.106, x = 512 + (i - (n - 1) / 2) * step - size / 2, base = 330 - d * 7;
+    return charBox(id, x, base - size, size, 20 - Math.round(d * 2), `;filter:drop-shadow(0 6px 12px rgba(0,0,0,.65)) brightness(${1 - d * 0.04})`);
+  }).join('');
+  await paint(page, `<div style="width:1024px;height:576px;position:relative;background:radial-gradient(ellipse at 50% 62%, #5a3826 0%, #2c1d1f 42%, #140e10 100%)">
+    <div style="position:absolute;left:112px;width:800px;top:380px;height:150px;background:radial-gradient(closest-side, rgba(212,160,91,.22), transparent)"></div>
+    <div style="position:absolute;left:0;right:0;top:40px;text-align:center">
+      <div style="font-size:64px;font-weight:800;color:#f3e3c6;text-shadow:0 4px 20px rgba(0,0,0,.6)">Deck of Dungeon</div>
+      <div style="font-size:22px;color:#d4a05b;margin-top:6px;letter-spacing:3px">덱 오브 던전</div>
+    </div>
+    <div style="position:absolute;left:0;top:140px;width:1024px;height:340px">${chars}</div>
+    <div style="position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:18px;color:#cbb79a;letter-spacing:1px">Deckbuilding roguelite · 덱빌딩 로그라이트</div>
+  </div>`);
+  await page.screenshot({ path: `${OUT}/developer-header.jpg`, type: 'jpeg', quality: 85, clip: { x: 0, y: 0, width: 1024, height: 576 } });
+  await ctx.close();
+}
+
+// ── 개발자 아이콘 512 ───────────────────────────────────────────
+// 앱 아이콘과 같은 금색 카드 테두리 안에 검사. 플레이가 받는 32비트(RGBA) PNG로 캔버스에서 다시 인코딩한다.
+async function devicon(browser) {
+  const { ctx, page } = await newPage(browser, { viewport: { width: 512, height: 512 } });
+  await paint(page, `<div style="width:512px;height:512px;position:relative;background:linear-gradient(#3a2a30,#1a1416)">
+    <div style="position:absolute;left:80px;top:56px;width:332px;height:380px;border:10px solid rgba(212,160,91,.85);border-radius:36px;background:radial-gradient(ellipse at 50% 60%, rgba(212,160,91,.22), transparent 70%)"></div>
+    ${charBox('swordmaster', 96, 86, 320)}
+  </div>`);
+  const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 512, height: 512 } })).toString('base64');
+  const data = await page.evaluate(async (b64) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(img, 0, 0);
+    return c.toDataURL('image/png').split(',')[1];
+  }, shot);
+  writeFileSync(`${OUT}/developer-icon-512.png`, Buffer.from(data, 'base64'));
+  await ctx.close();
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  const vite = spawn(resolve(ROOT, 'node_modules/.bin/vite'), ['--port', String(PORT), '--host', '127.0.0.1', '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  const browser = await chromium.launch();
+  try {
+    await new Promise((ok, fail) => {
+      const t = setTimeout(() => fail(new Error('dev 서버가 안 뜬다')), 30_000);
+      vite.stdout.on('data', (d) => { if (String(d).includes('ready')) { clearTimeout(t); ok(); } });
+      vite.on('exit', (c) => fail(new Error(`dev 서버 종료 (exit ${c})`)));
+    });
+    const facts = await readFacts(browser);
+    for (const part of parts) {
+      await { shots, feature, header, devicon }[part](browser, facts);
+      console.log(`✓ ${part}`);
+    }
+    console.log(`\n지금 정의: 직업 ${facts.classes.length}개, 카드 ${facts.cards}장, 유물 ${facts.relics}개.`);
+    console.log('play-store/README.md 설명 글의 직업 이름·숫자가 이와 맞는지 본다.');
+  } finally {
+    await browser.close();
+    vite.kill();
+  }
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

@@ -16,7 +16,8 @@
     "sim:endless": "vite-node tools/endless-sim.ts",
     "sim:level": "vite-node tools/level-sim.ts",
     "check:phones": "node tools/phone-check.mjs",
-    "check:playthrough": "node tools/ui-playthrough.mjs"
+    "check:playthrough": "node tools/ui-playthrough.mjs",
+    "store:art": "node tools/store-art.mjs"
   },
   "devDependencies": {
     "@capacitor/android": "^8.3.7",
