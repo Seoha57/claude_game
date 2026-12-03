@@ -8,7 +8,7 @@ import { nodeById } from '../map/map';
 import { startCombat } from '../combat/combat';
 import { BOSS_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_BOSS_ENCOUNTERS, CH4_BOSS_ENCOUNTERS, enemyName } from '../content/enemies';
 import type { MapNode } from '../types';
-import { renderRelicBar } from './relic-bar';
+import { relicSummaryButton } from './relic-overlay';
 import { ENEMY_DEFS } from '../content/enemies';
 import { ENEMY_ART, resetCombatUiState } from './combat-ui';
 import { showBossIntro } from './splash-overlay';
@@ -62,6 +62,9 @@ export function renderMap(): HTMLElement {
         style: { cursor: 'pointer', textDecoration: 'underline', color: 'var(--accent)' },
         onClick: () => openDeckOverlay(run.player.deck),
       }, `${t('덱')} ${run.player.deck.length}${t('장')}`),
+      // 유물은 버튼 하나 — 누르면 목록 팝업(설명·시너지). 줄줄이 늘어놓으면 유물이 늘수록 머리가 끝없이
+      // 길어졌다 (2026-12-03 실시간 피드백, relic-overlay.ts)
+      ...(run.player.relics.length ? [relicSummaryButton(run.player.relics)] : []),
       ...(run.player.keys.length > 0
         ? [
             (() => {
@@ -82,8 +85,6 @@ export function renderMap(): HTMLElement {
         title: t('도움말'),
       }, '?'),
     ),
-    // 유물은 그림 칩으로 — 누르면 설명, 켜진 시너지는 꼬리표 (2026-12-03 실시간 피드백: 휴대폰에서 효과를 볼 길이 없었다)
-    ...(run.player.relics.length ? [el('div', { class: 'map-relics' }, renderRelicBar(run.player.relics))] : []),
   );
 
   const maxFloor = Math.max(...run.map.map((n) => n.y));

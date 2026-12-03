@@ -283,7 +283,10 @@ async function botRun(browser, cls) {
         const before = st.hand;
         if (RANDOM && rnd() < 0.12 && await tapPick('.potion-slot.filled')) {
           await page.waitForTimeout(120);
-          if (await page.locator('.potion-slot.selected').count()) await tapPick('[data-enemy-uid]:not(.dead)');
+          // 물약은 누르면 물약 창이 뜬다 (2026-12-03): 적 물약은 적을 누르거나 "던지기", 내 물약은 "마시기"
+          if ((await page.locator('.potion-panel.to-enemy').count()) && rnd() < 0.5) await tapPick('.enemy.targetable');
+          else if (await page.locator('.potion-panel .pp-use').count()) await tapFirst('.potion-panel .pp-use');
+          if (await page.locator('.potion-panel').count()) await tapFirst('.potion-panel .pp-cancel');
           did = true; break;
         }
         did = await tapPick('.hand-cards .card:not(.disabled):not(.no-energy)');

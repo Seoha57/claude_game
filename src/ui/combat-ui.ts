@@ -1,4 +1,4 @@
-import { el, holdTaps } from './dom';
+import { el, holdTaps, isTouchOnly } from './dom';
 import { cardArt } from './art-cards';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
 import { getCombat, setScreen, rerender } from '../state';
@@ -237,13 +237,14 @@ export function renderCombat(): HTMLElement {
   const ch = run?.chapter ?? 1;
   const screen = el(
     'div',
-    { class: `combat-screen ch-${ch}${holding ? ' combat-won-hold' : ''}` },
+    { class: `combat-screen ch-${ch}${holding ? ' combat-won-hold' : ''}${isTargeting(state) ? ' targeting' : ''}` },
     renderTop(state),
     renderMid(state),
     el('div', { class: 'combat-hand-row' },
       renderHand(state),
       renderDeckPile(state),
     ),
+    ...[renderPotionPanel(state), renderTargetHint(state)].filter((x): x is HTMLElement => !!x),
   );
 
   // Swipe-left to end turn (mobile) — skip if touch started in hand area
@@ -361,7 +362,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const targetable =
     !dead &&
     ((selectedCardUid !== null && isCardEnemyTargeted(getSelectedCard(state))) ||
-     (selectedPotionId !== null));
+     (selectedPotionId !== null && POTION_DEFS[selectedPotionId]?.target === 'enemy'));
 
   const art = el('div', { class: 'enemy-art' });
   art.innerHTML = ENEMY_SVG[e.defId] ?? '👤';
@@ -857,22 +858,18 @@ function renderPotionBar(state: CombatState): HTMLElement {
       bar.appendChild(
         el('div', {
           class: `potion-slot filled ${isSelected ? 'selected' : ''}`,
-          'data-tooltip': `${def.name}\n${def.description}`,
+          // 터치는 누르면 물약 창이 설명을 보여 준다 — 떠 있는 설명까지 겹쳐 뜨지 않게 마우스에서만
+          ...(isTouchOnly() ? {} : { 'data-tooltip': `${def.name}\n${def.description}` }),
           onClick: () => {
             if (state.phase !== 'player') return;
             // 마신 물약이 빠지면 다음 물약이 같은 칸으로 밀려온다. 두 번 눌러서 그것까지 마시지 않게.
             if (performance.now() - lastPotionUseAt < 400) return;
-            if (def.target === 'self') {
-              lastPotionUseAt = performance.now();
-              applyPotionSelf(state, potionId);
-              selectedPotionId = null;
-              rerender();
-            } else {
-              selectedPotionId = isSelected ? null : potionId;
-              // Selecting an enemy-target potion cancels any pending card targeting
-              if (!isSelected) selectedCardUid = null;
-              rerender();
-            }
+            // 2026-12-03 실시간 피드백: 내 몸에 쓰는 물약은 누르자마자 마셔져서(설명을 보려던 탭까지),
+            // 적에게 쓰는 물약은 골라져도 적을 누르라는 표시가 없었다. 이제 어느 물약이든 누르면 고르고,
+            // 아래 물약 창에서 설명을 보고 "사용"하거나(적 물약은 적을 누른다) 취소한다.
+            selectedPotionId = isSelected ? null : potionId;
+            if (!isSelected) selectedCardUid = null;
+            rerender();
           },
         }, (() => { const ps = POTION_SVG[potionId]; if (ps) { const d = document.createElement('span'); d.innerHTML = ps; return d; } return document.createTextNode(def.name[0]); })()),
       );
@@ -883,6 +880,60 @@ function renderPotionBar(state: CombatState): HTMLElement {
   const filledCount = run.player.potions.filter(Boolean).length;
   bar.appendChild(el('span', { style: { fontSize: '10px', color: 'var(--muted)', alignSelf: 'center' } }, `${filledCount}/${MAX_POTIONS}`));
   return bar;
+}
+
+/** 적을 골라야 하는 중인가 (적에게 쓰는 물약, 대상 카드) */
+function isTargeting(state: CombatState): boolean {
+  if (state.phase !== 'player') return false;
+  if (selectedPotionId) return POTION_DEFS[selectedPotionId]?.target === 'enemy';
+  return selectedCardUid !== null && isCardEnemyTargeted(getSelectedCard(state));
+}
+
+/** 고른 물약 창 — 이름·설명, 쓰는 법, 사용·취소 */
+function renderPotionPanel(state: CombatState): HTMLElement | null {
+  const run = getRunOrNull();
+  if (!run || !selectedPotionId || state.phase !== 'player') return null;
+  const id = selectedPotionId;
+  if (!run.player.potions.includes(id)) { selectedPotionId = null; return null; }
+  const def = POTION_DEFS[id];
+  const toEnemy = def.target === 'enemy';
+  const alive = aliveEnemies(state);
+  const icon = el('div', { class: 'pp-icon' });
+  icon.innerHTML = POTION_SVG[id] ?? '';
+  const use = (enemy: Enemy | null) => {
+    lastPotionUseAt = performance.now();
+    if (enemy) applyPotionEnemy(state, id, enemy); else applyPotionSelf(state, id);
+    selectedPotionId = null;
+    holdTaps();
+    rerender();
+  };
+  const buttons = el('div', { class: 'pp-buttons' },
+    ...(!toEnemy || alive.length === 1
+      ? [el('button', { class: 'pp-use', onClick: () => use(toEnemy ? alive[0] : null) }, toEnemy ? t('던지기') : t('마시기'))]
+      : []),
+    el('button', { class: 'pp-cancel', onClick: () => { selectedPotionId = null; rerender(); } }, t('취소')),
+  );
+  const hint = toEnemy
+    ? (() => { const d = el('div', { class: 'pp-hint' }); d.innerHTML = alive.length === 1 ? `🎯 ${t('적을 누르거나 던지기')}` : `🎯 ${t('쓸 적을 누르세요')}`; return d; })()
+    : null;
+  return el('div', { class: `potion-panel${toEnemy ? ' to-enemy' : ''}`, role: 'dialog' },
+    el('div', { class: 'pp-head' }, icon,
+      el('div', { class: 'pp-text' },
+        el('div', { class: 'pp-name' }, def.name),
+        el('div', { class: 'pp-desc' }, def.description),
+      ),
+    ),
+    ...(hint ? [hint] : []),
+    buttons,
+  );
+}
+
+/** 대상 카드를 골랐을 때 — 적을 누르라는 안내 (물약은 물약 창이 알려 준다) */
+function renderTargetHint(state: CombatState): HTMLElement | null {
+  if (selectedPotionId || !isTargeting(state)) return null;
+  const d = el('div', { class: 'target-hint' });
+  d.innerHTML = `🎯 ${t('대상 적을 누르세요')}`;
+  return d;
 }
 
 function applyPotionSelf(state: CombatState, potionId: string): void {

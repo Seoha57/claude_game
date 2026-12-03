@@ -4685,8 +4685,79 @@ button.rest-option:hover:not(:disabled) { background: var(--panel-2); border-col
 }
 @media (prefers-reduced-motion: reduce) { .map-node.current { animation: none; } }
 
-/* 지도 머리 유물 줄 (2026-12-03) — 정보 줄 아래 한 줄 */
-.map-header { flex-wrap: wrap; row-gap: 8px; }
-.map-relics { flex: 1 1 100%; }
-.map-relics .relic-chip { cursor: pointer; }
-.map-relics .synergy-tag { cursor: pointer; }
+/* 지도 머리 유물 버튼과 유물 목록 팝업 (2026-12-03, relic-overlay.ts) */
+button.relic-summary-btn {
+  padding: 2px 8px; font-size: inherit; line-height: 1.4; min-height: 0;
+  border-color: var(--accent); color: var(--accent); background: transparent; border-radius: 10px;
+}
+.relic-summary-btn .rs-syn { color: #ffd700; margin-left: 2px; }
+.relic-list-overlay {
+  position: fixed; inset: 0; z-index: 100; background: rgba(8, 6, 10, 0.88);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) 12px 24px; overflow-y: auto;
+}
+.relic-list-box {
+  width: min(560px, 100%); box-sizing: border-box;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 12px;
+  padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.rl-head { display: flex; align-items: center; justify-content: space-between; }
+.rl-head h2 { margin: 0; font-size: 18px; color: var(--accent); }
+.rl-close { min-width: 40px; min-height: 40px; padding: 0; font-size: 18px; }
+.rl-sec-title { color: #ffd700; font-weight: bold; font-size: 13px; margin-bottom: 6px; }
+.rl-synergies { background: rgba(255, 215, 0, 0.06); border: 1px solid rgba(255, 215, 0, 0.3); border-radius: 8px; padding: 10px 12px; }
+.rl-syn + .rl-syn { margin-top: 8px; }
+.rl-syn-name { color: #ffd700; font-weight: bold; font-size: 14px; }
+.rl-syn-pair { color: var(--muted); font-size: 11px; }
+.rl-syn-desc { font-size: 13px; line-height: 1.4; }
+.rl-list { display: flex; flex-direction: column; gap: 8px; }
+.rl-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border); }
+.rl-item.synergy { border-color: rgba(255, 215, 0, 0.5); }
+.rl-icon { flex: 0 0 36px; width: 36px; height: 36px; }
+.rl-icon svg { width: 100%; height: 100%; }
+.rl-body { flex: 1; min-width: 0; }
+.rl-name { font-weight: bold; color: var(--accent); }
+.rl-desc { font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.rl-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.rl-hint.on { color: #ffd700; font-weight: bold; }
+
+/* 물약 창·대상 고르기 (2026-12-03 실시간 피드백) */
+.potion-panel {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(420px, calc(100vw - 24px)); box-sizing: border-box;
+  background: #1e1630; border: 2px solid #9966cc; border-radius: 12px;
+  padding: 12px 14px; z-index: 60;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.potion-panel.to-enemy { border-color: var(--bad); }
+.pp-head { display: flex; gap: 12px; align-items: center; }
+.pp-icon { flex: 0 0 40px; width: 40px; height: 40px; }
+.pp-icon svg { width: 100%; height: 100%; }
+.pp-name { font-weight: bold; color: #cc99ff; }
+.pp-desc { font-size: 13px; color: var(--text); line-height: 1.4; }
+.pp-hint { color: #ff9a9a; font-size: 13px; font-weight: bold; text-align: center; }
+.pp-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+.pp-buttons button { min-height: 40px; padding: 8px 18px; }
+.pp-buttons .pp-use { background: var(--accent-2); border-color: var(--accent); color: #fff; font-weight: bold; }
+
+.target-hint {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  top: max(10px, env(safe-area-inset-top));
+  background: rgba(30, 10, 14, 0.92); color: #ff9a9a;
+  border: 1px solid var(--bad); border-radius: 16px;
+  padding: 5px 14px; font-size: 13px; font-weight: bold;
+  z-index: 60; pointer-events: none; white-space: nowrap;
+}
+/* 고를 수 있는 적은 마우스를 올리지 않아도(휴대폰) 빨갛게 깜빡인다 */
+.combat-screen.targeting .enemy.targetable {
+  outline: 2px solid var(--bad); outline-offset: 2px; border-radius: 8px;
+  animation: target-pulse 1s ease-in-out infinite;
+  cursor: crosshair;
+}
+@keyframes target-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(208, 80, 96, 0.55); background: rgba(208, 80, 96, 0.08); }
+  50% { box-shadow: 0 0 14px 4px rgba(208, 80, 96, 0.55); background: rgba(208, 80, 96, 0.18); }
+}
+@media (prefers-reduced-motion: reduce) { .combat-screen.targeting .enemy.targetable { animation: none; background: rgba(208, 80, 96, 0.15); } }
