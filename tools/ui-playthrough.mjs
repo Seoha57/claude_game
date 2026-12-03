@@ -41,6 +41,10 @@ const classes = args.filter((a, i) => !a.startsWith('--') && !['--lang', '--seed
 const which = classes.length ? classes : ALL;
 const PARALLEL = 4;
 const MAX_ACTIONS = ENDLESS || TOWER ? 8000 : 4000;
+// 무작위 봇이 갈림길에서 무한 던전으로 새면 웨이브를 계속 돌아 4000번을 넘기기도 한다
+// (2026-12-03 영어 시드 42 마술사가 무한 던전 전투 중 4000번에 걸렸다. 같은 날 한국어 기술자는 3836번).
+// 무한 던전에 들어간 런은 --endless와 같은 한도를 준다.
+const ENDLESS_CAP = 8000;
 const STUCK_AFTER = 40; // 같은 상태로 이만큼 눌러도 그대로면 멈춘 것
 
 // 버튼 글자 (한국어, 영어)
@@ -219,7 +223,8 @@ async function botRun(browser, cls) {
     return 'none';
   };
 
-  while (actions < MAX_ACTIONS) {
+  const cap = () => (maxWave > 0 ? Math.max(MAX_ACTIONS, ENDLESS_CAP) : MAX_ACTIONS);
+  while (actions < cap()) {
     const st = await read().catch(() => null);
     if (!st) { issues.push('상태를 못 읽음'); break; }
     seen.add(st.screen);
@@ -368,7 +373,7 @@ async function botRun(browser, cls) {
       break;
     }
   }
-  if (!ended && actions >= MAX_ACTIONS) issues.push(`행동 ${MAX_ACTIONS}번 안에 못 끝냄`);
+  if (!ended && actions >= cap()) issues.push(`행동 ${cap()}번 안에 못 끝냄`);
   const fin = await read().catch(() => ({}));
   if (process.env.PT_TRACE) (await import('node:fs')).writeFileSync(`${OUT}/${lang}-${cls}-trace.txt`, trace.join('\n'));
   if (issues.length) await page.screenshot({ path: `${OUT}/${lang}-${RANDOM ? `r${SEED}-` : ''}${cls}.png`, fullPage: true }).catch(() => {});
