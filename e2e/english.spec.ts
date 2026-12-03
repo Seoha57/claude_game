@@ -18,9 +18,9 @@ test('영어 모드에서 카드·유물이 영어로 보인다', async ({ page 
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.waitForTimeout(800);
 
-  // 유물 이름 (상단 바)
-  await expect(page.getByText('Burning Blood')).toBeVisible();
-  await expect(page.getByText('Retribution Mail')).toBeVisible();
+  // 유물 이름 (지도 머리 유물 칩 — 2026-12-03부터 그림 칩이고 이름·설명은 누르면 뜨는 설명에 있다)
+  await expect(page.locator('.map-relics [data-tooltip^="Burning Blood"]')).toHaveCount(1);
+  await expect(page.locator('.map-relics [data-tooltip^="Retribution Mail"]')).toHaveCount(1);
 
   await page.getByText(/Deck \d+/).first().click();
   await page.waitForTimeout(600);
