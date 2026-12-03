@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Deck of Dungeon beginner's guide — 9 classes, card system, combat tips, relic synergies, and true ending walkthrough" />
+  <meta name="description" content="Deck of Dungeon beginner's guide — 10 classes, card system, combat tips, relic synergies, true ending, Trial Tower and Endless Dungeon" />
   <meta name="keywords" content="Deck of Dungeon guide, walkthrough, beginner, card game tips, deckbuilder strategy" />
   <meta property="og:title" content="Deck of Dungeon — Beginner's Guide" />
-  <meta property="og:description" content="9 classes, card system, combat tips, relic synergies, and true ending walkthrough" />
+  <meta property="og:description" content="10 classes, card system, combat tips, relic synergies, true ending, Trial Tower and Endless Dungeon" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://deck-of-dungeon.pages.dev/guide-en" />
   <link rel="alternate" hreflang="ko" href="https://deck-of-dungeon.pages.dev/guide" />
@@ -31,10 +31,13 @@
     .card-type { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
     .attack { background: #8b2020; color: #fff; }
     .skill { background: #2060a0; color: #fff; }
-    .power { background: #607020; color: #fff; }
+    .power { background: #8a3a78; color: #fff; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; }
     th, td { padding: 8px 12px; border: 1px solid #3a2a1a; text-align: left; font-size: 14px; }
     th { background: #241c1e; color: #d4aa44; }
+    th, td { word-break: keep-all; }
+    td.cls { white-space: nowrap; }
+    @media (max-width: 480px) { th, td { padding: 6px 8px; font-size: 13px; } }
     .tip { background: #1e2a1e; border-left: 3px solid #44aa44; padding: 12px 16px; margin: 12px 0; border-radius: 0 6px 6px 0; font-size: 14px; }
     .tip::before { content: '💡 '; }
     .warn { background: #2a1e1e; border-left: 3px solid #aa4444; padding: 12px 16px; margin: 12px 0; border-radius: 0 6px 6px 0; font-size: 14px; }
@@ -50,13 +53,13 @@
 <body>
   <a class="back" href="/">&larr; Back to Game</a>
   <h1>🎴 Deck of Dungeon &mdash; Beginner's Guide</h1>
-  <p class="intro">The complete handbook for conquering a 4-chapter dungeon with 9 classes, 200+ cards, and powerful relic synergies in this free deckbuilder roguelite.</p>
+  <p class="intro">The complete handbook for conquering a 4-chapter dungeon with 10 classes, 370+ cards and powerful relic synergies &mdash; plus the Trial Tower and Endless Dungeon &mdash; in this free deckbuilder roguelite.</p>
 
   <nav class="toc">
     <h3>📋 Table of Contents</h3>
     <ul>
       <li><a href="#overview">Game Overview</a></li>
-      <li><a href="#classes">The 9 Classes</a></li>
+      <li><a href="#classes">The 10 Classes</a></li>
       <li><a href="#cards">Card System</a></li>
       <li><a href="#combat">Combat Basics</a></li>
       <li><a href="#map">Map Nodes &amp; Exploration</a></li>
@@ -64,41 +67,43 @@
       <li><a href="#status">Status Effects</a></li>
       <li><a href="#true-ending">True Ending</a></li>
       <li><a href="#ascension">Ascension</a></li>
-      <li><a href="#modes">Game Modes</a></li>
+      <li><a href="#modes">Game Modes (Trial Tower, Endless)</a></li>
+      <li><a href="#account">Account &amp; Saves</a></li>
       <li><a href="#tips">Advanced Tips</a></li>
     </ul>
   </nav>
 
   <h2 id="overview">🎮 Game Overview</h2>
-  <p><strong>Deck of Dungeon</strong> is a free deckbuilder roguelite card game you can play right in your browser. Inspired by <em>Slay the Spire</em>, it features 9 unique classes, 200+ cards, diverse relic synergies, a 4-chapter dungeon to explore, and a true ending system packed with content.</p>
-  <p>No installation required &mdash; play on both PC and mobile. Link your Google account to sync progress across devices.</p>
+  <p><strong>Deck of Dungeon</strong> is a free deckbuilder roguelite card game you can play right in your browser. Inspired by <em>Slay the Spire</em>, it features 10 unique classes, 370+ cards, 70+ relics and synergies, a 4-chapter dungeon with a true ending, plus the Trial Tower (climb with a saved deck) and the Endless Dungeon.</p>
+  <p>No installation required &mdash; play in a browser on PC or mobile, or add it to your home screen like an app. Available in Korean and English. Sign in to continue your progress on any device.</p>
 
-  <div class="tip">New to the game? Start with the <strong>Swordsman</strong>. His straightforward attack style is perfect for learning the core mechanics.</div>
+  <div class="tip">New to the game? Start with the <strong>Swordmaster</strong> &mdash; a straightforward attack style that is perfect for learning the core mechanics.</div>
 
-  <h2 id="classes">⚔️ The 9 Classes</h2>
-  <p>Each class has a unique starting relic, a dedicated card pool, and a distinct playstyle.</p>
+  <h2 id="classes">⚔️ The 10 Classes</h2>
+  <p>Each class has two starting relics (a starter and a signature relic), a dedicated card pool, and a distinct playstyle. (Difficulty ⭐ matches the character select screen.)</p>
 
   <table>
-    <tr><th>Class</th><th>Playstyle</th><th>Difficulty</th><th>Starting Relic</th></tr>
-    <tr><td><strong>Swordsman</strong></td><td>Melee attacker</td><td>⭐</td><td>Recover 6 HP on combat victory</td></tr>
-    <tr><td><strong>Gunner</strong></td><td>Debuff combo</td><td>⭐⭐</td><td>Apply Vulnerable +1 to all enemies at combat start</td></tr>
-    <tr><td><strong>Fighter</strong></td><td>Strength scaling</td><td>⭐⭐</td><td>Gain Strength +2 at combat start</td></tr>
-    <tr><td><strong>Mage</strong></td><td>AoE magic</td><td>⭐⭐⭐</td><td>Deal 3 damage to a random enemy each turn</td></tr>
-    <tr><td><strong>Cleric</strong></td><td>Sustain &amp; healing</td><td>⭐⭐</td><td>Gain Regen +3 at combat start</td></tr>
-    <tr><td><strong>Rogue</strong></td><td>Poison assassin</td><td>⭐⭐⭐</td><td>Gain Dexterity +1 at combat start</td></tr>
-    <tr><td><strong>Summoner</strong></td><td>Summon scaling</td><td>⭐⭐⭐⭐</td><td>Spirit summons and Power card scaling</td></tr>
-    <tr><td><strong>Engineer</strong></td><td>Drone automation</td><td>⭐⭐⭐</td><td>Deploy drones for automated firepower</td></tr>
-    <tr><td><strong>Gambler</strong></td><td>Random betting</td><td>⭐⭐⭐⭐</td><td>Draw 1 card and gain Strength +1 at combat start</td></tr>
+    <tr><th>Class</th><th>Playstyle</th><th>Starting Relics</th></tr>
+    <tr><td class="cls"><strong>Swordmaster</strong><br>⭐</td><td>Melee Attacker</td><td>Burning Blood &mdash; heal 2 HP at the start of each turn<br>Sword Soul &mdash; every 5th attack deals +6 damage</td></tr>
+    <tr><td class="cls"><strong>Gunner</strong><br>⭐⭐</td><td>Debuff Combo</td><td>Bag of Marbles &mdash; apply 1 Vulnerable to ALL enemies each turn<br>Ammo Clip &mdash; every 3 attacks, gain 1 Strength and draw 1</td></tr>
+    <tr><td class="cls"><strong>Fighter</strong><br>⭐</td><td>Strength Scaler</td><td>Fighting Spirit &mdash; 1 Strength at combat start, +1 each turn from turn 5<br>One Mind &mdash; playing 3+ cards in a turn grants 1 Strength</td></tr>
+    <tr><td class="cls"><strong>Mage</strong><br>⭐⭐⭐</td><td>AoE Mage</td><td>Mage Orb &mdash; damage a random enemy and heal each turn<br>Elemental Resonance &mdash; playing a Skill draws 1 and gives 3 Block</td></tr>
+    <tr><td class="cls"><strong>Priest</strong><br>⭐</td><td>Sustain Healer</td><td>Holy Chalice &mdash; 3 Regen at combat start; Regen does not decay<br>Holy Sigil &mdash; gain 2 Block whenever you heal or Regen triggers</td></tr>
+    <tr><td class="cls"><strong>Thief</strong><br>⭐⭐⭐</td><td>Poison Assassin</td><td>Oddly Smooth Stone &mdash; 2 Dexterity at combat start<br>Venom Fang &mdash; your first attack each turn applies 5 Poison</td></tr>
+    <tr><td class="cls"><strong>Summoner</strong><br>⭐⭐⭐</td><td>Summon Scaler</td><td>Soul Lantern &mdash; heal 2 HP at the start of each turn<br>Spirit Contract &mdash; gain 3 Block whenever you play a Power</td></tr>
+    <tr><td class="cls"><strong>Engineer</strong><br>⭐⭐</td><td>Drone Automator</td><td>Energy Battery &mdash; heal 2 HP at the start of each turn<br>Drone Core &mdash; playing a Power deals 4 damage to a random enemy and gives 4 Block</td></tr>
+    <tr><td class="cls"><strong>Gambler</strong><br>⭐⭐⭐</td><td>Random Bettor</td><td>Lucky Coin &mdash; heal 2 HP at the start of each turn<br>Gambler's Instinct &mdash; draw 1 and gain 1 Strength at combat start</td></tr>
+    <tr><td class="cls"><strong>Blood Mage</strong><br>⭐⭐⭐</td><td>HP Cost / Lifesteal Cycle</td><td>Blood Chalice &mdash; heal 1 HP at the start of each turn<br>Hemomancy Core &mdash; playing a card that costs HP gives 3 Block</td></tr>
   </table>
 
-  <div class="tip">The Summoner and Gambler are the hardest classes. Get comfortable with the basics before giving them a try.</div>
+  <div class="tip">Start with the ⭐ classes (<strong>Swordmaster, Fighter, Priest</strong>). The Blood Mage pays HP to play cards and wins it back with lifesteal &mdash; try it once you are comfortable managing HP.</div>
 
   <h2 id="cards">🃏 Card System</h2>
   <p>Cards come in three types:</p>
   <ul>
-    <li><span class="card-type attack">Attack</span> &mdash; Deals damage to enemies. Red frame.</li>
+    <li><span class="card-type attack">Attack</span> &mdash; Deals damage to enemies. Orange frame.</li>
     <li><span class="card-type skill">Skill</span> &mdash; Grants Block or triggers utility effects. Blue frame.</li>
-    <li><span class="card-type power">Power</span> &mdash; Played once, stays in effect for the rest of the fight. Green frame.</li>
+    <li><span class="card-type power">Power</span> &mdash; Played once, stays in effect for the rest of the fight. Purple frame.</li>
   </ul>
 
   <h3>Card Rarity</h3>
@@ -115,11 +120,13 @@
     <tr><td><strong>Exhaust</strong></td><td>Permanently removed after use (gone from your deck for the fight)</td></tr>
     <tr><td><strong>Innate</strong></td><td>Always appears in your opening hand at the start of each combat</td></tr>
     <tr><td><strong>Retain</strong></td><td>Stays in your hand at the end of your turn instead of being discarded</td></tr>
-    <tr><td><strong>Permanent +N</strong></td><td>Damage increases permanently each time you play it (stacks across the run)</td></tr>
+    <tr><td><strong>Permanent +N</strong></td><td>Damage increases permanently each time you play it or get a kill (stacks across the run)</td></tr>
+    <tr><td><strong>Combo</strong></td><td>Conditions like &ldquo;after the Nth card this turn&rdquo; or &ldquo;if the previous card was&hellip;&rdquo; &mdash; play in the right order for a bonus</td></tr>
   </table>
 
   <h3>Upgrading Cards</h3>
-  <p>You can upgrade cards at the smithy in a Rest Site. Upgraded cards gain a "+" after their name and improved stats. <strong>Double upgrade (++)</strong> enhances the card even further, indicated by a gold border.</p>
+  <p>You can upgrade cards at the smithy in a Rest Site. Upgraded cards gain a "+" and a ★ and improved stats. <strong>Double upgrade (++)</strong> shows ★★ and a gold glow, and also raises status effects, draw and energy.</p>
+  <p>Curse cards (from events) cannot be played and just clutter your deck. Blessing cards are 0-cost event rewards.</p>
 
   <h2 id="combat">⚡ Combat Basics</h2>
   <p>Combat is turn-based. Each turn you receive 3 Energy and play cards that cost Energy to use.</p>
@@ -131,11 +138,12 @@
     <li>End turn &rarr; Enemies act (following their displayed intent)</li>
     <li>Next turn &rarr; Block resets, Energy refills</li>
   </ol>
+  <p>Unspent Energy does not carry over.</p>
 
   <h3>Enemy Intent</h3>
   <p>Icons above each enemy telegraph their next action:</p>
   <ul>
-    <li>⚔️ <strong>Number</strong> &mdash; Attack (deals that much damage)</li>
+    <li>⚔️ <strong>Number</strong> &mdash; Attack (the real damage after Vulnerable, Weak and Strength)</li>
     <li>🛡️ &mdash; Defend (gains Block)</li>
     <li>&uarr; &mdash; Buff (gains Strength, etc.)</li>
     <li>&darr; &mdash; Debuff (applies Weak, Vulnerable, etc.)</li>
@@ -174,6 +182,7 @@
     <li><strong>Class-specific Relics</strong> &mdash; Only appear when playing the matching class</li>
     <li><strong>Boss Relics</strong> &mdash; Pick 1 of 3 after clearing a chapter boss; very powerful</li>
   </ul>
+  <p>Potions drop after some victories; you can hold up to 3.</p>
 
   <h3>Relic Synergies</h3>
   <p>Owning certain pairs of relics at the same time triggers a bonus effect! Synergy-active relics are highlighted with a gold border. Check the compendium to see which relic combos unlock synergies.</p>
@@ -188,7 +197,7 @@
     <tr><td>🦴 <strong>Frail</strong></td><td>Block gained &minus;25%</td><td>N turns</td></tr>
     <tr><td>☠️ <strong>Poison</strong></td><td>Takes N damage at turn start; decreases by 1 each turn</td><td>Decays</td></tr>
     <tr><td>🔥 <strong>Burn</strong></td><td>Takes N damage at turn end (ignores Block)</td><td>Decays</td></tr>
-    <tr><td>❄️ <strong>Freeze</strong></td><td>Cannot act for N turns</td><td>N turns</td></tr>
+    <tr><td>❄️ <strong>Freeze</strong></td><td>Cannot act for N turns (bosses at most 1 turn, then immune for 2)</td><td>N turns</td></tr>
     <tr><td>💚 <strong>Regen</strong></td><td>Heals N HP at turn end</td><td>Decays</td></tr>
     <tr><td>🌿 <strong>Thorns</strong></td><td>Reflects N damage when attacked</td><td>Permanent</td></tr>
     <tr><td>🔩 <strong>Metallicize</strong></td><td>Gains N Block at turn end</td><td>Permanent</td></tr>
@@ -203,32 +212,58 @@
   <ul>
     <li>Chapter 1 Elite &rarr; <strong>Key of Will</strong></li>
     <li>Chapter 2 Elite &rarr; <strong>Key of Emotion</strong></li>
-    <li>Chapter 3 Elite &rarr; <strong>Key of Flesh</strong></li>
+    <li>Chapter 3 Elite &rarr; <strong>Key of Body</strong></li>
   </ul>
   <p>Collect all 3 keys and defeat the Chapter 3 boss to unlock <strong>Chapter 4 &mdash; the True Ending</strong>.</p>
 
-  <div class="warn">The true ending bosses (Dimensional Overlord / Lord of Time / Avatar of the Void) are extremely powerful. Make sure you can clear the normal run consistently before attempting them.</div>
+  <div class="warn">The true ending bosses (Dimension Overlord / Time Lord / Void Avatar) are extremely powerful. Make sure you can clear the normal run consistently before attempting them.</div>
 
   <h2 id="ascension">📈 Ascension</h2>
-  <p>After clearing the game on normal difficulty, you can tackle higher Ascension levels (A1&ndash;A10). Each level stacks on top of the previous ones:</p>
-  <ul>
-    <li>A1: Enemy HP +5%</li>
-    <li>A2: Enemy Strength +1</li>
-    <li>A3: +1 Wound card added to starting deck</li>
-    <li>A4: Shop prices +10%</li>
-    <li>A5: Starting HP &minus;4</li>
-    <li>&hellip;and it only gets harder from there</li>
-  </ul>
+  <p>Clearing chapter 3 unlocks the next Ascension level (A1&ndash;A10). Changes stack:</p>
+  <table>
+    <tr><th>Level</th><th>Adds</th></tr>
+    <tr><td>A1</td><td>Enemy HP +5%</td></tr>
+    <tr><td>A2</td><td>1 curse card in your starting deck, shop prices +10%</td></tr>
+    <tr><td>A3</td><td>Enemy HP +5%</td></tr>
+    <tr><td>A4</td><td>Starting HP &minus;4</td></tr>
+    <tr><td>A5</td><td>Enemy HP +5%</td></tr>
+    <tr><td>A6</td><td>Enemy Strength +1</td></tr>
+    <tr><td>A7</td><td>Enemy HP +5%</td></tr>
+    <tr><td>A8</td><td>1 more curse card, rest heals 20% instead of 30%</td></tr>
+    <tr><td>A9</td><td>Enemy Strength +1</td></tr>
+    <tr><td>A10</td><td>Enemy HP +10%</td></tr>
+  </table>
 
   <h2 id="modes">🎯 Game Modes</h2>
+  <p>The main game, Daily Challenge, Challenge Mode and leaderboards are open from the start. <strong>The Trial Tower and Endless Dungeon unlock after clearing Ascension A3.</strong></p>
+
   <h3>Normal Mode</h3>
   <p>The standard experience &mdash; explore a 4-chapter dungeon and defeat each chapter's boss.</p>
 
   <h3>Daily Challenge</h3>
-  <p>Every day, all players share the same seed, character, and modifiers. You get one attempt per day, and results are posted to the leaderboard.</p>
+  <p>Every day, all players share the same seed, character and modifiers. One attempt per day; a new challenge opens tomorrow.</p>
+
+  <h3>Challenge Mode</h3>
+  <p>Pick your character, ascension and modifiers. The more modifiers, the harder the run.</p>
+
+  <h3>Trial Tower</h3>
+  <p>On the results screen of a run that cleared chapter 3, tap <strong>Save Deck</strong> to keep its deck, relics, max HP and energy (3 slots across all classes &mdash; when full, choose a slot to overwrite). From the title screen, open the Trial Tower, pick a deck and a level, and survive 30 waves. There is no character select &mdash; just the deck.</p>
+  <ul>
+    <li>Clearing level N unlocks the next level (up to 20).</li>
+    <li>The <strong>first</strong> time a deck clears a level, it grows: add, upgrade or remove a card, or max HP &mdash; and a relic on every 5th level.</li>
+    <li>It has its own leaderboard, separate from the Endless Dungeon (ranked by level, then wave).</li>
+  </ul>
 
   <h3>Endless Dungeon</h3>
-  <p>A survival mode with endless waves of enemies. Foes grow stronger with each wave, but you earn rewards to power up your deck along the way. Post your final score to the leaderboard and compete with other players.</p>
+  <p>Enter right after clearing chapter 3 (at the fork or on the ending screen) with the same deck. Waves never end and enemies grow stronger each wave; wave rewards like Strength and Dexterity let you keep up. Post your record to the leaderboard.</p>
+
+  <h2 id="account">👤 Account &amp; Saves</h2>
+  <p>You can play everything without signing in; progress stays on your device. Signing in carries your progress across devices and puts you on the leaderboard under a fixed nickname.</p>
+  <ul>
+    <li>Start as a <strong>guest</strong> and link a <strong>Google</strong> or <strong>email</strong> account later &mdash; your nickname and records stay.</li>
+    <li>Nicknames are unique and cannot be changed once chosen.</li>
+    <li>You can delete your account any time from the account button at the top right of the title screen.</li>
+  </ul>
 
   <h2 id="tips">💡 Advanced Tips</h2>
   <ol>

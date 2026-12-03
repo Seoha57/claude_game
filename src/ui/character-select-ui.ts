@@ -40,7 +40,7 @@ function starterCardCounts(cls: CharacterClass): { name: string; type: 'attack' 
   return out;
 }
 
-const CHARACTERS: CharacterInfo[] = [
+export const CHARACTERS: CharacterInfo[] = [
   {
     id: 'swordmaster',
     get name() { return t('검사'); },

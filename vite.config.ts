@@ -8,6 +8,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // 공유 미리보기 그림(400KB)은 링크 미리보기 봇만 본다 — 첫 방문 다운로드에 넣지 않는다 (2026-12-03)
+        globIgnores: ['og-image.png'],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         // 게임이 아닌 페이지는 서비스워커가 index.html로 바꿔치지 않게. 확장자 없는 주소(/privacy — Cloudflare Pages가
