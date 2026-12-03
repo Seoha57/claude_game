@@ -302,6 +302,8 @@ async function botRun(browser, cls) {
       case 'reward':
         if (RANDOM) { did = await tapPick('#app .reward-screen button, #app .reward-cards .card:not(.disabled)'); break; }
         if (await tapText(L.getRelic)) { did = true; break; }
+        // 카드는 눌러서 고르고 아래 "카드 받고 계속"으로 확정한다 (2026-12-03) — 고른 채로 카드를 또 누르면 취소된다
+        if (await page.locator('.reward-cards .card.selected').count()) { did = await tapText(L.skip); break; }
         did = (await tapFirst('.reward-cards .card:not(.disabled)')) || (await tapText(L.skip));
         break;
       case 'rest':

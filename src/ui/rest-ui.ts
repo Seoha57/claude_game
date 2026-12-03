@@ -46,21 +46,13 @@ function buildChoose(goTo: (m: RestMode) => void): HTMLElement {
   const noUpgrade = !!run.dailyConfig?.disableUpgrade;
   const noRemove = !!run.dailyConfig?.disableRemove;
 
-  const smithBtn = el('button', {
-    ...(noUpgrade ? { disabled: 'true', title: t('데일리 제약: 강화 봉인') } : {}),
-    style: noUpgrade ? { opacity: '0.45', cursor: 'not-allowed' } : {},
-    onClick: () => { if (!noUpgrade) { playSfx('rest_select'); goTo('smith'); } },
-  });
-  if (noUpgrade) smithBtn.innerHTML = `${ic('lock')} ${t('대장간')} (${t('강화 봉인')})`;
-  else smithBtn.textContent = `${t('대장간')} (${t('카드 강화')} · ${t('덱')} ${run.player.deck.length}${t('장')})`;
-
-  const purgeBtn = el('button', {
-    ...(noRemove ? { disabled: 'true', title: t('데일리 제약: 정화 봉인') } : {}),
-    style: noRemove ? { opacity: '0.45', cursor: 'not-allowed' } : {},
-    onClick: () => { if (!noRemove) { playSfx('rest_select'); goTo('purge'); } },
-  });
-  if (noRemove) purgeBtn.innerHTML = `${ic('lock')} ${t('정화')} (${t('정화 봉인')})`;
-  else purgeBtn.textContent = `${t('정화')} (${t('카드 제거')} · ${t('덱')} ${run.player.deck.length}${t('장')})`;
+  const deckN = `${t('덱')} ${run.player.deck.length}${t('장')}`;
+  const smithBtn = restOption('smith', REST_ART.smith, t('대장간'),
+    noUpgrade ? t('강화 봉인') : `${t('카드 강화')} · ${deckN}`, noUpgrade,
+    () => { playSfx('rest_select'); goTo('smith'); }, noUpgrade ? t('데일리 제약: 강화 봉인') : undefined);
+  const purgeBtn = restOption('purge', REST_ART.purge, t('정화'),
+    noRemove ? t('정화 봉인') : `${t('카드 제거')} · ${deckN}`, noRemove,
+    () => { playSfx('rest_select'); goTo('purge'); }, noRemove ? t('데일리 제약: 정화 봉인') : undefined);
 
   const titleEl = el('h2', { style: { color: 'var(--accent)' } });
   titleEl.innerHTML = `${ic('fire')} ${t('모닥불')}`;
@@ -83,22 +75,69 @@ function buildChoose(goTo: (m: RestMode) => void): HTMLElement {
     el('div', { style: { color: 'var(--muted)' } }, t('한 가지를 선택하세요')),
     el(
       'div',
-      { style: { display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' } },
-      el('button', {
-        onClick: () => {
-          run.player.hp = Math.min(run.player.maxHp, run.player.hp + healAmount);
-          playSfx('heal');
-          setScreen('map');
-        },
-      }, `${t('휴식')} (HP +${healAmount})`),
+      { class: 'rest-options' },
+      restOption('heal', REST_ART.heal, t('휴식'), `HP +${healAmount} (${run.player.hp}/${run.player.maxHp})`, false, () => {
+        run.player.hp = Math.min(run.player.maxHp, run.player.hp + healAmount);
+        playSfx('heal');
+        setScreen('map');
+      }),
       smithBtn,
       purgeBtn,
-      el('button', {
-        onClick: () => { playSfx('rest_select'); goTo('dup'); },
-      }, `${t('복제')} (${t('카드 복제')} · ${t('덱')} ${run.player.deck.length}${t('장')})`),
+      restOption('dup', REST_ART.dup, t('복제'), `${t('카드 복제')} · ${deckN}`, false,
+        () => { playSfx('rest_select'); goTo('dup'); }),
     ),
   );
 }
+
+/** 모닥불 선택지 타일 — 그림·이름·한 줄 설명 (2026-12-03, 글자 버튼 넷이 휴대폰에서 휑했다) */
+function restOption(kind: string, art: string, title: string, sub: string, locked: boolean, onPick: () => void, tip?: string): HTMLElement {
+  const b = el('button', {
+    class: `rest-option ro-${kind}`,
+    ...(locked ? { disabled: 'true' } : {}),
+    ...(tip ? { title: tip } : {}),
+    onClick: () => { if (!locked) onPick(); },
+  });
+  b.innerHTML = `<span class="ro-icon" aria-hidden="true">${art}</span>`;
+  const head = el('span', { class: 'ro-title' });
+  head.innerHTML = locked ? `${ic('lock')} ` : '';
+  head.append(title);
+  b.append(head, el('span', { class: 'ro-sub' }, sub));
+  return b;
+}
+
+// 48×48 그림. 휴대폰 2×2 칸에서 48px로 보인다.
+const REST_ART = {
+  // 모닥불 위에 하트
+  heal: `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10 42l28-8M10 34l28 8" stroke="#7a4a28" stroke-width="5" stroke-linecap="round"/>
+    <path d="M24 38c-7 0-10-5-8-10 1 3 3 4 4 4-1-5 2-9 4-12 1 4 5 6 5 11 1-1 2-2 2-4 2 4 1 11-7 11z" fill="#f08030"/>
+    <path d="M24 37c-3 0-5-2-4-5 1 1 2 2 3 2 0-2 1-4 2-5 1 2 3 3 3 5 0 2-1 3-4 3z" fill="#ffd060"/>
+    <path d="M24 17s-8-5-8-10c0-3 2-5 4.5-5 1.6 0 2.8.9 3.5 2 .7-1.1 1.9-2 3.5-2C30 2 32 4 32 7c0 5-8 10-8 10z" fill="#e05050"/>
+    <path d="M24 6v6M21 9h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+  // 모루와 망치, 불꽃
+  smith: `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 24h30c0 4-3 6-7 7l2 7h6v4H11v-4h6l2-7c-6-1-11-3-13-7z" fill="#8a94a6"/>
+    <path d="M6 24h30v2H8z" fill="#c0c8d4"/>
+    <path d="M30 4l14 10-3 4-14-10z" fill="#b0b8c4"/>
+    <path d="M33 11L22 26" stroke="#7a4a28" stroke-width="4" stroke-linecap="round"/>
+    <path d="M14 18l-3-4M18 16l-1-5M10 21l-5-1" stroke="#ffd060" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+  // 타는 카드
+  purge: `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <rect x="12" y="4" width="24" height="32" rx="3" fill="#e8dcc0" transform="rotate(-8 24 20)"/>
+    <path d="M17 12h12M17 17h10" stroke="#a09070" stroke-width="2" stroke-linecap="round" transform="rotate(-8 24 20)"/>
+    <path d="M24 46c-9 0-13-6-10-13 1 3 3 4 5 4-1-6 3-11 6-14 1 5 6 7 6 13 1-1 2-3 2-5 3 5 2 15-9 15z" fill="#f08030"/>
+    <path d="M24 45c-4 0-6-3-5-6 1 1 3 2 4 2 0-3 1-5 3-6 1 2 4 4 4 7 0 2-2 3-6 3z" fill="#ffd060"/>
+  </svg>`,
+  // 겹친 두 장과 반짝임
+  dup: `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <rect x="6" y="8" width="22" height="30" rx="3" fill="#6a7fb0"/>
+    <rect x="18" y="12" width="22" height="30" rx="3" fill="#8fa8e0" stroke="#22283a" stroke-width="1.5"/>
+    <path d="M23 20h12M23 25h9" stroke="#e8eeff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M40 2l1.6 5 5 1.6-5 1.6L40 15l-1.6-4.8-5-1.6 5-1.6z" fill="#f0d060"/>
+  </svg>`,
+};
 
 function buildDuplicate(onBack: () => void): HTMLElement {
   const run = getRun();

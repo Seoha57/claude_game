@@ -26,6 +26,8 @@ interface RewardChoiceUI {
   shown?: boolean;
   /** 이 보상 화면에서 광고로 리롤했다 (화면마다 한 번) */
   adReroll?: boolean;
+  /** 고른 카드(아직 덱에 안 넣음) — 아래 "카드 받고 계속"으로 확정한다 */
+  selected?: number | null;
 }
 
 let cachedReward: RewardChoiceUI | null = null;
@@ -48,6 +50,7 @@ function rerollCards(byAd = false): void {
   const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
   cachedReward.cardChoices = rerollRewardCards(run, cur?.kind === 'elite', cachedReward.rerollCount);
   cachedReward.picked = false;
+  cachedReward.selected = null;
   cachedReward.shown = false; // 새 카드는 다시 뒤집으며 보여 준다
   recordCards(cachedReward.cardChoices);
   holdTaps(); // 두 번 눌러 골드를 두 번 쓰지 않게
@@ -78,22 +81,25 @@ export function renderReward(): HTMLElement {
   const cardsRow = el('div', { class: reward.shown ? 'reward-cards no-flip' : 'reward-cards' });
   reward.shown = true;
   const deckDefIds = new Set(run.player.deck.map((c) => c.defId));
-  for (const id of reward.cardChoices) {
+  reward.cardChoices.forEach((id, idx) => {
     const def = cardDef(id);
     const atMax = !canAddCard(run.player.deck, def.id);
     const inDeck = deckDefIds.has(id);
     const deckCount = inDeck ? run.player.deck.filter((c) => c.defId === id).length : 0;
+    const isSel = reward.selected === idx;
     const flipContainer = el('div', { class: 'card-flip-container' });
+    // 2026-12-03 실시간 피드백: 카드를 누르자마자 덱에 들어가고 화면이 닫혀, 휴대폰에서 읽어 보려고 누른 카드가
+    // 그대로 들어갔다. 챕터 클리어 보스 유물처럼 눌러서 고르고(다시 누르면 취소) 아래 버튼으로 확정한다.
     const cardEl = el(
       'div',
       {
-        class: `card ${def.type} rarity-${def.rarity} ${atMax || reward.picked ? 'disabled' : ''}`,
+        class: `card ${def.type} rarity-${def.rarity} ${atMax || reward.picked ? 'disabled' : ''} ${isSel ? 'selected' : ''}`,
         style: atMax || reward.picked ? { cursor: 'default' } : {},
         onClick: () => {
           if (reward.picked || atMax) return;
-          reward.picked = true;
-          run.player.deck.push(makeCard(def.id));
-          closeIfDone();
+          reward.selected = isSel ? null : idx;
+          playSfx('rest_select');
+          rerender();
         },
       },
       el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
@@ -103,10 +109,11 @@ export function renderReward(): HTMLElement {
       el('div', { class: 'card-type' }, typeLabel(def.type)),
       ...(atMax ? [el('div', { style: { color: 'var(--bad)', fontSize: '11px', marginTop: '4px' } }, t('최대 보유'))] : []),
       ...(inDeck && !atMax ? [el('div', { style: { color: 'var(--muted)', fontSize: '11px', marginTop: '4px' } }, `${t('덱에')} ${deckCount}${t('장 보유')}`)] : []),
+      ...(isSel ? [el('div', { class: 'reward-selected-tag' }, `◉ ${t('선택중')}`)] : []),
     );
     flipContainer.appendChild(cardEl);
     cardsRow.appendChild(flipContainer);
-  }
+  });
 
   // gold is auto-added on entry
   if (!(reward as any)._goldGiven) {
@@ -121,7 +128,7 @@ export function renderReward(): HTMLElement {
         const btn = el(
           'button',
           {
-            onClick: () => { takeRelic(); closeIfDone(); },
+            onClick: () => { takeRelic(); holdTaps(); rerender(); },
             disabled: (reward as any)._relicTaken ? true : undefined,
           },
           `${t('유물 획득')}: ${def.name} — ${def.description}`,
@@ -147,7 +154,7 @@ export function renderReward(): HTMLElement {
     el('h2', {}, t('보상')),
     el('div', { style: { color: 'var(--accent)' } }, `${t('골드')} +${reward.gold} (${t('자동 획득')})`),
     relicEl ?? el('div'),
-    el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('카드 1장 선택 또는 건너뛰기')),
+    el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('카드 1장을 골라 받거나 건너뛰기')),
     cardsRow,
     (() => {
       const cost = REROLL_COSTS[Math.min(reward.rerollCount, REROLL_COSTS.length - 1)];
@@ -180,17 +187,26 @@ export function renderReward(): HTMLElement {
         }, `📺 ${t('광고 보고 리롤')}`)] : []),
       );
     })(),
-    el(
-      'button',
-      {
-        onClick: () => {
-          reward.picked = true;
-          takeRelic(); // 엘리트 유물은 나가면서 챙긴다 (closeIfDone 위 주석)
-          close();
+    (() => {
+      const selId = reward.selected != null ? reward.cardChoices[reward.selected] : null;
+      return el(
+        'button',
+        {
+          class: selId ? 'reward-confirm' : '',
+          onClick: () => {
+            if (reward.picked) return;
+            reward.picked = true;
+            if (selId && canAddCard(run.player.deck, selId)) {
+              run.player.deck.push(makeCard(selId));
+              playSfx('upgrade');
+            }
+            takeRelic(); // 엘리트 유물은 나가면서 챙긴다 (takeRelic 아래 주석)
+            close();
+          },
         },
-      },
-      reward.picked ? t('계속') : t('건너뛰기'),
-    ),
+        selId ? `${t('카드 받고 계속')}: ${cardDef(selId).name}` : t('건너뛰기'),
+      );
+    })(),
   );
 }
 
@@ -216,18 +232,10 @@ function takeRelic(): void {
   r._relicTaken = true;
 }
 
-// 엘리트 보상은 유물과 카드를 둘 다 받는다. 하나만 받았으면 화면에 남는다.
+// 엘리트 보상은 유물과 카드를 둘 다 받는다. 화면은 아래 버튼으로만 닫힌다.
 // (예전엔 어느 쪽이든 누르자마자 지도로 넘어가 나머지 하나를 잃었다.)
-// 2026-12-01: 카드만 고르고 "건너뛰기"를 누르면 유물을 잃었다 — 카드를 고른 뒤 나가는 버튼이 그것뿐이었다.
-// 엘리트 유물은 손해 보는 것이 없고 밸런스 시뮬(sim/run-sim.ts)도 항상 챙기므로, 나갈 때 안 챙겼으면 챙겨 준다.
-// 카드를 고른 뒤에는 버튼 이름도 "계속"이다.
-function closeIfDone(): void {
-  const r = cachedReward as (RewardChoiceUI & { _relicTaken?: boolean }) | null;
-  if (r && r.relicId && !r._relicTaken) { holdTaps(); rerender(); return; }
-  if (r && !r.picked) { holdTaps(); rerender(); return; }
-  close();
-}
-
+// 2026-12-01: 카드만 고르고 "건너뛰기"를 누르면 유물을 잃었다. 엘리트 유물은 손해 보는 것이 없고 밸런스
+// 시뮬(sim/run-sim.ts)도 항상 챙기므로, 나갈 때 안 챙겼으면 챙겨 준다.
 function close(): void {
   cachedReward = null;
   lastRewardKey = null;

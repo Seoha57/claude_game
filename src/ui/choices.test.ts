@@ -65,6 +65,28 @@ describe('엘리트 보상', () => {
     expect(getScreen()).toBe('reward');
 
     (renderReward().querySelector('.reward-cards .card:not(.disabled)') as HTMLElement).click();
+    expect(run.player.deck.length).toBe(deckBefore); // 고르기만 했다
+    expect(getScreen()).toBe('reward');
+    button(/카드 받고 계속/).click();
+    expect(run.player.deck.length).toBe(deckBefore + 1);
+    expect(getScreen()).toBe('map');
+  });
+
+  // 2026-12-03 실시간 피드백: 누르자마자 들어가고 닫히던 것을 고르기 → 확정으로
+  it('카드는 눌러서 고르고, 다시 누르면 취소, 확정해야 덱에 들어간다', () => {
+    const run = eliteReward(1237);
+    const deckBefore = run.player.deck.length;
+    const cards = () => [...renderReward().querySelectorAll('.reward-cards .card:not(.disabled)')] as HTMLElement[];
+    cards()[0].click();
+    expect(renderReward().querySelectorAll('.reward-cards .card.selected')).toHaveLength(1);
+    cards()[0].click();
+    expect(renderReward().querySelectorAll('.reward-cards .card.selected')).toHaveLength(0);
+    expect(button(/건너뛰기/)).toBeTruthy();
+    cards()[1].click();
+    const name = renderReward().querySelector('.reward-cards .card.selected .card-name')!.textContent!;
+    expect(button(/카드 받고 계속/).textContent).toContain(name);
+    expect(run.player.deck.length).toBe(deckBefore);
+    button(/카드 받고 계속/).click();
     expect(run.player.deck.length).toBe(deckBefore + 1);
     expect(getScreen()).toBe('map');
   });
@@ -82,13 +104,13 @@ describe('엘리트 보상', () => {
   };
   const button = (label: RegExp) => [...renderReward().querySelectorAll('button')].find((b) => label.test(b.textContent ?? ''))!;
 
-  it('카드만 고르고 "계속"을 눌러도 유물을 챙긴다', () => {
+  it('카드만 고르고 "카드 받고 계속"을 눌러도 유물을 챙긴다', () => {
     const run = eliteReward(1235);
     const relicsBefore = run.player.relics.length;
     (renderReward().querySelector('.reward-cards .card:not(.disabled)') as HTMLElement).click();
-    expect(getScreen()).toBe('reward'); // 유물이 남아 있어 화면에 남는다
+    expect(getScreen()).toBe('reward');
     expect(button(/건너뛰기/)).toBeUndefined();
-    button(/^계속$/).click();
+    button(/카드 받고 계속/).click();
     expect(run.player.relics.length).toBe(relicsBefore + 1);
     expect(getScreen()).toBe('map');
   });
