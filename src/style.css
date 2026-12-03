@@ -289,6 +289,7 @@ button:disabled {
   justify-content: center;
   align-items: flex-start;
 }
+.map-guide-pin { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 .map-guide {
   position: fixed;
   bottom: 16px;
@@ -3445,21 +3446,23 @@ button:disabled {
   stroke-dasharray: none;
   opacity: 0.6;
 }
-.map-node.marked::before {
+/* 지도 핀 (src/map/route-pins.ts) — 핀까지 갈 수 있는 길을 형광펜처럼 칠한다 */
+.map-node.pinned::before {
   content: '📌';
   position: absolute;
   top: -12px;
   right: -10px;
   font-size: 16px;
-  z-index: 2;
+  z-index: 3;
   filter: drop-shadow(0 0 3px rgba(0,0,0,0.8));
 }
-.edge-line.marked {
-  stroke: var(--muted);
-  stroke-width: 2;
-  stroke-dasharray: 8 4;
-  opacity: 0.4;
+.map-node.route:not(.visited) {
+  border-color: #d8ff4a;
+  box-shadow: 0 0 0 3px rgba(216, 255, 74, 0.35), 0 0 16px 4px rgba(216, 255, 74, 0.45);
 }
+.map-node.route.boss { animation: none; }
+.edge-glow { stroke: transparent; stroke-width: 12; stroke-linecap: round; }
+.edge-glow.on { stroke: rgba(216, 255, 74, 0.38); filter: drop-shadow(0 0 4px rgba(216, 255, 74, 0.7)); }
 
 /* ────────────────────────────────────────────────────────────────
    Responsive — tablet and mobile
@@ -4483,6 +4486,11 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .account-nick-status { font-size: 12px; min-height: 16px; text-align: center; color: var(--muted); margin-top: -2px; }
 .account-nick-status.ok { color: var(--good, #6c6); }
 .account-nick-status.bad { color: var(--bad); }
+.cs-item--locked .cs-item-emoji { filter: grayscale(1) brightness(0.55); }
+.cs-item--locked .cs-item-name { color: var(--muted); }
+.cs-item-lock { color: var(--muted); }
+.cs-item-lockmark { color: var(--muted); }
+.cs-start-btn.cs-start-locked { background: var(--panel); border: 1px dashed var(--border); color: var(--muted); cursor: default; font-size: 14px; }
 .account-admin { margin-top: 10px; }
 .admin-nick-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
 .admin-nick-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }

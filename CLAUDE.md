@@ -46,6 +46,7 @@
 - 로그인은 Firebase Auth(게스트=익명·구글·이메일, src/sync/firebase.ts), 화면은 src/ui/account-ui.ts, 얇은 층은 src/account.ts. 닉네임·리더보드는 Cloudflare 함수가 Firebase 토큰을 직접 검증한다(functions/_lib/auth.ts, profile.ts). 콘솔 설정은 SYNC_SETUP.md "계정 로그인".
 - 테스트에서 진짜 Firebase에 로그인하지 않는다(운영 프로젝트에 계정이 생긴다). 단위 테스트는 firebase 모듈을 가짜로 바꾼다(src/ui/account-ui.test.ts).
 - 처음 실행이면 계정 화면이 먼저 뜬다. e2e는 e2e/storage-state.json, 봇·휴대폰 점검은 init 스크립트에서 `dod_account_seen`을 세워 건너뛴다. 새 자동 점검을 만들면 같이 세운다.
+- 처음엔 직업 셋만 열려 있다(src/class-unlocks.ts, 런을 끝낼수록 하나씩). 자동 점검(e2e·봇·휴대폰 점검·스토어 그림)은 `dod_all_classes`를 세워 열 직업을 다 쓴다. 새 자동 점검도 같이 세운다.
 
 ## 번역
 

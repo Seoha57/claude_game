@@ -5,6 +5,7 @@ import { uid } from './rng';
 import { getModifiers, unlockAfterWin } from './ascension';
 import { recordTowerClear, loadSavedDecks, TOWER_WAVES } from './tower';
 import { unlockedModes, modeName } from './mode-unlocks';
+import { unlockedClasses } from './class-unlocks';
 import type { GameMode } from './mode-unlocks';
 import type { SavedDeck } from './tower';
 import { recordRunStart, recordWin, recordTrueWin, recordLoss } from './stats';
@@ -135,8 +136,10 @@ export function setScreen(s: Screen): void {
         const opened = unlockAfterWin(runState.ascension);
         if (opened > 0) runState.unlockedAscension = opened;
         const modesBefore = unlockedModes();
+        const classesBefore = unlockedClasses();
         recordWin(runState.characterClass, runState.ascension);
         maybeShowModeToast(modesBefore);
+        maybeShowClassToast(classesBefore);
         checkWin(runState.characterClass, runState.ascension);
         maybeRecordDaily(runState, 'won');
         maybeShowUnlockToast(prev);
@@ -154,7 +157,9 @@ export function setScreen(s: Screen): void {
         // 챕터 3을 깨고 진엔딩에 도전하다 쓰러졌다. 이 런은 이미 승리로 셌으니 패배·데일리 덮어쓰기는 하지 않는다.
         recordHistory(runState, 'won');
       } else {
+        const classesBefore = unlockedClasses();
         recordLoss(runState.characterClass);
+        maybeShowClassToast(classesBefore);
         maybeRecordDaily(runState, 'lost');
         recordHistory(runState, 'lost');
       }
@@ -182,6 +187,20 @@ export function setScreen(s: Screen): void {
 function snapshotWins(): { wins: number; trueWins: number } {
   const s = loadStats();
   return { wins: s.totalWins + s.totalTrueWins, trueWins: s.totalTrueWins };
+}
+
+/** 이번 런으로 새로 열린 직업(class-unlocks.ts)을 알린다. 이름은 캐릭터 정의에서 읽는다. */
+function maybeShowClassToast(before: CharacterClass[]): void {
+  const news = unlockedClasses().filter((c) => !before.includes(c));
+  if (!news.length) return;
+  void import('./ui/character-select-ui').then(({ CHARACTERS }) => {
+    try {
+      showAchievementToast({
+        id: 'class_unlock_toast', emoji: '🔓', title: t('새 직업 해금!'),
+        description: news.map((c) => CHARACTERS.find((ch) => ch.id === c)?.name ?? c).join(' · '), category: 'progression',
+      });
+    } catch { /* ignore */ }
+  });
 }
 
 /** 이번 승리로 새로 열린 모드(mode-unlocks.ts)를 알린다 */

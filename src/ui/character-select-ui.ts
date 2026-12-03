@@ -7,6 +7,7 @@ import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
 import { getMastery } from '../stats';
+import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS } from '../class-unlocks';
 
 interface CharacterInfo {
   id: CharacterClass;
@@ -162,7 +163,7 @@ const LAST_CLASS_KEY = 'dod_last_class';
 function lastClass(): CharacterClass {
   try {
     const v = localStorage.getItem(LAST_CLASS_KEY) as CharacterClass | null;
-    if (v && CHARACTERS.some((c) => c.id === v)) return v;
+    if (v && CHARACTERS.some((c) => c.id === v) && isClassUnlocked(v)) return v;
   } catch { /* ignore */ }
   return 'swordmaster';
 }
@@ -195,10 +196,11 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     const list = el('div', { class: 'cs-list' });
     for (const ch of CHARACTERS) {
       const isSel = selected === ch.id;
+      const locked = !isClassUnlocked(ch.id);
       const item = el(
         'div',
         {
-          class: `cs-item${isSel ? ' cs-item--active' : ''}`,
+          class: `cs-item${isSel ? ' cs-item--active' : ''}${locked ? ' cs-item--locked' : ''}`,
           style: {
             borderColor: isSel ? ch.color : '',
             background: isSel ? `${ch.color}15` : '',
@@ -209,13 +211,17 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
         (() => { const s = el('span', { class: 'cs-item-emoji' }); s.innerHTML = CHARACTER_SVG[ch.id] ?? ch.emoji; return s; })(),
         el('div', { class: 'cs-item-info' },
           el('div', { class: 'cs-item-name' }, ch.name),
-          el('div', { class: 'cs-item-sub' }, ch.playstyle),
+          locked
+            ? (() => { const d = el('div', { class: 'cs-item-sub cs-item-lock' }); d.innerHTML = `${ic('lock')} ${CLASS_UNLOCK_RUNS[ch.id]}${t('판')}`; return d; })()
+            : el('div', { class: 'cs-item-sub' }, ch.playstyle),
         ),
         el('div', { class: 'cs-item-right' },
-          el('div', {
-            class: 'cs-item-diff',
-            style: { color: ch.difficulty === 1 ? 'var(--good)' : ch.difficulty === 2 ? 'var(--accent)' : 'var(--bad)' },
-          }, '★'.repeat(ch.difficulty) + '☆'.repeat(3 - ch.difficulty)),
+          locked
+            ? (() => { const d = el('div', { class: 'cs-item-diff cs-item-lockmark' }); d.innerHTML = ic('lock'); return d; })()
+            : el('div', {
+              class: 'cs-item-diff',
+              style: { color: ch.difficulty === 1 ? 'var(--good)' : ch.difficulty === 2 ? 'var(--accent)' : 'var(--bad)' },
+            }, '★'.repeat(ch.difficulty) + '☆'.repeat(3 - ch.difficulty)),
           (() => {
             const m = getMastery(ch.id);
             return el('div', {
@@ -324,8 +330,12 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     layout.appendChild(detail);
     wrapper.appendChild(layout);
 
-    // Start button
-    wrapper.appendChild(
+    // Start button — 잠긴 직업이면 대신 여는 조건 (class-unlocks.ts)
+    if (!isClassUnlocked(ch.id)) {
+      const lock = el('div', { class: 'cs-start-btn cs-start-locked' });
+      lock.innerHTML = `${ic('lock')} ${classLockText(ch.id)}`;
+      wrapper.appendChild(lock);
+    } else wrapper.appendChild(
       el('button', {
         class: 'cs-start-btn',
         style: { background: ch.color, borderColor: ch.color },

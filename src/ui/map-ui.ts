@@ -14,9 +14,11 @@ import { ENEMY_ART, resetCombatUiState } from './combat-ui';
 import { showBossIntro } from './splash-overlay';
 import { bossIntroFlavor } from '../content/lore';
 import { MAP_NODE_SVG, ic } from './art';
+import { routeFor, togglePin } from '../map/route-pins';
 
-const markedNodes = new Set<string>();
-let markedChapter = -1;
+// 핀 (src/map/route-pins.ts) — 이 런·챕터의 지도에서만 산다
+let pins: string[] = [];
+let pinKey = '';
 
 const COL_WIDTH = 120;
 const ROW_HEIGHT = 96;
@@ -26,8 +28,12 @@ const PADDING_Y = 60;
 
 export function renderMap(): HTMLElement {
   const run = getRun();
-  if (run.chapter !== markedChapter) { markedNodes.clear(); markedChapter = run.chapter; }
+  const key = `${run.seed}:${run.chapter}`;
+  if (key !== pinKey) { pins = []; pinKey = key; }
   const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
+  const origin = cur?.id ?? run.map.reduce((a, b) => (b.y < a.y ? b : a)).id;
+  let route = routeFor(run.map, origin, pins);
+  pins = route.pins;
   const accessibleIds = new Set<string>();
   if (cur) for (const n of cur.next) accessibleIds.add(n);
 
@@ -103,7 +109,11 @@ export function renderMap(): HTMLElement {
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
 
-  const edgesByPair = new Map<string, SVGLineElement>();
+  // 핀까지 가는 길의 형광펜 — 길 선 뒤에 굵고 흐린 선을 깔아 둔다
+  const glowLayer = document.createElementNS(svgNS, 'g');
+  glowLayer.setAttribute('class', 'map-route-glow');
+  svg.appendChild(glowLayer);
+  const glowByPair = new Map<string, SVGLineElement>();
   for (const n of run.map) {
     for (const nextId of n.next) {
       const nb = nodeById(run.map, nextId);
@@ -119,25 +129,34 @@ export function renderMap(): HTMLElement {
       const isAccEdge = run.currentNodeId === n.id && accessibleIds.has(nb.id);
       if (isTraveled) cls += ' traveled';
       else if (isAccEdge) cls += ' accessible';
-      if (!isTraveled && !isAccEdge && markedNodes.has(n.id) && markedNodes.has(nextId)) cls += ' marked';
       line.setAttribute('class', cls);
       svg.appendChild(line);
-      edgesByPair.set(`${n.id}|${nextId}`, line);
+      const glow = line.cloneNode() as SVGLineElement;
+      glow.setAttribute('class', 'edge-glow');
+      glowLayer.appendChild(glow);
+      glowByPair.set(`${n.id}|${nextId}`, glow);
     }
   }
   canvas.appendChild(svg);
 
   const nodeEls = new Map<string, HTMLElement>();
+  const originY = nodeById(run.map, origin).y;
 
-  const refreshMarks = () => {
-    for (const [key, line] of edgesByPair) {
-      const [a, b] = key.split('|');
-      const skip = line.classList.contains('traveled') || line.classList.contains('accessible');
-      line.classList.toggle('marked', !skip && markedNodes.has(a) && markedNodes.has(b));
-    }
+  const refreshRoute = () => {
+    for (const [k, glow] of glowByPair) glow.classList.toggle('on', route.edges.has(k));
     for (const [id, dom] of nodeEls) {
-      dom.classList.toggle('marked', markedNodes.has(id));
+      dom.classList.toggle('route', route.nodes.has(id) && nodeById(run.map, id).y > originY);
+      dom.classList.toggle('pinned', pins.includes(id));
     }
+  };
+  const pinAt = (id: string) => {
+    const before = pins.join();
+    pins = togglePin(run.map, origin, pins, id);
+    if (pins.join() === before) return false;
+    route = routeFor(run.map, origin, pins);
+    playSfx('click');
+    refreshRoute();
+    return true;
   };
 
   // Nodes
@@ -145,13 +164,7 @@ export function renderMap(): HTMLElement {
     const isAccessible = accessibleIds.has(n.id);
     const isCurrent = run.currentNodeId === n.id;
     const [x, y] = nodePos(n, height);
-    const marked = markedNodes.has(n.id);
-    const toggleMark = () => {
-      if (n.visited && !isCurrent) return;
-      if (markedNodes.has(n.id)) markedNodes.delete(n.id);
-      else markedNodes.add(n.id);
-      refreshMarks();
-    };
+    const toggleMark = () => { pinAt(n.id); };
     const shopBlocked = n.kind === 'shop' && !!run.dailyConfig?.noShop;
     let longPressed = false;
     const nodeEl = el(
@@ -159,13 +172,17 @@ export function renderMap(): HTMLElement {
       {
         class: `map-node ${n.kind} ${isAccessible ? 'accessible' : ''} ${
           n.visited && !isCurrent ? 'visited' : ''
-        } ${isCurrent ? 'current' : ''} ${marked ? 'marked' : ''} ${shopBlocked ? 'disabled' : ''}`,
+        } ${isCurrent ? 'current' : ''} ${shopBlocked ? 'disabled' : ''}`,
         style: { left: `${x}px`, top: `${y}px` },
+        'data-node': n.id,
+        'data-floor': n.y,
         'data-tooltip': shopBlocked ? `${t('상점 폐쇄')}\n${t('오늘의 도전')}: ${t('상점 이용 불가')}` : nodeLabel(n, run.chapter),
         // 상점 폐쇄 도전에서도 닫힌 상점은 지나갈 수 있다. 출구가 상점뿐인 칸이 흔해서(약 65% 지도) 막으면 런이 멈춘다.
         onClick: () => {
           if (longPressed) { longPressed = false; return; } // 길게 눌러 표시한 손을 뗀 것 — 들어가지 않는다
-          if (isAccessible) { playSfx('map_node'); enterNode(n); }
+          if (isAccessible) { playSfx('map_node'); enterNode(n); return; }
+          // 바로 갈 수 없는 위쪽 칸을 누르면 핀 — 그 칸까지 가는 길이 빛난다
+          pinAt(n.id);
         },
         onContextmenu: (e: Event) => { e.preventDefault(); if (!longPressed) toggleMark(); },
       },
@@ -186,18 +203,20 @@ export function renderMap(): HTMLElement {
     canvas.appendChild(nodeEl);
   }
 
+  refreshRoute();
   const board = el('div', { class: 'map-board' }, canvas);
 
-  // 현재 노드 위치로 스크롤: 시작 지점이면 맨 아래, 이후엔 가운데
-  if (cur) {
+  // 지금 칸을 화면 세로 가운데로 (2026-12-03 피드백). 시작 칸(맨 아래)·보스 앞(맨 위)도 가운데에 오게
+  // 지도 위아래에 화면 절반만큼 빈 자리를 둔다. 휴대폰은 지도를 줄여 그려서(transform) 실제 위치로 잰다.
+  const curEl = cur ? nodeEls.get(cur.id) : null;
+  if (curEl) {
     requestAnimationFrame(() => {
-      const [, curY] = nodePos(cur, height);
-      if (cur.y === 0) {
-        board.scrollTop = board.scrollHeight;
-      } else {
-        const targetScroll = curY - board.clientHeight / 2;
-        board.scrollTop = Math.max(0, targetScroll);
-      }
+      const half = Math.round(board.clientHeight / 2);
+      canvas.style.marginTop = `${half}px`;
+      canvas.style.marginBottom = `${half}px`;
+      const b = board.getBoundingClientRect();
+      const c = curEl.getBoundingClientRect();
+      board.scrollTop += (c.top + c.height / 2) - (b.top + board.clientHeight / 2);
     });
   }
 
@@ -221,6 +240,7 @@ export function renderMap(): HTMLElement {
       legend.appendChild(item);
     }
     guide.appendChild(el('div', { style: { fontWeight: 'bold', color: 'var(--accent)', marginBottom: '6px' } }, t(isTouchOnly() ? '노드를 눌러 이동하세요' : '노드를 클릭해서 이동하세요')));
+    guide.appendChild(el('div', { class: 'map-guide-pin' }, t('먼 칸을 누르면 핀이 꽂히고 그 칸까지 가는 길이 빛납니다.')));
     guide.appendChild(legend);
     const dismiss = el('button', {
       class: 'map-guide-close',

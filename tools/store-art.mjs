@@ -29,7 +29,7 @@ const PARTS = ['shots', 'feature', 'header', 'devicon', 'og'];
 const want = process.argv.slice(2).filter((a) => PARTS.includes(a));
 const parts = want.length ? want : PARTS;
 
-const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done', 'dod_hand_swiped'];
+const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done', 'dod_hand_swiped', 'dod_all_classes'];
 
 async function newPage(browser, opts, lang = 'ko', extra = {}) {
   const ctx = await browser.newContext(opts);

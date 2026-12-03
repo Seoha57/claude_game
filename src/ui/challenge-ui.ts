@@ -7,6 +7,7 @@ import type { CharacterClass, Screen } from '../types';
 import { CHARACTER_SVG, artEl, ic } from './art';
 import { t } from '../i18n';
 import { playSfx } from '../audio';
+import { isClassUnlocked } from '../class-unlocks';
 
 const CHARACTERS: { id: CharacterClass; name: string }[] = [
   { id: 'swordmaster', name: '검사' },
@@ -47,6 +48,8 @@ export function renderChallenge(): HTMLElement {
     wrapper.appendChild(el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '6px' } }, t('캐릭터')));
     const charRow = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '16px', maxWidth: '400px' } });
     for (const c of CHARACTERS) {
+      // 잠긴 직업은 챌린지에서도 못 고른다 (class-unlocks.ts). 친구가 보낸 링크는 따로 막지 않는다.
+      if (!isClassUnlocked(c.id)) continue;
       const active = selectedChar === c.id;
       const btn = el('button', {
         style: {

@@ -349,6 +349,8 @@ const EN: Record<string, string> = {
   // ── 동기화 ──
   '여러 기기에서 같은 진행도를 공유합니다.': 'Sync progress across devices.',
   '백업·동기화': 'Backup & Sync',
+  '런을 {n}번 끝내면 열립니다 ({k}/{n})': 'Unlocks after finishing {n} runs ({k}/{n})',
+  '새 직업 해금!': 'New class unlocked!',
   '로그인하면(게스트도 됩니다) 기기 사이에 진행이 자동으로 동기화됩니다.': 'Sign in (guest works too) and your progress syncs between devices automatically.',
   '계정으로 자동 동기화 중': 'Auto-syncing with your account',
   '계정 관리': 'Manage account',
@@ -421,6 +423,7 @@ const EN: Record<string, string> = {
   '육체의 열쇠': 'Key of Body',
   '노드를 클릭해서 이동하세요': 'Click a node to move',
   '노드를 눌러 이동하세요': 'Tap a node to move',
+  '먼 칸을 누르면 핀이 꽂히고 그 칸까지 가는 길이 빛납니다.': 'Tap a far node to pin it and light up the paths there.',
   '상점 폐쇄': 'Shop Closed',
   '상점 이용 불가': 'Shop unavailable',
   '몬스터와 싸워 골드와 카드 보상을 획득합니다.': 'Fight monsters for gold and card rewards.',
