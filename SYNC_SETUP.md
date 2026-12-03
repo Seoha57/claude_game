@@ -112,8 +112,16 @@ Cloudflare KV 무료 티어:
 | 키 | 내용 |
 |---|---|
 | `profile:<uid>` | `{ nickname, createdAt }` — 계정마다 한 번, 고정 |
-| `nick:<소문자 닉네임>` | 그 닉네임을 가진 uid (중복 막기) |
+| `nick:<소문자 닉네임>` | 그 닉네임을 가진 uid (중복 막기). `!blocked`면 운영자가 막은 이름 |
 | `leaderboard:v2:endless`, `leaderboard:v2:tower` | 계정 리더보드 (계정마다 최고 기록 하나) |
 | `leaderboard:top`, `leaderboard:tower` | 예전 자유 닉네임 판. 화면에는 안 나오고 보관만 한다 |
 
 닉네임을 바꿔 줘야 할 일이 생기면(욕설 등) KV에서 `profile:<uid>`와 `nick:<예전>`을 지우면 그 계정이 다음에 새로 정한다.
+
+### 닉네임 관리 (2026-12-03)
+
+이미 정해진 나쁜 닉네임은 게임의 **계정 화면 → 닉네임 관리**에서 지운다. 관리자 계정(`functions/_lib/admin.ts`와 `src/account.ts`의 `ADMIN_UIDS`, 게스트 제외)으로 로그인했을 때만 보이고, 서버도 그 uid의 토큰만 받는다(`/api/admin/nicknames`).
+- **지우기**: 프로필과 이름을 비운다. 그 사람은 다음에 계정 화면에서 새 닉네임을 정한다. 리더보드 기록은 남고 이름만 `—`으로 가렸다가, 새로 정하면 그 이름으로 바뀐다.
+- **지우고 막기**: 위와 같고, 그 이름을 아무도(본인도) 다시 못 쓴다.
+- 목록은 지금 거르기 규칙(`nickname-words.ts`)에 걸리는 이름을 위에 보인다. 목록에 없던 말이면 지운 뒤 `nickname-words.ts`에도 넣는다.
+

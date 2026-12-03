@@ -26,6 +26,7 @@ const fake = vi.hoisted(() => {
 });
 vi.mock('../sync/firebase', () => fake.mod);
 
+const ADMIN = 'WsThF2tS1dfjv6LLMl7L5veKfmE3';
 const server = { nick: new Map<string, string>(), banned: ['씨발놈'] };
 function fakeFetch() {
   return vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -36,6 +37,17 @@ function fakeFetch() {
       if (!uid) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
       server.nick.delete(uid);
       return new Response(JSON.stringify({ ok: true, removed: 0 }));
+    }
+    if (url === '/api/admin/nicknames') {
+      if (uid !== ADMIN) return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 });
+      if (init.method === 'POST') {
+        const { uid: target } = JSON.parse(String(init.body));
+        const nickname = server.nick.get(target)!;
+        server.nick.delete(target);
+        return new Response(JSON.stringify({ nickname, renamed: 2 }));
+      }
+      const profiles = [...server.nick].map(([u, nickname]) => ({ uid: u, nickname, createdAt: 0, flag: nickname === '운영자김씨' ? 'reserved' : null }));
+      return new Response(JSON.stringify({ profiles }));
     }
     if (url === '/api/profile/check') {
       if (!uid) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
@@ -272,6 +284,42 @@ describe('계정 삭제', () => {
     const { openAccount } = await import('./account-ui');
     openAccount('title', { deleteOpen: true });
     expect((await screen()).textContent).toContain('먼저 그 계정으로 로그인');
+  });
+});
+
+// 2026-12-03: 이미 정해진 나쁜 닉네임을 지울 방법이 없었다
+describe('닉네임 관리 (관리자 계정에만)', () => {
+  it('다른 계정·게스트에는 칸이 없다', async () => {
+    fake.state.user = { uid: ADMIN, isAnonymous: true, kind: 'anonymous' };
+    server.nick.set(ADMIN, '손님');
+    const { refreshAccount } = await import('../account');
+    await refreshAccount();
+    expect(btn(await screen(), '닉네임 관리')).toBeUndefined();
+    fake.state.user = { uid: 'x', isAnonymous: false, email: 'a@b.c', kind: 'google.com' };
+    server.nick.set('x', '일반인');
+    await refreshAccount();
+    expect(btn(await screen(), '닉네임 관리')).toBeUndefined();
+  });
+
+  it('관리자: 목록에서 걸리는 이름을 보고 지운다', async () => {
+    fake.state.user = { uid: ADMIN, isAnonymous: false, email: 'a@b.c', kind: 'google.com' };
+    server.nick.set(ADMIN, '운영');
+    server.nick.set('u2', '운영자김씨');
+    const { refreshAccount } = await import('../account');
+    await refreshAccount();
+    btn(await screen(), '닉네임 관리').click();
+    for (let i = 0; i < 4; i++) await flush();
+    let root = await screen();
+    const rows = [...root.querySelectorAll('.admin-nick-row')];
+    expect(rows.map((r) => r.querySelector('b')?.textContent)).toEqual(['운영', '운영자김씨']);
+    const bad = rows.find((r) => r.classList.contains('flagged'))!;
+    expect(bad.textContent).toContain('예약어');
+    [...bad.querySelectorAll('button')].find((b) => b.textContent === '지우기')!.click();
+    for (let i = 0; i < 6; i++) await flush();
+    root = await screen();
+    expect(root.textContent).toContain('"운영자김씨"을(를) 지웠습니다');
+    expect([...root.querySelectorAll('.admin-nick-row b')].map((b) => b.textContent)).toEqual(['운영']);
+    btn(root, '닉네임 관리 닫기').click();
   });
 });
 

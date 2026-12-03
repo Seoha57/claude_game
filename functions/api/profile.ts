@@ -23,7 +23,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!user) return errorResponse('unauthorized', 401);
   let body: any;
   try { body = await request.json(); } catch { return errorResponse('invalid json'); }
-  const res = await claimNickname(env.SYNC_KV, user.uid, body?.nickname, Date.now());
+  const res = await claimNickname(env.SYNC_KV, user.uid, body?.nickname, Date.now(), Object.values(LB_KEYS));
   if ('error' in res) return errorResponse(res.error, res.error === 'taken' || res.error === 'already_set' ? 409 : 400);
   return jsonResponse({ nickname: res.profile.nickname });
 };

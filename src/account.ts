@@ -151,3 +151,33 @@ export async function submitLeaderboard(body: Record<string, unknown>): Promise<
     return { error: 'network' };
   }
 }
+
+// ── 닉네임 관리 (2026-12-03, 서버 functions/_lib/admin.ts) ──
+/** 관리자 계정 uid. 서버 functions/_lib/admin.ts의 ADMIN_UIDS와 같아야 한다(유닛 테스트가 본다). 화면에 칸을 보일지만 정한다 — 막는 건 서버다. */
+export const ADMIN_UIDS: readonly string[] = ['WsThF2tS1dfjv6LLMl7L5veKfmE3'];
+
+export function isAdminAccount(acc: AccountInfo | null): boolean {
+  return !!acc && acc.kind !== 'anonymous' && ADMIN_UIDS.includes(acc.uid);
+}
+
+export interface AdminProfile { uid: string; nickname: string; createdAt: number; flag: 'reserved' | 'banned' | null }
+
+export async function adminListNicknames(): Promise<AdminProfile[] | { error: string }> {
+  try {
+    const res = await authedFetch('/api/admin/nicknames');
+    const body = await res.json() as { profiles?: AdminProfile[]; error?: string };
+    return res.ok && body.profiles ? body.profiles : { error: body.error ?? 'network' };
+  } catch {
+    return { error: 'network' };
+  }
+}
+
+export async function adminResetNickname(uid: string, block: boolean): Promise<{ nickname: string; renamed: number } | { error: string }> {
+  try {
+    const res = await authedFetch('/api/admin/nicknames', { method: 'POST', body: JSON.stringify({ uid, block }) });
+    const body = await res.json() as { nickname?: string; renamed?: number; error?: string };
+    return res.ok && body.nickname ? { nickname: body.nickname, renamed: body.renamed ?? 0 } : { error: body.error ?? 'network' };
+  } catch {
+    return { error: 'network' };
+  }
+}

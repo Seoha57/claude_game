@@ -4483,6 +4483,16 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .account-nick-status { font-size: 12px; min-height: 16px; text-align: center; color: var(--muted); margin-top: -2px; }
 .account-nick-status.ok { color: var(--good, #6c6); }
 .account-nick-status.bad { color: var(--bad); }
+.account-admin { margin-top: 10px; }
+.admin-nick-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
+.admin-nick-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+.admin-nick-row.flagged { border-color: var(--bad); }
+.admin-nick-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; font-size: 13px; }
+.admin-nick-info b { word-break: break-all; }
+.admin-nick-flag { color: var(--bad); font-size: 11px; }
+.admin-nick-date { color: var(--muted); font-size: 11px; }
+.admin-nick-btns { display: flex; flex-shrink: 0; }
+.admin-nick-btns .account-link-btn { font-size: 12px; padding: 4px; }
 .account-msg { color: var(--accent); font-size: 13px; min-height: 18px; max-width: 360px; text-align: center; line-height: 1.5; margin: 4px 0; }
 .account-note { color: var(--muted); font-size: 12px; max-width: 360px; text-align: center; margin: 6px 0; }
 .account-warn { color: var(--bad); font-size: 12px; line-height: 1.5; text-align: center; }

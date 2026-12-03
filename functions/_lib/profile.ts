@@ -15,6 +15,9 @@ const NICK_RE = /^[0-9A-Za-z가-힣_]+$/;
 
 export interface Profile { nickname: string; createdAt: number }
 
+/** nick:<이름>에 이 값이 있으면 운영자가 막은 이름이다 — 아무도 못 쓴다 (admin.ts resetNickname) */
+export const BLOCKED_NICK = '!blocked';
+
 interface Kv {
   get(key: string): Promise<string | null>;
   put(key: string, value: string): Promise<void>;
@@ -48,6 +51,7 @@ export async function previewNickname(kv: Kv, uid: string, raw: unknown): Promis
   const existing = await getProfile(kv, uid);
   if (existing) return { error: 'already_set' };
   const owner = await kv.get(`nick:${nicknameKey(checked.nickname)}`);
+  if (owner === BLOCKED_NICK) return { error: 'reserved' };
   if (owner && owner !== uid) return { error: 'taken' };
   return { ok: true, nickname: checked.nickname };
 }
@@ -57,21 +61,41 @@ export async function getProfile(kv: Kv, uid: string): Promise<Profile | null> {
   return raw ? JSON.parse(raw) as Profile : null;
 }
 
-/** 닉네임을 정한다. 이미 정했으면 바꿀 수 없다. */
-export async function claimNickname(kv: Kv, uid: string, raw: unknown, now: number): Promise<{ profile: Profile } | { error: NickError }> {
+/**
+ * 닉네임을 정한다. 이미 정했으면 바꿀 수 없다.
+ * boards를 주면 그 계정의 리더보드 기록 이름도 새 닉네임으로 바꾼다 — 운영자가 닉네임을 지운 뒤
+ * 새로 정하는 경우다(그동안 기록 이름은 가려져 있었다).
+ */
+export async function claimNickname(kv: Kv, uid: string, raw: unknown, now: number, boards: readonly string[] = []): Promise<{ profile: Profile } | { error: NickError }> {
   const checked = checkNickname(raw);
   if ('error' in checked) return checked;
   const existing = await getProfile(kv, uid);
   if (existing) return existing.nickname === checked.nickname ? { profile: existing } : { error: 'already_set' };
   const key = `nick:${nicknameKey(checked.nickname)}`;
   const owner = await kv.get(key);
+  if (owner === BLOCKED_NICK) return { error: 'reserved' };
   if (owner && owner !== uid) return { error: 'taken' };
   await kv.put(key, uid);
   // 거의 동시에 같은 이름을 잡은 사람이 있으면 마지막에 쓴 쪽이 남는다 — 다시 읽어 내 것인지 본다
   if ((await kv.get(key)) !== uid) return { error: 'taken' };
   const profile: Profile = { nickname: checked.nickname, createdAt: now };
   await kv.put(`profile:${uid}`, JSON.stringify(profile));
+  if (boards.length) await renameBoardEntries(kv, uid, boards, profile.nickname);
   return { profile };
+}
+
+/** 리더보드에서 그 계정 기록의 이름을 바꾼다. 바꾼 개수. */
+export async function renameBoardEntries(kv: Kv, uid: string, boards: readonly string[], nickname: string): Promise<number> {
+  let n = 0;
+  for (const board of boards) {
+    const raw = await kv.get(board);
+    if (!raw) continue;
+    const list = JSON.parse(raw) as { uid?: string; nickname: string }[];
+    let changed = false;
+    for (const e of list) if (e.uid === uid && e.nickname !== nickname) { e.nickname = nickname; changed = true; n++; }
+    if (changed) await kv.put(board, JSON.stringify(list));
+  }
+  return n;
 }
 
 /**

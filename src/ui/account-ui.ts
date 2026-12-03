@@ -9,8 +9,9 @@ import { t } from '../i18n';
 import { playSfx } from '../audio';
 import {
   cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount, checkNicknameAvailable,
+  isAdminAccount, adminListNicknames, adminResetNickname,
 } from '../account';
-import type { NicknameError } from '../account';
+import type { NicknameError, AdminProfile } from '../account';
 import type { Screen } from '../types';
 
 let returnTo: Screen = 'title';
@@ -33,6 +34,11 @@ let nickDraft = '';
 let nickStatus: { name: string; result: 'checking' | 'ok' | NicknameError } | null = null;
 let nickTimer: ReturnType<typeof setTimeout> | null = null;
 const NICK_CHECK_DELAY = 400;
+
+// 닉네임 관리 칸 (관리자 계정에만, 2026-12-03)
+let adminOpen = false;
+let adminList: AdminProfile[] | 'loading' | null = null;
+let adminMsg = '';
 
 /** 계정 화면을 연다. 닫으면 from 화면으로 돌아간다. */
 export function openAccount(from: Screen = getScreen(), opts: { deleteOpen?: boolean } = {}): void {
@@ -310,6 +316,8 @@ export function renderAccount(): HTMLElement {
     wrapper.appendChild(box);
   }
 
+  if (isAdminAccount(acc)) wrapper.appendChild(adminPanel());
+
   wrapper.appendChild(el('button', {
     class: 'account-link-btn danger',
     onClick: () => {
@@ -323,4 +331,57 @@ export function renderAccount(): HTMLElement {
   if (!deleteOpen) wrapper.appendChild(el('button', { class: 'account-link-btn danger', onClick: () => { deleteOpen = true; rerender(); } }, t('계정 삭제')));
   wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
   return wrapper;
+}
+
+function loadAdminList(): void {
+  adminList = 'loading';
+  rerender();
+  void adminListNicknames().then((r) => {
+    if (Array.isArray(r)) { adminList = r; }
+    else { adminList = null; adminMsg = r.error === 'forbidden' ? t('관리자 계정이 아닙니다.') : t('네트워크 오류 — 연결을 확인해 주세요.'); }
+    rerender();
+  });
+}
+
+/** 닉네임 관리 — 걸리는 이름이 위에. 지우면 그 사람은 다음에 새로 정한다. 리더보드 기록은 남고 이름만 가린다. */
+function adminPanel(): HTMLElement {
+  const box = el('div', { class: 'account-col account-admin' });
+  box.appendChild(el('button', {
+    class: 'account-btn',
+    onClick: () => { adminOpen = !adminOpen; adminMsg = ''; if (adminOpen) loadAdminList(); else rerender(); },
+  }, adminOpen ? t('닉네임 관리 닫기') : t('닉네임 관리')));
+  if (!adminOpen) return box;
+  if (adminMsg) box.appendChild(el('div', { class: 'account-msg' }, adminMsg));
+  if (adminList === 'loading') { box.appendChild(el('div', { class: 'account-note' }, t('잠시만요...'))); return box; }
+  if (!adminList) return box;
+  const flagged = adminList.filter((p) => p.flag).length;
+  box.appendChild(el('div', { class: 'account-note' },
+    t('닉네임 {n}개 · 지금 기준으로 걸리는 이름 {m}개').replace('{n}', String(adminList.length)).replace('{m}', String(flagged))));
+  const list = el('div', { class: 'admin-nick-list' });
+  for (const p of adminList) {
+    const row = el('div', { class: `admin-nick-row${p.flag ? ' flagged' : ''}` });
+    const info = el('div', { class: 'admin-nick-info' });
+    info.appendChild(el('b', {}, p.nickname));
+    if (p.flag) info.appendChild(el('span', { class: 'admin-nick-flag' }, p.flag === 'banned' ? t('욕설') : t('예약어')));
+    info.appendChild(el('span', { class: 'admin-nick-date' }, new Date(p.createdAt).toLocaleDateString()));
+    row.appendChild(info);
+    const act = (block: boolean) => () => {
+      const q = block
+        ? t('"{n}"을(를) 지우고 이 이름을 아무도 못 쓰게 막을까요?')
+        : t('"{n}"을(를) 지울까요? 그 사람은 다음에 새 닉네임을 정합니다.');
+      if (!confirm(q.replace('{n}', p.nickname))) return;
+      void adminResetNickname(p.uid, block).then((r) => {
+        adminMsg = 'error' in r ? `${t('지우지 못했습니다.')} (${r.error})`
+          : t('"{n}"을(를) 지웠습니다. 리더보드 기록 {m}개의 이름을 가렸습니다.').replace('{n}', r.nickname).replace('{m}', String(r.renamed));
+        loadAdminList();
+      });
+    };
+    const btns = el('div', { class: 'admin-nick-btns' });
+    btns.appendChild(el('button', { class: 'account-link-btn danger', onClick: act(false) }, t('지우기')));
+    btns.appendChild(el('button', { class: 'account-link-btn danger', onClick: act(true) }, t('지우고 막기')));
+    row.appendChild(btns);
+    list.appendChild(row);
+  }
+  box.appendChild(list);
+  return box;
 }
