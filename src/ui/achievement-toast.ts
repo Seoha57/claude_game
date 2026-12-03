@@ -3,9 +3,15 @@ import type { AchievementDef } from '../achievements';
 import { playSfx } from '../audio';
 import { ic } from './art';
 import { t } from '../i18n';
+import { getScreen } from '../state';
 
+// 위치: 전투 중엔 위(아래는 손패), 그 밖의 화면은 아래. 2026-12-03까지 늘 위에 떠서 승리·패배·
+// 챕터 클리어 화면 제목을 덮었다 — 도전과제는 바로 그 순간(첫 승리, 첫 패배) 가장 많이 터진다.
+// 같이 터지면 같은 자리에 겹쳐 하나만 보였으므로 떠 있는 것 위·아래로 쌓는다.
 export function showAchievementToast(def: AchievementDef): void {
-  const toast = el('div', { class: 'achievement-toast' });
+  let bottom = false;
+  try { bottom = getScreen() !== 'combat'; } catch { /* 화면 상태가 없으면 위 */ }
+  const toast = el('div', { class: `achievement-toast${bottom ? ' at-bottom' : ''}` });
   toast.appendChild(el('div', { class: 'toast-emoji' }, def.emoji));
   const content = el(
     'div',
@@ -14,6 +20,10 @@ export function showAchievementToast(def: AchievementDef): void {
     el('div', { class: 'toast-title' }, def.title),
   );
   toast.appendChild(content);
+  const live = [...document.querySelectorAll<HTMLElement>('.achievement-toast:not(.fade-out)')]
+    .filter((x) => x.classList.contains('at-bottom') === bottom);
+  const offset = live.reduce((sum, x) => sum + x.offsetHeight + 8, 0);
+  if (offset) toast.style.setProperty('--stack', `${offset}px`);
   document.body.appendChild(toast);
   playSfx('relic');
   setTimeout(() => toast.classList.add('fade-out'), 2800);

@@ -12,6 +12,10 @@ interface TutorialStep {
   action?: string;
 }
 
+function isNarrow(): boolean {
+  try { return matchMedia('(max-width: 600px)').matches; } catch { return false; }
+}
+
 function combatSteps(): TutorialStep[] {
   return [
     {
@@ -26,6 +30,13 @@ function combatSteps(): TutorialStep[] {
       text: t('카드를 누르면 사용합니다. 주황색은 공격, 파란색은 방어, 보라색은 효과 카드입니다.'),
       position: 'top',
     },
+    // 휴대폰은 손패가 화면보다 넓어 옆으로 밀어 넘긴다 (2026-12-03)
+    ...(isNarrow() ? [{
+      target: '.hand-cards',
+      title: t('손패 넘기기'),
+      text: t('카드가 화면보다 많으면 손패를 옆으로 밀어 나머지 카드를 볼 수 있습니다.'),
+      position: 'top' as const,
+    }] : []),
     {
       target: '.hand-cards',
       title: t('카드 타게팅'),

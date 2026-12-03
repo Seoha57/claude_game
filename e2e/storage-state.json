@@ -4,7 +4,8 @@
     {
       "origin": "http://127.0.0.1:4173",
       "localStorage": [
-        { "name": "dod_account_seen", "value": "1" }
+        { "name": "dod_account_seen", "value": "1" },
+        { "name": "dod_hand_swiped", "value": "1" }
       ]
     }
   ]

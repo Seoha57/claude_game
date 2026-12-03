@@ -9,7 +9,7 @@ import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { getEffectiveDef } from '../content/cards';
 import { isCurseLike } from './deck-overlay';
 import type { RunState } from '../types';
-import { CHARACTER_SVG, CHAR_NAMES, artEl, ic } from './art';
+import { CHARACTER_SVG, CHAR_NAMES, RELIC_SVG, artEl, ic } from './art';
 import { saveDeckButton } from './tower-ui';
 import { isModeUnlocked, modeLockText } from '../mode-unlocks';
 import type { GameMode } from '../mode-unlocks';
@@ -102,14 +102,17 @@ export function renderChapterClear(): HTMLElement {
             rebuild();
           },
         },
-        el('div', { style: { fontWeight: 'bold', marginBottom: '8px' } }, relic.name),
-        el('div', { style: { fontSize: '12px', color: 'var(--muted)', lineHeight: '1.5' } }, relic.description),
-        ...(isOwned ? [] : [synergyHintEl(relic.id, run.player.relics)].filter((x): x is HTMLElement => !!x)),
-        isOwned
-          ? el('div', { style: { color: 'var(--good)', fontSize: '12px', marginTop: '8px' } }, `✓ ${t('획득')}`)
-          : isTentative
-          ? el('div', { style: { color: 'var(--good)', fontSize: '12px', marginTop: '8px' } }, `◉ ${t('선택중')}`)
-          : el('div'),
+        (() => { const d = el('div', { class: 'brc-icon' }); d.innerHTML = RELIC_SVG[relic.id] ?? ic('gem'); return d; })(),
+        el('div', { class: 'brc-body' },
+          el('div', { style: { fontWeight: 'bold', marginBottom: '8px' } }, relic.name),
+          el('div', { style: { fontSize: '12px', color: 'var(--muted)', lineHeight: '1.5' } }, relic.description),
+          ...(isOwned ? [] : [synergyHintEl(relic.id, run.player.relics)].filter((x): x is HTMLElement => !!x)),
+          isOwned
+            ? el('div', { style: { color: 'var(--good)', fontSize: '12px', marginTop: '8px' } }, `✓ ${t('획득')}`)
+            : isTentative
+            ? el('div', { style: { color: 'var(--good)', fontSize: '12px', marginTop: '8px' } }, `◉ ${t('선택중')}`)
+            : el('div'),
+        ),
       );
       relicRow.appendChild(card);
     }

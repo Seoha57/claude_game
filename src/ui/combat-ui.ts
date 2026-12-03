@@ -74,6 +74,7 @@ function hpTrailEl(key: string, pct: number): HTMLElement | null {
 
 export function resetCombatUiState(): void {
   hpTrail.clear();
+  handNudged = false;
   selectedCardUid = null;
   selectedPotionId = null;
   hoveredCardUid = null;
@@ -650,6 +651,25 @@ function buildAudioPanel(): HTMLElement {
 
 // Preserve hand scroll position across rerenders
 let savedHandScroll = 0;
+
+// 손패 넘기기 알림 — 휴대폰에선 손패 5장 중 3장 반만 보이고 나머지는 옆으로 밀어야 나온다.
+// 처음 하는 사람은 카드가 3장뿐인 줄 안다(2026-12-03 첫 실행 따라가기). 손패가 넘치는 전투의 첫 턴에
+// 살짝 밀었다 되돌려 보여 준다. 한 번이라도 손으로 밀어 봤으면 그 뒤론 안 한다.
+const HAND_SWIPED_KEY = 'dod_hand_swiped';
+let handNudged = false;
+function handSwipedBefore(): boolean {
+  try { return localStorage.getItem(HAND_SWIPED_KEY) === '1'; } catch { return true; }
+}
+function maybeNudgeHand(hand: HTMLElement, state: CombatState): void {
+  if (handNudged || state.turn !== 1 || handSwipedBefore()) return;
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch { return; }
+  setTimeout(() => {
+    if (handNudged || !hand.isConnected || hand.scrollWidth <= hand.clientWidth + 20 || hand.scrollLeft > 0) return;
+    handNudged = true;
+    hand.scrollTo({ left: 80, behavior: 'smooth' });
+    setTimeout(() => { if (hand.isConnected) hand.scrollTo({ left: 0, behavior: 'smooth' }); }, 650);
+  }, 900);
+}
 /** 적 칸 세로 스크롤 자리 (전투가 바뀌면 버린다) */
 let savedTopScroll: { state: CombatState; y: number } | null = null;
 // Track which card UIDs were in hand last render — newly drawn cards animate in
@@ -658,6 +678,8 @@ let previousHandUids = new Set<string>();
 function renderHand(state: CombatState): HTMLElement {
   const hand = el('div', { class: 'combat-bottom' });
   hand.addEventListener('scroll', () => { savedHandScroll = hand.scrollLeft; });
+  // 손가락으로 밀었으면 알림은 이제 그만
+  hand.addEventListener('touchmove', () => { try { localStorage.setItem(HAND_SWIPED_KEY, '1'); } catch { /* noop */ } }, { passive: true, once: true });
   const inner = el('div', { class: 'hand-cards' });
   const newHandUids = new Set<string>();
   state.player.hand.forEach((c, i) => {
@@ -690,7 +712,7 @@ function renderHand(state: CombatState): HTMLElement {
   hand.appendChild(inner);
   previousHandUids = newHandUids;
   // Restore on next frame so the layout is settled
-  requestAnimationFrame(() => { hand.scrollLeft = savedHandScroll; });
+  requestAnimationFrame(() => { hand.scrollLeft = savedHandScroll; maybeNudgeHand(hand, state); });
   return hand;
 }
 

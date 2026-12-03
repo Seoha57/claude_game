@@ -1617,6 +1617,8 @@ const EN: Record<string, string> = {
   '모든 적에게 18 데미지': '18 damage to ALL enemies',
   '막음': 'blocked',
   '막음 {n}': 'Blocked {n}',
+  '손패 넘기기': 'Swipe Your Hand',
+  '카드가 화면보다 많으면 손패를 옆으로 밀어 나머지 카드를 볼 수 있습니다.': 'When your hand is wider than the screen, swipe it sideways to see the rest of your cards.',
 
   // 무한 던전 규칙
   '무한 던전에서는 흡혈 회복이 카드에 적힌 수치까지만입니다.': 'In the Endless Dungeon, lifesteal heals no more than the number on the card.',
