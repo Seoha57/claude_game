@@ -18,9 +18,11 @@ test('영어 모드에서 카드·유물이 영어로 보인다', async ({ page 
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.waitForTimeout(800);
 
-  // 유물 이름 (지도 머리 유물 칩 — 2026-12-03부터 그림 칩이고 이름·설명은 누르면 뜨는 설명에 있다)
-  await expect(page.locator('.map-relics [data-tooltip^="Burning Blood"]')).toHaveCount(1);
-  await expect(page.locator('.map-relics [data-tooltip^="Retribution Mail"]')).toHaveCount(1);
+  // 유물 이름 (2026-12-03부터 지도 머리는 "Relics N" 버튼 → 목록 팝업)
+  await page.locator('.relic-summary-btn').click();
+  await expect(page.locator('.relic-list-overlay').getByText('Burning Blood', { exact: true })).toBeVisible();
+  await expect(page.locator('.relic-list-overlay').getByText('Retribution Mail', { exact: true })).toBeVisible();
+  await page.locator('.relic-list-overlay .rl-close').click();
 
   await page.getByText(/Deck \d+/).first().click();
   await page.waitForTimeout(600);
