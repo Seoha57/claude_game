@@ -64,7 +64,10 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   // 저장 칸 셋이 꽉 찬 채 승리 화면에서 덱 저장 → 덮어쓸 칸 고르기
   'win_save_full',
   // 계정 (2026-12-02): 로그인 전(이메일 칸 펼침), 게스트 닉네임 정하기, 게스트(잇기 칸)
-  'account', 'account_nick', 'account_guest'];
+  'account', 'account_nick', 'account_guest',
+  // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
+  // 지도 유물 목록 팝업(#app 밖 body에 붙는다). 팝업이 다음 화면에 남지 않게 맨 끝에 둔다.
+  'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics'];
 
 const slug = (s) => s.replace(/[^A-Za-z0-9]/g, '');
 
@@ -89,7 +92,7 @@ async function worker(engineName, devices, url) {
     for (const screen of SCREENS) {
       const res = await page.evaluate(gotoAndInspect, screen).catch((e) => ({ error: String(e).slice(0, 160) }));
       await page.screenshot({ path: `${OUT}/${lang}-${slug(dev)}-${screen}.png`, fullPage: true }).catch(() => {});
-      if (screen.startsWith('combat') && cfg.hasTouch) res.touch = await touchPlay(page);
+      if (['combat', 'combat_crowded'].includes(screen) && cfg.hasTouch) res.touch = await touchPlay(page);
       report.push({ engine: engineName, device: dev, lang, screen, ...res });
     }
     if (errors.length) report.push({ engine: engineName, device: dev, lang, pageErrors: [...new Set(errors)] });
@@ -106,11 +109,12 @@ async function gotoAndInspect(screen) {
   const state = await import('/src/state.ts');
   const combat = await import('/src/combat/combat.ts');
   const i18n = await import('/src/i18n.ts');
+  document.querySelectorAll('body > .relic-list-overlay').forEach((e) => e.remove());
   state.startNewRun(1234, 0, 'swordmaster');
   const run = state.getRun();
   const stand = (kind) => { const n = run.map.find((m) => m.kind === kind) ?? run.map[1]; n.kind = kind; run.currentNodeId = n.id; run.floor = n.y; };
   if (screen === 'combat') state.setCombat(combat.startCombat(run.player, ['jaw_worm', 'cultist'], 7));
-  if (screen === 'combat_crowded') {
+  if (screen === 'combat_crowded' || screen.startsWith('combat_potion')) {
     run.player.potions = ['fire_potion', 'health_potion', 'block_potion'];
     const cs = combat.startCombat(run.player, ['cultist', 'jaw_worm', 'fungi_beast'], 7);
     const st = { vulnerable: 3, poison: 12, weak: 2, burn: 4, strength: 5, metallicize: 4, freeze: 1 };
@@ -119,6 +123,12 @@ async function gotoAndInspect(screen) {
     state.setCombat(cs);
   }
   if (['reward', 'shop', 'rest', 'event'].includes(screen)) stand(screen);
+  if (screen === 'reward_selected') stand('reward');
+  if (screen === 'map_relics') {
+    // 시너지 둘이 켜지고 하나는 짝을 기다리는 유물 여덟 개 — 목록이 화면보다 길다
+    run.player.relics = ['burning_blood', 'meat_on_the_bone', 'storm_banner', 'storm_core', 'vajra', 'anchor', 'hourglass', 'bag_of_marbles'];
+    localStorage.setItem('dod_map_guide_done', '1');
+  }
   if (screen.startsWith('endless')) run.endless = { wave: 12, score: 0 };
   if (screen.startsWith('tower') || screen === 'leaderboard_tower' || screen === 'win_save_full') {
     localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } }));
@@ -136,7 +146,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
+  const REAL_SCREEN = { account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));
@@ -146,6 +156,11 @@ async function gotoAndInspect(screen) {
   if (screen === 'account') { [...document.querySelectorAll('.account-btn')].find((b) => /이메일|Email/.test(b.textContent))?.click(); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'win_save_full') { document.querySelector('.deck-save-btn')?.click(); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'tower_result_cards') { document.querySelectorAll('.growth-option')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
+  const tap = async (sel, i = 0) => { document.querySelectorAll(sel)[i]?.click(); await new Promise((r) => setTimeout(r, 300)); };
+  if (screen === 'reward_selected') await tap('.reward-cards .card');
+  if (screen === 'combat_potion') await tap('.potion-slot.filled', 0); // 화염 물약 — 적에게
+  if (screen === 'combat_potion_self') await tap('.potion-slot.filled', 1); // 체력 물약 — 나에게
+  if (screen === 'map_relics') await tap('.relic-summary-btn');
   if (screen === 'leaderboard_tower') { document.querySelectorAll('.lb-tab')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
   document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast').forEach((e) => e.remove());
   // 들어오는 애니메이션(손패 card-draw-in 등)은 끝난 자리로 넘긴다. 화면 없이 도는 WebKit은 그리지 않는 동안
@@ -164,7 +179,7 @@ async function gotoAndInspect(screen) {
   const inScrollerX = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const st = getComputedStyle(p); if (/(auto|scroll)/.test(st.overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
   if (document.documentElement.scrollWidth > vw + 1) add(`옆으로 스크롤: ${document.documentElement.scrollWidth}px > ${vw}px`);
 
-  for (const el of document.querySelectorAll('#app *')) {
+  for (const el of document.querySelectorAll('#app *, body > .relic-list-overlay *')) {
     if (el.closest('svg')) continue;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || !visible(el)) continue;
@@ -182,7 +197,7 @@ async function gotoAndInspect(screen) {
     }
   }
   // 누를 것의 가운데를 다른 요소가 덮고 있나. 옆으로 넘기는 손패가 카드 더미 밑으로 들어가는 건 정상.
-  const tappable = '#app button, #app .hand-cards .card, #app [data-enemy-uid], #app .map-node.accessible, #app .potion-slot, #app .event-choices > *, #app .reward-cards .card, #app .shop-item';
+  const tappable = '#app button, #app .hand-cards .card, #app [data-enemy-uid], #app .map-node.accessible, #app .potion-slot, #app .event-choices > *, #app .reward-cards .card, #app .shop-item, .relic-list-overlay button';
   for (const el of document.querySelectorAll(tappable)) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || !visible(el) || el.disabled) continue;
@@ -191,10 +206,13 @@ async function gotoAndInspect(screen) {
     const hit = document.elementFromPoint(cx, cy);
     if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
     if (el.closest('.hand-cards') && hit.closest('.deck-pile')) continue;
+    // 모달이 덮는 건 정상: 유물 목록 팝업은 지도 전체를, 물약 창은 물약을 쓰거나 취소할 때까지 손패를 덮는다
+    if (hit.closest('.relic-list-overlay') && !el.closest('.relic-list-overlay')) continue;
+    if (hit.closest('.potion-panel') && el.closest('.hand-cards')) continue;
     add(`가림: ${label(el)} ← ${label(hit)}`);
   }
   // 스크롤도 안 되는데 아래로 밀린 버튼·카드 — 손이 닿지 않는다.
-  const scrollsY = document.documentElement.scrollHeight > vh + 2 || [...document.querySelectorAll('#app *')].some((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
+  const scrollsY = document.documentElement.scrollHeight > vh + 2 || [...document.querySelectorAll('#app *, body > .relic-list-overlay *')].some((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
   if (!scrollsY) for (const el of document.querySelectorAll('#app button, #app .hand-cards .card')) {
     const r = el.getBoundingClientRect();
     if (r.height && visible(el) && r.bottom - r.height * 0.15 > vh + 1) add(`화면 아래로 밀림: ${label(el)}`);
