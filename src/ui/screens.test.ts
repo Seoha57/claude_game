@@ -69,6 +69,20 @@ describe('상점 화면', () => {
     expect(items).toHaveLength(8);
     expect(node.textContent).toContain('보유 골드');
   });
+
+  // 2026-12-03 봇이 찍은 화면: 제거 목록의 카드마다 그림이 두 번 붙어 있었다 (cardArt 줄이 두 번)
+  it('카드 제거 목록은 카드마다 그림이 한 장', () => {
+    const run = standOn('shop');
+    run.player.gold = 999;
+    setScreen('shop');
+    const node = renderShop();
+    const removeBtn = [...node.querySelectorAll('button')].find((b) => /\d+ 골드/.test(b.textContent ?? '') && b.parentElement?.textContent?.includes('카드 제거 서비스'))!;
+    removeBtn.click();
+    const cards = [...node.querySelectorAll('.card')];
+    expect(cards.length).toBe(run.player.deck.length);
+    for (const c of cards) expect(c.querySelectorAll('.card-art').length).toBeLessThanOrEqual(1);
+    expect(cards.some((c) => c.querySelector('.card-art'))).toBe(true);
+  });
 });
 
 describe('모닥불 화면', () => {

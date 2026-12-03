@@ -301,7 +301,6 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
         el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
         el('div', { class: 'card-name' }, def.name),
         cardArt(def.id),
-      cardArt(def.id),
         el('div', { class: 'card-desc' }, kwDesc(def.description)),
         el('div', { class: 'card-type' }, typeLabel(def.type)),
       ),

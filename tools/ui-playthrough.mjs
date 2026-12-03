@@ -55,6 +55,7 @@ const L = {
   temper: ['단련', 'Temper'],
   rest: ['휴식', 'Rest'],
   getRelic: ['유물 획득', 'Get Relic'],
+  cancel: ['취소', 'Cancel'],
   trueEnding: ['차원의 문으로', 'Dimensional Gate', 'True Ending'],
 };
 // 아무 버튼이나 누를 때 빼는 것 — 메뉴·설정·도움말·덱 보기·소리 등
@@ -316,6 +317,8 @@ async function botRun(browser, cls) {
         if (RANDOM && shopActions < 10) { did = await tapPick(`#app button:not(${SKIP_SELECTOR}), #app .card:not(.disabled), .card-list-overlay .card`); break; } // 상점 화면은 reward-screen 틀을 쓴다
         if (await page.locator('.card-list-overlay').count()) { did = await tapFirst('.card-list-overlay button'); break; }
         did = await tapText(L.leaveShop);
+        // 카드 제거 목록 안에서는 "상점 나가기"가 없다 — 무작위로 눌러 들어온 뒤 멈췄다 (2026-12-03, 성직자 챕터 3)
+        if (!did) did = await tapText(L.cancel);
         break;
       case 'event':
         did = (await tapText(L.toMap)) || (await tapPick('.event-choices > *:not(.disabled)'));
