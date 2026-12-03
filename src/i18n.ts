@@ -348,6 +348,13 @@ const EN: Record<string, string> = {
 
   // ── 동기화 ──
   '여러 기기에서 같은 진행도를 공유합니다.': 'Sync progress across devices.',
+  '백업·동기화': 'Backup & Sync',
+  '로그인하면(게스트도 됩니다) 기기 사이에 진행이 자동으로 동기화됩니다.': 'Sign in (guest works too) and your progress syncs between devices automatically.',
+  '계정으로 자동 동기화 중': 'Auto-syncing with your account',
+  '계정 관리': 'Manage account',
+  '로그인 / 가입': 'Sign in / Sign up',
+  '예전 코드 동기화를 쓰고 있었나요?': 'Were you using the old code sync?',
+  '예전 코드 동기화 닫기': 'Close old code sync',
   '동기화 중...': 'Syncing...',
   '로그인': 'Sign In',
   '로그아웃': 'Sign Out',

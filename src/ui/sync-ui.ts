@@ -1,3 +1,10 @@
+// 백업·동기화 화면.
+// 2026-12-03 정리: 로그인은 계정 화면(account-ui.ts)으로 모았다. 이 화면에 따로 있던 구글 로그인·로그아웃은
+// 게스트·이메일 계정도 "Google 로그인"으로 보였고, 로그아웃은 게스트 경고 없이 나가며 제목 화면 계정 표시를
+// 남겼고, 로그인은 게스트를 계정에 잇는 흐름을 건너뛰었다. 이제 여기는
+//   로그인함 → 계정으로 자동 동기화 중(지금 받기·올리기, 계정 화면으로)
+//   로그인 안 함 → 계정 화면으로 / 예전 코드 동기화(이미 쓰던 사람: 코드 입력·복구 키) / 로컬 백업
+// 코드 동기화를 켜 둔 기기는 예전처럼 그 화면이 나온다. 새 코드 동기화는 만들지 않는다 — 게스트 계정이 대신한다.
 import { el } from './dom';
 import { setScreen } from '../state';
 import { ic } from './art';
@@ -7,7 +14,6 @@ import {
   getCredentials,
   clearCredentials,
   getLastSyncAt,
-  createSync,
   pairSync,
   pullSync,
   pushSync,
@@ -21,23 +27,22 @@ import {
   normalizePairingCode,
   PAIRING_CODE_RE,
 } from '../sync/sync';
-import {
-  isFirebaseConfigured,
-  isFirebaseLinked,
-  getFirebaseUser,
-  googleSignIn,
-  googleSignOut,
-} from '../sync/firebase';
+import { isFirebaseLinked } from '../sync/firebase';
+import { cachedAccount } from '../account';
+import { openAccount } from './account-ui';
 
 type Mode = 'idle' | 'busy' | 'showcode' | 'enter' | 'linked' | 'firebase';
 
 // 백업 가져오기는 'dod:sync-applied'로 화면 전체를 다시 그리게 만든다.
 // 그때 지역 상태가 날아가므로 메시지만 모듈 스코프에 잠시 남긴다.
 let pendingOk: string | null = null;
+/** 로그인 안 한 화면에서 "예전 코드 동기화"를 펼쳤나 */
+let legacyOpen = false;
 
 export function renderSync(): HTMLElement {
   const wrapper = el('div', { class: 'rest-screen' });
-  let mode: Mode = isFirebaseLinked() ? 'firebase' : isLinked() ? 'linked' : 'idle';
+  // 계정 표시(cachedAccount)도 본다 — 앱을 켠 직후엔 Firebase가 아직 로그인 상태를 못 읽었을 수 있다
+  let mode: Mode = isFirebaseLinked() || cachedAccount() ? 'firebase' : isLinked() ? 'linked' : 'idle';
   let activeCode: string | null = null;
   let busyText = '';
   let errorText: string | null = null;
@@ -84,12 +89,13 @@ export function renderSync(): HTMLElement {
   };
 
   const append = () => {
-    wrapper.appendChild(el('h2', { style: { color: 'var(--accent)' } }, `☁️ ${t('동기화')}`));
+    wrapper.appendChild(el('h2', { style: { color: 'var(--accent)' } }, `☁️ ${t('백업·동기화')}`));
     wrapper.appendChild(
       el(
         'div',
         { style: { color: 'var(--muted)', maxWidth: '480px', textAlign: 'center', lineHeight: '1.5', marginBottom: '16px' } },
-        t('여러 기기에서 같은 진행도를 공유합니다.'),
+        mode === 'firebase' || mode === 'linked' ? t('여러 기기에서 같은 진행도를 공유합니다.')
+          : t('로그인하면(게스트도 됩니다) 기기 사이에 진행이 자동으로 동기화됩니다.'),
       ),
     );
 
@@ -114,7 +120,8 @@ export function renderSync(): HTMLElement {
 
     // ── Firebase 로그인 상태 ──────────────────────────────────────
     if (mode === 'firebase') {
-      const user = getFirebaseUser();
+      const acc = cachedAccount();
+      const kind = acc?.kind === 'anonymous' ? t('게스트') : acc?.kind === 'google.com' ? 'Google' : acc?.kind === 'password' ? t('이메일') : '';
       wrapper.appendChild(
         el(
           'div',
@@ -130,11 +137,11 @@ export function renderSync(): HTMLElement {
               textAlign: 'center',
             },
           },
-          el('div', { style: { color: 'var(--good)', fontWeight: 'bold', marginBottom: '6px' } }, `✓ Google ${t('로그인')}`),
+          el('div', { style: { color: 'var(--good)', fontWeight: 'bold', marginBottom: '6px' } }, `✓ ${t('계정으로 자동 동기화 중')}`),
           el(
             'div',
-            { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '6px' } },
-            user?.displayName ?? user?.email ?? '',
+            { class: 'sync-account-line', style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '6px' } },
+            [acc?.nickname, kind].filter(Boolean).join(' · '),
           ),
         ),
       );
@@ -170,18 +177,12 @@ export function renderSync(): HTMLElement {
       );
       wrapper.appendChild(row);
 
-      const dangerRow = el('div', { style: { display: 'flex', gap: '8px', marginTop: '24px', justifyContent: 'center' } });
-      dangerRow.appendChild(
-        el('button', {
-          style: { background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
-          onClick: async () => {
-            await googleSignOut();
-            mode = 'idle'; okText = t('로그아웃 완료');
-            rebuild();
-          },
-        }, t('로그아웃')),
-      );
-      wrapper.appendChild(dangerRow);
+      // 로그아웃·계정 잇기·삭제는 계정 화면에서 (게스트 경고와 제목 화면 계정 표시를 거기서 맞춘다)
+      wrapper.appendChild(el('button', {
+        style: { marginTop: '18px' },
+        onClick: () => openAccount('sync'),
+      }, t('계정 관리')));
+      wrapper.appendChild(backupRow());
       wrapper.appendChild(backButton());
       return;
     }
@@ -413,88 +414,54 @@ export function renderSync(): HTMLElement {
       return;
     }
 
-    // ── idle: 로그인/동기화 선택 ──────────────────────────────────
-    if (isFirebaseConfigured()) {
-      wrapper.appendChild(
+    // ── 로그인 안 함 ───────────────────────────────────────────────
+    wrapper.appendChild(el('button', {
+      style: { fontSize: '16px', padding: '14px 28px', marginBottom: '8px', background: 'var(--accent-2)', color: '#fff' },
+      onClick: () => openAccount('sync'),
+    }, t('로그인 / 가입')));
+
+    // 예전 코드 동기화를 쓰던 사람만 — 다른 기기에 뜬 코드 입력, 복구 키
+    wrapper.appendChild(el('button', {
+      class: 'sync-legacy-toggle',
+      style: { background: 'transparent', border: 'none', color: 'var(--muted)', fontSize: '12px', textDecoration: 'underline', marginTop: '10px' },
+      onClick: () => { legacyOpen = !legacyOpen; rebuild(); },
+    }, legacyOpen ? t('예전 코드 동기화 닫기') : t('예전 코드 동기화를 쓰고 있었나요?')));
+    if (legacyOpen) {
+      const legacy = el('div', { class: 'sync-legacy', style: { display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: '420px', width: '100%', marginTop: '8px' } });
+      legacy.appendChild(
         el('button', {
-          style: { fontSize: '16px', padding: '14px 28px', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' },
-          onClick: async () => {
-            errorText = null; okText = null;
-            busyText = t('Google 로그인 중...');
-            mode = 'busy'; rebuild();
-            try {
-              await googleSignIn();
-              const r = await pullFirebase();
-              mode = 'firebase';
-              if ('error' in r) errorText = r.error;
-              else if (r.changed) okText = t('클라우드 데이터와 합침 완료');
-              else {
-                await pushFirebase();
-                okText = t('로그인 완료 — 데이터 업로드됨');
-              }
-            } catch (e: any) {
-              if (e?.code !== 'auth/popup-closed-by-user') errorText = String(e);
-              mode = 'idle';
-            }
-            rebuild();
-          },
-        }, `🔵 Google ${t('로그인')}`),
+          style: { fontSize: '14px', padding: '12px 24px', marginBottom: '8px' },
+          onClick: () => { mode = 'enter'; rebuild(); },
+        }, `🔑 ${t('코드 입력해서 연결')}`),
       );
 
-      wrapper.appendChild(
-        el('div', { style: { color: 'var(--muted)', fontSize: '11px', marginBottom: '16px' } }, t('또는')),
-      );
-    }
-
-    wrapper.appendChild(
-      el('button', {
-        style: { fontSize: '14px', padding: '12px 24px', marginBottom: '8px' },
+      // ── 복구 키로 복원 ──
+      const restoreBox = el('div', { style: { marginTop: '18px', maxWidth: '420px', width: '100%', textAlign: 'center' } });
+      restoreBox.appendChild(el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '6px' } },
+        t('예전 기기에서 저장해 둔 복구 키가 있다면 여기에 붙여넣으세요.')));
+      const restoreInput = el('input', {
+        type: 'text',
+        placeholder: 'userId:secret',
+        style: { width: '100%', fontSize: '12px', padding: '8px', textAlign: 'center' },
+      }) as HTMLInputElement;
+      restoreBox.appendChild(restoreInput);
+      restoreBox.appendChild(el('button', {
+        style: { fontSize: '13px', padding: '8px 18px', marginTop: '8px' },
         onClick: async () => {
+          const key = restoreInput.value.trim();
+          if (!key) return;
           errorText = null; okText = null;
-          busyText = t('새 코드 생성 중...');
+          busyText = t('복구하는 중...');
           mode = 'busy'; rebuild();
-          try {
-            const r = await createSync();
-            activeCode = r.code;
-            mode = 'showcode';
-            okText = t('코드 생성 완료');
-          } catch (e) { errorText = String(e); mode = 'idle'; }
+          const r = await restoreWithKey(key);
+          if (r.ok) { mode = 'linked'; okText = t('복구 완료'); }
+          else { mode = 'idle'; errorText = r.error; }
           rebuild();
         },
-      }, `🆕 ${t('코드로 새 동기화')}`),
-    );
-    wrapper.appendChild(
-      el('button', {
-        style: { fontSize: '14px', padding: '12px 24px', marginBottom: '8px' },
-        onClick: () => { mode = 'enter'; rebuild(); },
-      }, `🔑 ${t('코드 입력해서 연결')}`),
-    );
-
-    // ── 복구 키로 복원 ──
-    const restoreBox = el('div', { style: { marginTop: '18px', maxWidth: '420px', width: '100%', textAlign: 'center' } });
-    restoreBox.appendChild(el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '6px' } },
-      t('예전 기기에서 저장해 둔 복구 키가 있다면 여기에 붙여넣으세요.')));
-    const restoreInput = el('input', {
-      type: 'text',
-      placeholder: 'userId:secret',
-      style: { width: '100%', fontSize: '12px', padding: '8px', textAlign: 'center' },
-    }) as HTMLInputElement;
-    restoreBox.appendChild(restoreInput);
-    restoreBox.appendChild(el('button', {
-      style: { fontSize: '13px', padding: '8px 18px', marginTop: '8px' },
-      onClick: async () => {
-        const key = restoreInput.value.trim();
-        if (!key) return;
-        errorText = null; okText = null;
-        busyText = t('복구하는 중...');
-        mode = 'busy'; rebuild();
-        const r = await restoreWithKey(key);
-        if (r.ok) { mode = 'linked'; okText = t('복구 완료'); }
-        else { mode = 'idle'; errorText = r.error; }
-        rebuild();
-      },
-    }, `♻️ ${t('복구 키로 복원')}`));
-    wrapper.appendChild(restoreBox);
+      }, `♻️ ${t('복구 키로 복원')}`));
+      legacy.appendChild(restoreBox);
+      wrapper.appendChild(legacy);
+    }
     wrapper.appendChild(backupRow());
     wrapper.appendChild(backButton());
   };

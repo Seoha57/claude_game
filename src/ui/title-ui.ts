@@ -196,7 +196,7 @@ export function renderTitle(): HTMLElement {
     hbPanel.appendChild(menuBtn(`${ic('medal')} ${t('도전과제')}`, 'achievements'));
     hbPanel.appendChild(menuBtn(`${ic('progress')} ${t('통계')}`, 'stats'));
     hbPanel.appendChild(menuBtn(`${ic('card')} ${t('기록')}`, 'history'));
-    hbPanel.appendChild(menuBtn(`${ic('box')} ${t('동기화')}`, 'sync'));
+    hbPanel.appendChild(menuBtn(`${ic('box')} ${t('백업·동기화')}`, 'sync'));
     hbPanel.appendChild(menuBtn(`${ic('gear')} ${t('설정')}`, 'settings'));
     hbWrap.appendChild(hbPanel);
     wrapper.appendChild(hbWrap);
