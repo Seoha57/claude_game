@@ -48,6 +48,10 @@ const HP_TRAIL_DELAY = 150;
 const HP_TRAIL_MS = 450;
 const hpTrail = new Map<string, { pct: number; from: number; at: number }>();
 
+function prefersReducedMotion(): boolean {
+  try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; }
+}
+
 function hpTrailEl(key: string, pct: number): HTMLElement | null {
   const now = performance.now();
   const s = hpTrail.get(key);
@@ -72,7 +76,14 @@ function hpTrailEl(key: string, pct: number): HTMLElement | null {
   return lag;
 }
 
+// 마지막 적을 쓰러뜨린 장면을 잠깐 보여 준 뒤 승리 화면으로 (2026-12-03 피드백).
+// 바로 넘어가면 그 카드의 데미지 숫자와 내 HP 변화(혈술사의 HP 소모 같은)가 그려질 자리가 없어,
+// HP가 안 깎인 것처럼 보였다. 움직임 줄이기에서는 기다리지 않는다.
+const VICTORY_HOLD_MS = 900;
+let victoryHoldUntil = 0;
+
 export function resetCombatUiState(): void {
+  victoryHoldUntil = 0;
   hpTrail.clear();
   handNudged = false;
   selectedCardUid = null;
@@ -183,6 +194,7 @@ export function renderCombat(): HTMLElement {
   }
   // Achievement spot checks (idempotent)
   checkCombatAchievements(state);
+  let holding = false;
   if (state.phase === 'won') {
     if (lastPhasePlayed !== 'won') {
       playSfx('victory');
@@ -190,8 +202,13 @@ export function renderCombat(): HTMLElement {
       checkGlassCannon(state.player.hp);
       checkExhaust(state.player.exhaust.length);
       lastPhasePlayed = 'won';
+      if (!prefersReducedMotion()) {
+        victoryHoldUntil = performance.now() + VICTORY_HOLD_MS;
+        setTimeout(() => { if (getCombatOrNull() === state && getScreen() === 'combat') rerender(); }, VICTORY_HOLD_MS);
+      }
     }
-    return renderCombatVictory(state);
+    if (performance.now() >= victoryHoldUntil) return renderCombatVictory(state);
+    holding = true;
   }
   if (state.phase === 'lost') {
     if (lastPhasePlayed !== 'lost') { playSfx('defeat'); lastPhasePlayed = 'lost'; }
@@ -221,7 +238,7 @@ export function renderCombat(): HTMLElement {
   const ch = run?.chapter ?? 1;
   const screen = el(
     'div',
-    { class: `combat-screen ch-${ch}` },
+    { class: `combat-screen ch-${ch}${holding ? ' combat-won-hold' : ''}` },
     renderTop(state),
     renderMid(state),
     el('div', { class: 'combat-hand-row' },

@@ -153,6 +153,7 @@ export function renderMap(): HTMLElement {
     const before = pins.join();
     pins = togglePin(run.map, origin, pins, id);
     if (pins.join() === before) return false;
+    markPinHintSeen();
     route = routeFor(run.map, origin, pins);
     playSfx('click');
     refreshRoute();
@@ -244,13 +245,30 @@ export function renderMap(): HTMLElement {
     guide.appendChild(legend);
     const dismiss = el('button', {
       class: 'map-guide-close',
-      onClick: () => { dismissMapGuide(); guide.remove(); },
+      onClick: () => { dismissMapGuide(); markPinHintSeen(); guide.remove(); },
     }, t('확인'));
     guide.appendChild(dismiss);
     wrapper.appendChild(guide);
   }
 
+  else if (!pinHintSeen()) {
+    // 지도 안내를 핀이 생기기 전에 닫은 사람에게 한 번 (2026-12-03). 핀을 꽂거나 닫으면 다시 안 뜬다.
+    const hint = el('div', { class: 'map-pin-hint' });
+    hint.appendChild(el('span', {}, `📌 ${t('먼 칸을 누르면 핀이 꽂히고 그 칸까지 가는 길이 빛납니다.')}`));
+    hint.appendChild(el('button', { onClick: () => { markPinHintSeen(); hint.remove(); } }, t('확인')));
+    wrapper.appendChild(hint);
+  }
+
   return wrapper;
+}
+
+const PIN_HINT_KEY = 'dod_map_pin_hint';
+function pinHintSeen(): boolean {
+  try { return localStorage.getItem(PIN_HINT_KEY) === '1'; } catch { return true; }
+}
+function markPinHintSeen(): void {
+  try { localStorage.setItem(PIN_HINT_KEY, '1'); } catch { /* noop */ }
+  document.querySelector('.map-pin-hint')?.remove();
 }
 
 const MAP_GUIDE_KEY = 'dod_map_guide_done';

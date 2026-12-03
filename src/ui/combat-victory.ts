@@ -104,6 +104,7 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
       { class: 'combat-top victory-top' },
       el('div', { class: 'victory-panel' },
       (() => { const h = el('h2', { class: 'victory-title' }); h.innerHTML = isBossNode ? `${ic('crown')} ${t('보스 처치!')}` : t('승리!'); return h; })(),
+      (() => { const d = el('div', { class: 'victory-hp' }); d.innerHTML = `${ic('heart')} ${run.player.hp}/${run.player.maxHp}`; return d; })(),
       ...(defeatFlavor
         ? [el('div', {
             style: {

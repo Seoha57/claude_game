@@ -1,5 +1,5 @@
 // 2026-12-01 편의 패치: 받을 피해 합계, 같은 직업으로 다시, 마지막 직업 기억.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { startNewRun, getRun, setCombat, setScreen, getScreen, getRunOrNull } from '../state';
 import { startCombat } from '../combat/combat';
 import { modifiedAttackDamage } from '../combat/statuses';
@@ -87,5 +87,46 @@ describe('마지막 직업 기억', () => {
     expect(getRun().characterClass).toBe('gunner');
     root = renderCharacterSelect(2, 0);
     expect([...root.querySelectorAll('.cs-item')].findIndex((e) => e.classList.contains('cs-item--active'))).toBe(1);
+  });
+});
+
+// 2026-12-03 피드백: 혈술사가 HP를 잃는 공격으로 마지막 적을 쓰러뜨리면 HP가 안 깎인 것처럼 보였다.
+// 엔진은 깎았지만 바로 승리 화면으로 넘어가 HP 변화가 그려질 자리가 없었다.
+describe('마지막 일격', () => {
+  it('HP를 잃는 공격으로 마지막 적을 쓰러뜨려도 HP를 잃는다', async () => {
+    const { playCard } = await import('../combat/effects');
+    startNewRun(11, 0, 'blood_mage');
+    const cs = startCombat(getRun().player, ['jaw_worm'], 3);
+    cs.enemies[0].hp = 1; cs.enemies[0].block = 0;
+    const before = cs.player.hp;
+    const card = { uid: 'bs', defId: 'v_blood_strike' } as typeof cs.player.hand[0];
+    cs.player.hand.push(card);
+    playCard(cs, card, cs.enemies[0], () => {});
+    expect(cs.enemies[0].hp).toBe(0);
+    expect(getRun().player.hp).toBe(before - 2);
+  });
+
+  it('쓰러뜨린 장면을 잠깐 보여 준 뒤 승리 화면 — 승리 화면에 HP가 나온다', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    try {
+      const { renderCombat, resetCombatUiState } = await import('./combat-ui');
+      resetCombatUiState();
+      startNewRun(12, 0, 'blood_mage');
+      const cs = startCombat(getRun().player, ['jaw_worm'], 3);
+      setCombat(cs);
+      cs.enemies[0].hp = 0;
+      cs.phase = 'won';
+      let root = renderCombat();
+      expect(root.classList.contains('combat-won-hold')).toBe(true);
+      expect(root.querySelector('.victory-panel')).toBeNull();
+      vi.advanceTimersByTime(1000);
+      root = renderCombat();
+      expect(root.querySelector('.victory-panel')).not.toBeNull();
+      expect(root.querySelector('.victory-hp')?.textContent).toContain(`${getRun().player.hp}/${getRun().player.maxHp}`);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });

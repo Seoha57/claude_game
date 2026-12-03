@@ -81,7 +81,7 @@ async function worker(engineName, devices, url) {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((l) => {
       localStorage.setItem('dod_lang', l);
-      for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_account_seen', 'dod_hand_swiped', 'dod_all_classes']) localStorage.setItem(k, '1');
+      for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_account_seen', 'dod_hand_swiped', 'dod_all_classes', 'dod_map_pin_hint']) localStorage.setItem(k, '1');
       localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
     }, lang);
     await page.goto(url, { waitUntil: 'load' });

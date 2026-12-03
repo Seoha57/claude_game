@@ -424,6 +424,7 @@ const EN: Record<string, string> = {
   '노드를 클릭해서 이동하세요': 'Click a node to move',
   '노드를 눌러 이동하세요': 'Tap a node to move',
   '먼 칸을 누르면 핀이 꽂히고 그 칸까지 가는 길이 빛납니다.': 'Tap a far node to pin it and light up the paths there.',
+  '핀 — 바로 갈 수 없는 먼 칸을 누르면 핀이 꽂히고, 지금 칸에서 그 칸까지 갈 수 있는 길이 빛납니다. 그 길 아래쪽 칸을 하나 더 누르면 그 칸을 거치는 길로 좁혀지고, 꽂힌 칸을 다시 누르면 빠집니다. 바로 갈 수 있는 칸은 길게 눌러 꽂습니다.': 'Pins — tap a far node you can\'t reach yet to pin it; every path from where you are to that node lights up. Tap a lower node on that path to narrow it down, and tap a pinned node again to remove it. Long-press a node you can move to now to pin it.',
   '상점 폐쇄': 'Shop Closed',
   '상점 이용 불가': 'Shop unavailable',
   '몬스터와 싸워 골드와 카드 보상을 획득합니다.': 'Fight monsters for gold and card rewards.',
