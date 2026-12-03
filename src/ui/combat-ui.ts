@@ -591,7 +591,7 @@ function renderMid(state: CombatState): HTMLElement {
       },
     },
     t('턴 종료'),
-    el('span', { class: 'kbd-hint' }, '(E)'),
+    ...(isTouchOnly() ? [] : [el('span', { class: 'kbd-hint' }, '(E)')]),
   );
 
   const relicBar = run ? renderRelicBar(run.player.relics) : el('div');
@@ -831,7 +831,9 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
         }
       },
     },
-    hotkey ? el('div', { class: 'card-hotkey' }, hotkey) : el('div'),
+    // 단축키 표시는 키보드가 있는 PC에서만 (2026-12-03 실시간 피드백: 앱·폰에선 쓸모없는 숫자였다.
+    // 예전엔 폭 600px 이하에서만 CSS로 숨겨 큰 폰·태블릿·가로 화면에는 떴다)
+    hotkey && !isTouchOnly() ? el('div', { class: 'card-hotkey' }, hotkey) : el('div'),
     el('div', { class: 'card-cost' }, cost < 0 ? 'X' : String(cost)),
     el('div', { class: 'card-name' }, def.name),
     cardArt(def.id),

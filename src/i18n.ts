@@ -691,6 +691,7 @@ const EN: Record<string, string> = {
   '매 턴 시작 시 에너지 3 충전 (좌측 노란 구슬).': 'Gain 3 energy each turn (yellow orb on the left).',
   '카드 비용만큼 에너지 소모. 모자라면 못 씀.': 'Cards cost energy. Not enough = can\'t play.',
   '턴 종료(우측 버튼 또는 E키) → 적이 행동 → 다음 턴.': 'End turn (right button or E key) → enemies act → next turn.',
+  '턴 종료(우측 버튼 또는 왼쪽으로 밀기) → 적이 행동 → 다음 턴.': 'End turn (right button or swipe left) → enemies act → next turn.',
   '남은 에너지는 이월 안 됨.': 'Leftover energy does not carry over.',
 
   // ── 도움말 · 방어도 & 적 의도 ──
@@ -744,8 +745,8 @@ const EN: Record<string, string> = {
 
   // ── 도움말 · 포션 ──
   '전투 승리 시 30~50% 확률로 드롭 (최대 3개 보유).': '30–50% drop rate on combat win (max 3).',
-  '전투 중 좌측 포션 슬롯 탭으로 즉시 사용.': 'Tap a potion slot on the left during combat to use.',
-  '일부 포션(독/화염)은 적을 지정해야 함.': 'Some potions (poison/fire) require a target.',
+  '포션을 누르면 설명 창이 뜨고, 마시기로 사용 (취소 가능).': 'Tap a potion to see what it does, then Drink (or Cancel).',
+  '적에게 쓰는 포션(독/화염 등)은 빨갛게 깜빡이는 적을 눌러 사용.': 'Potions used on enemies (poison, fire…) — tap a flashing red enemy.',
 
   // ── 도움말 · 유물 ──
   '영구 효과를 주는 아이템. 한 번 얻으면 런 끝까지 발동.': 'Items with permanent effects. Once obtained, active for the entire run.',

@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, isTouchOnly } from './dom';
 import { setScreen, getRunOrNull, getCombatOrNull } from '../state';
 import { ic } from './art';
 import { t } from '../i18n';
@@ -53,7 +53,7 @@ export function renderHelp(): HTMLElement {
   wrapper.appendChild(section(`${ic('lightning')} ${t('에너지')} &amp; ${t('턴')}`, [
     t('매 턴 시작 시 에너지 3 충전 (좌측 노란 구슬).'),
     t('카드 비용만큼 에너지 소모. 모자라면 못 씀.'),
-    t('턴 종료(우측 버튼 또는 E키) → 적이 행동 → 다음 턴.'),
+    isTouchOnly() ? t('턴 종료(우측 버튼 또는 왼쪽으로 밀기) → 적이 행동 → 다음 턴.') : t('턴 종료(우측 버튼 또는 E키) → 적이 행동 → 다음 턴.'),
     t('남은 에너지는 이월 안 됨.'),
   ]));
 
@@ -122,7 +122,8 @@ export function renderHelp(): HTMLElement {
     t('리더보드는 무한 던전과 따로입니다 (단계 → 웨이브 순).'),
   ]));
 
-  wrapper.appendChild(section(`${ic('lightning')} ${t('핫키 (PC)')}`, [
+  // 단축키는 키보드가 있는 PC에서만 보인다 (앱·폰에는 필요 없다)
+  if (!isTouchOnly()) wrapper.appendChild(section(`${ic('lightning')} ${t('핫키 (PC)')}`, [
     t('1~9 — 핸드 N번째 카드 선택/사용'),
     t('E 또는 Space — 턴 종료 (카드 선택 중이면 타겟 확정)'),
     t('Tab — 적 타겟 순환 (적 여러 마리일 때)'),
@@ -131,8 +132,8 @@ export function renderHelp(): HTMLElement {
 
   wrapper.appendChild(section(`${ic('potion_small')} ${t('포션')}`, [
     t('전투 승리 시 30~50% 확률로 드롭 (최대 3개 보유).'),
-    t('전투 중 좌측 포션 슬롯 탭으로 즉시 사용.'),
-    t('일부 포션(독/화염)은 적을 지정해야 함.'),
+    t('포션을 누르면 설명 창이 뜨고, 마시기로 사용 (취소 가능).'),
+    t('적에게 쓰는 포션(독/화염 등)은 빨갛게 깜빡이는 적을 눌러 사용.'),
   ]));
 
   wrapper.appendChild(section(`${ic('gem')} ${t('유물')}`, [

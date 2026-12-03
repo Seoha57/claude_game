@@ -1,6 +1,6 @@
 // 2026-12-03 실시간 피드백: 물약은 누르면 골라 창을 띄우고(바로 마시지 않는다), 적 물약은 적을 누르라고 알려 준다.
 // 지도 유물은 버튼 하나 → 목록 팝업(설명·시너지).
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { startNewRun, getRun, setCombat, setScreen, setRenderer } from '../state';
 import { startCombat } from '../combat/combat';
 import { setLang } from '../i18n';
@@ -97,5 +97,32 @@ describe('지도 유물 목록', () => {
     render();
     q('#app .relic-summary-btn')!.click();
     expect(q('.relic-list-overlay')!.textContent).not.toMatch(/[가-힣]/);
+  });
+});
+
+// 2026-12-03 실시간 피드백: 앱·폰에선 단축키(1~9, E) 표시가 쓸모없다 — 터치 전용 기기에선 안 그린다
+describe('터치 기기의 단축키 표시', () => {
+  const touch = (on: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: on && q.includes('hover: none'), media: q, addEventListener() {}, removeEventListener() {} }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('터치 전용이면 카드 숫자·(E)·도움말 핫키 칸이 없고, PC면 있다', async () => {
+    const { renderHelp } = await import('./help-ui');
+    touch(true);
+    combatWith([], ['jaw_worm', 'cultist']);
+    expect(app().querySelector('.card-hotkey')).toBeNull();
+    expect(app().querySelector('.kbd-hint')).toBeNull();
+    expect(renderHelp().textContent).not.toContain('Tab —');
+    touch(false);
+    render();
+    expect(app().querySelector('.card-hotkey')).not.toBeNull();
+    expect(app().querySelector('.kbd-hint')).not.toBeNull();
+    expect(renderHelp().textContent).toContain('Tab —');
+  });
+
+  it('터치 전용 영어 도움말에도 한글이 없다', async () => {
+    const { renderHelp } = await import('./help-ui');
+    touch(true);
+    setLang('en');
+    expect(renderHelp().textContent).not.toMatch(/[가-힣]/);
   });
 });
