@@ -39,6 +39,8 @@ export function dealDamage(
   }
   const absorbed = Math.min(target.block, dmg);
   target.block -= absorbed;
+  // 화면 연출용 누계 — 적 공격을 방어도로 막았을 때 "막음"을 띄운다 (ui/combat-fx.ts)
+  if (absorbed > 0 && target === state.player) state.flags.playerBlockAbsorbed = (state.flags.playerBlockAbsorbed ?? 0) + absorbed;
   const hpDmg = dmg - absorbed;
   target.hp = Math.max(0, target.hp - hpDmg);
 

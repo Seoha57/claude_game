@@ -857,7 +857,7 @@ const EN: Record<string, string> = {
   '회복이 풍부해 실수를 만회하기 쉬움': 'Abundant healing makes mistakes forgiving',
   '중독·민첩 콤보를 굴려야 생존': 'Must leverage poison + dexterity combos to survive',
   '초반이 약하고 파워 카드가 쌓여야 강해짐': 'Slow start, gets strong once power cards stack up',
-  '드론 배치 후 자동 화력, 힘 스케일링 필수': 'Deploy drones for auto-fire, Strength scaling essential',
+  '최저 체력, 드론을 깔아 자동 화력으로 버틴다': 'Lowest HP, survives on drone auto-fire',
   '랜덤 기반 고위험/고보상, 운이 곧 전략': 'Random-based high risk/reward — luck is your strategy',
   'HP 관리가 핵심, 상급자 추천': 'HP management is key, recommended for experienced players',
 
@@ -1616,6 +1616,7 @@ const EN: Record<string, string> = {
   '약화·취약·쇠약·중독·화상 제거, HP 10 회복': 'Remove Weak, Vulnerable, Frail, Poison and Burn, heal 10 HP',
   '모든 적에게 18 데미지': '18 damage to ALL enemies',
   '막음': 'blocked',
+  '막음 {n}': 'Blocked {n}',
 
   // 무한 던전 규칙
   '무한 던전에서는 흡혈 회복이 카드에 적힌 수치까지만입니다.': 'In the Endless Dungeon, lifesteal heals no more than the number on the card.',

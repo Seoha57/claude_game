@@ -172,7 +172,8 @@ export type SfxName =
   | 'heal'
   | 'shop_buy'
   | 'map_node'
-  | 'rest_select';
+  | 'rest_select'
+  | 'block_hit';
 
 export function playSfx(name: SfxName): void {
   if (muted) return;
@@ -191,6 +192,12 @@ export function playSfx(name: SfxName): void {
     case 'damage_hit':
       playNoise({ duration: 0.15, filterFreq: 400, q: 1, gain: 0.4 });
       playTone({ freq: 160, freqEnd: 60, duration: 0.13, type: 'sawtooth', gain: 0.25 });
+      break;
+    case 'block_hit':
+      // 방패에 막히는 쇳소리 — 맞는 소리(enemy_attack)보다 높고 짧다
+      playNoise({ duration: 0.07, filterFreq: 3200, q: 8, gain: 0.22 });
+      playTone({ freq: 1500, freqEnd: 900, duration: 0.09, type: 'square', gain: 0.1 });
+      playTone({ freq: 2300, duration: 0.14, type: 'sine', gain: 0.08 });
       break;
     case 'block_gain':
       playTone({ freq: 800, freqEnd: 1100, duration: 0.18, type: 'triangle', gain: 0.25 });

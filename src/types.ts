@@ -181,6 +181,8 @@ export interface CombatState {
     diceReroll?: boolean;             // 갬블러: 주사위 1이면 리롤
     diceMinimum?: number;             // 갬블러: 주사위 최솟값
     hemocoreUsedThisTurn?: boolean;   // 혈술의 핵: 턴당 1회 방어도+드로우
+    /** 화면 연출용: 이번 전투에 플레이어 방어도가 막아 낸 피해 누계 (ui/combat-fx.ts가 앞뒤 차이로 읽는다) */
+    playerBlockAbsorbed?: number;
   };
 }
 

@@ -125,7 +125,7 @@ export const CHARACTERS: CharacterInfo[] = [
     get description() { return t('드론을 배치해 자동 화력을 구축하는 공학자. 드론 데미지는 힘에 비례해 후반 보스전에도 강력하다.'); },
     emoji: '🔧',
     difficulty: 2,
-    get diffLabel() { return t('드론 배치 후 자동 화력, 힘 스케일링 필수'); },
+    get diffLabel() { return t('최저 체력, 드론을 깔아 자동 화력으로 버틴다'); },
     color: '#c0a040',
     get playstyle() { return t('드론 자동화형'); },
   },

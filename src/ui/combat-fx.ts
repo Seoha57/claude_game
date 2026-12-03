@@ -6,11 +6,13 @@ import { playSfx } from '../audio';
 import { checkDamage } from '../achievements';
 import { getSettings } from '../game-settings';
 import { ic } from './art';
+import { t } from '../i18n';
 import type { CombatState } from '../types';
 
 // ── Visual effects (attack hit marks, block gain, damage numbers) ──
 type PendingFx =
-  | { kind: 'attack'; enemyUid: string; damage: number }
+  | { kind: 'attack'; enemyUid: string; damage: number; blocked: number }
+  | { kind: 'player_blocked'; amount: number }
   | { kind: 'block'; amount: number }
   | { kind: 'player_dmg'; amount: number }
   | { kind: 'player_heal'; amount: number }
@@ -30,6 +32,7 @@ export function snapshotFx(state: CombatState) {
     playerBlock: state.player.block,
     playerHp: state.player.hp,
     playerEnergy: state.player.energy,
+    playerAbsorbed: state.flags.playerBlockAbsorbed ?? 0,
   };
 }
 
@@ -39,7 +42,9 @@ export function detectFx(state: CombatState, before: ReturnType<typeof snapshotF
     if (!b) continue;
     const dmg = b.total - (e.hp + e.block);
     if (dmg > 0) {
-      pendingFx.push({ kind: 'attack', enemyUid: e.uid, damage: dmg });
+      // HP로 들어간 몫(빨강)과 적 방어도에 막힌 몫(파랑)을 나눠 띄운다
+      const hpDmg = Math.max(0, Math.min(dmg, b.hp - e.hp));
+      pendingFx.push({ kind: 'attack', enemyUid: e.uid, damage: hpDmg, blocked: dmg - hpDmg });
       checkDamage(dmg);
     }
     if (b.hp > 0 && e.hp <= 0) {
@@ -65,6 +70,9 @@ export function detectFx(state: CombatState, before: ReturnType<typeof snapshotF
 
 export function detectEnemyTurnFx(state: CombatState, before: ReturnType<typeof snapshotFx>): void {
   const hpLost = before.playerHp - state.player.hp;
+  // 적 턴이 끝나면 새 턴이 시작돼 방어도가 0이 되므로 방어도 앞뒤로는 못 센다 — 엔진의 누계를 본다
+  const absorbed = (state.flags.playerBlockAbsorbed ?? 0) - before.playerAbsorbed;
+  if (absorbed > 0) pendingFx.push({ kind: 'player_blocked', amount: absorbed });
   const blockGained = state.player.block - before.playerBlock;
   // Lunge all living enemies that acted (staggered)
   let lungeIdx = 0;
@@ -102,7 +110,8 @@ export function flushFx(): void {
       const enemyEl = document.querySelector(`[data-enemy-uid="${fx.enemyUid}"]`);
       if (enemyEl) {
         spawnAttackFx(enemyEl as HTMLElement, cc);
-        spawnDamageNumber(enemyEl as HTMLElement, fx.damage);
+        if (fx.damage > 0) spawnDamageNumber(enemyEl as HTMLElement, fx.damage);
+        if (fx.blocked > 0) spawnBlockedNumber(enemyEl as HTMLElement, fx.blocked, fx.damage > 0);
         triggerHitFlash(enemyEl as HTMLElement);
       }
       if (!playedDmg) { playSfx('damage_hit'); playedDmg = true; }
@@ -133,6 +142,7 @@ export function flushEnemyTurnFx(): void {
   const lunges = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'enemy_lunge' }> => fx.kind === 'enemy_lunge');
   const playerDmg = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'player_dmg' }> => fx.kind === 'player_dmg');
   const blockFx = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'block' }> => fx.kind === 'block');
+  const blockedFx = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'player_blocked' }> => fx.kind === 'player_blocked');
   const deaths = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'enemy_died' }> => fx.kind === 'enemy_died');
 
   const maxDelay = lunges.length > 0 ? Math.max(...lunges.map((l) => l.delay)) : 0;
@@ -153,6 +163,11 @@ export function flushEnemyTurnFx(): void {
       playSfx('enemy_attack');
       if (playerDmg.amount >= 25) triggerScreenShake('heavy');
       else if (playerDmg.amount >= 15) triggerScreenShake('light');
+    }
+    if (blockedFx) {
+      spawnPlayerBlockedNumber(blockedFx.amount, !!playerDmg);
+      // 다 막았으면 맞는 소리 대신 방패 소리
+      if (!playerDmg) playSfx('block_hit');
     }
     if (blockFx) {
       spawnBlockFx(blockFx.amount);
@@ -218,9 +233,43 @@ function triggerScreenShake(intensity: 'light' | 'heavy'): void {
   setTimeout(() => root.classList.remove(cls), intensity === 'heavy' ? 380 : 260);
 }
 
+/** 큰 피해일수록 숫자를 크게 — 20 이상은 금색 */
+function dmgSizeClass(amount: number): string {
+  return amount >= 40 ? ' dmg-huge' : amount >= 20 ? ' dmg-big' : amount >= 10 ? ' dmg-mid' : '';
+}
+
+/** 적 방어도에 막힌 몫 — 파란 방패 숫자. HP 피해 숫자와 겹치지 않게 옆·아래로 비킨다 */
+function spawnBlockedNumber(target: HTMLElement, amount: number, besideDamage: boolean): void {
+  const float = document.createElement('div');
+  float.className = 'blocked-float enemy-blocked-float';
+  float.innerHTML = `${ic('shield')} ${amount}`;
+  float.style.left = besideDamage ? '24%' : '50%';
+  target.appendChild(float);
+  setTimeout(() => float.remove(), 1000);
+}
+
+/** 적 공격을 내 방어도로 막은 양 — "막음 N" */
+function spawnPlayerBlockedNumber(amount: number, besideDamage: boolean): void {
+  const stats = document.querySelector('.player-stats') as HTMLElement | null;
+  if (!stats) return;
+  const float = document.createElement('div');
+  float.className = 'blocked-float player-blocked-float';
+  float.innerHTML = `${ic('shield')} ${t('막음 {n}').replace('{n}', String(amount))}`;
+  // 피해 숫자(가운데)와 겹치지 않게 그 위로 쌓는다 — 옆으로 비키면 왼쪽 유물 칸에 가렸다
+  if (besideDamage) float.classList.add('stacked');
+  stats.appendChild(float);
+  setTimeout(() => float.remove(), 1100);
+  if (!besideDamage) {
+    stats.classList.remove('player-block-clank');
+    void stats.offsetWidth;
+    stats.classList.add('player-block-clank');
+    setTimeout(() => stats.classList.remove('player-block-clank'), 320);
+  }
+}
+
 function spawnDamageNumber(target: HTMLElement, amount: number): void {
   const float = document.createElement('div');
-  float.className = 'damage-float enemy-damage-float';
+  float.className = 'damage-float enemy-damage-float' + dmgSizeClass(amount);
   float.textContent = `-${amount}`;
   // Random horizontal offset so multi-hits don't overlap perfectly
   float.style.left = `${42 + Math.random() * 16}%`;
@@ -344,7 +393,7 @@ function spawnPlayerDamageNumber(amount: number): void {
   const stats = document.querySelector('.player-stats');
   if (!stats) return;
   const float = document.createElement('div');
-  float.className = 'damage-float player-damage-float';
+  float.className = 'damage-float player-damage-float' + dmgSizeClass(amount);
   float.textContent = `-${amount}`;
   stats.appendChild(float);
   setTimeout(() => float.remove(), 1000);

@@ -4510,3 +4510,31 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .victory-panel button:hover { filter: brightness(1.1); }
 @keyframes victory-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .victory-panel { animation: none; } }
+
+/* ── 전투 손맛 (2026-12-03) ── */
+/* HP 막대 잔상: 깎인 몫이 밝게 남았다가 줄어든다 (combat-ui.ts hpTrailEl) */
+.hp-bar .lag { position: absolute; left: 0; top: 0; bottom: 0; background: #f3d9a4; opacity: 0.9; }
+.hp-bar .fill { position: relative; z-index: 1; }
+.hp-bar .text { z-index: 2; }
+/* 큰 피해일수록 큰 숫자, 20 이상은 금색 (combat-fx.ts dmgSizeClass) */
+.damage-float.dmg-mid { font-size: 25px; }
+.damage-float.dmg-big { font-size: 31px; color: #ffb43c; }
+.damage-float.dmg-huge { font-size: 40px; color: #ffd84a; letter-spacing: -1px; }
+/* 방어도에 막힌 몫 — 파란 방패 숫자 */
+.blocked-float {
+  position: absolute; font-size: 17px; font-weight: 900; color: #7cc0ff; white-space: nowrap;
+  text-shadow: 0 0 4px #000, 0 0 6px #103060, -1px -1px 0 #0a2448, 1px 1px 0 #0a2448;
+  pointer-events: none; z-index: 59; animation: damage-float-anim 0.95s ease-out forwards;
+}
+.blocked-float svg { width: 15px; height: 15px; vertical-align: -2px; }
+.enemy-blocked-float { top: 22%; transform: translateX(-50%); }
+.player-blocked-float { bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 18px; }
+.player-blocked-float.stacked { bottom: calc(100% + 30px); font-size: 16px; }
+/* 다 막았을 때 플레이어 칸이 짧게 단단히 버티는 느낌 (흔들림 대신 작게 눌림) */
+.player-block-clank { animation: block-clank 0.3s ease-out; }
+@keyframes block-clank {
+  0% { transform: none; }
+  30% { transform: scale(0.97); box-shadow: 0 0 0 2px rgba(124, 192, 255, 0.7); }
+  100% { transform: none; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { .player-block-clank { animation: none; } }

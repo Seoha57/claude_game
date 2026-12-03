@@ -42,7 +42,38 @@ let hoveredCardUid: string | null = null;
 
 // 새 전투 시작 시 전투 UI 모듈 상태를 초기화한다.
 // (전역 변수들이 이전 전투의 잔여 상태를 들고 가는 것을 방지)
+// HP 막대 잔상 — 깎인 몫이 밝은 색으로 잠깐 남았다가 줄어든다. 전투 화면은 카드 한 장마다 통째로
+// 다시 그리므로, 잔상이 어디까지 줄었는지를 여기 두고 새 막대에서 그 시점부터 이어서 돌린다.
+const HP_TRAIL_DELAY = 150;
+const HP_TRAIL_MS = 450;
+const hpTrail = new Map<string, { pct: number; from: number; at: number }>();
+
+function hpTrailEl(key: string, pct: number): HTMLElement | null {
+  const now = performance.now();
+  const s = hpTrail.get(key);
+  const live = s && now - s.at < HP_TRAIL_DELAY + HP_TRAIL_MS;
+  let from = pct;
+  let at = now;
+  if (s && pct < s.pct) {
+    // 또 깎였다 — 아직 줄어드는 중이던 잔상의 시작점은 그대로 두고 처음부터 다시 줄인다
+    from = live ? s.from : s.pct;
+  } else if (s && pct === s.pct && live) {
+    from = s.from; at = s.at; // 같은 값으로 다시 그림 — 하던 데서 잇는다
+  }
+  hpTrail.set(key, { pct, from, at });
+  if (from <= pct) return null;
+  const lag = el('div', { class: 'lag', style: { width: `${pct * 100}%` } });
+  if (typeof lag.animate !== 'function') return null;
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null; } catch { /* 없으면 돌린다 */ }
+  const anim = lag.animate([{ width: `${from * 100}%` }, { width: `${pct * 100}%` }], {
+    duration: HP_TRAIL_MS, delay: HP_TRAIL_DELAY, easing: 'ease-in', fill: 'backwards',
+  });
+  anim.currentTime = now - at;
+  return lag;
+}
+
 export function resetCombatUiState(): void {
+  hpTrail.clear();
   selectedCardUid = null;
   selectedPotionId = null;
   hoveredCardUid = null;
@@ -327,6 +358,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const hpBar = el(
     'div',
     { class: `hp-bar ${enemyLowHp ? 'low-hp' : ''}` },
+    ...[hpTrailEl(`e:${e.uid}`, enemyHpPct)].filter((x): x is HTMLElement => !!x),
     hpFill,
     (() => { const d = el('div', { class: 'text' }); d.innerHTML = `${e.hp}/${e.maxHp}${e.block > 0 ? ` ${ic('shield')}${e.block}` : ''}`; return d; })(),
   );
@@ -448,6 +480,7 @@ function renderMid(state: CombatState): HTMLElement {
   const hpBar = el(
     'div',
     { class: `hp-bar ${lowHp ? 'low-hp' : ''}`, style: { width: '180px' } },
+    ...[hpTrailEl('player', hpPct)].filter((x): x is HTMLElement => !!x),
     hpFill,
     el('div', { class: 'text' }, `${p.hp}/${p.maxHp}`),
   );
