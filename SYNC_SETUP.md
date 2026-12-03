@@ -101,8 +101,11 @@ Cloudflare KV 무료 티어:
 3. **이메일/비밀번호(Email/Password)** → 사용 설정 → 저장 (이메일 링크 로그인은 끈 채로 둔다)
 4. **Settings → 승인된 도메인**에 `deck-of-dungeon.pages.dev`가 있는지 확인 (구글 로그인 때 이미 넣었다면 그대로)
 5. (선택) **Templates → 비밀번호 재설정** 메일의 언어를 한국어로
+6. **Settings → 비밀번호 정책**: 시행 모드 **필수 시행**, 최소 길이 **8**, 문자 종류 요구는 끔, **로그인 시 강제 업그레이드는 끔**(2026-12-03에 켰다). 강제 업그레이드를 켜면 정책 전에 만든 6~7자 계정이 로그인하지 못한다. 게임 화면의 최소 길이는 `src/ui/account-ui.ts`의 `PASSWORD_MIN` — 둘을 같이 바꾼다.
 
 게스트 세이브도 `saves/{uid}`에 저장된다. 게스트를 구글·이메일 계정에 이으면 uid가 그대로라 세이브·닉네임·리더보드 기록이 따라간다. Firestore 규칙(`firestore.rules`)은 바꿀 필요 없다.
+
+닉네임 예약어·욕설 목록은 `functions/_lib/nickname-words.ts`(이름 어디에 들어 있어도 막는다). 닉네임 칸은 적는 동안 `POST /api/profile/check`로 미리 묻는다.
 
 닉네임과 리더보드는 Cloudflare KV(`SYNC_KV`)에 있고, 서버(`functions/_lib/auth.ts`)가 Firebase 로그인 토큰을 Google 공개키로 직접 검증한다.
 
