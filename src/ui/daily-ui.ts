@@ -49,7 +49,7 @@ export function renderDaily(): HTMLElement {
     el(
       'div',
       { style: { color: 'var(--muted)', fontSize: '13px', marginBottom: '16px', textAlign: 'center', maxWidth: '480px' } },
-      t('매일 모두에게 같은 시드 / 캐릭터 / 제약. 동기화 켜져 있으면 결과도 클라우드에 저장.'),
+      t('매일 모두에게 같은 시드 / 캐릭터 / 제약. 로그인하면 결과도 클라우드에 저장.'),
     ),
   );
 

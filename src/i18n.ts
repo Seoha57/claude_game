@@ -543,7 +543,7 @@ const EN: Record<string, string> = {
   '아직 기록이 없습니다.': 'No records yet.',
 
   // ── 데일리 UI ──
-  '매일 모두에게 같은 시드 / 캐릭터 / 제약. 동기화 켜져 있으면 결과도 클라우드에 저장.': 'Same seed/character/rules for everyone. Syncs to cloud if enabled.',
+  '매일 모두에게 같은 시드 / 캐릭터 / 제약. 로그인하면 결과도 클라우드에 저장.': 'Same seed/character/rules for everyone. Saved to the cloud when signed in.',
   '도전 시작': 'Start Challenge',
   '내일 새 도전이 열립니다.': 'New challenge opens tomorrow.',
   '진행 중인 오늘의 도전이 있습니다.': "Today's challenge is in progress.",
