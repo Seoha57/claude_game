@@ -8,7 +8,7 @@ import { nodeById } from '../map/map';
 import { startCombat } from '../combat/combat';
 import { BOSS_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_BOSS_ENCOUNTERS, CH4_BOSS_ENCOUNTERS, enemyName } from '../content/enemies';
 import type { MapNode } from '../types';
-import { relicName, relicDef } from '../content/relics';
+import { renderRelicBar } from './relic-bar';
 import { ENEMY_DEFS } from '../content/enemies';
 import { ENEMY_ART, resetCombatUiState } from './combat-ui';
 import { showBossIntro } from './splash-overlay';
@@ -62,15 +62,6 @@ export function renderMap(): HTMLElement {
         style: { cursor: 'pointer', textDecoration: 'underline', color: 'var(--accent)' },
         onClick: () => openDeckOverlay(run.player.deck),
       }, `${t('덱')} ${run.player.deck.length}${t('장')}`),
-      el(
-        'span',
-        {
-          title: run.player.relics
-            .map((id) => `${relicName(id)}: ${relicDef(id)?.description ?? ''}`)
-            .join('\n'),
-        },
-        `${t('유물')}: ${run.player.relics.map(relicName).join(', ')}`,
-      ),
       ...(run.player.keys.length > 0
         ? [
             (() => {
@@ -91,6 +82,8 @@ export function renderMap(): HTMLElement {
         title: t('도움말'),
       }, '?'),
     ),
+    // 유물은 그림 칩으로 — 누르면 설명, 켜진 시너지는 꼬리표 (2026-12-03 실시간 피드백: 휴대폰에서 효과를 볼 길이 없었다)
+    ...(run.player.relics.length ? [el('div', { class: 'map-relics' }, renderRelicBar(run.player.relics))] : []),
   );
 
   const maxFloor = Math.max(...run.map.map((n) => n.y));
@@ -191,6 +184,9 @@ export function renderMap(): HTMLElement {
     const svg = MAP_NODE_SVG[n.kind];
     if (svg) nodeEl.innerHTML = svg;
     else nodeEl.textContent = '?';
+    // 지금 칸 표시 (2026-12-03 실시간 피드백 — 초록 테두리만으로는 어느 칸이 지금인지 헷갈렸다).
+    // 갈 수 있는 칸이 금색으로 더 밝게 빛나서 눈이 그쪽으로 갔다.
+    if (isCurrent) nodeEl.appendChild(el('div', { class: 'map-you' }, t('현재 위치')));
     // Long press for mobile. 길게 누르면 브라우저도 contextmenu를 쏘고, 400~500ms에 떼면 click도 온다.
     // 둘 다 무시해야 표시가 켜졌다 바로 꺼지거나 노드에 들어가 버리지 않는다.
     let lpTimer = 0;

@@ -332,6 +332,8 @@ export function canPickEventChoice(run: RunState, choice: EventChoice): boolean 
 export interface EventGains {
   relicId: string | null;
   cardIds: string[];
+  /** 무작위 강화로 강화된 카드와 강화 뒤 단계 — 결과 화면이 "무엇이 강화됐나"를 보여 준다 (2026-12-03) */
+  upgraded: { defId: string; level: number }[];
   /** UI가 낼 효과음 (중복 없이, 적용 순서대로) */
   sfx: string[];
 }
@@ -340,7 +342,7 @@ export interface EventGains {
 export function applyEventEffects(run: RunState, effects: EventEffect[]): EventGains {
   const rng = makeRng(run.seed * 53 + run.floor * 17 + 1 + chapterSalt(run));
   const p = run.player;
-  const gains: EventGains = { relicId: null, cardIds: [], sfx: [] };
+  const gains: EventGains = { relicId: null, cardIds: [], upgraded: [], sfx: [] };
   const sfx = (name: string) => { if (!gains.sfx.includes(name)) gains.sfx.push(name); };
 
   for (const effect of effects) {
@@ -387,7 +389,10 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
         const fresh = p.deck.filter((c) => canUpgrade(c) && !c.upgraded);
         const plus = p.deck.filter((c) => canUpgrade(c) && c.upgraded === 1);
         const target = shuffle(rng, (fresh.length > 0 ? fresh : plus).slice()).slice(0, effect.count);
-        for (const card of target) card.upgraded = (card.upgraded ?? 0) + 1;
+        for (const card of target) {
+          card.upgraded = (card.upgraded ?? 0) + 1;
+          gains.upgraded.push({ defId: card.defId, level: card.upgraded });
+        }
         if (target.length > 0) sfx('upgrade');
         break;
       }
@@ -734,7 +739,7 @@ export function applyEndlessReward(run: RunState, id: EndlessRewardId, temperUid
       if (pool.length === 0) return { id, amount: 0, noop: true };
       const card = pick(makeRng(run.seed * 71 + wave), pool);
       card.upgraded = (card.upgraded ?? 0) + 1;
-      return { id, amount: 1, sfx: 'upgrade' };
+      return { id, amount: 1, cardUid: card.uid, sfx: 'upgrade' };
     }
     case 'potion': {
       if (run.player.potions.length >= 3) return { id, amount: 0, noop: true };

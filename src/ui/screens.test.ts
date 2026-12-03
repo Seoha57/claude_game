@@ -85,6 +85,33 @@ describe('상점 화면', () => {
   });
 });
 
+describe('이벤트 결과', () => {
+  it('무작위 강화를 고르면 무엇이 강화됐는지 이름으로 보여 준다', async () => {
+    const { renderEvent } = await import('./event-ui');
+    const { eventFor } = await import('../run/rules');
+    let found = false;
+    for (let seed = 1; seed < 300 && !found; seed++) {
+      startNewRun(seed, 0, 'swordmaster');
+      const run = getRun();
+      const n = run.map.find((m) => m.kind === 'event') ?? run.map[1];
+      n.kind = 'event'; run.currentNodeId = n.id; run.floor = n.y;
+      const ev = eventFor(run);
+      const idx = ev.choices.findIndex((c) => c.effects.length === 1 && c.effects[0].kind === 'upgrade_random');
+      if (idx < 0) continue;
+      found = true;
+      setScreen('event');
+      const root = renderEvent();
+      const btn = root.querySelectorAll<HTMLButtonElement>('.event-choice')[idx];
+      expect(btn.textContent).toContain('무작위 강화');
+      btn.click();
+      const rows = [...root.querySelectorAll('.event-gain.upgrade')];
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows[0].textContent).toMatch(/→ .+\+/);
+    }
+    expect(found).toBe(true);
+  });
+});
+
 describe('모닥불 화면', () => {
   it('휴식 회복량을 규칙과 같은 값으로 보여준다', () => {
     const run = standOn('rest');

@@ -324,6 +324,7 @@ const EN: Record<string, string> = {
   '최종 클리어!': 'Final Clear!',
   '챕터 클리어!': 'Chapter Clear!',
   '회복': 'healed',
+  '현재 위치': 'You are here',
   '현재': 'now',
 
   // ── 보스 유물 ──
@@ -486,6 +487,7 @@ const EN: Record<string, string> = {
   '전부': 'All',
   '물약': 'Potion',
   '강화': 'Upgrade',
+  '무작위 강화': 'Random upgrade',
   '축복': 'Blessing',
 
   // ── 네오 UI ──

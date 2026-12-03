@@ -1,16 +1,15 @@
 import { el, holdTaps } from './dom';
 import { cardArt } from './art-cards';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
-import { getActiveSynergies, relicDef, relicName } from '../content/relics';
 import { getCombat, setScreen, rerender } from '../state';
 import { getEffectiveDef } from '../content/cards';
 import { openDeckOverlay } from './deck-overlay';
 import { ENEMY_DEFS, enemyName } from '../content/enemies';
-import { recordSynergies } from '../codex';
 import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus } from '../combat/statuses';
 import { kwDesc, STATUS_ICON } from './keywords';
-import { ENEMY_SVG, POTION_SVG, RELIC_SVG, ic } from './art';
+import { ENEMY_SVG, POTION_SVG, ic } from './art';
+import { renderRelicBar } from './relic-bar';
 import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
 import { cardBackUrl, drawTrail, installFrameStyles } from './art-cardback';
 import { buildIntentDisplay } from '../combat/intent';
@@ -841,44 +840,6 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
       : el('div'),
     el('div', { class: 'card-type' }, typeLabel(def.type)),
   );
-}
-
-function renderRelicBar(relics: string[]): HTMLElement {
-  const wrapper = el('div', { class: 'relic-bar-wrapper' });
-  const bar = el('div', { class: 'relic-bar' });
-  const activeSynergies = getActiveSynergies(relics);
-  recordSynergies(activeSynergies.map((x) => x.id)); // 시작 유물끼리 맞는 등, 얻는 순간을 못 본 경우까지 도감에
-  for (const id of relics) {
-    const def = relicDef(id);
-    if (!def) continue;
-    const synFor = activeSynergies.filter((s) => s.relics.includes(id));
-    const synText = synFor.map((s) => `${s.name}: ${s.description}`).join('\n');
-    const tooltip = synText ? `${def.name}\n${def.description}\n${synText}` : `${def.name}\n${def.description}`;
-    const hasSynergy = synFor.length > 0;
-    const chip = el('div', {
-      class: `relic-chip${hasSynergy ? ' synergy-active' : ''}`,
-      'data-tooltip': tooltip,
-    });
-    const rsvg = RELIC_SVG[id];
-    if (rsvg) chip.innerHTML = rsvg;
-    else chip.textContent = def.name;
-    bar.appendChild(chip);
-  }
-  wrapper.appendChild(bar);
-  if (activeSynergies.length > 0) {
-    const synRow = el('div', { class: 'synergy-row' });
-    for (const s of activeSynergies) {
-      const relicNames = s.relics.map((rid: string) => relicName(rid)).join(' + ');
-      const synTag = el('span', {
-        class: 'synergy-tag',
-        'data-tooltip': `${s.name}\n${s.description}\n\n${t('조합')}: ${relicNames}`,
-      });
-      synTag.innerHTML = `${ic('lightning')} ${s.name} <span class="synergy-relics">(${relicNames})</span>`;
-      synRow.appendChild(synTag);
-    }
-    wrapper.appendChild(synRow);
-  }
-  return wrapper;
 }
 
 let lastPotionUseAt = -Infinity;

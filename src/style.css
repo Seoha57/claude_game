@@ -4649,3 +4649,44 @@ button.rest-option:hover:not(:disabled) { background: var(--panel-2); border-col
   button.rest-option { padding: 14px 8px 12px; }
   .rest-option .ro-icon { width: 48px; height: 48px; }
 }
+
+/* 이벤트 결과: 무엇이 강화됐나·무엇을 얻었나 (2026-12-03) */
+.event-gains { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 480px; }
+.event-gain {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  padding: 8px 12px; border-radius: 8px;
+  background: var(--panel-2); border: 1px solid var(--border);
+  font-size: 13px; text-align: left;
+}
+.event-gain b { color: var(--accent); }
+.event-gain.upgrade b { color: #f0c040; }
+.event-gain .eg-desc { color: var(--muted); font-size: 12px; flex-basis: 100%; }
+
+/* 지도 지금 칸 (2026-12-03) — 위에 "현재 위치" 꼬리표, 테두리가 숨 쉬듯 퍼진다 */
+.map-node.current {
+  overflow: visible;
+  border-width: 3px;
+  animation: map-you-pulse 1.6s ease-in-out infinite;
+}
+@keyframes map-you-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(128, 192, 96, 0.7), 0 0 12px rgba(128, 192, 96, 0.6); }
+  50% { box-shadow: 0 0 0 8px rgba(128, 192, 96, 0), 0 0 18px rgba(128, 192, 96, 0.8); }
+}
+.map-you {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  background: var(--good); color: #10200a;
+  font-size: 11px; font-weight: bold; line-height: 1;
+  padding: 4px 8px; border-radius: 10px; white-space: nowrap;
+  pointer-events: none; z-index: 3;
+}
+.map-you::after {
+  content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--good);
+}
+@media (prefers-reduced-motion: reduce) { .map-node.current { animation: none; } }
+
+/* 지도 머리 유물 줄 (2026-12-03) — 정보 줄 아래 한 줄 */
+.map-header { flex-wrap: wrap; row-gap: 8px; }
+.map-relics { flex: 1 1 100%; }
+.map-relics .relic-chip { cursor: pointer; }
+.map-relics .synergy-tag { cursor: pointer; }

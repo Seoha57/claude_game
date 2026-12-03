@@ -4,7 +4,9 @@ import { t } from '../i18n';
 import { rarityLabel } from './codex-ui';
 import { getRun, setScreen } from '../state';
 import type { EventEffect, EventChoice } from '../content/events';
-import { applyEventEffects, canPickEventChoice, eventFor } from '../run/rules';
+import { applyEventEffects, canPickEventChoice, eventFor, type EventGains } from '../run/rules';
+import { cardDef, getEffectiveDef } from '../content/cards';
+import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
 import { EVENT_SVG, ic } from './art';
@@ -14,6 +16,8 @@ import { EVENT_SVG, ic } from './art';
 // 중복 적용되는 것을 방지한다. 노드별로 고유 키 사용.
 let resolvedEventKey: string | null = null;
 let resolvedEventText: string | null = null;
+/** 고른 선택지로 실제로 얻은 것 — 결과 화면에 "무엇이 강화됐나·무엇을 얻었나"를 적는다 */
+let resolvedEventGains: EventGains | null = null;
 
 export function renderEvent(): HTMLElement {
   const run = getRun();
@@ -50,6 +54,8 @@ export function renderEvent(): HTMLElement {
       wrapper.appendChild(
         el('div', { class: 'event-result' }, resultText),
       );
+      const gainsEl = resolvedEventKey === eventKey && resolvedEventGains ? renderGains(resolvedEventGains) : null;
+      if (gainsEl) wrapper.appendChild(gainsEl);
       wrapper.appendChild(
         el('button', {
           class: 'event-continue',
@@ -78,7 +84,7 @@ export function renderEvent(): HTMLElement {
           if (disabled) return;
           // 이미 해결된 이벤트면 재적용 방지
           if (resolvedEventKey === eventKey) return;
-          applyEffects(choice.effects);
+          resolvedEventGains = applyEffects(choice.effects);
           resultText = t(choice.result);
           resolvedEventKey = eventKey;
           resolvedEventText = t(choice.result);
@@ -99,17 +105,49 @@ export function renderEvent(): HTMLElement {
     return !canPickEventChoice(run, choice);
   }
 
-  function applyEffects(effects: EventEffect[]): void {
+  function applyEffects(effects: EventEffect[]): EventGains {
     const relicsBefore = run.player.relics.slice();
     const gains = applyEventEffects(run, effects);
     announceNewSynergies(relicsBefore, run.player.relics);
     for (const name of gains.sfx) playSfx(name as Parameters<typeof playSfx>[0]);
     if (gains.relicId) recordRelic(gains.relicId);
     for (const id of gains.cardIds) recordCard(id);
+    return gains;
   }
 
   appendContent();
   return wrapper;
+}
+
+/**
+ * 얻은 것 목록 (2026-12-03 실시간 피드백 — 무작위 강화가 무엇을 강화했는지 알 수 없었다).
+ * 강화: "강타 → 강타+", 얻은 카드·유물은 이름과 설명.
+ */
+function renderGains(g: EventGains): HTMLElement | null {
+  const rows: HTMLElement[] = [];
+  for (const u of g.upgraded) {
+    const before = getEffectiveDef({ uid: '', defId: u.defId, upgraded: u.level - 1 });
+    const after = getEffectiveDef({ uid: '', defId: u.defId, upgraded: u.level });
+    const row = el('div', { class: 'event-gain upgrade' });
+    row.innerHTML = `${ic('star')} `;
+    row.append(el('b', {}, `${before.name} → ${after.name}`), el('span', { class: 'eg-desc' }, after.description));
+    rows.push(row);
+  }
+  for (const id of g.cardIds) {
+    const def = cardDef(id);
+    const row = el('div', { class: 'event-gain card' });
+    row.innerHTML = `${ic('card')} `;
+    row.append(el('b', {}, def.name), el('span', { class: 'eg-desc' }, def.description));
+    rows.push(row);
+  }
+  if (g.relicId) {
+    const def = relicDef(g.relicId);
+    const row = el('div', { class: 'event-gain relic' });
+    row.innerHTML = `${ic('gem')} `;
+    row.append(el('b', {}, def.name), el('span', { class: 'eg-desc' }, def.description));
+    rows.push(row);
+  }
+  return rows.length ? el('div', { class: 'event-gains' }, ...rows) : null;
 }
 
 // ── Choice helpers ──────────────────────────────────────────────
@@ -159,7 +197,7 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'add_potion':     label = `${ic('potion_small')} ${t('물약')}`;            cls += ' gain'; break;
     case 'add_random_relic': label = `${ic('gem')} ${t('유물 ×1')}`;                   cls += ' gain'; break;
     case 'add_synergy_relic': label = `⚡ ${t('시너지 유물')}`;                 cls += ' gain'; break;
-    case 'upgrade_random': label = `${ic('star')} ${t('강화')} ×${e.count}`;        cls += ' gain'; break;
+    case 'upgrade_random': label = `${ic('star')} ${t('무작위 강화')} ×${e.count}`;  cls += ' gain'; break;
     case 'add_curse':      label = `${ic('poison')} ${t('저주')} ×${e.count}`;      cls += ' cost'; break;
     case 'add_blessing':   label = `${ic('sparkle')} ${t('축복')} ×${e.count}`;     cls += ' gain'; break;
     default: return null;

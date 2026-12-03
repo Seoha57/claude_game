@@ -94,7 +94,14 @@ function applyRewardForUi(run: RunState, id: EndlessRewardId, temperUid?: string
     case 'dex': return `${ic('shield')} ${t('민첩')} +1 (${t('총')} +${r.amount})`;
     case 'heal': return `${ic('heart')} HP +${r.amount} ${t('회복')} (${run.player.hp}/${run.player.maxHp})`;
     case 'maxhp': return `${ic('heart')} ${t('최대 HP')} +${r.amount} (${run.player.hp}/${run.player.maxHp})`;
-    case 'upgrade': return r.noop ? t('강화할 카드 없음') : `${ic('star')} ${t('카드 강화 완료')}`;
+    case 'upgrade': {
+      if (r.noop) return t('강화할 카드 없음');
+      // 무작위라 무엇이 강화됐는지 적는다 (2026-12-03 실시간 피드백)
+      const card = run.player.deck.find((c) => c.uid === r.cardUid);
+      if (!card) return `${ic('star')} ${t('카드 강화 완료')}`;
+      const before = getEffectiveDef({ ...card, upgraded: (card.upgraded ?? 1) - 1 }).name;
+      return `${ic('star')} ${t('카드 강화 완료')}: ${before} → ${getEffectiveDef(card).name}`;
+    }
     case 'potion': return r.noop
       ? t('물약 슬롯이 가득 참')
       : `${ic('potion_small')} ${POTION_DEFS[r.potionId!].name} ${t('획득')}`;

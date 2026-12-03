@@ -182,6 +182,16 @@ describe('전투 승리 보상', () => {
     expect(run.player.gold).toBe(gold + 8);
   });
 
+  it('무작위 강화는 무엇이 강화됐는지 돌려준다 (결과 화면이 보여 준다)', () => {
+    startNewRun(7, 0, 'swordmaster');
+    const run = getRun();
+    const gains = applyEventEffects(run, [{ kind: 'upgrade_random', count: 2 }]);
+    expect(gains.upgraded).toHaveLength(2);
+    const upgradedNow = run.player.deck.filter((c) => (c.upgraded ?? 0) > 0).map((c) => c.defId).sort();
+    expect(gains.upgraded.map((u) => u.defId).sort()).toEqual(upgradedNow);
+    expect(gains.upgraded.every((u) => u.level === 1)).toBe(true);
+  });
+
   it('회복은 최대 HP를 넘지 않는다', () => {
     startNewRun(1, 0, 'swordmaster');
     const run = getRun();

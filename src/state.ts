@@ -198,7 +198,7 @@ function maybeShowClassToast(before: CharacterClass[]): void {
       showAchievementToast({
         id: 'class_unlock_toast', emoji: '🔓', title: t('새 직업 해금!'),
         description: news.map((c) => CHARACTERS.find((ch) => ch.id === c)?.name ?? c).join(' · '), category: 'progression',
-      });
+      }, true);
     } catch { /* ignore */ }
   });
 }
@@ -212,7 +212,7 @@ function maybeShowModeToast(before: GameMode[]): void {
       showAchievementToast({
         id: 'mode_unlock_toast', emoji: '🔓', title: t('새 모드 해금!'),
         description: news.map(modeName).join(' · '), category: 'progression',
-      });
+      }, true);
     } catch { /* ignore */ }
   });
 }
@@ -230,7 +230,7 @@ function maybeShowUnlockToast(prev: { wins: number; trueWins: number }): void {
         title: t('새로운 컨텐츠 해제!'),
         description: `${news.tierLabel ? news.tierLabel + ' — ' : ''}${t('카드')} ${news.cardCount}${t('장')} · ${t('유물')} ${news.relicCount}${t('개')}`,
         category: 'progression',
-      });
+      }, true);
     } catch { /* ignore */ }
   });
 }

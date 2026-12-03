@@ -7,6 +7,8 @@ import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
 import { recordRelic } from '../codex';
 import { NEOW_SVG } from './art';
+import { showAchievementToast } from './achievement-toast';
+import { getEffectiveDef } from '../content/cards';
 
 const BLESSING_SVG_KEY: Record<string, string> = {
   health_blessing: 'heal',
@@ -56,8 +58,18 @@ export function renderNeowBlessing(): HTMLElement {
     return el('div', {
       class: `neow-card tone-${b.tone}`,
       onClick: () => {
+        const deck = getRun().player.deck;
+        const levels = new Map(deck.map((c) => [c.uid, c.upgraded ?? 0]));
         for (const id of applyNeowBlessing(getRun(), b)) recordRelic(id);
         playSfx(b.tone === 'risky' ? 'relic' : 'upgrade');
+        // 무작위 강화는 무엇이 강화됐는지 알려 준다 (2026-12-03 실시간 피드백)
+        const ups = deck.filter((c) => (c.upgraded ?? 0) > (levels.get(c.uid) ?? 0));
+        if (ups.length) {
+          showAchievementToast({
+            id: 'neow_upgrade_toast', emoji: '✦', title: b.title, category: 'progression',
+            description: ups.map((c) => `${getEffectiveDef({ ...c, upgraded: levels.get(c.uid) }).name} → ${getEffectiveDef(c).name}`).join(' · '),
+          }, true);
+        }
         proceed();
       },
     },
