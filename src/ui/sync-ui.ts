@@ -5,6 +5,7 @@
 //   로그인함 → 계정으로 자동 동기화 중(지금 받기·올리기, 계정 화면으로)
 //   로그인 안 함 → 계정 화면으로 / 예전 코드 동기화(이미 쓰던 사람: 코드 입력·복구 키) / 로컬 백업
 // 코드 동기화를 켜 둔 기기는 예전처럼 그 화면이 나온다. 새 코드 동기화는 만들지 않는다 — 게스트 계정이 대신한다.
+import { isDevChannel } from '../release';
 import { el } from './dom';
 import { setScreen } from '../state';
 import { ic } from './art';
@@ -90,6 +91,9 @@ export function renderSync(): HTMLElement {
 
   const append = () => {
     wrapper.appendChild(el('h2', { style: { color: 'var(--accent)' } }, `☁️ ${t('백업·동기화')}`));
+    if (isDevChannel()) {
+      wrapper.appendChild(el('div', { class: 'dev-sync-note' }, t('개발 서버에서는 클라우드에 저장하지 않습니다. 여기서 한 기록은 이 브라우저에만 남고 계정에 섞이지 않습니다.')));
+    }
     wrapper.appendChild(
       el(
         'div',

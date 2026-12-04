@@ -1,5 +1,5 @@
 // 주간 업데이트 일정 (release.ts) — 출시엔 직업 셋·A0~A5, 안 나온 건 실루엣·"?"로.
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   RELEASES, LAUNCH_AT, scheduledStage, setReleaseOverride, isClassReleased, isModeReleased,
   releasedMaxAscension, scheduledClasses, classReleaseLabel, ALL_CONTENT_KEY,
@@ -129,5 +129,19 @@ describe('개발 서버', () => {
     expect(isDevChannel('deck-of-dungeon.pages.dev')).toBe(false);
     expect(isDevChannel('localhost')).toBe(false);
     expect(isDevChannel('evil-deck-of-dungeon.pages.dev')).toBe(false);
+  });
+});
+
+describe('개발 서버의 클라우드 저장', () => {
+  it('개발 서버 주소에서는 클라우드에 올리지도 받지도 않는다 (운영 계정에 기록이 섞이지 않게)', async () => {
+    vi.stubGlobal('location', { ...window.location, hostname: 'dev.deck-of-dungeon.pages.dev' });
+    try {
+      const sync = await import('./sync/sync');
+      expect(await sync.pushFirebase()).toEqual({ error: 'dev_channel' });
+      expect(await sync.pullFirebase()).toEqual({ changed: false });
+      expect(await sync.pushSync()).toEqual({ error: 'dev_channel' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

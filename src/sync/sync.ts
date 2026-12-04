@@ -9,6 +9,11 @@
 //           이벤트(코덱·도전과제·통계·세이브 변경) 시 debounced push.
 //           visibilitychange 'visible' 시 pull.
 // ─────────────────────────────────────────────────────────────────
+import { isDevChannel } from '../release';
+
+// 개발 서버(release.ts isDevChannel)에서는 클라우드에 올리지도 받지도 않는다 (2026-12-04).
+// 개발 서버는 모든 직업·A10이 열려 있어서, 운영 계정으로 로그인해 하면 그 기록(전적·숙련도·업적·도감)이
+// 운영 계정의 클라우드 세이브에 섞였다. 개발 서버 진행은 그 브라우저에만 남는다.
 
 const CREDS_KEY = 'dod_sync_creds';
 const VERSION_KEY = 'dod_sync_version'; // last known server version
@@ -389,6 +394,7 @@ export async function pairSync(code: string): Promise<{ merged: boolean }> {
 
 // Pull from server and merge into local
 export async function pullSync(): Promise<{ changed: boolean } | { error: string }> {
+  if (isDevChannel()) return { changed: false };
   const creds = getCredentials();
   if (!creds) return { error: 'not linked' };
   let resp: { data: SyncSnapshot | null; version: number };
@@ -409,6 +415,7 @@ export async function pullSync(): Promise<{ changed: boolean } | { error: string
 
 // Push current local state up
 export async function pushSync(): Promise<{ version?: number; error?: string }> {
+  if (isDevChannel()) return { error: 'dev_channel' };
   const creds = getCredentials();
   if (!creds) return { error: 'not linked' };
   const local = captureLocal();
@@ -436,6 +443,7 @@ async function fb(): Promise<FirebaseModule> {
 }
 
 export async function pullFirebase(): Promise<{ changed: boolean } | { error: string }> {
+  if (isDevChannel()) return { changed: false };
   try {
     const mod = await fb();
     const remote = await mod.firebasePull();
@@ -450,6 +458,7 @@ export async function pullFirebase(): Promise<{ changed: boolean } | { error: st
 }
 
 export async function pushFirebase(): Promise<{ error?: string }> {
+  if (isDevChannel()) return { error: 'dev_channel' };
   try {
     const mod = await fb();
     const local = captureLocal();
@@ -474,7 +483,7 @@ export function cancelPendingPush(): void {
 }
 
 export function markDirty(): void {
-  if (!isAnyLinked()) return;
+  if (!isAnyLinked() || isDevChannel()) return;
   if (pushTimer != null) clearTimeout(pushTimer);
   pushTimer = window.setTimeout(() => {
     pushTimer = null;

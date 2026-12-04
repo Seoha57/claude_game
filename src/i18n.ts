@@ -362,6 +362,7 @@ const EN: Record<string, string> = {
   // 주간 업데이트 (release.ts)
   '다음 업데이트에 추가': 'Coming in the next update',
   '개발 서버에서는 리더보드에 올라가지 않습니다.': 'Scores are not posted to the leaderboard on the dev server.',
+  '개발 서버에서는 클라우드에 저장하지 않습니다. 여기서 한 기록은 이 브라우저에만 남고 계정에 섞이지 않습니다.': 'The dev server does not save to the cloud. Progress here stays in this browser and never mixes into your account.',
   '곧 추가': 'Coming soon',
   '추가 예정': 'Coming',
   '새 직업': 'New class',
