@@ -24,6 +24,7 @@ import { towerHpMult, towerStrBonus, loadSavedDecks, TOWER_WAVES, TOWER_LEVELS }
 import { startTowerRun } from '../state';
 import { renderGrowthPanel } from './tower-ui';
 import { cachedAccount, submitLeaderboard } from '../account';
+import { isDevChannel } from '../release';
 import { openAccount } from './account-ui';
 import { getScreen } from '../state';
 
@@ -358,6 +359,10 @@ function leaderboardSubmit(body: () => Record<string, unknown>): HTMLElement {
   // 광고로 한 번 더 버틴 판은 올리지 않는다 — 웹에는 광고가 없어 앱만 유리해진다 (2026-12-02)
   if (getRunOrNull()?.endless?.revived) {
     box.appendChild(el('div', { class: 'lb-submit-note' }, t('되살아난 판은 리더보드에 올라가지 않습니다.')));
+    return box;
+  }
+  if (isDevChannel()) {
+    box.appendChild(el('div', { class: 'lb-submit-note' }, t('개발 서버에서는 리더보드에 올라가지 않습니다.')));
     return box;
   }
   const acc = cachedAccount();

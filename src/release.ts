@@ -54,9 +54,20 @@ export function scheduledStage(now = Date.now()): number {
   return Math.min(RELEASES.length - 1, Math.floor((now - l) / WEEK_MS));
 }
 
+/** 운영 사이트 주소 — 개발 서버(아래)와 가르는 기준 */
+export const PRODUCTION_HOST = 'deck-of-dungeon.pages.dev';
+
+/** 개발 서버(2026-12-04): Cloudflare Pages가 main 말고 다른 가지(dev 등)를 올리는 미리보기 주소
+ *  dev.deck-of-dungeon.pages.dev. 코드는 운영과 같고, 주소만 보고 전부 연다. 리더보드에는 올리지 않는다
+ *  (서버 functions/_lib/leaderboard.ts isDevHost도 막는다). 앱(Capacitor)은 운영 주소를 띄우므로 해당 없다. */
+export function isDevChannel(host: string = typeof location !== 'undefined' ? location.hostname : ''): boolean {
+  return host.endsWith(`.${PRODUCTION_HOST}`);
+}
+
 function allContent(): boolean {
   if (override === 'all') return true;
   if (override !== null) return false;
+  if (isDevChannel()) return true;
   try { return localStorage.getItem(ALL_CONTENT_KEY) === '1'; } catch { return false; }
 }
 

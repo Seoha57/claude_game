@@ -22,6 +22,12 @@ export const LB_CLASSES = [
 ] as const;
 
 export const MAX_WAVE = 500;
+
+/** 개발 서버(main 말고 다른 가지의 미리보기 주소, 예: dev.deck-of-dungeon.pages.dev)에서는 리더보드에 못 올린다.
+ *  개발 서버는 모든 직업·등반이 열려 있어서 운영 판과 섞이면 안 된다 (src/release.ts isDevChannel과 같은 기준). */
+export function isDevHost(host: string): boolean {
+  return host.endsWith('.deck-of-dungeon.pages.dev');
+}
 export const MAX_ASCENSION = 10;
 
 /** 이 웨이브·등반 단계에서 받아 줄 최고 점수. */

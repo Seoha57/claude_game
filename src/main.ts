@@ -17,9 +17,17 @@ import { openAccount } from './ui/account-ui';
 import { initBackNav } from './ui/back-nav';
 import { initAds } from './ads';
 import { t } from './i18n';
+import { isDevChannel } from './release';
 
 setAchievementNotifier(showAchievementToast);
 applyToDOM();
+// 개발 서버(release.ts isDevChannel)는 전부 열려 있고 리더보드에 안 올라간다 — 운영과 헷갈리지 않게 구석에 표시
+if (isDevChannel()) {
+  const badge = document.createElement('div');
+  badge.className = 'dev-badge';
+  badge.textContent = 'DEV';
+  document.body.appendChild(badge);
+}
 setRenderer(render);
 reconcileAchievements();
 render();

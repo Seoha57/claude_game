@@ -105,3 +105,13 @@ describe('시련의 탑 리더보드', () => {
     expect(list.map((e) => [e.nickname, e.score])).toEqual([['a', 702], ['b', 612]]);
   });
 });
+
+describe('개발 서버', () => {
+  it('미리보기 주소(dev.…pages.dev)에서는 못 올리고, 운영 주소와 로컬은 된다', async () => {
+    const { isDevHost } = await import('./leaderboard');
+    expect(isDevHost('dev.deck-of-dungeon.pages.dev')).toBe(true);
+    expect(isDevHost('3f2a1b.deck-of-dungeon.pages.dev')).toBe(true);
+    expect(isDevHost('deck-of-dungeon.pages.dev')).toBe(false);
+    expect(isDevHost('localhost')).toBe(false);
+  });
+});

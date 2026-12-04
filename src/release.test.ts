@@ -121,3 +121,13 @@ describe('화면', () => {
     expect(tower).toBeTruthy();
   });
 });
+
+describe('개발 서버', () => {
+  it('dev.deck-of-dungeon.pages.dev 같은 미리보기 주소만 개발 서버로 본다', async () => {
+    const { isDevChannel } = await import('./release');
+    expect(isDevChannel('dev.deck-of-dungeon.pages.dev')).toBe(true);
+    expect(isDevChannel('deck-of-dungeon.pages.dev')).toBe(false);
+    expect(isDevChannel('localhost')).toBe(false);
+    expect(isDevChannel('evil-deck-of-dungeon.pages.dev')).toBe(false);
+  });
+});

@@ -361,6 +361,7 @@ const EN: Record<string, string> = {
   '런을 {n}번 끝내면 열립니다 ({k}/{n})': 'Unlocks after finishing {n} runs ({k}/{n})',
   // 주간 업데이트 (release.ts)
   '다음 업데이트에 추가': 'Coming in the next update',
+  '개발 서버에서는 리더보드에 올라가지 않습니다.': 'Scores are not posted to the leaderboard on the dev server.',
   '곧 추가': 'Coming soon',
   '추가 예정': 'Coming',
   '새 직업': 'New class',

@@ -1,5 +1,5 @@
 import { Env, jsonResponse, errorResponse, checkKv } from '../../_lib/sync';
-import { validateSubmission, validateTowerSubmission, mergeBest, type LeaderboardEntry, type TowerEntry } from '../../_lib/leaderboard';
+import { validateSubmission, validateTowerSubmission, mergeBest, isDevHost, type LeaderboardEntry, type TowerEntry } from '../../_lib/leaderboard';
 import { userFromRequest } from '../../_lib/auth';
 import { getProfile } from '../../_lib/profile';
 
@@ -10,6 +10,7 @@ export const LB_KEYS = { endless: 'leaderboard:v2:endless', tower: 'leaderboard:
 const MAX_ENTRIES = 50;
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  if (isDevHost(new URL(request.url).hostname)) return errorResponse('dev_channel', 403);
   const kvErr = checkKv(env);
   if (kvErr) return kvErr;
 
