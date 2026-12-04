@@ -5,7 +5,7 @@
 // 친구가 보낸 챌린지 링크(main.ts)는 막지 않는다. 진행 중인 무한 던전 이어하기도 막지 않는다.
 import { loadStats } from './stats';
 import { t } from './i18n';
-import { isModeReleased, modeReleaseLabel } from './release';
+import { isModeReleased, modeReleaseLabel, isDevChannel } from './release';
 
 export type GameMode = 'daily' | 'challenge' | 'leaderboard' | 'tower' | 'endless';
 
@@ -23,7 +23,8 @@ export function bestClearedAscension(): number {
 }
 
 export function isModeUnlocked(mode: GameMode): boolean {
-  return isModeReleased(mode) && bestClearedAscension() >= MODE_UNLOCK_ASC[mode];
+  // 개발 서버는 A3 클리어 조건도 없다
+  return isModeReleased(mode) && (isDevChannel() || bestClearedAscension() >= MODE_UNLOCK_ASC[mode]);
 }
 
 /** 잠긴 버튼을 눌렀을 때 보여 줄 조건 */

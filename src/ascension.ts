@@ -1,6 +1,6 @@
 import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
-import { releasedMaxAscension } from './release';
+import { releasedMaxAscension, isDevChannel } from './release';
 
 const STORAGE_KEY = 'dod_ascension';
 
@@ -83,6 +83,7 @@ function earnedMax(): number {
 
 /** 지금 고를 수 있는 가장 높은 등반 — 얻었어도 아직 안 나온 단계(release.ts)는 막는다. 나오면 바로 열린다. */
 export function getUnlockedMax(): number {
+  if (isDevChannel()) return 10; // 개발 서버는 처음부터 A10까지
   return Math.min(earnedMax(), releasedMaxAscension());
 }
 
