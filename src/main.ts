@@ -49,7 +49,8 @@ if (new URLSearchParams(window.location.search).get('account') === 'delete') {
   openAccount('title', { deleteOpen: true });
   render();
   history.replaceState(null, '', window.location.pathname);
-} else if (!accountSeen() && getScreen() === 'title' && !new URLSearchParams(window.location.search).get('seed')) {
+// 개발 서버는 처음 계정 화면을 띄우지 않는다 — 바로 해 보는 곳이고, 구글 로그인(승인 도메인)·닉네임(KV)이 거기선 안 된다
+} else if (!accountSeen() && !isDevChannel() && getScreen() === 'title' && !new URLSearchParams(window.location.search).get('seed')) {
   openAccount('title');
   render();
 }
