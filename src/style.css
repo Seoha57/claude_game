@@ -4788,3 +4788,11 @@ button.relic-summary-btn {
   .cs-detail--unreleased .cs-big-emoji { width: 96px; height: 96px; }
   .cs-detail--unreleased .cs-big-emoji .cs-sil-q { font-size: 44px; }
 }
+
+/* 큰 화면(펼친 폴드 984×1016, 태블릿 세로, 세로가 넉넉한 데스크톱)에서는 적을 키운다 (2026-12-04).
+   64px 적이 넓은 전투 화면 한가운데 작게 떠 있었다. 세로가 짧은 화면(944×656 등)은 손패가 밀리니 그대로 둔다. */
+@media (min-width: 700px) and (min-height: 900px) {
+  .enemy-art { width: 108px; height: 108px; }
+  .enemy.is-boss .enemy-art { width: 156px; height: 156px; }
+  .enemy { min-width: 170px; }
+}
