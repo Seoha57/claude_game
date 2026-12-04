@@ -4,6 +4,7 @@
 //   npm run check:phones -- android # 안드로이드만 (Chromium)
 //   npm run check:phones -- iphone  # 아이폰만 (WebKit)
 //   npm run check:phones -- tablet ipad  # 안드로이드 태블릿·1024px 노트북 (Chromium), 아이패드 (WebKit)
+//   npm run check:phones -- fold    # 갤럭시 Z 폴드 펼침·펼침 가로·커버 (Chromium, 기본 실행에도 들어 있다)
 //
 // 결과는 .phone-check/ 에 남는다: 화면별 스크린샷, 기기·언어별 모아 보기(sheet-*.png),
 // report.json. 7일 넘은 파일은 다음 실행 때 지운다. 콘솔에는 기계로 잡히는 것만 찍는다:
@@ -45,13 +46,17 @@ const DEVICES = {
   // 2026-12-01: 601~1024px는 아무도 안 봤다. 820px 영어 전투에서 턴 종료가 화면 밖으로 나가 있었다.
   tablet: { engine: 'chromium', devices: ['Galaxy Tab S4', 'Galaxy Tab S4 landscape', 'Laptop 1024'] },
   ipad: { engine: 'webkit', devices: ['iPad Mini', 'iPad (gen 11) landscape'] },
+  // 2026-12-04: 첫 테스터가 갤럭시 폴드를 펼쳐서 했다. 펼치면 984×1016 거의 정사각(601~1024 사이 배치),
+  // 접으면 360px 커버 화면. 기본 실행에 넣는다.
+  fold: { engine: 'chromium', devices: ['Galaxy Z Fold 7', 'Galaxy Z Fold 7 landscape', 'Galaxy Z Fold 7 Cover'] },
 };
 // Playwright 기기 목록에 없는 것 — 마우스로 하는 좁은 노트북 창
 const CUSTOM_DEVICES = {
   'Laptop 1024': { viewport: { width: 1024, height: 700 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
 };
 const deviceConfig = (pw, dev) => pw.devices[dev] ?? CUSTOM_DEVICES[dev];
-const isPhone = (dev) => !/iPad|Tab|Laptop/.test(dev);
+// 펼친 폴드는 태블릿처럼 본다(가로로 들어도 높이가 900px대라 "세로로 돌려 주세요"가 안 뜨는 게 맞다)
+const isPhone = (dev) => !/iPad|Tab|Laptop|Fold \d+( landscape)?$/.test(dev);
 
 const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 'reward', 'shop', 'rest', 'event',
   'chapter_clear', 'win', 'lose', 'true_ending_choice', 'true_win', 'codex', 'stats', 'help', 'achievements',
@@ -322,7 +327,7 @@ function pruneOld(days = 7) {
 
 async function main() {
   const which = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  if (!which.length) which.push('android', 'iphone');
+  if (!which.length) which.push('android', 'iphone', 'fold');
   mkdirSync(OUT, { recursive: true });
   pruneOld();
   const vite = spawn(resolve(ROOT, 'node_modules/.bin/vite'), ['--port', String(PORT), '--host', '127.0.0.1', '--strictPort'],
