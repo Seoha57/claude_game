@@ -49,5 +49,12 @@ ANDROID_HOME=~/.bubblewrap/android_sdk ./gradlew assembleRelease bundleRelease
 - 패키지 이름 `com.deckofdungeon.game` — Firebase·AdMob에 등록했고, 스토어에 처음 올리면 못 바꾼다.
 - AdMob 앱 ID는 `AndroidManifest.xml`, 보상형 광고 단위는 `src/ads.ts`. **정식 출시 전에 `ADS_TESTING`을 false로.**
 - 구글 로그인(앱): Firebase 안드로이드 앱에 업로드 키 지문은 넣어 두었다. 플레이에 처음 올린 뒤
-  플레이 콘솔 → 앱 무결성의 **앱 서명 키** SHA-1·SHA-256도 넣고 `google-services.json`을 새로 받는다.
+  **앱 서명 키** SHA-1·SHA-256도 넣고 `google-services.json`을 새로 받는다.
+  앱 서명 키 위치(2026-12 콘솔): Google Play로 보호됨(방패) → Play 스토어 보호 펼치기 → Play 앱 서명 → "기존 키".
+- 지문 (공개 값, 2026-12-04 첫 내부 테스트 때 확인):
+
+  | 키 | SHA-1 | SHA-256 |
+  |---|---|---|
+  | 앱 서명 키 (구글 보관, 스토어 설치본) | `51:89:6A:33:79:9F:06:51:C4:82:15:D9:69:C2:A1:84:6D:AF:E8:13` | `E4:58:38:77:12:01:57:8F:69:17:FB:53:25:7D:CE:20:73:F2:27:3C:66:FA:E4:E0:9F:7A:AF:CC:56:A6:9A:63` |
+  | 업로드 키 (`~/.dungeoncard-keys/`, 직접 준 APK) | `68:0F:D9:2C:68:5B:D0:73:F2:CB:F1:35:7B:18:6E:82:99:B4:9F:E7` | `17:52:D9:44:C0:20:98:2E:DB:10:B0:BF:D1:49:CD:CF:B8:6F:2E:14:E5:95:24:28:91:8D:39:42:9D:64:F0:50` |
   이게 없으면 스토어에서 받은 앱에서 구글 로그인만 안 되고 게스트·이메일은 된다.
