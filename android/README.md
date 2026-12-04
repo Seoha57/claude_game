@@ -48,8 +48,8 @@ ANDROID_HOME=~/.bubblewrap/android_sdk ./gradlew assembleRelease bundleRelease
 
 - 패키지 이름 `com.deckofdungeon.game` — Firebase·AdMob에 등록했고, 스토어에 처음 올리면 못 바꾼다.
 - AdMob 앱 ID는 `AndroidManifest.xml`, 보상형 광고 단위는 `src/ads.ts`. **정식 출시 전에 `ADS_TESTING`을 false로.**
-- 구글 로그인(앱): Firebase 안드로이드 앱에 업로드 키 지문은 넣어 두었다. 플레이에 처음 올린 뒤
-  **앱 서명 키** SHA-1·SHA-256도 넣고 `google-services.json`을 새로 받는다.
+- 구글 로그인(앱): Firebase 안드로이드 앱에 업로드 키·**앱 서명 키** 지문(SHA-1·SHA-256 넷)을 다 넣었다(2026-12-04).
+  앱은 `google-services.json`의 웹 클라이언트 ID(type 3)만 쓰고 지문을 넣어도 그 값은 그대로라 다시 빌드하지 않아도 된다.
   앱 서명 키 위치(2026-12 콘솔): Google Play로 보호됨(방패) → Play 스토어 보호 펼치기 → Play 앱 서명 → "기존 키".
 - 지문 (공개 값, 2026-12-04 첫 내부 테스트 때 확인):
 
