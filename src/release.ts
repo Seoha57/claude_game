@@ -43,8 +43,20 @@ let override: 'all' | number | null = null;
 /** 테스트용: 'all'이면 전부, 숫자면 그 단계(0부터), null이면 일정대로 */
 export function setReleaseOverride(v: 'all' | number | null): void { override = v; }
 
+/** 점검용(tools/release-check.mjs): 내 컴퓨터(localhost)에서만 localStorage로 출시 시각을 바꿔 주차 넘김을 본다.
+ *  운영·개발 서버 주소에서는 읽지 않는다 — 플레이어가 미리 열지 못하게. */
+const LAUNCH_TEST_KEY = 'dod_launch_at';
+function launchOverride(): string | null {
+  try {
+    const h = typeof location !== 'undefined' ? location.hostname : '';
+    if (h !== 'localhost' && h !== '127.0.0.1') return null;
+    return localStorage.getItem(LAUNCH_TEST_KEY);
+  } catch { return null; }
+}
+
 function launchMs(): number | null {
-  return LAUNCH_AT ? Date.parse(LAUNCH_AT) : null;
+  const at = launchOverride() ?? LAUNCH_AT;
+  return at ? Date.parse(at) : null;
 }
 
 /** 이 시각에 열려 있는 단계 (0 = 출시). 시계·덮어쓰기 없이 일정만 본다. */
@@ -63,6 +75,9 @@ export const PRODUCTION_HOST = 'deck-of-dungeon.pages.dev';
 export function isDevChannel(host: string = typeof location !== 'undefined' ? location.hostname : ''): boolean {
   return host.endsWith(`.${PRODUCTION_HOST}`);
 }
+
+/** 전부 열린 상태(테스트 'all'·개발 서버·자동 점검 깃발) — 이때는 "새 업데이트" 알림·NEW를 띄우지 않는다 */
+export function isAllContent(): boolean { return allContent(); }
 
 function allContent(): boolean {
   if (override === 'all') return true;
@@ -146,4 +161,51 @@ export function modeReleaseLabel(mode: GameMode, now = Date.now()): string { ret
 export function ascensionReleaseLabel(level: number, now = Date.now()): string {
   const i = RELEASES.findIndex((r) => (r.maxAscension ?? -1) >= level);
   return releaseLabel(i < 0 ? RELEASES.length : i, now);
+}
+
+/** 그 직업이 나오는 단계 (0 = 출시 때부터) */
+export function classReleaseStage(cls: CharacterClass): number { return stageOfClass(cls); }
+
+// ── 새 업데이트 알림 (2026-12-04) ──
+// 날짜가 되면 소리 없이 열려서, 캐릭터 선택에 들어가 봐야 새 직업을 알았다. 지난번에 본 단계를 적어 두고,
+// 그 뒤로 열린 것을 제목 화면에 한 번 알린다. 처음 켠 사람은 지금 단계를 적기만 한다(전부 새것이라 알릴 게 없다).
+export const SEEN_STAGE_KEY = 'dod_seen_stage';
+
+export interface UpdateNews {
+  classes: CharacterClass[];
+  modes: GameMode[];
+  /** 이번에 새로 열린 등반 범위 (없으면 null) */
+  ascension: { from: number; to: number } | null;
+}
+
+function readSeen(): number | null {
+  try {
+    const v = localStorage.getItem(SEEN_STAGE_KEY);
+    return v === null ? null : Number(v);
+  } catch { return null; }
+}
+
+/** 지난번에 본 뒤로 새로 열린 것. 알릴 게 없으면 null */
+export function pendingUpdateNews(now = Date.now()): UpdateNews | null {
+  if (allContent()) return null;
+  const cur = currentStage(now);
+  const seen = readSeen();
+  if (seen === null || !Number.isFinite(seen)) { markUpdateSeen(now); return null; }
+  if (cur <= seen) return null;
+  const before = stepsUpTo(seen);
+  const added = RELEASES.slice(seen + 1, cur + 1);
+  let prevAsc = 0;
+  for (const r of before) if (r.maxAscension !== undefined) prevAsc = r.maxAscension;
+  let newAsc = prevAsc;
+  for (const r of added) if (r.maxAscension !== undefined) newAsc = r.maxAscension;
+  return {
+    classes: added.flatMap((r) => r.classes ?? []),
+    modes: added.flatMap((r) => r.modes ?? []),
+    ascension: newAsc > prevAsc ? { from: prevAsc + 1, to: newAsc } : null,
+  };
+}
+
+export function markUpdateSeen(now = Date.now()): void {
+  if (allContent()) return;
+  try { localStorage.setItem(SEEN_STAGE_KEY, String(currentStage(now))); } catch { /* ignore */ }
 }

@@ -17,6 +17,7 @@
     "sim:level": "vite-node tools/level-sim.ts",
     "check:phones": "node tools/phone-check.mjs",
     "check:playthrough": "node tools/ui-playthrough.mjs",
+    "check:release": "node tools/release-check.mjs",
     "store:art": "node tools/store-art.mjs"
   },
   "devDependencies": {

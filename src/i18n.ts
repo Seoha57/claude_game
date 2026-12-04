@@ -1881,6 +1881,8 @@ const EN: Record<string, string> = {
   '전설': 'Legend',
   '다음 레벨까지': 'To next level',
   '숙련 점수 얻는 법': 'How to earn mastery',
+  '새 업데이트': 'New update',
+  '새 모드': 'New mode',
   '3챕터 보스 처치': 'Beat the Chapter 3 boss',
   '진엔딩까지 가면': 'Reach the true ending',
   '깬 가장 높은 등반': 'Highest ascension cleared',

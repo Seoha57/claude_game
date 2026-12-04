@@ -54,6 +54,8 @@
 - 모두 같은 단계다(테스터 예외 없음). 안 나온 직업은 캐릭터 선택에 실루엣·"???"·"다음 업데이트에 추가", 등반은 "A6~", 모드는 물음표 버튼. 나온 뒤에도 원래 해금 조건(런 N번, A3 클리어)은 그대로 걸린다.
 - 오늘의 도전은 그날 나와 있던 직업만 고른다(`scheduledClasses`, 덮어쓰기 무시 — 모두에게 같아야 한다).
 - 단위 테스트는 test-setup.ts가 `setReleaseOverride('all')`로 전부 연다. 일정·잠긴 화면은 src/release.test.ts가 본다.
+- 주차가 넘어가면 제목 화면에 "새 업데이트" 카드(지난번에 본 단계 `dod_seen_stage` 뒤로 열린 직업·모드·등반)를 한 번 띄우고, 새로 나와 열렸는데 안 해 본 직업에 NEW를 붙인다. 처음 켠 사람·전부 연 상태(개발 서버·자동 점검)에는 띄우지 않는다.
+- 주차 넘김을 실제 화면으로 보려면 `npm run check:release`(`-- --lang en`). 가짜 출시 시각을 localhost에서만 읽는 `dod_launch_at`에 넣고 브라우저 시계를 주차마다 옮겨, 고인물·복귀·새 플레이어와 주차 경계 1분 전을 본다. 기대값은 RELEASES에서 읽는다. 일정(`RELEASES`)이나 잠긴 화면을 바꾸면 돌린다.
 - 개발 서버: `git push origin main:dev`로 dev 가지를 올리면 Cloudflare Pages가 https://dev.deck-of-dungeon.pages.dev 에 미리보기로 띄운다. 코드는 운영과 같고, 주소(`*.deck-of-dungeon.pages.dev`)를 보고 전부 열고(`isDevChannel`) 왼쪽 아래에 DEV를 붙인다. 리더보드에는 안 올라간다(화면은 안내만, 서버 submit은 403). 계정은 운영 Firebase를 같이 쓰지만 클라우드 저장은 하지 않는다(올리지도 받지도 않음 — 운영 계정에 개발 서버 기록이 섞이지 않게, src/sync/sync.ts). 첫 계정 화면도 건너뛴다. 구글 로그인을 쓰려면 Firebase 콘솔 → Authentication → 승인된 도메인에 이 주소를 넣는다.
 
 ## 번역

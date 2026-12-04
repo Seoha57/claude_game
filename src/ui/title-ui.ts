@@ -1,7 +1,9 @@
 import { el } from './dom';
 import { setScreen, hasSave, loadRun, getRunOrNull } from '../state';
 import { getUnlockedMax } from '../ascension';
-import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased } from '../release';
+import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased, pendingUpdateNews, markUpdateSeen, type UpdateNews } from '../release';
+import { isClassUnlocked, classLockText } from '../class-unlocks';
+import { CHARACTER_SVG, CHAR_NAMES } from './art';
 import { isModeUnlocked, modeLockText, modeName } from '../mode-unlocks';
 import { cachedAccount } from '../account';
 import { openAccount } from './account-ui';
@@ -31,6 +33,34 @@ export function setPendingRunParams(seed: number, ascension: number): void {
   pendingAscension = ascension;
 }
 
+/** "새 업데이트" 카드 — 새 직업(그림·이름, 아직 잠겼으면 여는 조건), 새 모드, 새 등반 단계. 숫자·이름은 정의에서 읽는다. */
+function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
+  const card = el('div', { class: 'update-news' });
+  const head = el('div', { class: 'update-news-head' });
+  head.innerHTML = `${ic('sparkle')} ${t('새 업데이트')}`;
+  card.appendChild(head);
+  for (const cls of news.classes) {
+    const art = el('span', { class: 'update-news-art' });
+    art.innerHTML = CHARACTER_SVG[cls] ?? '';
+    card.appendChild(el('div', { class: 'update-news-row' },
+      art,
+      el('span', { class: 'update-news-label' }, `${t('새 직업')} `, el('b', {}, CHAR_NAMES[cls] ?? cls)),
+      el('span', { class: 'update-news-sub' }, isClassUnlocked(cls) ? '' : classLockText(cls))));
+  }
+  for (const mode of news.modes) {
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('새 모드')} `, el('b', {}, modeName(mode))),
+      el('span', { class: 'update-news-sub' }, isModeUnlocked(mode) ? '' : modeLockText(mode))));
+  }
+  if (news.ascension) {
+    const { from, to } = news.ascension;
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('등반 난이도')} `, el('b', {}, from === to ? `A${from}` : `A${from}~A${to}`))));
+  }
+  card.appendChild(el('button', { class: 'update-news-ok', onClick: onClose }, t('확인')));
+  return card;
+}
+
 export function renderTitle(): HTMLElement {
   const unlockedMax = getUnlockedMax();
   let selectedAscension = 0;
@@ -45,6 +75,10 @@ export function renderTitle(): HTMLElement {
   const append = () => {
     wrapper.appendChild(el('h1', {}, t('덱 오브 던전')));
     wrapper.appendChild(el('div', { class: 'subtitle' }, t('덱빌더 로그라이트')));
+
+    // 주간 업데이트로 새로 열린 것 (release.ts) — 지난번에 본 뒤로 열린 걸 한 번 알린다
+    const news = pendingUpdateNews();
+    if (news) wrapper.appendChild(updateNewsCard(news, () => { playSfx('click'); markUpdateSeen(); rebuild(); }));
 
     // Daily attendance
     const att = checkAttendance();
@@ -161,6 +195,7 @@ export function renderTitle(): HTMLElement {
               // 저장은 여기서 지우지 않는다. 캐릭터 선택에서 뒤로 오거나 네오에서 앱을 닫으면 런을 잃었다.
               // 새 런이 지도에 들어가 저장될 때 덮어써진다.
             }
+            markUpdateSeen(); // 새 직업은 캐릭터 선택의 NEW로 이어서 보인다
             pendingSeed = Math.floor(Math.random() * 1e9);
             pendingAscension = selectedAscension;
             setScreen('character_select');

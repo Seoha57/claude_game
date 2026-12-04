@@ -145,3 +145,66 @@ describe('개발 서버의 클라우드 저장', () => {
     }
   });
 });
+
+describe('새 업데이트 알림', () => {
+  it('처음 켠 사람에게는 알리지 않고, 다음 주에 새로 열린 것만 알린다', async () => {
+    const { pendingUpdateNews, markUpdateSeen, SEEN_STAGE_KEY } = await import('./release');
+    expect(pendingUpdateNews()).toBeNull();
+    expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('0');
+    setReleaseOverride(1);
+    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 } });
+    markUpdateSeen();
+    expect(pendingUpdateNews()).toBeNull();
+  });
+
+  it('몇 주 만에 들어오면 그 사이 것을 모아서', async () => {
+    const { pendingUpdateNews, SEEN_STAGE_KEY } = await import('./release');
+    localStorage.setItem(SEEN_STAGE_KEY, '0');
+    setReleaseOverride(4);
+    const n = pendingUpdateNews()!;
+    expect(n.classes).toEqual(['gunner', 'engineer', 'magician', 'thief']);
+    expect(n.modes).toEqual(['endless', 'tower']);
+    expect(n.ascension).toEqual({ from: 6, to: 10 });
+  });
+
+  it('전부 연 상태(개발 서버·자동 점검)에서는 알리지도 적지도 않는다', async () => {
+    const { pendingUpdateNews, SEEN_STAGE_KEY } = await import('./release');
+    setReleaseOverride('all');
+    expect(pendingUpdateNews()).toBeNull();
+    expect(localStorage.getItem(SEEN_STAGE_KEY)).toBeNull();
+  });
+
+  it('제목 카드: 새 직업 이름·여는 조건, 확인을 누르면 사라진다 (두 언어)', async () => {
+    const { SEEN_STAGE_KEY } = await import('./release');
+    localStorage.setItem(SEEN_STAGE_KEY, '0');
+    setReleaseOverride(2);
+    const { renderTitle } = await import('./ui/title-ui');
+    const root = renderTitle();
+    const card = root.querySelector('.update-news')!;
+    expect(card.textContent).toContain('총잡이');
+    expect(card.textContent).toContain('공학자');
+    expect(card.textContent).toContain('무한 던전');
+    expect(card.textContent).toContain('A6~A7');
+    (card.querySelector('.update-news-ok') as HTMLElement).click();
+    expect(root.querySelector('.update-news')).toBeNull();
+    expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('2');
+
+    localStorage.setItem(SEEN_STAGE_KEY, '1');
+    setLang('en');
+    const en = renderTitle().querySelector('.update-news')!;
+    expect(en.textContent).toContain('Engineer');
+    expect(en.textContent).not.toMatch(/[가-힣]/);
+  });
+
+  it('캐릭터 선택: 새로 나와서 열렸는데 안 해 본 직업에 NEW', async () => {
+    setReleaseOverride(1);
+    localStorage.setItem('dod_stats', JSON.stringify({ version: 1, totalWins: 0, totalLosses: 3, perCharacter: { swordmaster: { runs: 3 } } }));
+    const { renderCharacterSelect } = await import('./ui/character-select-ui');
+    let root = renderCharacterSelect(1, 0);
+    expect(root.querySelector('.cs-item[data-class="gunner"] .cs-new')).toBeTruthy();
+    expect(root.querySelector('.cs-item[data-class="fighter"] .cs-new')).toBeNull(); // 출시 때부터 있던 직업
+    localStorage.setItem('dod_stats', JSON.stringify({ version: 1, totalWins: 0, totalLosses: 4, perCharacter: { swordmaster: { runs: 3 }, gunner: { runs: 1 } } }));
+    root = renderCharacterSelect(1, 0);
+    expect(root.querySelector('.cs-item[data-class="gunner"] .cs-new')).toBeNull();
+  });
+});

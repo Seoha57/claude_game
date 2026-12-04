@@ -6,9 +6,9 @@ import { CHARACTER_SVG, CARD_TYPE_SVG, ic } from './art';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
-import { getMastery, MASTERY_TIERS, type Mastery } from '../stats';
+import { getMastery, MASTERY_TIERS, loadStats, type Mastery } from '../stats';
 import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS } from '../class-unlocks';
-import { isClassReleased, classReleaseLabel, RELEASES } from '../release';
+import { isClassReleased, classReleaseLabel, RELEASES, isAllContent, classReleaseStage } from '../release';
 
 /** 숙련 점수를 어떻게 얻는지 — 테스터가 "레벨은 뭐람" 하고 물었다(2026-12-04). 점수 셈은 stats.ts getMastery와
  *  같고, 지금 이 직업의 내역(엔딩 몇 번, 최고 등반)을 옆에 붙인다. 숫자는 손으로 적지 않고 정의에서 읽는다. */
@@ -191,6 +191,12 @@ function lastClass(): CharacterClass {
   return 'swordmaster';
 }
 
+/** 주간 업데이트로 나온 직업인데 아직 한 판도 안 해 봤으면 NEW (출시 때부터 있던 셋·잠긴 직업·전부 연 상태는 빼고) */
+function isNewClass(cls: CharacterClass, locked: boolean): boolean {
+  if (locked || isAllContent() || classReleaseStage(cls) === 0) return false;
+  try { return (loadStats().perCharacter[cls]?.runs ?? 0) === 0; } catch { return false; }
+}
+
 export function renderCharacterSelect(seed: number, ascension: number): HTMLElement {
   let selected: CharacterClass = lastClass();
 
@@ -238,7 +244,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
         },
         (() => { const s = el('span', { class: 'cs-item-emoji' }); s.innerHTML = CHARACTER_SVG[ch.id] ?? ch.emoji; return s; })(),
         el('div', { class: 'cs-item-info' },
-          el('div', { class: 'cs-item-name' }, ch.name),
+          el('div', { class: 'cs-item-name' }, ch.name, ...(isNewClass(ch.id, locked) ? [el('span', { class: 'cs-new' }, 'NEW')] : [])),
           locked
             ? (() => { const d = el('div', { class: 'cs-item-sub cs-item-lock' }); d.innerHTML = `${ic('lock')} ${CLASS_UNLOCK_RUNS[ch.id]}${t('판')}`; return d; })()
             : el('div', { class: 'cs-item-sub' }, ch.playstyle),

@@ -43,6 +43,7 @@ TODO.local.md
 test-results/
 playwright-report/
 .phone-check/
+.release-check/
 .playthrough/
 
 # 안드로이드 앱(Capacitor) — android/ 프로젝트는 커밋한다(빌드 결과는 android/.gitignore가 뺀다).
