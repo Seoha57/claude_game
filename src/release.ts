@@ -1,0 +1,138 @@
+// 주간 업데이트 일정 (2026-12-04) — 처음엔 직업 셋·등반 A0~A5로 출시하고, 매주 하나씩 연다.
+// 앱이 운영 사이트를 그대로 띄우므로(capacitor.config.ts) 날짜만 되면 웹·앱 모두 저절로 열린다. 배포할 필요 없다.
+//
+//   LAUNCH_AT   출시 시각. 비워 두면(null) 언제나 1주차(출시 내용) — 출시일이 정해지면 여기만 적는다.
+//   RELEASES    주차마다 새로 여는 것. N주차는 LAUNCH_AT + 7×(N-1)일에 열린다.
+//
+// 모두 같은 단계다(테스터도 예외 없음): 리더보드·오늘의 도전을 공정하게. 진행 중인 런은 막지 않는다.
+// 안 나온 직업은 캐릭터 선택에 실루엣과 "?"로, 등반·모드는 "다음 업데이트"로 보인다.
+// 나온 뒤에도 원래 해금 조건(직업은 런 N번, 모드는 등반 A3 클리어, 등반은 한 단계씩)은 그대로 걸린다.
+//
+// 자동 점검(e2e·봇·휴대폰 점검·스토어 그림)은 ALL_CONTENT_KEY를 세워 전부 연다. 단위 테스트는
+// test-setup.ts에서 setReleaseOverride('all')로 연다. 시뮬은 화면을 거치지 않아 상관없다.
+import type { CharacterClass } from './types';
+import { t, getLang } from './i18n';
+import type { GameMode } from './mode-unlocks';
+
+/** 출시 시각 (ISO, 한국 시간이면 +09:00). null이면 출시 전 — 1주차 내용만. */
+export const LAUNCH_AT: string | null = null;
+
+export interface ReleaseStep {
+  classes?: CharacterClass[];
+  /** 이 주차부터 고를 수 있는 가장 높은 등반 */
+  maxAscension?: number;
+  modes?: GameMode[];
+}
+
+/** RELEASES[0]이 출시(1주차). 뒤로 갈수록 앞의 것에 더해진다. */
+export const RELEASES: ReleaseStep[] = [
+  { classes: ['swordmaster', 'fighter', 'priest'], maxAscension: 5, modes: ['daily', 'challenge', 'leaderboard'] },
+  { classes: ['gunner'], maxAscension: 7 },
+  { classes: ['engineer'], modes: ['endless'] },
+  { classes: ['magician'], maxAscension: 10 },
+  { classes: ['thief'], modes: ['tower'] },
+  { classes: ['summoner'] },
+  { classes: ['gambler'] },
+  { classes: ['blood_mage'] },
+];
+
+export const ALL_CONTENT_KEY = 'dod_all_content';
+const WEEK_MS = 7 * 86_400_000;
+
+let override: 'all' | number | null = null;
+/** 테스트용: 'all'이면 전부, 숫자면 그 단계(0부터), null이면 일정대로 */
+export function setReleaseOverride(v: 'all' | number | null): void { override = v; }
+
+function launchMs(): number | null {
+  return LAUNCH_AT ? Date.parse(LAUNCH_AT) : null;
+}
+
+/** 이 시각에 열려 있는 단계 (0 = 출시). 시계·덮어쓰기 없이 일정만 본다. */
+export function scheduledStage(now = Date.now()): number {
+  const l = launchMs();
+  if (l === null || now < l) return 0;
+  return Math.min(RELEASES.length - 1, Math.floor((now - l) / WEEK_MS));
+}
+
+function allContent(): boolean {
+  if (override === 'all') return true;
+  if (override !== null) return false;
+  try { return localStorage.getItem(ALL_CONTENT_KEY) === '1'; } catch { return false; }
+}
+
+/** 지금 단계. 전부 열린 상태면 마지막 단계 */
+export function currentStage(now = Date.now()): number {
+  if (allContent()) return RELEASES.length - 1;
+  if (typeof override === 'number') return Math.max(0, Math.min(RELEASES.length - 1, override));
+  return scheduledStage(now);
+}
+
+function stepsUpTo(stage: number): ReleaseStep[] {
+  return RELEASES.slice(0, stage + 1);
+}
+
+/** 그 직업·모드가 처음 나오는 단계. 일정에 없으면 0(처음부터) */
+function stageOfClass(cls: CharacterClass): number {
+  const i = RELEASES.findIndex((r) => r.classes?.includes(cls));
+  return i < 0 ? 0 : i;
+}
+function stageOfMode(mode: GameMode): number {
+  const i = RELEASES.findIndex((r) => r.modes?.includes(mode));
+  return i < 0 ? 0 : i;
+}
+
+export function isClassReleased(cls: CharacterClass, now = Date.now()): boolean {
+  return currentStage(now) >= stageOfClass(cls);
+}
+
+export function isModeReleased(mode: GameMode, now = Date.now()): boolean {
+  return currentStage(now) >= stageOfMode(mode);
+}
+
+/** 지금 고를 수 있는 가장 높은 등반 */
+export function releasedMaxAscension(now = Date.now()): number {
+  let m = 0;
+  for (const r of stepsUpTo(currentStage(now))) if (r.maxAscension !== undefined) m = r.maxAscension;
+  return m;
+}
+
+/** 오늘의 도전처럼 모두에게 같아야 하는 곳 — 덮어쓰기 없이 그 시각의 일정만 본다 */
+export function scheduledClasses(now: number): CharacterClass[] {
+  return stepsUpTo(scheduledStage(now)).flatMap((r) => r.classes ?? []);
+}
+
+/** 그 단계가 열리는 시각. 출시일이 안 정해졌으면 null */
+export function stageOpensAt(stage: number): Date | null {
+  const l = launchMs();
+  return l === null ? null : new Date(l + stage * WEEK_MS);
+}
+export function classOpensAt(cls: CharacterClass): Date | null { return stageOpensAt(stageOfClass(cls)); }
+export function modeOpensAt(mode: GameMode): Date | null { return stageOpensAt(stageOfMode(mode)); }
+/** 이 등반이 처음 열리는 단계가 여는 시각 */
+export function ascensionOpensAt(level: number): Date | null {
+  const i = RELEASES.findIndex((r) => (r.maxAscension ?? -1) >= level);
+  return i < 0 ? null : stageOpensAt(i);
+}
+
+/** 안 나온 직업·모드를 나오는 순서대로 */
+export function upcomingClasses(now = Date.now()): CharacterClass[] {
+  const s = currentStage(now);
+  return RELEASES.slice(s + 1).flatMap((r) => r.classes ?? []);
+}
+
+/** 안 나온 것에 붙이는 말: 날짜가 정해졌으면 "12월 18일 추가", 아니면 바로 다음 단계는 "다음 업데이트에 추가", 그 뒤는 "곧 추가" */
+function releaseLabel(stage: number, now: number): string {
+  const at = stageOpensAt(stage);
+  if (at) {
+    if (getLang() === 'en') return `${t('추가 예정')} ${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Seoul' })}`;
+    const kst = new Date(at.getTime() + 9 * 3_600_000);
+    return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일 추가`;
+  }
+  return stage === currentStage(now) + 1 ? t('다음 업데이트에 추가') : t('곧 추가');
+}
+export function classReleaseLabel(cls: CharacterClass, now = Date.now()): string { return releaseLabel(stageOfClass(cls), now); }
+export function modeReleaseLabel(mode: GameMode, now = Date.now()): string { return releaseLabel(stageOfMode(mode), now); }
+export function ascensionReleaseLabel(level: number, now = Date.now()): string {
+  const i = RELEASES.findIndex((r) => (r.maxAscension ?? -1) >= level);
+  return releaseLabel(i < 0 ? RELEASES.length : i, now);
+}

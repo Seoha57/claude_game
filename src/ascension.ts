@@ -1,5 +1,6 @@
 import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
+import { releasedMaxAscension } from './release';
 
 const STORAGE_KEY = 'dod_ascension';
 
@@ -75,8 +76,14 @@ function clearedFloor(): number {
   }
 }
 
-export function getUnlockedMax(): number {
+/** 깨서 얻은 가장 높은 등반 (출시 일정과 상관없이) */
+function earnedMax(): number {
   return Math.max(storedMax(), clearedFloor());
+}
+
+/** 지금 고를 수 있는 가장 높은 등반 — 얻었어도 아직 안 나온 단계(release.ts)는 막는다. 나오면 바로 열린다. */
+export function getUnlockedMax(): number {
+  return Math.min(earnedMax(), releasedMaxAscension());
 }
 
 /**
@@ -85,7 +92,7 @@ export function getUnlockedMax(): number {
  * recordWin보다 먼저 불러야 한다 (recordWin이 통계를 올리면 clearedFloor가 먼저 올라가 있다).
  */
 export function unlockAfterWin(ascension: number): number {
-  const cur = getUnlockedMax();
+  const cur = earnedMax();
   if (ascension < cur || cur >= 10) return 0;
   try {
     localStorage.setItem(STORAGE_KEY, String(cur + 1));
@@ -93,5 +100,6 @@ export function unlockAfterWin(ascension: number): number {
     // ignore storage errors
   }
   markDirty();
-  return cur + 1;
+  // 얻은 단계가 아직 안 나왔으면 "해금!"을 띄우지 않는다 (나오는 주에 저절로 열린다)
+  return cur + 1 <= releasedMaxAscension() ? cur + 1 : 0;
 }

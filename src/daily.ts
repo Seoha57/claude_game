@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import type { CharacterClass } from './types';
+import { scheduledClasses } from './release';
 import { markDirty } from './sync/sync';
 import { t } from './i18n';
 
@@ -54,6 +55,14 @@ const CONSTRAINTS: DailyConstraint[] = [
 
 const CHARACTERS: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'blood_mage'];
 
+/** 그날(UTC 0시) 나와 있던 직업만 — 모두에게 같은 직업이 나오게 출시 일정만 본다(release.ts) */
+function dailyPool(date: string): CharacterClass[] {
+  const [y, m, d] = date.split('-').map(Number);
+  const out = scheduledClasses(Date.UTC(y, m - 1, d));
+  const pool = CHARACTERS.filter((c) => out.includes(c));
+  return pool.length ? pool : CHARACTERS;
+}
+
 // ── 일자 계산 (UTC 고정) ────────────────────────────────────────
 export function todayDateString(): string {
   const d = new Date();
@@ -82,7 +91,7 @@ export function getDailySetup(dateStr?: string): DailySetup {
   const idx = dayIndex(date);
   return {
     date,
-    character: CHARACTERS[idx % CHARACTERS.length],
+    character: dailyPool(date)[idx % dailyPool(date).length],
     // 캐릭터와 제약이 다른 주기로 돌도록 살짝 어긋나게
     constraint: CONSTRAINTS[(idx * 3 + 1) % CONSTRAINTS.length],
     // 시드 — 모든 플레이어 같은 값. 짧은 해시.

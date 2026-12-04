@@ -17,7 +17,7 @@ import type { GameMode } from '../mode-unlocks';
 /** 잠긴 모드 버튼 — 자물쇠와 열리는 조건 (mode-unlocks.ts) */
 function lockedModeButton(mode: GameMode, label: string): HTMLElement {
   const b = el('button', { class: 'mode-locked', 'aria-disabled': 'true', title: modeLockText(mode) });
-  b.innerHTML = `${ic('lock')} ${label} <span class="mode-lock-cond">${modeLockText(mode)}</span>`;
+  b.innerHTML = `${ic(isModeReleased(mode) ? 'lock' : 'question')} ${label} <span class="mode-lock-cond">${modeLockText(mode)}</span>`;
   return b;
 }
 
@@ -29,6 +29,7 @@ function endlessButton(style: Record<string, string>): HTMLElement {
 import { shareRun } from './share-run';
 import { chapterClearHeal, bossRelicChoices, applyBossRelicOnPickup as applyRelicPickup } from '../run/rules';
 import { t } from '../i18n';
+import { isModeReleased } from '../release';
 
 export function renderChapterClear(): HTMLElement {
   const run = getRunOrNull();

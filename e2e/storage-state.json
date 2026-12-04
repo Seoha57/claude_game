@@ -7,6 +7,7 @@
         { "name": "dod_account_seen", "value": "1" },
         { "name": "dod_hand_swiped", "value": "1" },
         { "name": "dod_all_classes", "value": "1" },
+        { "name": "dod_all_content", "value": "1" },
         { "name": "dod_map_pin_hint", "value": "1" }
       ]
     }

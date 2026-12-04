@@ -8,6 +8,7 @@ import { playSfx } from '../audio';
 import { t } from '../i18n';
 import { getMastery } from '../stats';
 import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS } from '../class-unlocks';
+import { isClassReleased, classReleaseLabel, RELEASES } from '../release';
 
 interface CharacterInfo {
   id: CharacterClass;
@@ -194,9 +195,14 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
 
     // ── Left: character list ──
     const list = el('div', { class: 'cs-list' });
-    for (const ch of CHARACTERS) {
+    for (const ch of listOrder()) {
       const isSel = selected === ch.id;
       const locked = !isClassUnlocked(ch.id);
+      // 아직 안 나온 직업 (release.ts) — 실루엣과 "?", 이름 대신 "???", 언제 나오는지
+      if (!isClassReleased(ch.id)) {
+        list.appendChild(unreleasedItem(ch.id, isSel, () => { playSfx('click'); selected = ch.id; rebuild(); }));
+        continue;
+      }
       const item = el(
         'div',
         {
@@ -237,6 +243,15 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
 
     // ── Right: detail panel ──
     const ch = CHARACTERS.find(c => c.id === selected)!;
+    if (!isClassReleased(ch.id)) {
+      layout.appendChild(unreleasedDetail(ch.id));
+      wrapper.appendChild(layout);
+      const lock = el('div', { class: 'cs-start-btn cs-start-locked' });
+      lock.innerHTML = `${ic('sparkle')} ${classReleaseLabel(ch.id)}`;
+      wrapper.appendChild(lock);
+      wrapper.appendChild(backButton());
+      return;
+    }
     const detail = el('div', { class: 'cs-detail' });
 
     // Header: big emoji + name
@@ -347,12 +362,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
       }, `${ch.name} ${t('시작')}`),
     );
 
-    wrapper.appendChild(
-      el('button', {
-        style: { marginTop: '8px', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)' },
-        onClick: () => setScreen('title'),
-      }, t('← 뒤로')),
-    );
+    wrapper.appendChild(backButton());
   };
 
   append();
@@ -365,6 +375,52 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     }
   });
   return wrapper;
+}
+
+function backButton(): HTMLElement {
+  return el('button', {
+    style: { marginTop: '8px', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)' },
+    onClick: () => setScreen('title'),
+  }, t('← 뒤로'));
+}
+
+/** 나온 직업 먼저(원래 순서), 안 나온 직업은 나오는 순서대로 뒤에 */
+function listOrder(): typeof CHARACTERS {
+  const released = CHARACTERS.filter((c) => isClassReleased(c.id));
+  const order = RELEASES.flatMap((r) => r.classes ?? []);
+  const rest = CHARACTERS.filter((c) => !isClassReleased(c.id))
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  return [...released, ...rest];
+}
+
+/** 실루엣 그림 + 물음표 — 직업 그림을 검게 칠해 모양만 남긴다 */
+function silhouette(cls: CharacterClass, cls2: string): HTMLElement {
+  const box = el('span', { class: `cs-silhouette ${cls2}` });
+  box.innerHTML = `<span class="cs-sil-art">${CHARACTER_SVG[cls] ?? ''}</span><span class="cs-sil-q">?</span>`;
+  return box;
+}
+
+function unreleasedItem(cls: CharacterClass, isSel: boolean, onClick: () => void): HTMLElement {
+  const item = el('div', { class: `cs-item cs-item--unreleased${isSel ? ' cs-item--active' : ''}`, onClick },
+    silhouette(cls, 'cs-item-emoji'),
+    el('div', { class: 'cs-item-info' },
+      el('div', { class: 'cs-item-name' }, '???'),
+      el('div', { class: 'cs-item-sub cs-item-soon' }, classReleaseLabel(cls)),
+    ),
+    el('div', { class: 'cs-item-right' }, el('div', { class: 'cs-item-diff cs-item-lockmark' }, '?')),
+  );
+  item.setAttribute('data-class', cls);
+  return item;
+}
+
+function unreleasedDetail(cls: CharacterClass): HTMLElement {
+  const d = el('div', { class: 'cs-detail cs-detail--unreleased' });
+  d.appendChild(silhouette(cls, 'cs-big-emoji'));
+  d.appendChild(el('div', { class: 'cs-char-name' }, '???'));
+  d.appendChild(el('div', { class: 'cs-soon-title' }, t('새 직업')));
+  d.appendChild(el('div', { class: 'cs-soon-when' }, classReleaseLabel(cls)));
+  d.appendChild(el('div', { class: 'cs-soon-desc' }, t('업데이트마다 새 직업이 하나씩 열립니다. 전용 카드와 유물, 다른 플레이 방식을 기대해 주세요.')));
+  return d;
 }
 
 function makeStatBox(icon: string, value: string, label: string): HTMLElement {

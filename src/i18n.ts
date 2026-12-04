@@ -359,6 +359,12 @@ const EN: Record<string, string> = {
   '여러 기기에서 같은 진행도를 공유합니다.': 'Sync progress across devices.',
   '백업·동기화': 'Backup & Sync',
   '런을 {n}번 끝내면 열립니다 ({k}/{n})': 'Unlocks after finishing {n} runs ({k}/{n})',
+  // 주간 업데이트 (release.ts)
+  '다음 업데이트에 추가': 'Coming in the next update',
+  '곧 추가': 'Coming soon',
+  '추가 예정': 'Coming',
+  '새 직업': 'New class',
+  '업데이트마다 새 직업이 하나씩 열립니다. 전용 카드와 유물, 다른 플레이 방식을 기대해 주세요.': 'A new class arrives with each update, with its own cards, relics and playstyle.',
   '새 직업 해금!': 'New class unlocked!',
   '로그인하면(게스트도 됩니다) 기기 사이에 진행이 자동으로 동기화됩니다.': 'Sign in (guest works too) and your progress syncs between devices automatically.',
   '계정으로 자동 동기화 중': 'Auto-syncing with your account',

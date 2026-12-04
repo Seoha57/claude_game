@@ -46,7 +46,14 @@
 - 로그인은 Firebase Auth(게스트=익명·구글·이메일, src/sync/firebase.ts), 화면은 src/ui/account-ui.ts, 얇은 층은 src/account.ts. 닉네임·리더보드는 Cloudflare 함수가 Firebase 토큰을 직접 검증한다(functions/_lib/auth.ts, profile.ts). 콘솔 설정은 SYNC_SETUP.md "계정 로그인".
 - 테스트에서 진짜 Firebase에 로그인하지 않는다(운영 프로젝트에 계정이 생긴다). 단위 테스트는 firebase 모듈을 가짜로 바꾼다(src/ui/account-ui.test.ts).
 - 처음 실행이면 계정 화면이 먼저 뜬다. e2e는 e2e/storage-state.json, 봇·휴대폰 점검은 init 스크립트에서 `dod_account_seen`을 세워 건너뛴다. 새 자동 점검을 만들면 같이 세운다.
-- 처음엔 직업 셋만 열려 있다(src/class-unlocks.ts, 런을 끝낼수록 하나씩). 자동 점검(e2e·봇·휴대폰 점검·스토어 그림)은 `dod_all_classes`를 세워 열 직업을 다 쓴다. 새 자동 점검도 같이 세운다.
+- 처음엔 직업 셋만 열려 있다(src/class-unlocks.ts, 런을 끝낼수록 하나씩). 자동 점검(e2e·봇·휴대폰 점검·스토어 그림)은 `dod_all_classes`와 `dod_all_content`를 세워 열 직업·모든 모드·A10까지 쓴다. 새 자동 점검도 같이 세운다.
+
+## 주간 업데이트
+
+- 출시는 직업 셋(검사·격투가·성직자)·등반 A0~A5이고 매주 하나씩 연다. 일정은 src/release.ts의 `RELEASES`, 출시 시각은 `LAUNCH_AT`(비우면 언제나 1주차). 날짜가 되면 웹·앱 모두 저절로 열린다 — 배포할 필요 없다.
+- 모두 같은 단계다(테스터 예외 없음). 안 나온 직업은 캐릭터 선택에 실루엣·"???"·"다음 업데이트에 추가", 등반은 "A6~", 모드는 물음표 버튼. 나온 뒤에도 원래 해금 조건(런 N번, A3 클리어)은 그대로 걸린다.
+- 오늘의 도전은 그날 나와 있던 직업만 고른다(`scheduledClasses`, 덮어쓰기 무시 — 모두에게 같아야 한다).
+- 단위 테스트는 test-setup.ts가 `setReleaseOverride('all')`로 전부 연다. 일정·잠긴 화면은 src/release.test.ts가 본다.
 
 ## 번역
 

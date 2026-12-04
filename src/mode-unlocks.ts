@@ -5,6 +5,7 @@
 // 친구가 보낸 챌린지 링크(main.ts)는 막지 않는다. 진행 중인 무한 던전 이어하기도 막지 않는다.
 import { loadStats } from './stats';
 import { t } from './i18n';
+import { isModeReleased, modeReleaseLabel } from './release';
 
 export type GameMode = 'daily' | 'challenge' | 'leaderboard' | 'tower' | 'endless';
 
@@ -22,11 +23,12 @@ export function bestClearedAscension(): number {
 }
 
 export function isModeUnlocked(mode: GameMode): boolean {
-  return bestClearedAscension() >= MODE_UNLOCK_ASC[mode];
+  return isModeReleased(mode) && bestClearedAscension() >= MODE_UNLOCK_ASC[mode];
 }
 
 /** 잠긴 버튼을 눌렀을 때 보여 줄 조건 */
 export function modeLockText(mode: GameMode): string {
+  if (!isModeReleased(mode)) return modeReleaseLabel(mode);
   return t('등반 A{n}을 한 번 깨면 열립니다').replace('{n}', String(MODE_UNLOCK_ASC[mode]));
 }
 

@@ -8,6 +8,7 @@
 import { loadStats } from './stats';
 import { t } from './i18n';
 import type { CharacterClass } from './types';
+import { isClassReleased } from './release';
 
 /** 처음부터 열린 직업 — 캐릭터 선택의 난이도 ★ 셋 */
 export const STARTER_CLASSES: readonly CharacterClass[] = ['swordmaster', 'fighter', 'priest'];
@@ -30,6 +31,8 @@ export function finishedRuns(): number {
 }
 
 export function isClassUnlocked(cls: CharacterClass): boolean {
+  // 아직 안 나온 직업(release.ts)은 해 본 적이 있어도 잠근다 — 진행 중인 런은 그대로 이어 한다
+  if (!isClassReleased(cls)) return false;
   if (STARTER_CLASSES.includes(cls)) return true;
   try { if (localStorage.getItem(ALL_CLASSES_KEY) === '1') return true; } catch { /* ignore */ }
   const need = CLASS_UNLOCK_RUNS[cls];

@@ -1,6 +1,7 @@
 import { el } from './dom';
 import { setScreen, hasSave, loadRun, getRunOrNull } from '../state';
 import { getUnlockedMax } from '../ascension';
+import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased } from '../release';
 import { isModeUnlocked, modeLockText, modeName } from '../mode-unlocks';
 import { cachedAccount } from '../account';
 import { openAccount } from './account-ui';
@@ -112,7 +113,17 @@ export function renderTitle(): HTMLElement {
         );
         btnRow.appendChild(btn);
       }
+      // 열 수 있는 끝까지 왔는데 아직 안 나온 등반이 있으면 (release.ts) — 다음 단계가 언제 나오는지
+      const relMax = releasedMaxAscension();
+      if (unlockedMax >= relMax && relMax < 10) {
+        const soon = el('button', { class: 'asc-soon', 'aria-disabled': 'true', style: { minWidth: '36px', padding: '4px 8px' } });
+        soon.innerHTML = `${ic('question')} A${relMax + 1}~`;
+        btnRow.appendChild(soon);
+      }
       wrapper.appendChild(btnRow);
+      if (unlockedMax >= relMax && relMax < 10) {
+        wrapper.appendChild(el('div', { class: 'asc-soon-note' }, `A${relMax + 1}~A10 · ${ascensionReleaseLabel(relMax + 1)}`));
+      }
       wrapper.appendChild(renderModifierHints(selectedAscension));
     }
 
@@ -216,7 +227,8 @@ export function renderTitle(): HTMLElement {
         class: 'mode-locked', 'aria-disabled': 'true',
         onClick: () => { lockNote.textContent = `${modeName(mode)} — ${modeLockText(mode)}`; },
       });
-      b.innerHTML = `${ic('lock')} ${modeName(mode)}`;
+      // 아직 안 나온 모드는 자물쇠 대신 물음표 (release.ts)
+      b.innerHTML = `${ic(isModeReleased(mode) ? 'lock' : 'question')} ${modeName(mode)}`;
       return b;
     };
     row2.appendChild(modeBtn('daily', 'daily'));
