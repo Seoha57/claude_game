@@ -113,7 +113,7 @@ export const FIGHTER_CARD_DEFS: Record<string, CardDef> = {
     type: 'skill',
     rarity: 'common',
     cost: 1,
-    target: 'self',
+    target: 'enemy', // 적 하나를 때리거나 약화를 건다 — 예전엔 'self'라 고르지 못하고 첫 적에게 갔다 (2026-12-04)
     description: '5 데미지. 방어도 +5.',
     effects: [
       { kind: 'damage', amount: 5 },

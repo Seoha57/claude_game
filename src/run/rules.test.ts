@@ -255,6 +255,19 @@ describe('포션', () => {
     expect(run.player.potions).toHaveLength(0);
   });
 
+  it('에너지 물약은 에너지가 이미 최대를 넘었어도 +2 (예전엔 최대+2에서 막혀 그냥 사라졌다)', () => {
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.potions = ['energy_potion', 'energy_potion'];
+    const s = startCombat(run.player, ['jaw_worm'], 1);
+    s.player.energy = s.player.maxEnergy + 2; // 카드로 이미 올려 둔 상태
+    const before = s.player.energy;
+    expect(usePotion(s, run, 'energy_potion', null)).toBe(true);
+    expect(s.player.energy).toBe(before + 2);
+    expect(usePotion(s, run, 'energy_potion', null)).toBe(true);
+    expect(s.player.energy).toBe(before + 4);
+  });
+
   it('없는 포션은 쓸 수 없다', () => {
     startNewRun(1, 0, 'swordmaster');
     const run = getRun();

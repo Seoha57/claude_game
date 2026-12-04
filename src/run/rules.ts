@@ -482,7 +482,9 @@ export function usePotion(
       state.player.block += 15;
       break;
     case 'energy_potion':
-      state.player.energy = Math.min(state.player.energy + 2, state.player.maxEnergy + 2);
+      // 설명대로 그냥 +2. 예전엔 "최대 에너지+2"까지로 막혀 있어서 카드로 에너지를 이미 5까지 올린 상태(최대 3)에서
+      // 마시면 하나도 안 오르고 물약만 사라졌다 (2026-12-04 테스터 제보).
+      state.player.energy += 2;
       break;
     case 'weak_potion':
       for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'weak', 3);

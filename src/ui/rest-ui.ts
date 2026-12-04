@@ -334,7 +334,8 @@ function buildSmithCard(card: CardInstance): HTMLElement {
 }
 
 // ── Sort helpers ──
-function sortForRemoval(cards: CardInstance[]): CardInstance[] {
+/** 제거 목록 순서: 저주·상처가 맨 앞, 그다음 공격·방어·효과, 비용 순. 상점 제거 서비스도 같이 쓴다. */
+export function sortForRemoval(cards: CardInstance[]): CardInstance[] {
   return [...cards].sort((a, b) => {
     const da = getEffectiveDef(a);
     const db = getEffectiveDef(b);

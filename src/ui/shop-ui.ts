@@ -11,6 +11,8 @@ import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
 import { buildShopItems, type ShopItem } from '../run/rules';
 import { RELIC_SVG, POTION_SVG, ic } from './art';
+import { isCurseLike } from './deck-overlay';
+import { sortForRemoval } from './rest-ui';
 
 const POTION_SELL_PRICE = 25; // 구매가의 절반 이하
 
@@ -274,15 +276,18 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
     style: { display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', maxWidth: '800px', maxHeight: '380px', overflowY: 'auto', padding: '8px' },
   });
 
-  for (const card of run.player.deck) {
+  // 저주·상처를 맨 앞에, 저주로 그린다 — 모닥불(rest-ui)과 같게. 예전엔 덱 순서 그대로라 런 중에 받은 저주가
+  // 안쪽 스크롤 맨 아래에 "방어" 카드처럼 숨어서, 상점에서는 못 지우는 줄 알았다 (2026-12-04 테스터 제보).
+  for (const card of sortForRemoval(run.player.deck)) {
     const def = getEffectiveDef(card);
+    const curse = isCurseLike(def.id);
     const upgraded = (card.upgraded ?? 0) >= 1;
     const upgradedPlus = (card.upgraded ?? 0) >= 2;
     cardRow.appendChild(
       el(
         'div',
         {
-          class: `card ${def.type} rarity-${def.rarity} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''}`,
+          class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''}`,
           style: { cursor: 'pointer' },
           onClick: () => {
             const removal = shopItems!.find((i) => i.kind === 'removal')!;
@@ -302,7 +307,7 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
         el('div', { class: 'card-name' }, def.name),
         cardArt(def.id),
         el('div', { class: 'card-desc' }, kwDesc(def.description)),
-        el('div', { class: 'card-type' }, typeLabel(def.type)),
+        el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),
       ),
     );
   }
