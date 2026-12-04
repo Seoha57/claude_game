@@ -4,6 +4,9 @@
 
 - `npm run store:art` — 스크린샷, 대표 그래픽, 개발자 페이지 헤더·아이콘 (`tools/store-art.mjs`). 직업 목록과 카드 수는 정의에서
   읽으므로 **직업을 추가하면 이걸 돌리고 새 그림을 콘솔에 다시 올린다.** 아래 설명 글의 직업 이름·숫자는 손으로 고친다.
+- 주간 업데이트(src/release.ts): 스토어 그림은 **지금 나와 있는 것만** 그린다(출시 땐 직업 셋, 카드 110+, 유물 72).
+  주차가 지나 직업·모드가 나오면 store:art를 다시 돌리고 아래 설명 글의 직업·카드 수·"매주 업데이트" 문단을 고친다.
+  무한 던전·시련의 탑이 다 나오면 대표 그래픽 칩이 "매주 새 직업"에서 "시련의 탑 · 무한 던전"으로 저절로 바뀐다.
 - `node tools/app-icons.mjs` — 앱 아이콘·시작 화면·스토어 앱 아이콘(`icon-512.png`). 앱 껍데기가 바뀌니 AAB도 새로 올린다.
 
 | 파일 | 콘솔 위치 | 규격 |
@@ -25,8 +28,8 @@
 
 ## 간단한 설명 (80자)
 
-- 한국어: `카드를 모아 덱을 짜고 던전을 오르는 덱빌딩 로그라이트. 10개 직업, 시련의 탑과 무한 던전.`
-- English: `Build a deck, climb the dungeon. A deckbuilding roguelite with 10 classes.`
+- 한국어: `카드를 모아 덱을 짜고 던전을 오르는 덱빌딩 로그라이트. 매주 새 직업이 열립니다.`
+- English: `Build a deck, climb the dungeon. A deckbuilding roguelite, new classes weekly.`
 
 ## 자세한 설명 (4000자)
 
@@ -37,23 +40,20 @@
 
 덱 오브 던전은 턴제 덱빌딩 로그라이트입니다. 전투에서 이길 때마다 새 카드와 유물을 고르고, 갈림길마다 전투·엘리트·상점·휴식·이벤트 중 어디로 갈지 정합니다. 같은 직업이라도 어떤 카드를 모았느냐에 따라 완전히 다른 덱이 됩니다.
 
-■ 10개 직업
-검사, 총잡이, 격투가, 마법사, 성직자, 도적, 정령술사, 공학자, 갬블러, 혈술사. 직업마다 전용 카드와 시작 유물, 플레이 방식이 다릅니다.
+■ 3개 직업으로 시작
+검사, 격투가, 성직자. 직업마다 전용 카드와 시작 유물, 플레이 방식이 다릅니다.
 
-■ 370장이 넘는 카드와 70개가 넘는 유물
+■ 매주 업데이트
+매주 새 직업이 하나씩 열리고, 더 높은 등반 단계와 무한 던전, 시련의 탑이 차례로 추가됩니다.
+
+■ 110장이 넘는 카드와 70개가 넘는 유물
 카드는 강화하고, 유물과 시너지를 엮어 나만의 조합을 만드세요.
 
 ■ 4개 챕터와 진엔딩
 세 챕터의 보스를 넘으면 숨겨진 마지막 챕터가 열립니다. 클리어할수록 오르는 등반 단계가 새 도전을 엽니다.
 
-■ 시련의 탑
-클리어한 덱을 저장해 30웨이브를 버티는 탑에 도전하세요. 20단계까지, 단계를 처음 깰 때마다 덱이 성장합니다.
-
-■ 무한 던전과 리더보드
-끝없이 이어지는 웨이브에서 얼마나 버티는지 다른 플레이어와 겨뤄 보세요. 시련의 탑 리더보드도 따로 있습니다.
-
-■ 오늘의 도전 · 챌린지 모드
-매일 같은 시드로 모두가 도전하는 오늘의 도전, 특별한 규칙의 챌린지 모드.
+■ 오늘의 도전 · 챌린지 모드 · 리더보드
+매일 같은 시드로 모두가 도전하는 오늘의 도전, 특별한 규칙의 챌린지 모드, 다른 플레이어와 겨루는 리더보드.
 
 ■ 도감 · 업적 · 카드 프레임
 만난 카드와 유물, 쓰러뜨린 적을 도감에 모으고 업적을 달성해 카드 프레임을 얻으세요.
@@ -74,23 +74,20 @@ Build your deck one card at a time and climb a dungeon that changes every run.
 
 Deck of Dungeon is a turn-based deckbuilding roguelite. Win a fight, pick a new card or relic, then choose your path: battles, elites, shops, rest sites and events. The same class becomes a completely different deck depending on what you collect.
 
-■ 10 classes
-Swordmaster, Gunner, Fighter, Mage, Priest, Thief, Summoner, Engineer, Gambler and Blood Mage — each with its own cards, starting relic and play style.
+■ Start with 3 classes
+Swordmaster, Fighter and Priest — each with its own cards, starting relic and play style.
 
-■ 370+ cards and 70+ relics
+■ Weekly updates
+A new class arrives every week, along with higher ascension levels, the Endless Dungeon and the Trial Tower.
+
+■ 110+ cards and 70+ relics
 Upgrade cards and chain relic synergies into your own combos.
 
 ■ 4 chapters and a true ending
 Beat the third boss to open a hidden final chapter. Each clear unlocks a higher ascension level.
 
-■ Trial Tower
-Save a deck you cleared with and take it into a 30-wave tower. 20 levels — your deck grows the first time you clear each one.
-
-■ Endless dungeon and leaderboards
-See how long you can last against endless waves and compare with other players. The Trial Tower has its own leaderboard.
-
-■ Daily Challenge and Challenge Mode
-Everyone gets the same seed each day, plus special-rule challenge runs.
+■ Daily Challenge, Challenge Mode and leaderboards
+Everyone gets the same seed each day, plus special-rule challenge runs and leaderboards to compare with other players.
 
 ■ Codex, achievements and card frames
 Collect every card, relic and defeated enemy, and earn card frames from achievements.

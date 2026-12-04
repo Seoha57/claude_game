@@ -29,7 +29,9 @@ const PARTS = ['shots', 'feature', 'header', 'devicon', 'og'];
 const want = process.argv.slice(2).filter((a) => PARTS.includes(a));
 const parts = want.length ? want : PARTS;
 
-const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done', 'dod_hand_swiped', 'dod_all_classes', 'dod_all_content', 'dod_map_pin_hint'];
+const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done', 'dod_hand_swiped', 'dod_all_classes', 'dod_map_pin_hint'];
+// dod_all_content는 세우지 않는다 — 스토어 그림은 지금 나와 있는 것만 보여 준다(release.ts 주간 업데이트, 2026-12-04).
+// 출시 땐 직업 셋·A0~A5. 주차가 지나 새 직업이 나오면 다시 돌린다.
 
 async function newPage(browser, opts, lang = 'ko', extra = {}) {
   const ctx = await browser.newContext(opts);
@@ -43,6 +45,21 @@ async function newPage(browser, opts, lang = 'ko', extra = {}) {
   }, { lang, SEEN, extra });
   await page.goto(URL, { waitUntil: 'load' });
   await page.waitForTimeout(1200);
+  await page.evaluate(() => {
+    // 아직 안 나온 직업의 전용 카드 id — 카드 수·도감에서 뺀다
+    window.__unreleasedCards = async () => {
+      const R = await import('/src/release.ts');
+      const files = { gunner: 'gunner', fighter: 'fighter', magician: 'magician', priest: 'priest', thief: 'thief', summoner: 'summoner', engineer: 'engineer', gambler: 'gambler', blood_mage: 'blood-mage' };
+      const out = [];
+      for (const [cls, f] of Object.entries(files)) {
+        if (R.isClassReleased(cls)) continue;
+        const m = await import(`/src/content/${f}-cards.ts`);
+        const defs = Object.entries(m).find(([k]) => k.endsWith('CARD_DEFS'))?.[1] ?? {};
+        out.push(...Object.keys(defs));
+      }
+      return out;
+    };
+  });
   return { ctx, page };
 }
 
@@ -54,7 +71,15 @@ async function readFacts(browser) {
     const { CARD_DEFS } = await import('/src/content/cards.ts');
     const { RELIC_DEFS } = await import('/src/content/relics.ts');
     const { isCurseLike } = await import('/src/ui/deck-overlay.ts');
-    return { classes: [...ALL_CLASSES], cards: Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id)).length, relics: Object.keys(RELIC_DEFS).length };
+    const R = await import('/src/release.ts');
+    const hidden = new Set(await window.__unreleasedCards());
+    const classes = ALL_CLASSES.filter((c) => R.isClassReleased(c));
+    return {
+      classes,
+      cards: Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id) && !hidden.has(id)).length,
+      relics: Object.values(RELIC_DEFS).filter((r) => !r.forClass || classes.includes(r.forClass)).length,
+      bigModes: R.isModeReleased('tower') && R.isModeReleased('endless'),
+    };
   });
   await ctx.close();
   return facts;
@@ -62,13 +87,13 @@ async function readFacts(browser) {
 const floor10 = (n) => `${Math.floor(n / 10) * 10}+`;
 
 // ── 휴대폰 스크린샷 ─────────────────────────────────────────────
-const SHOTS = ['title', 'character_select', 'combat', 'map', 'reward', 'tower', 'codex'];
+const SHOTS = ['title', 'character_select', 'combat', 'map', 'reward', 'rest', 'codex'];
 async function shots(browser) {
   mkdirSync(`${OUT}/screenshots`, { recursive: true });
   for (const lang of ['ko', 'en']) {
     const { ctx, page } = await newPage(browser, { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, lang, {
       // 제목 화면이 처음 온 사람처럼 비어 보이지 않게: 몇 판 한 기록, 로그인한 계정
-      dod_stats: JSON.stringify({ version: 1, totalRuns: 12, perCharacter: { magician: { bestAscension: 4 }, gunner: { bestAscension: 3 } } }),
+      dod_stats: JSON.stringify({ version: 1, totalRuns: 12, perCharacter: { priest: { bestAscension: 4 }, fighter: { bestAscension: 3 } } }),
       dod_account: JSON.stringify({ uid: 'g', kind: 'google', nickname: 'Hero' }),
     });
     for (const [i, s] of SHOTS.entries()) {
@@ -84,24 +109,21 @@ async function shots(browser) {
 async function stageScreen(screen) {
   const state = await import('/src/state.ts');
   const combat = await import('/src/combat/combat.ts');
-  if (screen === 'tower') {
-    const tower = await import('/src/tower.ts');
-    for (const [i, c] of ['magician', 'thief', 'blood_mage'].entries()) {
-      state.startNewRun(10 + i, 3, c); const r = state.getRun(); r.chapter = 3; r.winRecorded = true; tower.saveRunDeck(r, i);
-    }
-  }
-  if (screen === 'codex') { // 빈 도감은 "???"뿐이라 4분의 3쯤 채운다
+  if (screen === 'codex') { // 빈 도감은 "???"뿐이라 4분의 3쯤 채운다 — 나와 있는 직업의 카드·유물만
     const codex = await import('/src/codex.ts');
     const { CARD_DEFS } = await import('/src/content/cards.ts');
     const { RELIC_DEFS } = await import('/src/content/relics.ts');
-    codex.recordCards(Object.keys(CARD_DEFS).filter((_, i) => i % 4 !== 3));
-    codex.recordRelics(Object.keys(RELIC_DEFS).filter((_, i) => i % 3 !== 2));
+    const R = await import('/src/release.ts');
+    const hidden = new Set(await window.__unreleasedCards());
+    codex.recordCards(Object.keys(CARD_DEFS).filter((id, i) => i % 4 !== 3 && !hidden.has(id)));
+    codex.recordRelics(Object.keys(RELIC_DEFS).filter((id, i) => i % 3 !== 2 && (!RELIC_DEFS[id].forClass || R.isClassReleased(RELIC_DEFS[id].forClass))));
   }
-  state.startNewRun(4242, 2, 'magician');
+  state.startNewRun(4242, 2, 'priest');
   const run = state.getRun();
-  if (screen === 'combat') { // 2챕터 보스, 손패는 시작 카드 말고 마법사 카드가 보이게
+  if (screen === 'rest') { const n = run.map.find((m) => m.kind === 'rest') ?? run.map[1]; n.kind = 'rest'; run.currentNodeId = n.id; run.floor = n.y; run.player.hp = Math.round(run.player.maxHp * 0.6); }
+  if (screen === 'combat') { // 2챕터 보스, 손패는 시작 카드 말고 성직자 카드가 보이게 (출시 직업)
     run.player.potions = ['fire_potion', 'health_potion'];
-    const { MAGICIAN_CARD_DEFS: M } = await import('/src/content/magician-cards.ts');
+    const { PRIEST_CARD_DEFS: M } = await import('/src/content/priest-cards.ts');
     const picks = Object.values(M).filter((d) => d.rarity !== 'starter' && d.rarity !== 'curse').slice(0, 40).filter((_, i) => i % 6 === 1).slice(0, 4);
     picks.forEach((d, i) => run.player.deck.unshift({ uid: 'x' + i, defId: d.id, upgraded: i === 0 ? 1 : 0 }));
     const cs = combat.startCombat(run.player, ['the_collector'], 11);
@@ -135,14 +157,18 @@ const charBox = (id, x, y, size, z = 1, extra = '') =>
   `<div style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;z-index:${z};filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))${extra}">{{svg:${id}}}</div>`;
 
 // ── 대표 그래픽 1024×500 ─────────────────────────────────────────
-// 오른쪽 캐릭터 다섯은 고정(직업이 늘어도 자리가 그대로), 왼쪽 칩의 숫자만 정의에서 온다.
+// 오른쪽 캐릭터는 나와 있는 직업에서(다섯이 다 나오면 고정 자리), 왼쪽 칩의 숫자는 정의에서 온다.
 async function feature(browser, facts) {
   const { ctx, page } = await newPage(browser, { viewport: { width: 1024, height: 500 } });
-  const cast = [['swordmaster', 150, 20, 170], ['magician', 10, 120, 150], ['thief', 285, 120, 150], ['blood_mage', 60, 255, 135], ['gunner', 235, 255, 135]];
+  // 나와 있는 직업만 세운다(release.ts). 다섯 이상이면 원래 자리, 그 전엔 가운데 하나 크게 + 양옆
+  const five = ['swordmaster', 'magician', 'thief', 'blood_mage', 'gunner'];
+  const cast = five.every((c) => facts.classes.includes(c))
+    ? [['swordmaster', 150, 20, 170], ['magician', 10, 120, 150], ['thief', 285, 120, 150], ['blood_mage', 60, 255, 135], ['gunner', 235, 255, 135]]
+    : [[facts.classes[0], 115, 40, 200], [facts.classes[1], 0, 175, 170], [facts.classes[2], 260, 175, 170]].filter(([id]) => id);
   for (const lang of ['ko', 'en']) {
     const T = lang === 'ko'
-      ? { big: '덱 오브 던전', small: 'Deck of Dungeon', tag: '덱빌딩 로그라이트 카드 게임', chips: [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, '시련의 탑 · 무한 던전'], size: 68, ls: 2 }
-      : { big: 'Deck of Dungeon', small: '덱 오브 던전', tag: 'Deckbuilding roguelite card game', chips: [`${facts.classes.length} classes`, `${floor10(facts.cards)} cards`, 'Trial Tower · Endless'], size: 60, ls: 0 };
+      ? { big: '덱 오브 던전', small: 'Deck of Dungeon', tag: '덱빌딩 로그라이트 카드 게임', chips: [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, facts.bigModes ? '시련의 탑 · 무한 던전' : '매주 새 직업'], size: 68, ls: 2 }
+      : { big: 'Deck of Dungeon', small: '덱 오브 던전', tag: 'Deckbuilding roguelite card game', chips: [`${facts.classes.length} classes`, `${floor10(facts.cards)} cards`, facts.bigModes ? 'Trial Tower · Endless' : 'New classes weekly'], size: 60, ls: 0 };
     await paint(page, `<div style="width:1024px;height:500px;position:relative;background:radial-gradient(ellipse at 72% 55%, #4a2e24 0%, #2a1c1e 45%, #160f11 100%)">
       <div style="position:absolute;inset:14px;border:2px solid #d4a05b;border-radius:10px;opacity:.75"></div>
       <div style="position:absolute;left:64px;top:118px;width:470px">
@@ -209,7 +235,7 @@ async function devicon(browser) {
 // ── 링크 공유 미리보기 1200×630 (public/og-image.png) ────────────
 async function og(browser, facts) {
   const { ctx, page } = await newPage(browser, { viewport: { width: 1200, height: 630 } });
-  const chips = [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, '시련의 탑 · 무한 던전', '무료 플레이'];
+  const chips = [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, facts.bigModes ? '시련의 탑 · 무한 던전' : '매주 새 직업', '무료 플레이'];
   await paint(page, `<div style="width:1200px;height:630px;position:relative;background:radial-gradient(ellipse at 50% 70%, #5a3826 0%, #2c1d1f 45%, #140e10 100%)">
     <div style="position:absolute;inset:12px;border:2px solid #d4a05b;border-radius:10px;opacity:.75"></div>
     <div style="position:absolute;left:0;right:0;top:44px;text-align:center">
