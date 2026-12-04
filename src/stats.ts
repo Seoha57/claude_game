@@ -131,9 +131,13 @@ export interface Mastery {
   points: number;
   title: string;        // 레벨 명칭
   nextAt: number | null; // 다음 레벨 필요 점수 (최대 레벨이면 null)
+  // 점수의 내역 — 캐릭터 선택의 "점수 얻는 법"에 그대로 보여 준다
+  wins: number;
+  trueWins: number;
+  bestAscension: number; // -1이면 아직 없음
 }
 
-const MASTERY_TIERS: { at: number; title: string }[] = [
+export const MASTERY_TIERS: { at: number; title: string }[] = [
   { at: 1,  get title() { return t('수련생'); } },
   { at: 3,  get title() { return t('숙련자'); } },
   { at: 6,  get title() { return t('달인'); } },
@@ -150,5 +154,5 @@ export function getMastery(cls: CharacterClass): Mastery {
     if (points >= tier.at) { level += 1; title = tier.title; }
   }
   const nextAt = level >= MASTERY_TIERS.length ? null : MASTERY_TIERS[level].at;
-  return { level, points, title, nextAt };
+  return { level, points, title, nextAt, wins: c.wins, trueWins: c.trueWins, bestAscension: c.bestAscension };
 }

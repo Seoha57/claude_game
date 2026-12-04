@@ -211,6 +211,12 @@ button:disabled {
 .cs-item-mastery { font-size: 10px; color: var(--muted); }
 .cs-item-mastery.earned { color: var(--accent); }
 .cs-mastery-progress { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.cs-mastery-how { margin-top: 4px; font-size: 11px; color: var(--muted); }
+.cs-mastery-how summary { cursor: pointer; color: var(--accent); padding: 4px 0; list-style-position: inside; }
+.cs-mastery-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.cs-mastery-now { color: var(--text, #eee); white-space: nowrap; }
+.cs-mastery-tiers { margin-top: 4px; line-height: 1.5; }
+.cs-nowrap { white-space: nowrap; }
 .cs-detail {
   flex: 1;
   border: 1px solid var(--border);

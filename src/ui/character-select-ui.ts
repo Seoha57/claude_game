@@ -6,9 +6,31 @@ import { CHARACTER_SVG, CARD_TYPE_SVG, ic } from './art';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
-import { getMastery } from '../stats';
+import { getMastery, MASTERY_TIERS, type Mastery } from '../stats';
 import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS } from '../class-unlocks';
 import { isClassReleased, classReleaseLabel, RELEASES } from '../release';
+
+/** 숙련 점수를 어떻게 얻는지 — 테스터가 "레벨은 뭐람" 하고 물었다(2026-12-04). 점수 셈은 stats.ts getMastery와
+ *  같고, 지금 이 직업의 내역(엔딩 몇 번, 최고 등반)을 옆에 붙인다. 숫자는 손으로 적지 않고 정의에서 읽는다. */
+function masteryHow(m: Mastery): HTMLElement {
+  const box = el('details', { class: 'cs-mastery-how' });
+  box.appendChild(el('summary', {}, t('숙련 점수 얻는 법')));
+  // 점수 조각("+(단계+1)점")과 칭호 하나하나는 줄 중간에서 끊기지 않게 — 영어가 길어 휴대폰에서 "+ / (Level+1)"로 갈렸다
+  const nb = (txt: string) => el('span', { class: 'cs-nowrap' }, txt);
+  const row = (label: string, pts: string, now: string) =>
+    el('div', { class: 'cs-mastery-row' }, el('span', {}, `${label} `, nb(pts)), el('span', { class: 'cs-mastery-now' }, now));
+  box.appendChild(row(t('3챕터 보스 처치'), `+1${t('점')}`, `${m.wins}${t('번')}`));
+  box.appendChild(row(t('진엔딩까지 가면'), `+2${t('점')} ${t('더')}`, `${m.trueWins}${t('번')}`));
+  box.appendChild(row(t('깬 가장 높은 등반'), `+(${t('단계')}+1)${t('점')}`,
+    m.bestAscension < 0 ? t('없음') : `A${m.bestAscension} → ${m.bestAscension + 1}${t('점')}`));
+  const tiers = el('div', { class: 'cs-mastery-tiers' });
+  MASTERY_TIERS.forEach((tier, i) => {
+    if (i > 0) tiers.appendChild(document.createTextNode(' · '));
+    tiers.appendChild(nb(`Lv.${i + 1} ${tier.title} ${tier.at}`));
+  });
+  box.appendChild(tiers);
+  return box;
+}
 
 interface CharacterInfo {
   id: CharacterClass;
@@ -289,6 +311,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
       mastery.nextAt === null
         ? `${t('숙련도')} ${t('최대')} · ${mastery.points}${t('점')}`
         : `${t('다음 레벨까지')} ${mastery.nextAt - mastery.points}${t('점')} (${mastery.points}/${mastery.nextAt})`));
+    headerText.appendChild(masteryHow(mastery));
     header.appendChild(headerText);
     detail.appendChild(header);
 
