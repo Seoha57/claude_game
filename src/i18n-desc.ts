@@ -53,7 +53,7 @@ const FRAGMENTS: Record<string, string> = {
   '직전이 방어카드면 +{n} 데미지.': 'If the last card was a Skill, +{n} damage.',
   '다음 턴 🎲 → {n}.': 'Next turn, 🎲 → {n}.',
   '전투 시작 시 힘 +{n}.': 'At combat start, gain {n} Strength.',
-  '매 턴 시작 시 {n} 회복.': 'At the start of each turn, heal {n} HP.',
+  '매 턴 시작 시 HP {n} 회복.': 'At the start of each turn, heal {n} HP.',
   '{n} 데미지를 두 번.': 'Deal {n} damage twice.',
   '사용 불가.': 'Unplayable.',
   '(저주)': '(Curse)',

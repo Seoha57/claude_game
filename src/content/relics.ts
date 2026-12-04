@@ -6,7 +6,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   burning_blood: {
     id: 'burning_blood',
     name: '불타는 피',
-    description: '매 턴 시작 시 2 회복.',
+    description: '매 턴 시작 시 HP 2 회복.',
     rarity: 'starter',
   },
   vajra: {
@@ -80,7 +80,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   gunner_magazine: {
     id: 'gunner_magazine',
     name: '탄창',
-    description: '공격 카드 3회 사용마다 힘 +1, 카드 1장 드로우. 매 턴 시작 시 2 회복.',
+    description: '공격 카드 3회 사용마다 힘 +1, 카드 1장 드로우. 매 턴 시작 시 HP 2 회복.',
     rarity: 'starter',
   },
   one_mind_belt: {
@@ -104,13 +104,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   venom_fang: {
     id: 'venom_fang',
     name: '독니',
-    description: '매 턴 첫 공격이 적에게 중독 +5. 매 턴 시작 시 2 회복.',
+    description: '매 턴 첫 공격이 적에게 중독 +5. 매 턴 시작 시 HP 2 회복.',
     rarity: 'starter',
   },
   spirit_contract: {
     id: 'spirit_contract',
     name: '정령 계약서',
-    description: 'power 카드 사용 시 방어도 +3. 매 턴 시작 시 2 회복.',
+    description: 'power 카드 사용 시 방어도 +3. 매 턴 시작 시 HP 2 회복.',
     rarity: 'starter',
   },
   drone_core: {
@@ -122,13 +122,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   energy_battery: {
     id: 'energy_battery',
     name: '에너지 배터리',
-    description: '매 턴 시작 시 2 회복.',
+    description: '매 턴 시작 시 HP 2 회복.',
     rarity: 'starter',
   },
   lucky_coin: {
     id: 'lucky_coin',
     name: '행운의 동전',
-    description: '매 턴 시작 시 2 회복.',
+    description: '매 턴 시작 시 HP 2 회복.',
     rarity: 'starter',
   },
   gamblers_instinct: {
@@ -140,7 +140,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   blood_chalice: {
     id: 'blood_chalice',
     name: '피의 성배',
-    description: '매 턴 시작 시 1 회복.',
+    description: '매 턴 시작 시 HP 1 회복.',
     rarity: 'starter',
   },
   hemomancy_core: {
@@ -217,7 +217,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   soul_lantern: {
     id: 'soul_lantern',
     name: '영혼의 등불',
-    description: '매 턴 시작 시 2 회복.',
+    description: '매 턴 시작 시 HP 2 회복.',
     rarity: 'uncommon',
   },
   phoenix_feather: {
@@ -420,7 +420,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   eternal_flame: {
     id: 'eternal_flame',
     name: '영원한 불꽃',
-    description: '매 턴 시작 시 2 회복. 덱에 상처 1장 추가.',
+    description: '매 턴 시작 시 HP 2 회복. 덱에 상처 1장 추가.',
     rarity: 'boss',
   },
   void_crown: {
