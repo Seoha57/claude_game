@@ -146,7 +146,10 @@ Available in Korean and English. Progress carries over with the web version (dec
 | 앱 활동 → 앱 상호작용 | 예 | 예(Google) | 필수 | 광고, 사기 방지 | AdMob |
 | 기기 또는 기타 ID | 예 | 예(Google) | 필수 | 광고, 사기 방지 | AdMob 광고 ID |
 | 위치 → 대략적인 위치 | 예 | 예(Google) | 필수 | 광고 | AdMob(IP로 추정) |
-| 앱 정보 및 성능 → 비정상 종료·진단 | 예 | 아니요 | 필수 | 분석, 사기 방지 | AdMob SDK |
+| 앱 정보 및 성능 → 비정상 종료 로그 | 예 | 아니요 | 필수 | 앱 기능, 분석 | 게임 오류 기록(src/error-report.ts → Cloudflare KV, 30일, 계정과 연결 안 함) · AdMob SDK |
+| 앱 정보 및 성능 → 기타 진단 | 예 | 아니요 | 필수 | 앱 기능, 분석, 사기 방지 | 오류 기록의 기기 종류·화면 크기·게임 버전 · AdMob SDK |
+
+오류 기록은 "사용자와 연결됨"에 **아니요**(계정·IP를 적지 않는다). 의견·버그 보내기는 이용자 메일 앱으로 보내는 것이라 앱이 수집하는 데이터가 아니다.
 
 AdMob 항목은 구글 공식 안내(“Google Mobile Ads SDK 데이터 공개”)를 콘솔 제출 직전에 한 번 더 대조한다 — SDK 버전마다 조금씩 바뀐다.
 

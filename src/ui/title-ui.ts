@@ -20,6 +20,7 @@ import { t, getLang } from '../i18n';
 import { TITLES, getSelectedTitle, setSelectedTitle, getEarnedCount } from '../titles';
 import { playSfx } from '../audio';
 import { checkAttendance } from '../daily-attendance';
+import { openFeedback } from './feedback';
 
 let pendingSeed = 0;
 let pendingAscension = 0;
@@ -244,6 +245,11 @@ export function renderTitle(): HTMLElement {
     hbPanel.appendChild(menuBtn(`${ic('card')} ${t('기록')}`, 'history'));
     hbPanel.appendChild(menuBtn(`${ic('box')} ${t('백업·동기화')}`, 'sync'));
     hbPanel.appendChild(menuBtn(`${ic('gear')} ${t('설정')}`, 'settings'));
+    {
+      const fb = el('button', { class: 'hb-item', onClick: () => { playSfx('click'); hbWrap.classList.remove('open'); openFeedback(); } });
+      fb.innerHTML = `${ic('tip')} ${t('의견·버그 보내기')}`;
+      hbPanel.appendChild(fb);
+    }
     hbWrap.appendChild(hbPanel);
     wrapper.appendChild(hbWrap);
 

@@ -1,7 +1,16 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+
+// 빌드 표시 (src/build-info.ts) — 커밋 앞 7자리와 빌드 날짜. 의견 메일·오류 기록이 어느 판인지 알려 준다.
+function buildId(): string {
+  let sha = process.env.CF_PAGES_COMMIT_SHA ?? '';
+  if (!sha) { try { sha = execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* git 없음 */ } }
+  return `${sha.slice(0, 7) || 'local'}-${new Date().toISOString().slice(0, 10)}`;
+}
 
 export default defineConfig({
+  define: { __BUILD_ID__: JSON.stringify(buildId()) },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',

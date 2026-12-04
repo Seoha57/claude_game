@@ -48,6 +48,12 @@
 - 처음 실행이면 계정 화면이 먼저 뜬다. e2e는 e2e/storage-state.json, 봇·휴대폰 점검은 init 스크립트에서 `dod_account_seen`을 세워 건너뛴다. 새 자동 점검을 만들면 같이 세운다.
 - 처음엔 직업 셋만 열려 있다(src/class-unlocks.ts, 런을 끝낼수록 하나씩). 자동 점검(e2e·봇·휴대폰 점검·스토어 그림)은 `dod_all_classes`와 `dod_all_content`를 세워 열 직업·모든 모드·A10까지 쓴다. 새 자동 점검도 같이 세운다.
 
+## 의견·오류 기록
+
+- 제목 메뉴·설정의 "의견·버그 보내기"(src/ui/feedback.ts)는 메일 앱을 열어 ksh1994kr@gmail.com으로 버전·기기·화면·런·최근 오류를 채운다.
+- 잡히지 않은 오류는 src/error-report.ts가 /api/errors로 보내 날짜별로 묶어 둔다(functions/_lib/errors.ts, KV `errors:YYYY-MM-DD`, 30일). 계정·IP는 적지 않는다. 같은 오류는 기기마다 하루 한 번·하루 다섯 개, 서버는 하루 1000건까지. 모아 보기는 관리자 계정으로 계정 화면 → "오류 기록".
+- localhost·개발 서버·자동 점검(`navigator.webdriver`)에서는 보내지 않는다. 오류 기록에 새 칸을 넣으면 개인정보처리방침(public/privacy.html)과 play-store/README.md 데이터 보안 답도 고친다.
+
 ## 주간 업데이트
 
 - 출시는 직업 셋(검사·격투가·성직자)·등반 A0~A5이고 매주 하나씩 연다. 일정은 src/release.ts의 `RELEASES`, 출시 시각은 `LAUNCH_AT`(비우면 언제나 1주차). 날짜가 되면 웹·앱 모두 저절로 열린다 — 배포할 필요 없다.

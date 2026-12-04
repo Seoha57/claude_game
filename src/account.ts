@@ -172,6 +172,21 @@ export async function adminListNicknames(): Promise<AdminProfile[] | { error: st
   }
 }
 
+/** 오류 기록 (functions/_lib/errors.ts ErrorDay와 같은 모양) */
+export interface AdminErrorGroup { fp: string; message: string; stack: string; count: number; first: number; last: number;
+  samples: { screen: string; run: string | null; lang: string; build: string; device: string; viewport: string; native: boolean; at: number }[] }
+export interface AdminErrorDay { date: string; total: number; groups: AdminErrorGroup[] }
+
+export async function adminListErrors(days = 7): Promise<AdminErrorDay[] | { error: string }> {
+  try {
+    const res = await authedFetch(`/api/admin/errors?days=${days}`);
+    const body = await res.json() as { days?: AdminErrorDay[]; error?: string };
+    return res.ok && body.days ? body.days : { error: body.error ?? 'network' };
+  } catch {
+    return { error: 'network' };
+  }
+}
+
 export async function adminResetNickname(uid: string, block: boolean): Promise<{ nickname: string; renamed: number } | { error: string }> {
   try {
     const res = await authedFetch('/api/admin/nicknames', { method: 'POST', body: JSON.stringify({ uid, block }) });

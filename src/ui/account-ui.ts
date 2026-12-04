@@ -9,9 +9,9 @@ import { t } from '../i18n';
 import { playSfx } from '../audio';
 import {
   cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount, checkNicknameAvailable,
-  isAdminAccount, adminListNicknames, adminResetNickname,
+  isAdminAccount, adminListNicknames, adminResetNickname, adminListErrors,
 } from '../account';
-import type { NicknameError, AdminProfile } from '../account';
+import type { NicknameError, AdminProfile, AdminErrorDay } from '../account';
 import type { Screen } from '../types';
 
 let returnTo: Screen = 'title';
@@ -316,7 +316,7 @@ export function renderAccount(): HTMLElement {
     wrapper.appendChild(box);
   }
 
-  if (isAdminAccount(acc)) wrapper.appendChild(adminPanel());
+  if (isAdminAccount(acc)) { wrapper.appendChild(adminPanel()); wrapper.appendChild(adminErrorPanel()); }
 
   wrapper.appendChild(el('button', {
     class: 'account-link-btn danger',
@@ -331,6 +331,55 @@ export function renderAccount(): HTMLElement {
   if (!deleteOpen) wrapper.appendChild(el('button', { class: 'account-link-btn danger', onClick: () => { deleteOpen = true; rerender(); } }, t('계정 삭제')));
   wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
   return wrapper;
+}
+
+// 오류 기록 칸 (관리자 계정에만, 2026-12-04) — 게임이 보낸 오류(src/error-report.ts)를 최근 7일치 묶어서
+let errOpen = false;
+let errDays: AdminErrorDay[] | 'loading' | null = null;
+let errMsg = '';
+const ERR_DAYS = 7;
+
+function adminErrorPanel(): HTMLElement {
+  const box = el('div', { class: 'account-col account-admin' });
+  box.appendChild(el('button', {
+    class: 'account-btn',
+    onClick: () => {
+      errOpen = !errOpen; errMsg = '';
+      if (!errOpen) { rerender(); return; }
+      errDays = 'loading'; rerender();
+      void adminListErrors(ERR_DAYS).then((r) => {
+        if (Array.isArray(r)) errDays = r;
+        else { errDays = null; errMsg = r.error === 'forbidden' ? t('관리자 계정이 아닙니다.') : t('네트워크 오류 — 연결을 확인해 주세요.'); }
+        rerender();
+      });
+    },
+  }, errOpen ? t('오류 기록 닫기') : t('오류 기록')));
+  if (!errOpen) return box;
+  if (errMsg) box.appendChild(el('div', { class: 'account-msg' }, errMsg));
+  if (errDays === 'loading') { box.appendChild(el('div', { class: 'account-note' }, t('잠시만요...'))); return box; }
+  if (!errDays) return box;
+  // 여러 날에 걸친 같은 오류는 합친다
+  const merged = new Map<string, AdminErrorDay['groups'][number]>();
+  for (const d of errDays) for (const g of d.groups) {
+    const m = merged.get(g.fp);
+    if (!m) merged.set(g.fp, { ...g, samples: [...g.samples] });
+    else { m.count += g.count; m.first = Math.min(m.first, g.first); m.last = Math.max(m.last, g.last); m.samples = [...m.samples, ...g.samples].sort((a, b) => b.at - a.at).slice(0, 3); }
+  }
+  const groups = [...merged.values()].sort((a, b) => b.count - a.count || b.last - a.last);
+  const total = groups.reduce((n, g) => n + g.count, 0);
+  box.appendChild(el('div', { class: 'account-note' },
+    t('최근 {d}일 · 오류 {n}종 · {m}번').replace('{d}', String(ERR_DAYS)).replace('{n}', String(groups.length)).replace('{m}', String(total))));
+  if (!groups.length) { box.appendChild(el('div', { class: 'account-note' }, t('오류가 없습니다.'))); return box; }
+  for (const g of groups.slice(0, 30)) {
+    const s = g.samples[0];
+    const row = el('div', { class: 'admin-err-row' },
+      el('div', { class: 'admin-err-head' }, el('span', { class: 'admin-err-msg' }, g.message), el('span', { class: 'admin-err-count' }, `×${g.count}`)),
+      el('div', { class: 'admin-err-meta' }, `${new Date(g.last).toLocaleString()} · ${s ? `${s.screen}${s.run ? ` · ${s.run}` : ''} · ${s.build} · ${s.device} · ${s.viewport}${s.native ? ' · app' : ''}` : ''}`),
+    );
+    if (g.stack) row.appendChild(el('pre', {}, g.stack));
+    box.appendChild(row);
+  }
+  return box;
 }
 
 function loadAdminList(): void {

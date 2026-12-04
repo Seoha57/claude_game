@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { openFeedback } from './feedback';
 import { setScreen } from '../state';
 import { getMuted, setMuted, getVolume, setVolume, playSfx, getBgmMuted, setBgmMuted, getBgmVolume, setBgmVolume } from '../audio';
 import { ic } from './art';
@@ -110,6 +111,14 @@ export function renderSettings(): HTMLElement {
     langRow.appendChild(langBtn('한국어', curLang === 'ko', () => { setLang('ko'); render(); }));
     langRow.appendChild(langBtn('English', curLang === 'en', () => { setLang('en'); render(); }));
     wrapper.appendChild(langRow);
+
+    // ── 의견 (ui/feedback.ts) ──
+    wrapper.appendChild(sectionLabel(t('의견')));
+    {
+      const fb = el('button', { class: 'settings-feedback-btn', onClick: () => openFeedback() });
+      fb.innerHTML = `${ic('tip')} ${t('의견·버그 보내기')}`;
+      wrapper.appendChild(fb);
+    }
 
     wrapper.appendChild(el('button', {
       style: { marginTop: '24px' },

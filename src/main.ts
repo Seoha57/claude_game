@@ -1,4 +1,7 @@
 import './style.css';
+import { installErrorReporting, setErrorContext } from './error-report';
+// 오류 자동 수집은 가장 먼저 — 시작 중에 난 오류도 잡는다 (error-report.ts)
+installErrorReporting();
 import { migrateStorage } from './migrate-storage';
 migrateStorage();
 import { setRenderer } from './state';
@@ -11,14 +14,19 @@ import { initPwaInstall } from './ui/pwa-install';
 import { initTooltips } from './ui/touch-tooltip';
 import { applyToDOM } from './game-settings';
 import { setPendingRunParams } from './ui/title-ui';
-import { setScreen, hasSave, getScreen } from './state';
+import { setScreen, hasSave, getScreen, getRunOrNull } from './state';
 import { refreshAccount, accountSeen } from './account';
 import { openAccount } from './ui/account-ui';
 import { initBackNav } from './ui/back-nav';
 import { initAds } from './ads';
-import { t } from './i18n';
+import { t, getLang } from './i18n';
 import { isDevChannel } from './release';
 
+setErrorContext(() => {
+  const r = getRunOrNull();
+  const where = r ? `${r.characterClass} A${r.ascension} ${t('챕터')}${r.chapter} ${t('층')}${r.floor}${r.endless ? ` ${t('무한 던전')} W${r.endless.wave}${r.endless.tower ? ` ${t('시련의 탑')} ${r.endless.tower.level}` : ''}` : ''}` : null;
+  return { screen: getScreen(), run: where, lang: getLang() };
+});
 setAchievementNotifier(showAchievementToast);
 applyToDOM();
 // 개발 서버(release.ts isDevChannel)는 전부 열려 있고 리더보드에 안 올라간다 — 운영과 헷갈리지 않게 구석에 표시

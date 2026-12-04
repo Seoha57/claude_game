@@ -4833,3 +4833,31 @@ button.relic-summary-btn {
   background: #e0a030; border-radius: 4px; padding: 3px 5px; opacity: 0.75;
 }
 .dev-sync-note { max-width: 480px; margin: 0 auto 12px; padding: 8px 12px; border: 1px dashed #e0a030; border-radius: 8px; color: #e0a030; font-size: 13px; line-height: 1.5; text-align: center; }
+
+/* ── 의견·버그 보내기 (ui/feedback.ts) ── */
+.feedback-note { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.feedback-text {
+  width: 100%; box-sizing: border-box; min-height: 88px; resize: vertical;
+  font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3); color: var(--text, #eee); border: 1px solid var(--border);
+}
+.feedback-info {
+  margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.25);
+  font-size: 11px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; word-break: break-all;
+  max-height: 140px; overflow-y: auto;
+}
+.feedback-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.feedback-btns button { flex: 1; min-width: 120px; }
+.feedback-send { background: var(--accent); color: #1a1416; font-weight: bold; }
+.feedback-msg { font-size: 12px; color: var(--good); min-height: 1em; }
+.feedback-msg:empty { display: none; }
+.feedback-addr { font-size: 11px; color: var(--muted); text-align: center; }
+.settings-feedback-btn { margin-top: 6px; width: 100%; }
+/* 관리자: 오류 기록 */
+.admin-err-row { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; text-align: left; }
+.admin-err-row + .admin-err-row { margin-top: 6px; }
+.admin-err-head { display: flex; justify-content: space-between; gap: 8px; }
+.admin-err-msg { font-weight: bold; word-break: break-all; }
+.admin-err-count { color: var(--bad); white-space: nowrap; }
+.admin-err-meta { color: var(--muted); font-size: 11px; margin-top: 2px; word-break: break-all; }
+.admin-err-row pre { margin: 4px 0 0; font-size: 10px; white-space: pre-wrap; word-break: break-all; color: var(--muted); max-height: 120px; overflow-y: auto; }
