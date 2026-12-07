@@ -167,8 +167,8 @@ async function feature(browser, facts) {
     : [[facts.classes[0], 115, 40, 200], [facts.classes[1], 0, 175, 170], [facts.classes[2], 260, 175, 170]].filter(([id]) => id);
   for (const lang of ['ko', 'en']) {
     const T = lang === 'ko'
-      ? { big: '덱 오브 던전', small: 'Deck of Dungeon', tag: '덱빌딩 로그라이트 카드 게임', chips: [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, facts.bigModes ? '시련의 탑 · 무한 던전' : '매주 새 직업'], size: 68, ls: 2 }
-      : { big: 'Deck of Dungeon', small: '덱 오브 던전', tag: 'Deckbuilding roguelite card game', chips: [`${facts.classes.length} classes`, `${floor10(facts.cards)} cards`, facts.bigModes ? 'Trial Tower · Endless' : 'New classes weekly'], size: 60, ls: 0 };
+      ? { big: '덱 오브 던전', small: 'Deck of Dungeon', tag: '덱빌딩 로그라이트 카드 게임', chips: [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, facts.bigModes ? '시련의 탑 · 무한 던전' : '계속 업데이트'], size: 68, ls: 2 }
+      : { big: 'Deck of Dungeon', small: '덱 오브 던전', tag: 'Deckbuilding roguelite card game', chips: [`${facts.classes.length} classes`, `${floor10(facts.cards)} cards`, facts.bigModes ? 'Trial Tower · Endless' : 'More coming'], size: 60, ls: 0 };
     await paint(page, `<div style="width:1024px;height:500px;position:relative;background:radial-gradient(ellipse at 72% 55%, #4a2e24 0%, #2a1c1e 45%, #160f11 100%)">
       <div style="position:absolute;inset:14px;border:2px solid #d4a05b;border-radius:10px;opacity:.75"></div>
       <div style="position:absolute;left:64px;top:118px;width:470px">

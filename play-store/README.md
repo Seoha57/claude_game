@@ -5,9 +5,9 @@
 - `npm run store:art` — 스크린샷, 대표 그래픽, 개발자 페이지 헤더·아이콘 (`tools/store-art.mjs`). 직업 목록과 카드 수는 정의에서
   읽으므로 **직업을 추가하면 이걸 돌리고 새 그림을 콘솔에 다시 올린다.** 아래 설명 글의 직업 이름·숫자는 손으로 고친다.
 - 주간 업데이트(src/release.ts): 스토어 그림은 **지금 나와 있는 것만** 그린다(출시 땐 직업 셋, 카드 110+, 유물 72).
-  주차가 지나 직업·모드가 나오면 store:art를 다시 돌리고 아래 설명 글의 직업·카드 수·"매주 업데이트" 문단을 고친다.
+  주차가 지나 직업·모드가 나오면 store:art를 다시 돌리고 아래 설명 글의 직업·카드 수·"계속 업데이트" 문단을 고친다.
   웹 링크 미리보기 설명(index.html의 description·og·twitter·noscript·ld+json)도 같은 숫자로 고친다(src/guide-pages.test.ts가 직업 수를 본다).
-  무한 던전·시련의 탑이 다 나오면 대표 그래픽 칩이 "매주 새 직업"에서 "시련의 탑 · 무한 던전"으로 저절로 바뀐다.
+  무한 던전·시련의 탑이 다 나오면 대표 그래픽 칩이 "계속 업데이트"에서 "시련의 탑 · 무한 던전"으로 저절로 바뀐다.
 - `node tools/app-icons.mjs` — 앱 아이콘·시작 화면·스토어 앱 아이콘(`icon-512.png`). 앱 껍데기가 바뀌니 AAB도 새로 올린다.
 
 | 파일 | 콘솔 위치 | 규격 |
@@ -29,8 +29,8 @@
 
 ## 간단한 설명 (80자)
 
-- 한국어: `카드를 모아 덱을 짜고 던전을 오르는 덱빌딩 로그라이트. 매주 새 직업이 열립니다.`
-- English: `Build a deck, climb the dungeon. A deckbuilding roguelite, new classes weekly.`
+- 한국어: `카드를 모아 덱을 짜고 던전을 오르는 덱빌딩 로그라이트. 계속 업데이트 예정입니다.`
+- English: `Build a deck, climb the dungeon. A deckbuilding roguelite with more to come.`
 
 ## 자세한 설명 (4000자)
 
@@ -44,8 +44,8 @@
 ■ 3개 직업으로 시작
 검사, 격투가, 성직자. 직업마다 전용 카드와 시작 유물, 플레이 방식이 다릅니다.
 
-■ 매주 업데이트
-매주 새 직업이 하나씩 열리고, 더 높은 등반 단계와 무한 던전, 시련의 탑이 차례로 추가됩니다.
+■ 계속 업데이트
+새 직업과 더 높은 등반 단계, 새 게임 모드가 계속 추가될 예정입니다.
 
 ■ 110장이 넘는 카드와 70개가 넘는 유물
 카드는 강화하고, 유물과 시너지를 엮어 나만의 조합을 만드세요.
@@ -78,8 +78,8 @@ Deck of Dungeon is a turn-based deckbuilding roguelite. Win a fight, pick a new 
 ■ Start with 3 classes
 Swordmaster, Fighter and Priest — each with its own cards, starting relic and play style.
 
-■ Weekly updates
-A new class arrives every week, along with higher ascension levels, the Endless Dungeon and the Trial Tower.
+■ More on the way
+New classes, higher ascension levels and new game modes are coming in future updates.
 
 ■ 110+ cards and 70+ relics
 Upgrade cards and chain relic synergies into your own combos.
