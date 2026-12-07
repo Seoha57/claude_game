@@ -28,6 +28,7 @@ import {
   deleteDoc,
   type Firestore,
 } from 'firebase/firestore';
+import { report } from '../error-report';
 import type { SyncSnapshot } from './sync';
 import { isNativeApp } from '../native';
 
@@ -112,9 +113,28 @@ export class AccountInUseError extends Error {
  * 안드로이드 앱(웹뷰)에서는 구글 로그인 팝업이 막힌다 — 네이티브 구글 로그인으로 토큰만 받아 웹의 Firebase에 넘긴다.
  * (@capacitor-firebase/authentication, skipNativeAuth: capacitor.config.ts)
  */
-async function nativeGoogleCredential(): Promise<AuthCredential> {
+export async function nativeGoogleCredential(): Promise<AuthCredential> {
   const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
-  const res = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+  let res;
+  try {
+    res = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+  } catch (e) {
+    // 새 방식(Credential Manager)이 계정을 고른 뒤 "[16] Account reauth failed"로 실패하는 폰이 있었다
+    // (2026-12-07, 개인 계정, 앱 서명 키 SHA-1·동의 화면은 정상). 사용자가 닫은 게 아니면 오류를 기록하고
+    // 예전 구글 로그인 화면으로 한 번 더 해 본다. 웹 코드라 앱을 다시 올리지 않아도 바뀐다.
+    const message = String((e as Error)?.message ?? e);
+    if (/cancel/i.test(message)) throw Object.assign(new Error(message), { code: 'auth/popup-closed-by-user' });
+    report(`native google sign-in (credential manager): ${message}`, '');
+    try {
+      res = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true, useCredentialManager: false });
+    } catch (e2) {
+      const m2 = String((e2 as Error)?.message ?? e2);
+      // 예전 방식에서 사용자가 닫으면 12501
+      if (/12501|cancel/i.test(m2)) throw Object.assign(new Error(m2), { code: 'auth/popup-closed-by-user' });
+      report(`native google sign-in (legacy): ${m2}`, '');
+      throw e2;
+    }
+  }
   const idToken = res.credential?.idToken;
   if (!idToken) throw Object.assign(new Error('no google token'), { code: 'auth/popup-closed-by-user' });
   return GoogleAuthProvider.credential(idToken);
