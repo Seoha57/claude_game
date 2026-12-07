@@ -6,7 +6,7 @@
   읽으므로 **직업을 추가하면 이걸 돌리고 새 그림을 콘솔에 다시 올린다.** 아래 설명 글의 직업 이름·숫자는 손으로 고친다.
 - 주간 업데이트(src/release.ts): 스토어 그림은 **지금 나와 있는 것만** 그린다(출시 땐 직업 셋, 카드 110+, 유물 72).
   주차가 지나 직업·모드가 나오면 store:art를 다시 돌리고 아래 설명 글의 직업·카드 수·"매주 업데이트" 문단을 고친다.
-  웹 링크 미리보기 설명(index.html의 description·og·twitter·noscript·ld+json)도 같은 숫자로 고친다.
+  웹 링크 미리보기 설명(index.html의 description·og·twitter·noscript·ld+json)도 같은 숫자로 고친다(src/guide-pages.test.ts가 직업 수를 본다).
   무한 던전·시련의 탑이 다 나오면 대표 그래픽 칩이 "매주 새 직업"에서 "시련의 탑 · 무한 던전"으로 저절로 바뀐다.
 - `node tools/app-icons.mjs` — 앱 아이콘·시작 화면·스토어 앱 아이콘(`icon-512.png`). 앱 껍데기가 바뀌니 AAB도 새로 올린다.
 

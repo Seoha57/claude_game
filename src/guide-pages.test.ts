@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CHARACTERS } from './ui/character-select-ui';
 import { setLang } from './i18n';
+import { RELEASES } from './release';
 
 const read = (f: string) => readFileSync(resolve(__dirname, '..', f), 'utf8');
 const names = (lang: 'ko' | 'en') => { setLang(lang); return CHARACTERS.map((c) => c.name); };
@@ -25,11 +26,16 @@ describe('안내서·사이트 설명이 게임과 맞는다', () => {
     for (const n of names('en')) expect(html, n).toContain(`<strong>${n}</strong>`);
   });
 
-  it('index.html: 직업 수와 FAQ의 직업 이름', () => {
+  // 사이트 설명(링크 미리보기)은 출시 때 열린 직업만 말한다 — 안 나온 직업 수를 적으면 미리보기 그림과 어긋난다 (2026-12-07).
+  // 주차가 지나 직업이 열리면 index.html 숫자를 고치고 여기서 읽는 단계(RELEASES[0])도 그 주차까지 넓힌다.
+  it('index.html: 출시 때 열린 직업 수와 이름', () => {
     const html = read('index.html');
-    expect(html).toContain(`${CHARACTERS.length}개 직업`);
-    expect(html).toContain(`${CHARACTERS.length} classes`);
-    for (const n of names('ko')) expect(html, n).toContain(n);
-    for (const n of names('en')) expect(html, n).toContain(n);
+    const launch = RELEASES[0].classes ?? [];
+    expect(html).toContain(`${launch.length}개 직업`);
+    expect(html).toContain(`${launch.length} classes`);
+    const open = CHARACTERS.filter((c) => launch.includes(c.id));
+    expect(open.length).toBe(launch.length);
+    setLang('ko'); for (const c of open) expect(html, c.name).toContain(c.name);
+    setLang('en'); for (const c of open) expect(html, c.name).toContain(c.name);
   });
 });

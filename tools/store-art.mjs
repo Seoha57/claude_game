@@ -235,7 +235,7 @@ async function devicon(browser) {
 // ── 링크 공유 미리보기 1200×630 (public/og-image.png) ────────────
 async function og(browser, facts) {
   const { ctx, page } = await newPage(browser, { viewport: { width: 1200, height: 630 } });
-  const chips = [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, facts.bigModes ? '시련의 탑 · 무한 던전' : '매주 새 직업', '무료 플레이'];
+  const chips = [`${facts.classes.length}개 직업`, `${floor10(facts.cards)} 카드`, facts.bigModes ? '시련의 탑 · 무한 던전' : '계속 업데이트', '무료 플레이']; // 2026-12-07 '매주 새 직업'은 빼 달라고 함
   await paint(page, `<div style="width:1200px;height:630px;position:relative;background:radial-gradient(ellipse at 50% 70%, #5a3826 0%, #2c1d1f 45%, #140e10 100%)">
     <div style="position:absolute;inset:12px;border:2px solid #d4a05b;border-radius:10px;opacity:.75"></div>
     <div style="position:absolute;left:0;right:0;top:44px;text-align:center">
