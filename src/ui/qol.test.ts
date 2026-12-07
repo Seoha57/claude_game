@@ -130,3 +130,27 @@ describe('마지막 일격', () => {
     }
   });
 });
+
+// 2026-12-07 테스터: A10을 고른 뒤 제목이 다시 그려지면(그림 로딩·계정 갱신) 말없이 "기본"으로 돌아가 A0 런이 됐다.
+describe('제목 등반 선택', () => {
+  it('고른 등반은 제목을 다시 그려도 남고, 새 게임에 그대로 넘어간다', async () => {
+    localStorage.removeItem('dod_last_asc');
+    localStorage.removeItem('dod_save'); // 앞 테스트의 런이 남으면 "새 게임"이 덮어쓰기를 묻는다
+    localStorage.setItem('dod_ascension', '10');
+    const { renderTitle, getPendingRunParams } = await import('./title-ui');
+    const btnText = (root: HTMLElement, txt: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === txt);
+    let root = renderTitle();
+    document.getElementById('app')!.replaceChildren(root);
+    btnText(root, 'A10')!.click();
+    root = renderTitle(); // 다시 그리기 (main.ts의 render)
+    const start = [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.startsWith('새 게임 시작'))!;
+    expect(start.textContent).toContain('A10');
+    start.click();
+    expect(getPendingRunParams().ascension).toBe(10);
+    // 연 단계보다 높게 기억돼 있으면 연 데까지만
+    localStorage.setItem('dod_ascension', '3');
+    root = renderTitle();
+    expect([...root.querySelectorAll('button')].find((b) => b.textContent?.startsWith('새 게임 시작'))!.textContent).toContain('A3');
+    localStorage.removeItem('dod_last_asc');
+  });
+});

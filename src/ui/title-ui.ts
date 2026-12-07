@@ -62,9 +62,20 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
   return card;
 }
 
+// 고른 등반 단계는 화면 밖에 둔다 (2026-12-07). 전에는 renderTitle 안의 변수라, 고른 뒤 제목이 다시 그려지면
+// (무거운 그림 로딩·계정 상태 갱신 — main.ts) 말없이 "기본"으로 돌아가 A10을 고르고도 A0 런이 시작됐다.
+// 테스터가 A10을 깨고 무한 던전 60웨이브를 갔는데 A0 점수(배율 없음)로 나온 일. 마지막 고른 단계는 다음에도 기억한다.
+const LAST_ASC_KEY = 'dod_last_asc';
+function readLastAscension(): number {
+  try { const v = parseInt(localStorage.getItem(LAST_ASC_KEY) ?? '0', 10); return Number.isFinite(v) && v > 0 ? v : 0; } catch { return 0; }
+}
+function writeLastAscension(v: number): void {
+  try { localStorage.setItem(LAST_ASC_KEY, String(v)); } catch { /* ignore */ }
+}
+
 export function renderTitle(): HTMLElement {
   const unlockedMax = getUnlockedMax();
-  let selectedAscension = 0;
+  let selectedAscension = Math.min(readLastAscension(), unlockedMax);
 
   const wrapper = el('div', { class: 'title-screen' });
 
@@ -141,6 +152,7 @@ export function renderTitle(): HTMLElement {
             },
             onClick: () => {
               selectedAscension = lvl;
+              writeLastAscension(lvl);
               rebuild();
             },
           },
