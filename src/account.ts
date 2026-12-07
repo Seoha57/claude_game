@@ -15,7 +15,7 @@ export interface AccountInfo {
   nickname?: string | null;
 }
 
-const CACHE_KEY = 'dod_account';
+export const CACHE_KEY = 'dod_account';
 /** 처음 실행 때 계정 화면을 한 번 보여 줬다 */
 export const ACCOUNT_SEEN_KEY = 'dod_account_seen';
 

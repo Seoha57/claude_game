@@ -329,7 +329,8 @@ export function renderAccount(): HTMLElement {
     },
   }, t('로그아웃')));
   if (!deleteOpen) wrapper.appendChild(el('button', { class: 'account-link-btn danger', onClick: () => { deleteOpen = true; rerender(); } }, t('계정 삭제')));
-  wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
+  // 닉네임을 정하기 전에는 돌아가지 않는다 — 정하거나 로그아웃한다 (2026-12-07 테스터: 게스트로 시작하고 닉네임 없이 넘어갔다)
+  if (acc.nickname) wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
   return wrapper;
 }
 

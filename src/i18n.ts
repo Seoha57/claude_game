@@ -53,6 +53,7 @@ const EN: Record<string, string> = {
   '결과 보기': 'See Results',
   '광고 보고 리롤': 'Watch an ad to reroll',
   '한 번 더 누르면 종료합니다': 'Press back again to exit',
+  '닉네임을 먼저 정해 주세요': 'Choose a nickname first',
   '진행 중에는 뒤로 가기로 나갈 수 없습니다': 'You can\'t leave with Back during a run',
   '계정 삭제': 'Delete Account',
   '계정 영구 삭제': 'Delete account permanently',
