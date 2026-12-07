@@ -107,6 +107,7 @@ describe('계정 화면', () => {
     nickInput.value = '탑꾼'; nickInput.dispatchEvent(new Event('input'));
     btn(root, '닉네임 정하기').click();
     for (let i = 0; i < 6; i++) await flush(); // 미리 확인 → 정하기
+    expect(getScreen()).toBe('title'); // 정하면 바로 원래 화면으로
     root = await screen();
     expect(root.querySelector('.account-nick')?.textContent).toBe('탑꾼');
     expect(root.querySelector('.account-kind')?.textContent).toBe('게스트');

@@ -232,7 +232,11 @@ export function renderAccount(): HTMLElement {
           if ('error' in r) {
             message = nicknameErrorText(r.error);
             nickStatus = { name, result: r.error };
-          } else { message = ''; nickDraft = ''; nickStatus = null; playSfx('upgrade'); }
+          } else {
+            message = ''; nickDraft = ''; nickStatus = null; playSfx('upgrade');
+            // 정했으면 할 일은 끝났다 — 돌아가기를 한 번 더 누르게 하지 않는다 (2026-12-07 테스터)
+            if (getScreen() === 'account') { close(); return; }
+          }
           rerender();
         });
       },
