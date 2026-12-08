@@ -25,6 +25,9 @@ describe('직업 해금', () => {
     expect(classLockText('engineer')).toContain('(1/2)');
     stats({ totalLosses: 8, totalWins: 4 });
     expect(unlockedClasses()).toHaveLength(10);
+    expect(isClassUnlocked('knight')).toBe(false);
+    stats({ totalLosses: 9, totalWins: 5 });
+    expect(unlockedClasses()).toHaveLength(11);
   });
 
   it('해금 전부터 그 직업으로 해 본 사람은 열려 있다', () => {
@@ -35,6 +38,6 @@ describe('직업 해금', () => {
 
   it('자동 점검용 표시가 있으면 다 열린다', () => {
     localStorage.setItem(ALL_CLASSES_KEY, '1');
-    expect(unlockedClasses()).toHaveLength(10);
+    expect(unlockedClasses()).toHaveLength(11);
   });
 });

@@ -359,6 +359,29 @@ export function applyEffect(
       }
       return;
     }
+    // ── 방패기사: 지금 방어도를 데미지로 (힘·약화·취약은 보통 공격처럼 걸린다) ──
+    case 'damage_from_block': {
+      const amount = Math.floor((player.block * effect.percent) / 100);
+      if (effect.consume && player.block > 0) {
+        const lost = player.block;
+        player.block = 0;
+        log(() => `${t('방어도')} -${lost}`);
+      }
+      applyEffect(state, { kind: 'damage', amount }, source, targetEnemy, log);
+      return;
+    }
+    case 'damage_all_from_block': {
+      const amount = Math.floor((player.block * effect.percent) / 100);
+      applyEffect(state, { kind: 'damage_all', amount }, source, targetEnemy, log);
+      return;
+    }
+    case 'block_multiply': {
+      const gain = player.block * (effect.factor - 1);
+      if (gain <= 0) return;
+      player.block += gain;
+      log(() => `${t('방어도')} +${gain}`);
+      return;
+    }
   }
 }
 
@@ -371,6 +394,8 @@ function evalCondition(state: CombatState, cond: import('../types').EffectCondit
     case 'after_type':
       // playCard ensures lastPlayedType holds the PREVIOUS card's type while effects run.
       return state.flags.lastPlayedType === cond.type;
+    case 'block_at_least':
+      return state.player.block >= cond.n;
   }
 }
 
@@ -544,6 +569,17 @@ export function playCard(
   }
   // 효과 적용 끝난 후에야 lastPlayedType을 이 카드 타입으로 갱신
   state.flags.lastPlayedType = def.type;
+
+  // 반격 태세(방패기사): 방어도를 얻는 카드를 낼 때마다 무작위 적에게 N (공격이 아니라 힘·약화가 안 걸린다)
+  const counter = getStatus(p.statuses, 'counter_stance');
+  if (counter > 0 && def.effects.some((e) => e.kind === 'block' || e.kind === 'block_multiply' || e.kind === 'block_dice')) {
+    const alive = state.enemies.filter((e) => e.hp > 0);
+    if (alive.length > 0) {
+      const tgt = alive[Math.floor(state.rng() * alive.length)];
+      const dmg = dealDamage(state, p, tgt, counter, false);
+      log(() => `${t('반격 태세')} → ${tTarget(enemyName(tgt.defId))} ${dmg} ${t('데미지')}`);
+    }
+  }
 
   // movement — power cards are removed from play after use (like StS)
   if (def.exhaust || def.type === 'power') {

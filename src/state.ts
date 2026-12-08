@@ -305,6 +305,13 @@ function bgmTrackForScreen(s: Screen): BgmTrack | null {
 const BASE_HP: Record<CharacterClass, number> = {
   swordmaster: 71, gunner: 67, fighter: 77, magician: 64, priest: 80,
   thief: 72, summoner: 70, engineer: 61, gambler: 64, blood_mage: 76,
+  // 방패기사(2026-12-08): 견고(방어도 절반이 남음)로 버티는 직업이라 HP를 낮게 잡았다.
+  //  - 70에서 시작 덱 그대로 A0 62.9% (sim:class 1000판, 다른 직업 평균 52.5%). 견고 비율별 A0: 0% 44.3, 30% 55.2,
+  //    40% 58.5, 50% 62.9 — "턴이 넘어가도 절반이 남는다"는 알기 쉬운 정체성이라 50%는 두고 HP로 맞췄다.
+  //  - HP 60: A0 52.7 / A5 34.2 / A10 10.1, 63: 55.9 / 37.2 / 11.3 (맞춤용 시드 1000, 1000판).
+  //  - 검증(처음 보는 시드 7600000, 직업당 2000판, 열한 직업 나란히): A0 52.6%(평균 52.2, 범위 51.0~54.6),
+  //    A5 30.4%(31.8, 29.8~33.6), A10 9.6%(9.4, 8.2~10.8). 무한 던전 300런 28.0웨이브(평균 26.5, 범위 25.2~28.0).
+  knight: 60,
 };
 
 // 고단계 직업 보정 — A0은 0, A5와 A10에 직업별 값을 두고 그 사이를 직선으로 잇는다.
@@ -352,6 +359,7 @@ const BASE_HP: Record<CharacterClass, number> = {
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
   swordmaster: [4, 12], gunner: [3, 8], fighter: [4, 8], magician: [3, 7], priest: [-2, -8],
   thief: [-3, -7], summoner: [-3, -11], engineer: [3, 5], gambler: [-1, -2], blood_mage: [-5, -14],
+  knight: [-1, -1],
 };
 
 function ascHpAdj(characterClass: CharacterClass, l: number): number {
@@ -376,6 +384,7 @@ export const STARTING_RELICS: Record<CharacterClass, string> = {
   engineer: 'energy_battery',
   gambler: 'lucky_coin',
   blood_mage: 'blood_chalice',
+  knight: 'knight_crest',
 };
 
 /** 시그니처 유물 — 캐릭터 정체성을 강화하는 두 번째 시작 유물. */
@@ -390,6 +399,7 @@ export const SIGNATURE_RELICS: Record<CharacterClass, string> = {
   engineer: 'drone_core',
   gambler: 'gamblers_instinct',
   blood_mage: 'hemomancy_core',
+  knight: 'tower_shield',
 };
 
 /** 이 직업의 시작 덱 10장. 화면의 미리보기도 이걸 봐야 한다. */
@@ -404,6 +414,7 @@ export function starterDeck(characterClass: CharacterClass): CardInstance[] {
     case 'engineer': return makeEngineerStarterDeck();
     case 'gambler': return makeGamblerStarterDeck();
     case 'blood_mage': return makeBloodMageStarterDeck();
+    case 'knight': return makeKnightStarterDeck();
     default: return makeStarterDeck();
   }
 }
@@ -612,6 +623,14 @@ function makeBloodMageStarterDeck(): CardInstance[] {
   return deck;
 }
 
+function makeKnightStarterDeck(): CardInstance[] {
+  const deck: CardInstance[] = [];
+  for (let i = 0; i < 4; i++) deck.push(makeCard('k_strike'));
+  for (let i = 0; i < 4; i++) deck.push(makeCard('k_guard'));
+  for (let i = 0; i < 2; i++) deck.push(makeCard('k_shield_bash'));
+  return deck;
+}
+
 export function makeCard(defId: string): CardInstance {
   if (!CARD_DEFS[defId]) throw new Error(`unknown card def ${defId}`);
   return { uid: uid(), defId };
@@ -659,7 +678,7 @@ export function startNextChapter(): void {
  */
 export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
   swordmaster: 10, gunner: 30, fighter: 25, magician: 30, priest: 0,
-  thief: 35, summoner: 0, engineer: 10, gambler: 0, blood_mage: 0,
+  thief: 35, summoner: 0, engineer: 10, gambler: 0, blood_mage: 0, knight: 0,
 };
 
 /** 무한 던전 시작: 직업별 최대 HP를 얹고 만피로 웨이브 0에 선다. 화면(state.startEndless)과 시뮬이 같이 쓴다. */

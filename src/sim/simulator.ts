@@ -44,7 +44,20 @@ function isDefensive(card: CardInstance): boolean {
 function isOffensive(card: CardInstance): boolean {
   return getEffectiveDef(card).effects.some((e) =>
     e.kind === 'damage' || e.kind === 'damage_all' || e.kind === 'lifesteal'
-    || e.kind === 'lifesteal_all' || e.kind === 'damage_dice' || e.kind === 'damage_all_dice');
+    || e.kind === 'lifesteal_all' || e.kind === 'damage_dice' || e.kind === 'damage_all_dice'
+    || e.kind === 'damage_from_block' || e.kind === 'damage_all_from_block');
+}
+
+/** 방어도만큼 치는 카드(방패기사)가 지금 내면 몇이나 들어가나 — 카드가 먼저 주는 방어도까지 친다. */
+function blockDamageNow(card: CardInstance, state: CombatState): number | null {
+  const def = getEffectiveDef(card);
+  let block = state.player.block;
+  let dmg: number | null = null;
+  for (const e of def.effects) {
+    if (e.kind === 'block') block += e.amount;
+    if (e.kind === 'damage_from_block' || e.kind === 'damage_all_from_block') dmg = Math.floor((block * e.percent) / 100);
+  }
+  return dmg;
 }
 
 /**
@@ -69,6 +82,15 @@ function scoreCard(card: CardInstance, state: CombatState): number {
   if (def.effects.some((e) => e.kind === 'draw' || e.kind === 'energy')) score += 12;
   score -= def.cost * 3;
   if (def.scaling) score += SIM_KNOBS.scalingFirst;
+  // 방어도만큼 치는 카드는 방어도를 먼저 쌓고 낸다 (사람은 방어도 0일 때 방패 강타를 안 낸다).
+  // 방어도를 다 잃는 카드는 이번 턴 맞을 공격이 없을 때만.
+  const bd = blockDamageNow(card, state);
+  if (bd !== null) {
+    if (bd < 6) score -= 30;
+    const consumes = def.effects.some((e) => e.kind === 'damage_from_block' && e.consume);
+    if (consumes && incomingDamage(state) > 0) score -= 40;
+  }
+  if (def.effects.some((e) => e.kind === 'block_multiply')) score += state.player.block >= 10 ? 20 : -30;
   return score;
 }
 
@@ -300,5 +322,5 @@ export function reportClass(cls: CharacterClass, runs: number, ascension = 0, bo
 
 export const ALL_CLASSES: CharacterClass[] = [
   'swordmaster', 'gunner', 'fighter', 'magician', 'priest',
-  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage',
+  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight',
 ];

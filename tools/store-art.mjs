@@ -49,7 +49,7 @@ async function newPage(browser, opts, lang = 'ko', extra = {}) {
     // 아직 안 나온 직업의 전용 카드 id — 카드 수·도감에서 뺀다
     window.__unreleasedCards = async () => {
       const R = await import('/src/release.ts');
-      const files = { gunner: 'gunner', fighter: 'fighter', magician: 'magician', priest: 'priest', thief: 'thief', summoner: 'summoner', engineer: 'engineer', gambler: 'gambler', blood_mage: 'blood-mage' };
+      const files = { gunner: 'gunner', fighter: 'fighter', magician: 'magician', priest: 'priest', thief: 'thief', summoner: 'summoner', engineer: 'engineer', gambler: 'gambler', blood_mage: 'blood-mage', knight: 'knight' };
       const out = [];
       for (const [cls, f] of Object.entries(files)) {
         if (R.isClassReleased(cls)) continue;

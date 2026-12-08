@@ -109,6 +109,16 @@ function computeCardDamageVsEnemy(card: CardInstance, state: CombatState, enemy:
     total += modifiedAttackDamage(withRelics, player as any, enemy) * times;
   };
   const dice = state.flags.diceRoll ?? 1;
+  // 방패기사: 방어도 비례 데미지는 카드 안에서 먼저 얻는 방어도까지 쳐서 본다 (방패 강타 "방어도 +3. 방어도만큼 데미지")
+  let block = player.block;
+  for (const eff of def.effects) {
+    if (eff.kind === 'block') block += eff.amount + (player.statuses.dexterity ?? 0);
+    else if (eff.kind === 'damage_from_block' || eff.kind === 'damage_all_from_block') {
+      addDamage(Math.floor((block * eff.percent) / 100));
+    } else if (eff.kind === 'conditional' && eff.condition.kind === 'block_at_least' && block >= eff.condition.n) {
+      for (const sub of eff.then) if (sub.kind === 'damage') addDamage(sub.amount, sub.times ?? 1);
+    }
+  }
   for (const eff of def.effects) {
     if (eff.kind === 'damage') {
       addDamage(eff.amount, eff.times ?? 1);
@@ -145,6 +155,7 @@ function previewConditionMet(state: CombatState, cond: any): boolean {
   if (cond.kind === 'nth_or_more') return playedAfter >= cond.n;
   if (cond.kind === 'first_this_turn') return playedAfter === 1;
   if (cond.kind === 'after_type') return state.flags.lastPlayedType === cond.type;
+  // block_at_least는 카드 안 방어도까지 쳐야 해서 위에서 따로 본다
   return false;
 }
 
@@ -482,7 +493,9 @@ function renderStatuses(s: Record<string, number | undefined>, ownerId = '_playe
     );
     // 휴대폰에서는 아이콘과 숫자만 보인다(style.css .st-short). 이름·남은 턴·누적 합은 누르면 뜨는 설명에 있다.
     // 전부 적으면 적 2~3마리에 상태가 서너 개씩 붙었을 때 적이 세로로 쌓여 손패가 화면 밖으로 밀려났다.
-    statusEl.innerHTML = `${icon} <span class="st-full">${info.name} ${getStatusValueLabel(key, v)}</span><span class="st-short">${v}</span>`;
+    // 견고·방패 광휘는 %다. 숫자만 두면 방어도 50으로 읽혔다(2026-12-08 방패기사).
+    const short = key === 'bulwark' || key === 'radiant_shield' ? getStatusValueLabel(key, v) : String(v);
+    statusEl.innerHTML = `${icon} <span class="st-full">${info.name} ${getStatusValueLabel(key, v)}</span><span class="st-short">${short}</span>`;
     row.appendChild(statusEl);
   }
   prevStatusKeys.set(ownerId, cur);

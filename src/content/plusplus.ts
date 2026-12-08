@@ -1,4 +1,4 @@
-import type { CardDef } from '../types';
+import type { CardDef, Effect } from '../types';
 
 const PLUSPLUS_DAMAGE_BONUS = 3;
 const PLUSPLUS_BLOCK_BONUS = 3;
@@ -8,7 +8,12 @@ const PLUSPLUS_DRAW_BONUS = 1;
 const PLUSPLUS_ENERGY_BONUS = 1;
 
 export function applyPlusPlus(def: CardDef): CardDef {
-  const effects = def.effects.map((e) => {
+  const effects = def.effects.map(bumpEffect);
+  const name = def.name.endsWith('++') ? def.name : def.name.endsWith('+') ? def.name + '+' : def.name + '++';
+  return { ...def, effects, name, description: bumpNumbersForPlusPlus(def.description) };
+}
+
+function bumpEffect(e: Effect): Effect {
     if (e.kind === 'damage' || e.kind === 'damage_all') {
       return { ...e, amount: e.amount + PLUSPLUS_DAMAGE_BONUS };
     }
@@ -27,6 +32,11 @@ export function applyPlusPlus(def: CardDef): CardDef {
     if (e.kind === 'heal_dice') {
       return { ...e, base: e.base + PLUSPLUS_HEAL_BONUS };
     }
+    // 방패기사: 견고·방패 광휘는 %라 1을 더하면 설명(견고 +25)과 어긋난다. 반격 태세는 설명이 "N 데미지"라 데미지만큼.
+    if (e.kind === 'apply_self' && (e.status === 'bulwark' || e.status === 'radiant_shield')) return e;
+    if (e.kind === 'apply_self' && e.status === 'counter_stance') return { ...e, amount: e.amount + PLUSPLUS_DAMAGE_BONUS };
+    // 조건부 효과도 올린다. 설명은 "이번 턴 첫 카드면 +8 데미지"의 8까지 올려 적는데 효과는 그대로였다.
+    if (e.kind === 'conditional') return { ...e, then: e.then.map(bumpEffect) };
     if (e.kind === 'apply_self' || e.kind === 'apply_enemy' || e.kind === 'apply_all') {
       if (e.amount <= 0) return e;
       return { ...e, amount: e.amount + PLUSPLUS_STATUS_BONUS };
@@ -43,9 +53,6 @@ export function applyPlusPlus(def: CardDef): CardDef {
     if (e.kind === 'draw') return { ...e, amount: e.amount + PLUSPLUS_DRAW_BONUS };
     if (e.kind === 'energy') return { ...e, amount: e.amount + PLUSPLUS_ENERGY_BONUS };
     return e;
-  });
-  const name = def.name.endsWith('++') ? def.name : def.name.endsWith('+') ? def.name + '+' : def.name + '++';
-  return { ...def, effects, name, description: bumpNumbersForPlusPlus(def.description) };
 }
 
 function bumpNumbersForPlusPlus(desc: string): string {

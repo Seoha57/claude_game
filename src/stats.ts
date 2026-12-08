@@ -48,6 +48,7 @@ function emptyStats(): AggregateStats {
       engineer: { ...EMPTY_CHAR },
       gambler: { ...EMPTY_CHAR },
       blood_mage: { ...EMPTY_CHAR },
+      knight: { ...EMPTY_CHAR },
     },
   };
 }

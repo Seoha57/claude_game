@@ -30,6 +30,7 @@ export const CHAR_NAMES: Record<string, string> = {
   get engineer() { return t('공학자'); },
   get gambler() { return t('갬블러'); },
   get blood_mage() { return t('혈술사'); },
+  get knight() { return t('방패기사'); },
 };
 
 export function artEl(svg: string | undefined, size = 64): HTMLElement {

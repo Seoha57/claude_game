@@ -53,7 +53,7 @@ const CONSTRAINTS: DailyConstraint[] = [
   { id: 'fragile',       get name() { return t('취약체질'); },     get desc() { return t('HP -20%, 적 HP -15%'); },             hpMult: 0.8, enemyHpMult: 0.85 },
 ];
 
-const CHARACTERS: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'blood_mage'];
+const CHARACTERS: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'blood_mage', 'knight'];
 
 /** 그날(UTC 0시) 나와 있던 직업만 — 모두에게 같은 직업이 나오게 출시 일정만 본다(release.ts) */
 function dailyPool(date: string): CharacterClass[] {

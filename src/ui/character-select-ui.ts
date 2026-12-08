@@ -149,7 +149,7 @@ export const CHARACTERS: CharacterInfo[] = [
     get description() { return t('드론을 배치해 자동 화력을 구축하는 공학자. 드론 데미지는 힘에 비례해 후반 보스전에도 강력하다.'); },
     emoji: '🔧',
     difficulty: 2,
-    get diffLabel() { return t('최저 체력, 드론을 깔아 자동 화력으로 버틴다'); },
+    get diffLabel() { return t('낮은 체력, 드론을 깔아 자동 화력으로 버틴다'); },
     color: '#c0a040',
     get playstyle() { return t('드론 자동화형'); },
   },
@@ -175,6 +175,18 @@ export const CHARACTERS: CharacterInfo[] = [
     color: '#8b0000',
     textColor: '#f06070',
     get playstyle() { return t('HP 소모/흡혈 순환형'); },
+  },
+  {
+    id: 'knight',
+    get name() { return t('방패기사'); },
+    get subname() { return t('방벽·반격·돌진·서약'); },
+    get description() { return t('방어도를 쌓아 두고, 그 방어도로 적을 짓누른다. 턴이 넘어가도 방어도 절반이 남는다.'); },
+    emoji: '🛡️',
+    difficulty: 2,
+    get diffLabel() { return t('막을지 칠지 매 턴 고르는 재미, 버티는 힘이 좋다'); },
+    color: '#5a7fa8',
+    textColor: '#9cc4ec',
+    get playstyle() { return t('방어 반격형'); },
   },
 ];
 

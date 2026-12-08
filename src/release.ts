@@ -34,6 +34,8 @@ export const RELEASES: ReleaseStep[] = [
   { classes: ['summoner'] },
   { classes: ['gambler'] },
   { classes: ['blood_mage'] },
+  // 9주차(2026-12-08 추가): 8주차까지는 출시 전에 만든 것을 여는 일정이고, 방패기사가 첫 새 콘텐츠다.
+  { classes: ['knight'] },
 ];
 
 export const ALL_CONTENT_KEY = 'dod_all_content';

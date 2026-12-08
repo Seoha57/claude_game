@@ -28,12 +28,17 @@ export type StatusKey =
   | 'drone_recon'
   | 'drone_shield'
   | 'blood_armor'
-  | 'blood_power';
+  | 'blood_power'
+  // 방패기사 (2026-12-08)
+  | 'bulwark'          // 견고: 턴 시작 시 방어도의 N%가 남는다 (최대 BULWARK_MAX)
+  | 'radiant_shield'   // 방패 광휘: 턴 종료 시 방어도의 N%만큼 모든 적에게 데미지
+  | 'counter_stance';  // 반격 태세: 방어도를 얻는 카드를 낼 때마다 무작위 적에게 N 데미지
 
 export type EffectCondition =
   | { kind: 'nth_or_more'; n: number }           // 이번 턴 N번째 이상의 카드일 때 (cardsPlayedThisTurn >= n)
   | { kind: 'first_this_turn' }                  // 이번 턴 첫 카드 (cardsPlayedThisTurn === 1)
-  | { kind: 'after_type'; type: CardType };      // 직전 카드 타입이 일치 (lastPlayedType === type, this card 제외)
+  | { kind: 'after_type'; type: CardType }       // 직전 카드 타입이 일치 (lastPlayedType === type, this card 제외)
+  | { kind: 'block_at_least'; n: number };       // 지금 방어도가 N 이상 (방패기사)
 
 export type Effect =
   | { kind: 'damage'; amount: number; times?: number }
@@ -66,7 +71,11 @@ export type Effect =
   | { kind: 'set_dice_reroll' }                              // 주사위 1이면 리롤 (영구)
   | { kind: 'set_dice_minimum'; value: number }             // 주사위 최솟값 설정 (영구)
   | { kind: 'lifesteal'; amount: number; times?: number }   // 데미지 + 실제 HP 피해만큼 회복
-  | { kind: 'lifesteal_all'; amount: number };               // 전체 적 흡혈
+  | { kind: 'lifesteal_all'; amount: number }                // 전체 적 흡혈
+  // ── 방패기사: 지금 방어도를 데미지로 ──
+  | { kind: 'damage_from_block'; percent: number; consume?: boolean } // 방어도의 N%만큼 공격. consume이면 방어도를 모두 잃는다
+  | { kind: 'damage_all_from_block'; percent: number }                // 방어도의 N%만큼 모든 적 공격
+  | { kind: 'block_multiply'; factor: number };                       // 방어도 × factor
 
 export interface CardDef {
   id: string;
@@ -199,7 +208,7 @@ export interface MapNode {
 
 export type Screen = 'title' | 'character_select' | 'map' | 'combat' | 'reward' | 'rest' | 'shop' | 'chapter_clear' | 'win' | 'lose' | 'event' | 'true_ending_choice' | 'true_win' | 'stats' | 'help' | 'codex' | 'achievements' | 'neow_blessing' | 'sync' | 'daily' | 'history' | 'endless_wave_clear' | 'endless_result' | 'leaderboard' | 'settings' | 'challenge' | 'tower' | 'account';
 
-export type CharacterClass = 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage';
+export type CharacterClass = 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight';
 
 export interface RewardChoice {
   cards: string[]; // card def ids

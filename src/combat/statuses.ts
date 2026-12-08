@@ -155,7 +155,28 @@ export const STATUS_INFO: Record<StatusKey, StatusInfo> = {
     get description() { return t('HP를 잃는 카드 사용 시 힘 +N'); },
     buff: true,
   },
+  bulwark: {
+    key: 'bulwark',
+    get name() { return t('견고'); },
+    get description() { return t('턴 시작 시 방어도의 N%가 남는다'); },
+    buff: true,
+  },
+  radiant_shield: {
+    key: 'radiant_shield',
+    get name() { return t('방패 광휘'); },
+    get description() { return t('턴 종료 시 방어도의 N%만큼 모든 적에게 데미지'); },
+    buff: true,
+  },
+  counter_stance: {
+    key: 'counter_stance',
+    get name() { return t('반격 태세'); },
+    get description() { return t('방어도를 얻는 카드를 낼 때마다 무작위 적에게 N 데미지'); },
+    buff: true,
+  },
 };
+
+/** 견고는 아무리 쌓아도 이만큼만 남긴다. 100%면 방어도가 끝없이 쌓여 버티기만 하는 덱이 된다. */
+export const BULWARK_MAX = 75;
 
 export function applyStatus(c: Combatant, key: StatusKey, amount: number): void {
   const cur = c.statuses[key] ?? 0;
@@ -217,6 +238,10 @@ export function getStatusValueLabel(key: StatusKey, value: number): string {
     case 'drone_recon':
     case 'drone_shield':
       return String(value);
+    case 'bulwark':
+      return `${Math.min(value, BULWARK_MAX)}%`;
+    case 'radiant_shield':
+      return `${value}%`;
     default:
       // strength / dexterity / thorns / metallicize / ritual / on_exhaust_* 등
       return String(value);
@@ -278,6 +303,11 @@ export function getStatusTooltip(key: StatusKey, value: number): string {
       return `${name}: ${t('HP를 잃는 카드 사용 시 잃은 HP')} ×${value} ${t('방어도')} (${t('영구')})`;
     case 'blood_power':
       return `${name}: ${t('HP를 잃는 카드 사용 시 힘')} +${value} (${t('영구')})`;
+    case 'bulwark':
+      return `${name}: ${info.description.replace('N', String(Math.min(value, BULWARK_MAX)))} (${t('최대')} ${BULWARK_MAX}%)`;
+    case 'radiant_shield':
+    case 'counter_stance':
+      return `${name}: ${info.description.replace('N', String(value))} (${t('영구')})`;
     default:
       return `${name}: ${info.description}`;
   }

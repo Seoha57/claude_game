@@ -180,6 +180,20 @@ const FRAGMENTS: Record<string, string> = {
   '전투 시작 시 가시 +{n}, 방어도 +{n}.': 'At combat start, gain {n} Thorns and {n} Block.',
   '매 턴 시작 시 모든 적에게 취약 +{n}.': 'At the start of each turn, apply {n} Vulnerable to ALL enemies.',
   '전투 시작 시 금속화 +{n} (턴 종료 시 방어도 +{n}).': 'At combat start, gain {n} Metallicize (gain {n} Block at end of turn).',
+  // 방패기사 (2026-12-08)
+  '방어도만큼 데미지.': 'Deal damage equal to your Block.',
+  '모든 적에게 방어도만큼 데미지.': 'Deal damage equal to your Block to ALL enemies.',
+  '방어도의 {n}%만큼 데미지.': 'Deal {n}% of your Block as damage.',
+  '모든 적에게 방어도의 {n}%만큼 데미지.': 'Deal {n}% of your Block as damage to ALL enemies.',
+  '방어도의 {n}배만큼 데미지.': 'Deal damage equal to {n}× your Block.',
+  '방어도를 모두 잃는다.': 'Lose all your Block.',
+  '방어도를 {n}배로.': 'Multiply your Block by {n}.',
+  '견고 +{n}.': 'Gain {n}% Bulwark.',
+  '방어도가 {n} 이상이면 +{n} 데미지.': 'If you have at least {n} Block, +{n} damage.',
+  '턴 종료 시 방어도의 {n}%만큼 모든 적에게 데미지.': 'At the end of your turn, deal {n}% of your Block as damage to ALL enemies.',
+  '방어도를 얻는 카드를 낼 때마다 무작위 적에게 {n} 데미지.': 'Whenever you play a card that gains Block, deal {n} damage to a random enemy.',
+  '전투 시작 시 견고 +{n} (턴이 넘어가도 방어도의 {n}%가 남는다).': 'At combat start, gain {n}% Bulwark (keep {n}% of your Block between turns).',
+  '직전이 공격이면 에너지 +{n}.': 'If the previous card was an Attack, gain {n} Energy.',
 };
 
 /** 숫자를 {n}으로 바꿔 조각 사전을 찾고, 번역문에 원래 숫자를 되꽂는다. */

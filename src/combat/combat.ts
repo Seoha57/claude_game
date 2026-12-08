@@ -1,7 +1,7 @@
 import type { CombatState, Enemy, Player } from '../types';
 import { ENEMY_DEFS, enemyName } from '../content/enemies';
-import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus } from './effects';
-import { applyStatus, getStatus } from './statuses';
+import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus, dealDamage } from './effects';
+import { applyStatus, getStatus, BULWARK_MAX } from './statuses';
 import { makeRng, randInt, uid } from '../rng';
 import { getModifiers } from '../ascension';
 import { getRunOrNull } from '../state';
@@ -30,7 +30,11 @@ const TURN_HEAL_RELICS: Record<string, number> = {
   // 회복만 늘려봤을 때 2.0% → 8.0%. HP를 75로 올려도 4.7%에 그쳐서 축은 회복이다.
   spirit_contract: 2,
   eternal_flame: 2,
+  knight_crest: 2,
 };
+
+/** 탑 방패가 주는 견고(%). 방패기사의 정체성이자 가장 큰 손잡이. */
+export const TOWER_SHIELD_BULWARK = 50;
 
 export function startCombat(player: Player, enemyDefIds: string[], seed: number): CombatState {
   const rng = makeRng(seed);
@@ -106,7 +110,13 @@ export function beginPlayerTurn(state: CombatState): void {
   // 1턴째에는 방어도를 지우지 않는다. startCombat이 유물(닻·용의 비늘·튼튼한
   // 장화·황금 칩)을 먼저 적용한 뒤 이 함수를 부르기 때문에, 지우면 "전투 시작 시
   // 방어도 +N" 유물이 통째로 무효가 된다 — 실제로 네 개가 0을 주고 있었다.
-  if (state.turn > 1) p.block = 0;
+  // 견고(방패기사)면 방어도 일부가 남는다. 최대 BULWARK_MAX% — 다 남기면 끝없이 쌓인다.
+  if (state.turn > 1) {
+    const keep = Math.min(BULWARK_MAX, getStatus(p.statuses, 'bulwark'));
+    const kept = keep > 0 ? Math.floor((p.block * keep) / 100) : 0;
+    if (kept > 0) state.log.push(logLine(() => `${t('견고')} → ${t('방어도')} ${kept} ${t('유지')}`));
+    p.block = kept;
+  }
   p.energy = p.maxEnergy;
   state.flags.firstAttackThisTurn = true;
   state.flags.lastPlayedType = undefined;
@@ -439,6 +449,18 @@ function endOfTurnStatuses(c: any, state: CombatState, name: () => string): void
   if (metal > 0) {
     c.block += metal;
   }
+  // 방패 광휘(방패기사): 턴 끝에 남은 방어도의 N%만큼 모든 적에게 (공격이 아니라 힘이 안 붙는다)
+  const radiant = c === state.player ? getStatus(c.statuses, 'radiant_shield') : 0;
+  if (radiant > 0) {
+    const dmg = Math.floor((c.block * radiant) / 100);
+    if (dmg > 0) {
+      for (const e of state.enemies) {
+        if (e.hp <= 0) continue;
+        const hp = dealDamage(state, c, e, dmg, false);
+        state.log.push(logLine(() => `${t('방패 광휘')} → ${tTarget(enemyName(e.defId))} ${hp} ${t('데미지')}`));
+      }
+    }
+  }
   // Burn — direct damage at end of turn (block doesn't absorb), then decay
   const burn = getStatus(c.statuses, 'burn');
   if (burn > 0) {
@@ -476,6 +498,8 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
   if (relics.includes('vajra')) applyStatus(cs.player, 'strength', 1);
   if (relics.includes('fighting_spirit')) applyStatus(cs.player, 'strength', 1);
   if (relics.includes('oddly_smooth_stone')) applyStatus(cs.player, 'dexterity', 2);
+  // 탑 방패(방패기사 시그니처): 견고 — 턴이 넘어가도 방어도 절반이 남는다
+  if (relics.includes('tower_shield')) applyStatus(cs.player, 'bulwark', TOWER_SHIELD_BULWARK);
   if (relics.includes('anchor')) cs.player.block += 10;
   if (relics.includes('frozen_dart')) {
     for (const e of cs.enemies) applyStatus(e, 'weak', 1);

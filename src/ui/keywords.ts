@@ -1,7 +1,7 @@
 import type { StatusKey } from '../types';
 import { ic } from './art';
 import { t, getLang } from '../i18n';
-import { STATUS_INFO } from '../combat/statuses';
+import { STATUS_INFO, BULWARK_MAX } from '../combat/statuses';
 import { isTouchOnly } from './dom';
 
 interface KeywordDef {
@@ -28,6 +28,7 @@ const KEYWORD_DEFS: Record<string, KeywordDef> = {
   '선천': { cls: 'innate', color: '#ffeaa7', en: 'Innate' },
   '유지': { cls: 'retain', color: '#81ecec', en: 'Retain' },
   '영체': { cls: 'ethereal', color: '#dfe6e9', en: 'Ethereal' },
+  '견고': { cls: 'bulwark', color: '#f5d76e', en: 'Bulwark' },
 };
 
 // 색 낱말의 뜻 (2026-12-08). 색만 칠해 두고 뜻을 볼 곳이 없었다 — 웹은 낱말에 마우스를 올리면,
@@ -51,6 +52,7 @@ const KEYWORD_MEANING: Record<string, () => string> = {
   innate: () => t('전투 첫 손패에 항상 들어온다.'),
   retain: () => t('턴을 끝내도 버려지지 않고 손패에 남는다.'),
   ethereal: () => t('턴이 끝날 때 손패에 있으면 소멸한다.'),
+  bulwark: () => `${t('턴이 시작될 때 방어도가 0이 되지 않고 수치(%)만큼 남는다.')} (${t('최대')} ${BULWARK_MAX}%)`,
 };
 
 /** 이 설명에 나오는 색 낱말과 뜻 — 나온 순서대로, 한 번씩. 길게 누른 카드 설명 창의 "용어" 칸. */
@@ -135,4 +137,7 @@ export const STATUS_ICON: Record<StatusKey, string> = {
   drone_shield: ic('shield'),
   blood_armor: ic('shield'),
   blood_power: ic('sword'),
+  bulwark: ic('mountain'),
+  radiant_shield: ic('sparkle'),
+  counter_stance: ic('sword'),
 };

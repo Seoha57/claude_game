@@ -47,7 +47,7 @@ function readEndlessBest(): number {
 
 const ALL_CLASSES: CharacterClass[] = [
   'swordmaster', 'gunner', 'fighter', 'magician', 'priest',
-  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage',
+  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight',
 ];
 
 function masteryLevels(): number[] {
@@ -68,6 +68,7 @@ const CLASS_TITLES: { cls: CharacterClass; charName: string; name: string; emoji
   { cls: 'engineer',    get charName() { return t('공학자'); },   get name() { return t('설계대로군'); },          emoji: '⚙️' },
   { cls: 'gambler',     get charName() { return t('갬블러'); },   get name() { return t('운도 실력이지'); },       emoji: '🎰' },
   { cls: 'blood_mage',  get charName() { return t('혈술사'); },   get name() { return t('피 맛 좀 볼까?'); },      emoji: '🩸' },
+  { cls: 'knight',      get charName() { return t('방패기사'); }, get name() { return t('이 선은 못 넘는다'); },   emoji: '🛡️' },
 ];
 
 const CLASS_TITLE_DEFS: TitleDef[] = CLASS_TITLES.map((c) => ({

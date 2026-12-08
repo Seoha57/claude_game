@@ -149,6 +149,18 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
     description: 'HP를 잃는 카드 사용 시 방어도 +3 (턴당 1회).',
     rarity: 'starter',
   },
+  knight_crest: {
+    id: 'knight_crest',
+    name: '기사의 문장',
+    description: '매 턴 시작 시 HP 2 회복.',
+    rarity: 'starter',
+  },
+  tower_shield: {
+    id: 'tower_shield',
+    name: '탑 방패',
+    description: '전투 시작 시 견고 +50 (턴이 넘어가도 방어도의 50%가 남는다).',
+    rarity: 'starter',
+  },
 
   // ── Common ──
   frozen_dart: {
