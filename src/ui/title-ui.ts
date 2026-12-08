@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { loadAppBuild, needsAppUpdate, dismissAppUpdate, openStore } from '../app-update';
 import { setScreen, hasSave, loadRun, getRunOrNull } from '../state';
 import { getUnlockedMax } from '../ascension';
 import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased, pendingUpdateNews, markUpdateSeen, type UpdateNews } from '../release';
@@ -35,6 +36,19 @@ export function setPendingRunParams(seed: number, ascension: number): void {
 }
 
 /** "새 업데이트" 카드 — 새 직업(그림·이름, 아직 잠겼으면 여는 조건), 새 모드, 새 등반 단계. 숫자·이름은 정의에서 읽는다. */
+function appUpdateCard(rebuild: () => void): HTMLElement {
+  const card = el('div', { class: 'update-news app-update' });
+  const head = el('div', { class: 'update-news-head' });
+  head.innerHTML = `${ic('sparkle')} ${t('앱 새 버전이 나왔습니다')}`;
+  card.appendChild(head);
+  card.appendChild(el('div', { class: 'app-update-desc' }, t('플레이 스토어에서 업데이트해 주세요. 새 기능과 고친 것들이 들어 있습니다.')));
+  card.appendChild(el('div', { class: 'app-update-actions' },
+    el('button', { class: 'app-update-later', onClick: () => { playSfx('click'); dismissAppUpdate(); rebuild(); } }, t('나중에')),
+    el('button', { class: 'update-news-ok app-update-go', onClick: () => { playSfx('click'); openStore(); } }, t('업데이트')),
+  ));
+  return card;
+}
+
 function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
   const card = el('div', { class: 'update-news' });
   const head = el('div', { class: 'update-news-head' });
@@ -87,6 +101,10 @@ export function renderTitle(): HTMLElement {
   const append = () => {
     wrapper.appendChild(el('h1', {}, t('덱 오브 던전')));
     wrapper.appendChild(el('div', { class: 'subtitle' }, t('덱빌더 로그라이트')));
+
+    // 앱 새 버전 (app-update.ts) — 앱에서만, 설치된 versionCode가 낮을 때
+    loadAppBuild(() => { if (wrapper.isConnected) rebuild(); });
+    if (needsAppUpdate()) wrapper.appendChild(appUpdateCard(rebuild));
 
     // 주간 업데이트로 새로 열린 것 (release.ts) — 지난번에 본 뒤로 열린 걸 한 번 알린다
     const news = pendingUpdateNews();

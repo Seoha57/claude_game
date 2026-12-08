@@ -4871,3 +4871,9 @@ button.relic-summary-btn {
 .admin-err-count { color: var(--bad); white-space: nowrap; }
 .admin-err-meta { color: var(--muted); font-size: 11px; margin-top: 2px; word-break: break-all; }
 .admin-err-row pre { margin: 4px 0 0; font-size: 10px; white-space: pre-wrap; word-break: break-all; color: var(--muted); max-height: 120px; overflow-y: auto; }
+
+/* 앱 새 버전 안내 (app-update.ts) */
+.app-update-desc { font-size: 13px; line-height: 1.45; text-align: left; margin-bottom: 8px; }
+.app-update-actions { display: flex; gap: 8px; }
+.app-update-actions button { flex: 1; margin-top: 0; padding: 8px 0; }
+.app-update .app-update-go { background: var(--accent-2); border-color: var(--accent); color: #fff; font-weight: bold; }
