@@ -3,7 +3,7 @@ import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
 import { t } from './i18n';
 import { releasedSynergies } from './content/relics';
-import { releasedScheduledEnemies } from './release';
+import { releasedScheduledEnemies, isEnemyReleased, isRelicReleased } from './release';
 
 export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight'];
 
@@ -76,6 +76,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'big_hit',    get title() { return t('필살의 일격'); }, get description() { return t('단일 카드로 60 이상 데미지.'); }, emoji: '🌟', category: 'combat' },
   { id: 'spirit_master', get title() { return t('정령의 주인'); }, get description() { return t('한 전투에서 의식(ritual) 10 이상 누적.'); }, emoji: '🪬', category: 'combat' },
   { id: 'glass_cannon',  get title() { return t('유리 대포'); },   get description() { return t('HP 1인 상태에서 전투 승리.'); }, emoji: '💀', category: 'combat' },
+  // 10주차 적·6주차 유물 (2026-12-08). 그 주차 전에는 할 수 없어 업적 화면에서 숨긴다(isAchievementReleased).
+  { id: 'moon_hunter', get title() { return t('혈월 사냥'); },   get description() { return t('혈월 사냥꾼 처치.'); }, emoji: '🌕', category: 'combat' },
+  { id: 'defuse',      get title() { return t('불발'); },        get description() { return t('화약 고블린이 터지기 전에 처치.'); }, emoji: '🧨', category: 'combat' },
+  { id: 'phoenix_rise', get title() { return t('재에서 일어서다'); }, get description() { return t('불사조의 재로 다시 일어선 전투에서 승리.'); }, emoji: '🪶', category: 'combat' },
   { id: 'soul_eater',    get title() { return t('영혼 포식자'); }, get description() { return t('한 전투에서 카드 10장 이상 소멸.'); }, emoji: '🌀', category: 'combat' },
 
   // ── Collection ──
@@ -346,6 +350,29 @@ export function checkRitual(amount: number): void {
 export function checkGlassCannon(hp: number): void {
   if (hp === 1) unlockId('glass_cannon');
 }
+/** 이긴 전투에서 만난 적과 그 전투에서 있었던 일 (combat-ui가 승리 때 부른다) */
+export function checkVictoryFoes(enemyIds: string[], opts: { goblinBlasts: number; phoenixUsed: boolean }): void {
+  if (enemyIds.includes('blood_moon_hunter')) unlockId('moon_hunter');
+  if (enemyIds.includes('powder_goblin') && opts.goblinBlasts === 0) unlockId('defuse');
+  if (opts.phoenixUsed) unlockId('phoenix_rise');
+}
+
+/** 출시 일정으로 아직 할 수 없는 업적인가 — 업적 화면은 그 주차까지 숨긴다. */
+const SCHEDULED_ACHIEVEMENTS: Record<string, { enemy?: string; relic?: string }> = {
+  moon_hunter: { enemy: 'blood_moon_hunter' },
+  defuse: { enemy: 'powder_goblin' },
+  phoenix_rise: { relic: 'phoenix_ash' },
+};
+/** 지금 할 수 있는 업적 — 화면의 "N / M 달성"과 "업적 모두 달성" 테두리가 이것으로 센다 */
+export function releasedAchievements(): AchievementDef[] { return ACHIEVEMENTS.filter((a) => isAchievementReleased(a.id)); }
+export function isAchievementReleased(id: string): boolean {
+  const s = SCHEDULED_ACHIEVEMENTS[id];
+  if (!s) return true;
+  if (s.enemy && !isEnemyReleased(s.enemy)) return false;
+  if (s.relic && !isRelicReleased(s.relic)) return false;
+  return true;
+}
+
 export function checkExhaust(count: number): void {
   if (count >= 10) unlockId('soul_eater');
 }

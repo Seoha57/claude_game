@@ -20,7 +20,7 @@ const VERSION_KEY = 'dod_sync_version'; // last known server version
 const LAST_SYNC_KEY = 'dod_sync_lastat'; // last successful sync timestamp
 
 // 어느 기기에서든 한 번 봤으면 본 것 (합칠 때 OR)
-const SEEN_FLAGS = ['dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_rebrand_seen', 'dod_hand_swiped', 'dod_map_pin_hint'];
+const SEEN_FLAGS = ['dod_tut_combat', 'dod_tut_knight', 'dod_tut_rest', 'dod_tut_reward', 'dod_rebrand_seen', 'dod_hand_swiped', 'dod_map_pin_hint'];
 
 // localStorage keys to sync
 const SYNC_KEYS = [

@@ -1,5 +1,5 @@
 import { t } from './i18n';
-import { ACHIEVEMENTS, ALL_CLASSES } from './achievements';
+import { releasedAchievements, ALL_CLASSES } from './achievements';
 import { loadStats } from './stats';
 import { getAllDailyResults } from './daily';
 import { getAttendance } from './daily-attendance';
@@ -104,7 +104,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'prism', get name() { return t('프리즘'); }, emoji: '🌈', get unlockLabel() { return t('카드·유물 도감 완성'); },
     check: () => { const [a, b] = codexFull(); return a >= b; }, progress: codexFull },
   { id: 'mythic', get name() { return t('신화'); }, emoji: '🪽', get unlockLabel() { return t('업적 모두 달성'); },
-    check: () => achCount() >= ACHIEVEMENTS.length, progress: () => [Math.min(achCount(), ACHIEVEMENTS.length), ACHIEVEMENTS.length] },
+    check: () => achCount() >= releasedAchievements().length, progress: () => [Math.min(achCount(), releasedAchievements().length), releasedAchievements().length] },
 ];
 
 export function getCardFrame(): CardFrame {

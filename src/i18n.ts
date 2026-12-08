@@ -240,6 +240,11 @@ const EN: Record<string, string> = {
   // ── 보상 ──
   '보상 선택': 'Choose Reward',
   '건너뛰기': 'Skip',
+  '방패기사는 턴이 넘어가도 방어도의 {n}%가 남습니다.': 'As the Shield Knight, {n}% of your Block carries over to the next turn.',
+  '방어도 쌓기': 'Stacking Block',
+  '새 이벤트': 'New events',
+  '지도의 ? 칸': '? rooms on the map',
+  '남은 방어도에 새 방어도가 더해집니다. 견고 카드로 최대 {n}%까지 올릴 수 있습니다.': 'New Block adds to what carried over. Bulwark cards raise the carry-over up to {n}%.',
 
   // ── 상점 ──
   '카드 제거': 'Remove Card',
@@ -1013,6 +1018,9 @@ const EN: Record<string, string> = {
   '{n}직업 모두 클리어': 'Clear with all {n} classes',
   '{n}직업 모두 진엔딩': 'True Ending with all {n} classes',
   'HP 1인 상태에서 전투 승리.': 'Win combat with 1 HP.',
+  '혈월 사냥꾼 처치.': 'Defeat the Blood Moon Hunter.',
+  '화약 고블린이 터지기 전에 처치.': 'Kill a Powder Goblin before it explodes.',
+  '불사조의 재로 다시 일어선 전투에서 승리.': 'Win a combat after Phoenix Ash revived you.',
   '검사 클리어': 'Swordsman Clear',
   '검사로 일반 엔딩 달성.': 'Normal ending as Swordsman.',
   '격투가 클리어': 'Fighter Clear',
@@ -1249,6 +1257,9 @@ const EN: Record<string, string> = {
   '에너지 실드': 'Energy Shield',
   '영혼 포식자': 'Soul Eater',
   '유리 대포': 'Glass Cannon',
+  '혈월 사냥': 'Blood Moon Hunt',
+  '불발': 'Dud',
+  '재에서 일어서다': 'Rise from the Ashes',
   '유리의 분노': 'Glass Fury',
   '의심': 'Doubt',
   '이중 봉인': 'Double Seal',

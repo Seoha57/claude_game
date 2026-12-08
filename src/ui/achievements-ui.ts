@@ -1,6 +1,6 @@
 import { el } from './dom';
 import { setScreen } from '../state';
-import { ACHIEVEMENTS, getUnlockedSet, resetAchievements, reconcileAchievements, getCharClearStatus, getAchievementTitle, ACHIEVEMENT_TITLES } from '../achievements';
+import { releasedAchievements, ALL_CLASSES, getUnlockedSet, resetAchievements, reconcileAchievements, getCharClearStatus, getAchievementTitle, ACHIEVEMENT_TITLES } from '../achievements';
 import { TITLES, getSelectedTitle, getEarnedCount } from '../titles';
 import type { AchievementDef } from '../achievements';
 import type { CharacterClass } from '../types';
@@ -42,8 +42,10 @@ export function renderAchievements(): HTMLElement {
 
   const appendContent = () => {
     const unlocked = getUnlockedSet();
-    const total = ACHIEVEMENTS.length;
-    const done = ACHIEVEMENTS.filter((a) => unlocked.has(a.id)).length;
+    // 출시 주차 전의 업적은 숨긴다(10주차 적·6주차 유물에 걸린 것) — 할 수 없는 것을 세면 다 못 채운다.
+    const shown = releasedAchievements();
+    const total = shown.length;
+    const done = shown.filter((a) => unlocked.has(a.id)).length;
 
     const h1 = el('h1', { style: { color: 'var(--accent)', margin: '0' } });
     h1.innerHTML = `${ic('medal')} ${t('도전과제')}`;
@@ -91,7 +93,7 @@ export function renderAchievements(): HTMLElement {
     // Group by category
     const categories: AchievementDef['category'][] = ['progression', 'character', 'difficulty', 'combat', 'collection'];
     for (const cat of categories) {
-      const items = ACHIEVEMENTS.filter((a) => a.category === cat);
+      const items = shown.filter((a) => a.category === cat);
       if (items.length === 0) continue;
       const catH3 = el('h3', { class: 'ach-category' });
       catH3.innerHTML = `${ic(CATEGORY_ICON[cat])} ${t(CATEGORY_TEXT[cat])}`;
@@ -103,7 +105,7 @@ export function renderAchievements(): HTMLElement {
         const trueCount = (Object.values(status.trueClear) as boolean[]).filter(Boolean).length;
         wrapper.appendChild(
           el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '6px' } },
-            `${t('클리어')} ${clearCount}/6 · ${t('진엔딩')} ${trueCount}/6`),
+            `${t('클리어')} ${clearCount}/${ALL_CLASSES.length} · ${t('진엔딩')} ${trueCount}/${ALL_CLASSES.length}`),
         );
         const chips = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' } });
         for (const c of Object.keys(CHAR_LABEL) as (keyof typeof CHAR_LABEL)[]) {

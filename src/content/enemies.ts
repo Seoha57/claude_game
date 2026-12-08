@@ -1753,6 +1753,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (self.intent.kind !== 'attack') return;
       hitPlayer(state, self);
       self.hp = 0;
+      state.flags.goblinBlasts = (state.flags.goblinBlasts ?? 0) + 1;
       state.log.push(logLine(() => t('화약 고블린이 터졌다!')));
     },
   },

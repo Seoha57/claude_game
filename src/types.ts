@@ -182,6 +182,8 @@ export interface CombatState {
     /** 6주차 유물: 사슬 고리(이번 턴 공격 수)·불사조의 재(이번 전투에 썼나) */
     attacksThisTurn?: number;
     phoenixUsed?: boolean;
+    /** 화약 고블린이 이번 전투에 터진 횟수 — 업적 '불발'이 본다 */
+    goblinBlasts?: number;
     // Signature relic counters (per combat unless noted)
     attackCount?: number;             // 공격 카드 사용 수 (per-card: pen_nib, 검혼, 탄창)
     cardsPlayedThisTurn?: number;     // resets each turn (일심)

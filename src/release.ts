@@ -26,6 +26,8 @@ export interface ReleaseStep {
   enemies?: string[];
   /** 이 주차부터 보상·상점에 나오는 유물. 두 유물이 다 나와야 그 시너지도 나온다 */
   relics?: string[];
+  /** 이 주차부터 지도 "?"에 나오는 이벤트 (직업 전용 이벤트는 그 직업이 열리면 같이 나와서 여기 안 적는다) */
+  events?: string[];
 }
 
 /** RELEASES[0]이 출시(1주차). 뒤로 갈수록 앞의 것에 더해진다. */
@@ -39,7 +41,8 @@ export const RELEASES: ReleaseStep[] = [
   // 유물은 모든 직업이 같이 쓰니 이미 하던 직업에도 새로 해 볼 게 생긴다.
   { classes: ['summoner'], relics: ['whetstone', 'pocket_watch', 'field_rations', 'vampire_fang', 'chain_link', 'toxic_vial',
     'phoenix_ash', 'temperance_charm'] },
-  { classes: ['gambler'] },
+  // 7주차에 새 이벤트 여섯도 같이 (2026-12-08 추가). 직업 하나만 열던 주라 비어 있었다.
+  { classes: ['gambler'], events: ['bat_cave', 'blood_moon_altar', 'slime_pool', 'clockmaker', 'herbalist_hut', 'old_veteran'] },
   { classes: ['blood_mage'] },
   // 9주차(2026-12-08 추가): 8주차까지는 출시 전에 만든 것을 여는 일정이고, 방패기사가 첫 새 콘텐츠다.
   { classes: ['knight'] },
@@ -138,6 +141,12 @@ export function isRelicReleased(id: string, now = Date.now()): boolean {
   return i < 0 || currentStage(now) >= i;
 }
 
+/** 일정에 없는 이벤트는 처음부터 나온다 */
+export function isEventReleased(id: string, now = Date.now()): boolean {
+  const i = RELEASES.findIndex((r) => r.events?.includes(id));
+  return i < 0 || currentStage(now) >= i;
+}
+
 /** 일정에 없는 적은 처음부터 나온다 */
 export function isEnemyReleased(id: string, now = Date.now()): boolean {
   const i = RELEASES.findIndex((r) => r.enemies?.includes(id));
@@ -214,6 +223,7 @@ export interface UpdateNews {
   ascension: { from: number; to: number } | null;
   enemies: string[];
   relics: string[];
+  events: string[];
 }
 
 function readSeen(): number | null {
@@ -242,6 +252,7 @@ export function pendingUpdateNews(now = Date.now()): UpdateNews | null {
     ascension: newAsc > prevAsc ? { from: prevAsc + 1, to: newAsc } : null,
     enemies: added.flatMap((r) => r.enemies ?? []),
     relics: added.flatMap((r) => r.relics ?? []),
+    events: added.flatMap((r) => r.events ?? []),
   };
 }
 

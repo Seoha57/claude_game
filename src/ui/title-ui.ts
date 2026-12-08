@@ -95,6 +95,11 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
       el('span', { class: 'update-news-sub' }, syn ? `${t('시너지')} ${syn}` : '')));
     card.appendChild(art);
   }
+  if (news.events.length) {
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('새 이벤트')} `, el('b', {}, String(news.events.length))),
+      el('span', { class: 'update-news-sub' }, t('지도의 ? 칸'))));
+  }
   card.appendChild(el('button', { class: 'update-news-ok', onClick: onClose }, t('확인')));
   return card;
 }

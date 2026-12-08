@@ -152,7 +152,7 @@ describe('새 업데이트 알림', () => {
     expect(pendingUpdateNews()).toBeNull();
     expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('0');
     setReleaseOverride(1);
-    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [] });
+    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [], events: [] });
     markUpdateSeen();
     expect(pendingUpdateNews()).toBeNull();
   });
@@ -281,6 +281,56 @@ describe('6주차 새 유물·시너지 (2026-12-08)', () => {
       const card = renderTitle().querySelector('.update-news')!;
       expect(card.textContent).toContain(lang === 'ko' ? '새 유물 8' : 'New relics 8');
       expect(card.textContent).toContain(lang === 'ko' ? '시너지 5' : 'Synergy 5');
+    }
+  });
+});
+
+describe('7주차 새 이벤트 (2026-12-08)', () => {
+  const stageOf = () => RELEASES.findIndex((r) => r.events?.includes('slime_pool'));
+  const scheduled = () => RELEASES.flatMap((r) => r.events ?? []);
+
+  it('나오기 전에는 지도 ? 칸에서 같은 시드가 예전 이벤트를 낸다', async () => {
+    const { eventFor } = await import('./run/rules');
+    const { startNewRun, getRun } = await import('./state');
+    setReleaseOverride(stageOf() - 1);
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      startNewRun(seed, 0, 'swordmaster');
+      const run = getRun();
+      for (let f = 1; f <= 15; f++) { run.floor = f; seen.add(eventFor(run).id); }
+    }
+    for (const id of scheduled()) expect(seen.has(id), id).toBe(false);
+    expect(seen.has('fallen_order')).toBe(false); // 방패기사 전용
+  });
+
+  it('나온 주부터 나오고, 방패기사 전용은 방패기사에게만', async () => {
+    const { eventFor } = await import('./run/rules');
+    const { startNewRun, getRun } = await import('./state');
+    setReleaseOverride(stageOf());
+    const seen = new Set<string>();
+    const knight = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      startNewRun(seed, 0, 'swordmaster');
+      const run = getRun();
+      for (let f = 1; f <= 15; f++) { run.floor = f; seen.add(eventFor(run).id); }
+      startNewRun(seed, 0, 'knight');
+      const k = getRun();
+      for (let f = 1; f <= 15; f++) { k.floor = f; knight.add(eventFor(k).id); }
+    }
+    for (const id of scheduled()) expect(seen.has(id), id).toBe(true);
+    expect(seen.has('fallen_order')).toBe(false);
+    expect(knight.has('fallen_order')).toBe(true);
+  });
+
+  it('제목 카드에 새 이벤트 수가 뜬다', async () => {
+    const { SEEN_STAGE_KEY } = await import('./release');
+    localStorage.setItem(SEEN_STAGE_KEY, String(stageOf() - 1));
+    setReleaseOverride(stageOf());
+    const { renderTitle } = await import('./ui/title-ui');
+    for (const lang of ['ko', 'en'] as const) {
+      setLang(lang);
+      const card = renderTitle().querySelector('.update-news')!;
+      expect(card.textContent).toContain(lang === 'ko' ? `새 이벤트 ${scheduled().length}` : `New events ${scheduled().length}`);
     }
   });
 });

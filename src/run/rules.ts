@@ -7,7 +7,7 @@
 //
 // 규칙만 둔다. 도감 기록·효과음·리렌더 같은 부수효과는 UI 쪽에 남겨둔다.
 
-import { releasedEncounters } from '../release';
+import { releasedEncounters, isEventReleased } from '../release';
 import {
   COMMON_CARDS, UNCOMMON_CARDS, RARE_CARDS,
   GUNNER_COMMON_CARDS, GUNNER_UNCOMMON_CARDS, GUNNER_RARE_CARDS,
@@ -319,7 +319,10 @@ const BLESSING_POOL = ['divine_strike', 'divine_shield', 'miracle'];
 /** 이 층에서 만날 이벤트. 같은 런·같은 노드면 항상 같다. */
 export function eventFor(run: RunState): EventDef {
   const rng = makeRng(run.seed * 53 + run.floor * 17 + chapterSalt(run));
+  // 아직 안 나온 이벤트(release.ts의 events)는 뺀다. 새 이벤트는 목록 끝에 붙여서, 출시 전 단계에서는
+  // 같은 시드가 예전과 같은 이벤트를 낸다.
   const pool = EVENT_DEFS.filter((e) =>
+    isEventReleased(e.id) &&
     (!e.forClass || e.forClass === run.characterClass) &&
     (!e.minKeys || run.player.keys.length >= e.minKeys),
   );

@@ -6,7 +6,7 @@ import { getEffectiveDef } from '../content/cards';
 import { openDeckOverlay } from './deck-overlay';
 import { ENEMY_DEFS, enemyName } from '../content/enemies';
 import { usePotion } from '../run/rules';
-import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus } from '../combat/statuses';
+import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus, BULWARK_MAX } from '../combat/statuses';
 import { kwDesc, STATUS_ICON } from './keywords';
 import { ENEMY_SVG, POTION_SVG, ic } from './art';
 import { renderRelicBar } from './relic-bar';
@@ -19,7 +19,7 @@ import type { CardInstance, CombatState, Enemy } from '../types';
 import { POTION_DEFS } from '../content/potions';
 import { isCurseLike } from './deck-overlay';
 import { playSfx, getMuted, setMuted, getVolume, setVolume, getBgmMuted, setBgmMuted, getBgmVolume, setBgmVolume } from '../audio';
-import { checkBlock, checkTurnCount, checkStrength, checkFreezeChain, checkPoison, checkGlassCannon, checkExhaust } from '../achievements';
+import { checkBlock, checkTurnCount, checkStrength, checkFreezeChain, checkPoison, checkGlassCannon, checkExhaust, checkVictoryFoes } from '../achievements';
 import { t } from '../i18n';
 import { adsAvailable, showRewarded } from '../ads';
 import type { RunState } from '../types';
@@ -32,7 +32,7 @@ function playCost(baseCost: number): number {
   const run = getRunOrNull();
   return baseCost + (run?.dailyConfig?.costIncrease ?? 0);
 }
-import { isTutorialDone, showTutorialOverlay } from './tutorial-overlay';
+import { isTutorialDone, showTutorialOverlay, showClassHint, isClassHintDone, KNIGHT_HINT_KEY } from './tutorial-overlay';
 import { logLine, logText } from '../combat/log';
 
 let selectedCardUid: string | null = null;
@@ -215,6 +215,7 @@ export function renderCombat(): HTMLElement {
       checkTurnCount(state.turn);
       checkGlassCannon(state.player.hp);
       checkExhaust(state.player.exhaust.length);
+      checkVictoryFoes(state.enemies.map((e) => e.defId), { goblinBlasts: state.flags.goblinBlasts ?? 0, phoenixUsed: !!state.flags.phoenixUsed });
       lastPhasePlayed = 'won';
       if (!prefersReducedMotion()) {
         victoryHoldUntil = performance.now() + VICTORY_HOLD_MS;
@@ -249,6 +250,11 @@ export function renderCombat(): HTMLElement {
   }
 
   const run = getRunOrNull();
+  // 방패기사 첫 전투: 견고(방어도가 턴을 넘어 남는다)는 다른 직업과 규칙이 달라 한 번 알려 준다.
+  if (state.turn === 1 && run?.characterClass === 'knight' && isTutorialDone() && !isClassHintDone(KNIGHT_HINT_KEY)
+    && getStatus(state.player.statuses, 'bulwark') > 0) {
+    requestAnimationFrame(() => showKnightHint(state));
+  }
   const ch = run?.chapter ?? 1;
   const screen = el(
     'div',
@@ -1266,4 +1272,24 @@ export function renderReviveOffer(run: RunState): HTMLElement {
   inner.appendChild(el('button', { class: 'revive-skip', onClick: () => { reviveMsg = ''; setScreen('endless_result'); } }, t('결과 보기')));
   box.appendChild(inner);
   return box;
+}
+
+/** 방패기사 첫 전투 안내 — 숫자는 지금 견고 값과 BULWARK_MAX에서 읽는다 (적은 견고를 갖지 않는다) */
+function showKnightHint(state: CombatState): void {
+  const chip = document.querySelector('.st-bulwark') ? '.st-bulwark' : '.hp-bar';
+  const keep = Math.min(BULWARK_MAX, getStatus(state.player.statuses, 'bulwark'));
+  showClassHint(KNIGHT_HINT_KEY, [
+    {
+      target: chip,
+      title: t('견고'),
+      text: t('방패기사는 턴이 넘어가도 방어도의 {n}%가 남습니다.').replace('{n}', String(keep)),
+      position: 'bottom',
+    },
+    {
+      target: '.hp-bar',
+      title: t('방어도 쌓기'),
+      text: t('남은 방어도에 새 방어도가 더해집니다. 견고 카드로 최대 {n}%까지 올릴 수 있습니다.').replace('{n}', String(BULWARK_MAX)),
+      position: 'bottom',
+    },
+  ]);
 }

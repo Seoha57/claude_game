@@ -688,4 +688,96 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '그냥 지나친다', result: '아직 때가 아닌 것 같다.', effects: [] },
     ],
   },
+
+  // ── 7주차 새 이벤트 (2026-12-08, release.ts RELEASES의 events) ──
+  // 10주차 새 적(박쥐 떼·점액 군주·혈월 사냥꾼)과 6주차 유물(회중시계·독약병)의 무대를 미리 깐다.
+  // 측정(sim:level 2000판 A0, 시드 8800000, SIM_STAGE 5→6): 평균 53.5→53.3%. 직업별로 ±1~3%p씩 오르내려
+  // 잡음 안(이벤트가 바뀌면 같은 시드라도 런 경로가 갈린다). 기존 이벤트와 같은 크기로 맞췄으니 숫자는 그대로 둔다.
+  // 갬블러가 56.2→53.4%로 가장 크게 내려 다른 시드(9100000, 4000판)로 다시 쟀더니 55.6→56.8% — 잡음이었다.
+  {
+    id: 'bat_cave',
+    title: '박쥐 동굴',
+    emoji: '🦇',
+    mood: 'dark',
+    description: '천장에 박쥐가 빽빽하게 매달려 있다. 발밑에는 누군가 떨어뜨린 금화가 반짝인다.',
+    choices: [
+      { label: '살금살금 줍는다 (HP -6)', result: '박쥐 떼가 깨어나 할퀴었지만, 금화는 챙겼다.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'gold', amount: 55 }] },
+      { label: '횃불로 쫓아낸다', result: '박쥐가 흩어진 틈에 보이는 것만 주워 나왔다.', effects: [{ kind: 'gold', amount: 25 }] },
+      { label: '돌아간다', result: '조용히 발길을 돌렸다.', effects: [] },
+    ],
+  },
+  {
+    id: 'blood_moon_altar',
+    title: '혈월의 제단',
+    emoji: '🌕',
+    mood: 'danger',
+    description: '핏빛 달이 돌 제단을 비춘다. 제단 위 사냥꾼의 문양이 피를 원하는 것처럼 번들거린다.',
+    choices: [
+      { label: '피를 바친다 (HP -12)', result: '달빛이 짙어지며 강력한 기술이 머릿속에 새겨졌다.', effects: [{ kind: 'lose_hp', amount: 12 }, { kind: 'add_card', rarity: 'rare' }] },
+      { label: '달빛 아래 쉰다', result: '붉은 달빛이 상처를 천천히 메웠다.', effects: [{ kind: 'heal', amount: 15 }] },
+      { label: '떠난다', result: '사냥꾼의 문양을 등지고 걸었다.', effects: [] },
+    ],
+  },
+  {
+    id: 'slime_pool',
+    title: '점액 웅덩이',
+    emoji: '🧪',
+    mood: 'nature',
+    description: '끈적한 초록 웅덩이 바닥에 무언가 빛나는 것이 가라앉아 있다. 웅덩이가 살짝 꿈틀거린다.',
+    choices: [
+      { label: '손을 넣는다 (HP -10)', result: '살갗이 따끔했지만 유물을 건져 올렸다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'add_random_relic' }] },
+      { label: '막대로 휘젓는다', result: '금화 몇 닢이 떠올랐다. 점액이 막대를 삼켜 버렸다.', effects: [{ kind: 'gold', amount: 30 }] },
+      { label: '지나친다', result: '웅덩이가 아쉬운 듯 꿈틀거렸다.', effects: [] },
+    ],
+  },
+  {
+    id: 'clockmaker',
+    title: '떠돌이 시계공',
+    emoji: '🕰️',
+    mood: 'gold',
+    description: '태엽과 톱니를 잔뜩 짊어진 시계공이 길가에 앉아 있다. 무엇이든 정확하게 맞춰 준다고 한다.',
+    choices: [
+      { label: '장비를 맞춰 달라고 한다 (40골드)', result: '시계공이 카드 두 장을 째깍째깍 손봐 주었다.', condition: { kind: 'min_gold', amount: 40 }, effects: [{ kind: 'lose_gold', amount: 40 }, { kind: 'upgrade_random', count: 2 }] },
+      { label: '고장 난 시계를 대신 고쳐 준다', result: '시계공이 고맙다며 수고비를 쥐여 주었다.', effects: [{ kind: 'gold', amount: 35 }] },
+      { label: '지나친다', result: '째깍 소리가 멀어졌다.', effects: [] },
+    ],
+  },
+  {
+    id: 'herbalist_hut',
+    title: '약초꾼의 오두막',
+    emoji: '🌿',
+    mood: 'nature',
+    description: '말린 풀이 처마마다 매달린 오두막이다. 약초꾼이 독초와 약초를 나눠 달이고 있다.',
+    choices: [
+      { label: '약초 탕을 얻어 마신다', result: '쓴맛이 지나가고 몸이 한결 가벼워졌다.', effects: [{ kind: 'heal', amount: 20 }] },
+      { label: '독초 실험을 돕는다 (HP -5)', result: '손이 저렸지만, 약초꾼이 비법과 약병을 나눠 주었다.', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'add_card', rarity: 'uncommon' }, { kind: 'add_potion' }] },
+      { label: '떠난다', result: '풀 냄새를 뒤로하고 나왔다.', effects: [] },
+    ],
+  },
+  {
+    id: 'old_veteran',
+    title: '퇴역 병사',
+    emoji: '🎖️',
+    mood: 'warm',
+    description: '한쪽 다리를 저는 늙은 병사가 모닥불 앞에 앉아 있다. 젊은 모험가를 보자 눈이 반짝인다.',
+    choices: [
+      { label: '대련을 청한다 (HP -10)', result: '흠씬 두들겨 맞았지만 몸이 기억하는 것이 생겼다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'upgrade_random', count: 2 }] },
+      { label: '옛이야기를 듣는다', result: '이야기를 듣는 사이 굳은 몸이 풀렸다.', effects: [{ kind: 'max_hp', amount: 4 }] },
+      { label: '술 한 잔을 산다 (20골드)', result: '병사가 답례로 아껴 둔 물약을 내밀었다.', condition: { kind: 'min_gold', amount: 20 }, effects: [{ kind: 'lose_gold', amount: 20 }, { kind: 'add_potion' }, { kind: 'heal', amount: 10 }] },
+    ],
+  },
+  // 방패기사 전용 (2026-12-08). 직업이 열려야 나오니 release.ts에는 적지 않는다.
+  {
+    id: 'fallen_order',
+    title: '쓰러진 기사단',
+    emoji: '🛡️',
+    mood: 'dark',
+    forClass: 'knight',
+    description: '부서진 방패와 녹슨 투구가 흩어진 옛 전장이다. 기사단의 깃발이 아직 꽂혀 있다.',
+    choices: [
+      { label: '문장 방패를 거둔다', result: '선배 기사의 방패술이 손에 익었다.', effects: [{ kind: 'add_card', rarity: 'uncommon' }, { kind: 'upgrade_random', count: 1 }] },
+      { label: '깃발 아래 맹세한다 (HP -8)', result: '맹세가 몸에 새겨져 더 단단해졌다.', effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'max_hp', amount: 10 }] },
+      { label: '묵념하고 떠난다', result: '쓰러진 이들을 기리며 숨을 골랐다.', effects: [{ kind: 'heal', amount: 12 }] },
+    ],
+  },
 ];

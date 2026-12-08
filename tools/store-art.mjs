@@ -29,7 +29,7 @@ const PARTS = ['shots', 'feature', 'header', 'devicon', 'og'];
 const want = process.argv.slice(2).filter((a) => PARTS.includes(a));
 const parts = want.length ? want : PARTS;
 
-const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done', 'dod_hand_swiped', 'dod_all_classes', 'dod_map_pin_hint'];
+const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_knight', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done', 'dod_hand_swiped', 'dod_all_classes', 'dod_map_pin_hint'];
 // dod_all_content는 세우지 않는다 — 스토어 그림은 지금 나와 있는 것만 보여 준다(release.ts 주간 업데이트, 2026-12-04).
 // 출시 땐 직업 셋·A0~A5. 주차가 지나 새 직업이 나오면 다시 돌린다.
 
