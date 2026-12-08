@@ -7,7 +7,7 @@
 // 검토 전에 올리면 스토어에 "업데이트"가 없어서 안내만 뜨고 받을 게 없다.
 import { isNativeApp } from './native';
 
-export const LATEST_APP_BUILD = 1;
+export const LATEST_APP_BUILD = 2; // 1.0.1 — 2026-12-08 비공개 테스트 게시
 export const STORE_URL = 'https://play.google.com/store/apps/details?id=com.deckofdungeon.game';
 
 let build: number | null = null;
