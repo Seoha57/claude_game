@@ -150,7 +150,7 @@ async function botRun(browser, cls) {
     return false;
   };
   const tapAnyButton = async () => tapFirst(`#app button:not(${SKIP_SELECTOR}):not(:has-text("포기")):not(:has-text("Give Up")):not(:has-text("그만두기"))`);
-  let endlessIn = false, maxWave = 0, tempered = 0;
+  let endlessIn = false, maxWave = 0, tempered = 0, temperOffered = 0;
   let deckSaved = false, towerIn = false, towerClears = 0, grown = 0;
   /** 탑 모드의 화면별 행동. 'acted'면 눌렀다, 'done'이면 끝, 아니면 보통 처리로 */
   const towerStep = async (st) => {
@@ -347,7 +347,7 @@ async function botRun(browser, cls) {
           break;
         }
         if (RANDOM) { did = await tapPick(`#app button:not(${SKIP_SELECTOR}):not(:has-text("그만두기"))`); break; }
-        did = (await tapText(L.temper)) || (await tapAnyButton());
+        if (await tapText(L.temper)) { temperOffered++; did = true; } else did = await tapAnyButton();
         break;
       case 'true_ending_choice':
         // 무한 던전 모드는 갈림길의 "무한 던전으로"로 들어간다 (열쇠가 없는 런은 승리 화면의 버튼으로)
@@ -383,7 +383,9 @@ async function botRun(browser, cls) {
   if (TOWER && towerClears < TOWER_TO && ended !== 'long_combat') issues.push(`시련의 탑 ${TOWER_TO}단계까지 못 감 (깬 단계 ${towerClears})`);
   if (TOWER && grown < Math.min(towerClears, TOWER_TO)) issues.push(`덱 성장을 ${towerClears}번 중 ${grown}번만 받음`);
   if (ENDLESS && maxWave < ENDLESS_TO && ended !== 'long_combat') issues.push(`무한 던전 웨이브 ${ENDLESS_TO}까지 못 감 (최고 ${maxWave})`);
-  if (ENDLESS && !RANDOM && tempered === 0) issues.push('무한 던전에서 단련을 한 번도 못 고름');
+  // 보상 웨이브의 성장 칸은 판금·단련·독술 중 하나라, 독술이 있는 덱은 네 번 다 단련이 안 나올 수 있다(약 20%) —
+  // 2026-12-08 갬블러가 그래서 걸렸다. 나왔는데 못 고른 것만 문제로 본다.
+  if (ENDLESS && !RANDOM && temperOffered > 0 && tempered === 0) issues.push('무한 던전에서 단련이 나왔는데 못 고름');
   return { cls, ended: ended || fin.screen, chapter: fin.chapter, wave: maxWave, tempered, towerClears, grown, actions, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
 }
 
