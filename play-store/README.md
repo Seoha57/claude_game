@@ -12,6 +12,7 @@
 
 | 파일 | 콘솔 위치 | 규격 |
 |---|---|---|
+| `DeckOfDungeon-1.0.1-vc2.aab` (git에 안 올림) | 테스트 → 비공개 테스트 → 새 버전 | versionCode 2. 아래 내비게이션 줄 숨김 (2026-12-08) |
 | `DeckOfDungeon-1.0-vc1.aab` (git에 안 올림) | 테스트 → 비공개 테스트 → 새 버전 | 업로드 키로 서명, versionCode 1, targetSdk 36 |
 | `icon-512.png` | 기본 스토어 등록정보 → 앱 아이콘 | 512×512, 32비트 PNG |
 | `feature-graphic-ko.png`, `-en.png` | 기본 스토어 등록정보 → 그래픽 이미지 | 1024×500 |
