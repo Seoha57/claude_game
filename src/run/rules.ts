@@ -22,7 +22,7 @@ import {
   KNIGHT_COMMON_CARDS, KNIGHT_UNCOMMON_CARDS, KNIGHT_RARE_CARDS,
   canUpgrade, getEffectiveDef,
 } from '../content/cards';
-import { PICKABLE_RELICS, ELITE_RELICS, BOSS_RELICS, getActiveSynergies, synergyHintsFor } from '../content/relics';
+import { pickableRelics, ELITE_RELICS, BOSS_RELICS, getActiveSynergies, synergyHintsFor } from '../content/relics';
 import { POTION_LIST, POTION_DEFS } from '../content/potions';
 import { isCardUnlocked, isRelicUnlocked } from '../unlocks';
 import { getModifiers } from '../ascension';
@@ -135,8 +135,8 @@ function rollEliteRelic(run: RunState, rng: () => number): string | null {
   if (unowned.length > 0) return pick(rng, unowned).id;
 
   const ignoreLocks = !!run.dailyConfig;
-  const unlocked = ignoreLocks ? PICKABLE_RELICS : PICKABLE_RELICS.filter((r) => isRelicUnlocked(r));
-  const pool = unlocked.length > 0 ? unlocked : PICKABLE_RELICS;
+  const unlocked = ignoreLocks ? pickableRelics() : pickableRelics().filter((r) => isRelicUnlocked(r));
+  const pool = unlocked.length > 0 ? unlocked : pickableRelics();
   const fallback = pool.filter((r) => !run.player.relics.includes(r.id));
   return fallback.length > 0 ? pick(rng, fallback).id : null;
 }
@@ -144,8 +144,10 @@ function rollEliteRelic(run: RunState, rng: () => number): string | null {
 // ── 모닥불 ──
 
 /** 휴식으로 회복되는 HP. 등반 단계가 오르면 줄어든다. */
+export const FIELD_RATIONS_HEAL = 10;
 export function restHealAmount(run: RunState): number {
-  return Math.floor(run.player.maxHp * getModifiers(run.ascension).restHealMult);
+  return Math.floor(run.player.maxHp * getModifiers(run.ascension).restHealMult)
+    + (run.player.relics.includes('field_rations') ? FIELD_RATIONS_HEAL : 0);
 }
 
 // ── 상점 ──
@@ -181,8 +183,8 @@ export function buildShopItems(run: RunState): ShopItem[] {
   }
 
   const ignoreLocks = !!run.dailyConfig;
-  const relicSource = ignoreLocks ? PICKABLE_RELICS : PICKABLE_RELICS.filter((r) => isRelicUnlocked(r));
-  const relicPool = (relicSource.length > 0 ? relicSource : PICKABLE_RELICS)
+  const relicSource = ignoreLocks ? pickableRelics() : pickableRelics().filter((r) => isRelicUnlocked(r));
+  const relicPool = (relicSource.length > 0 ? relicSource : pickableRelics())
     .filter((r) => !run.player.relics.includes(r.id));
   for (const relic of shuffle(rng, relicPool.slice()).slice(0, 2)) {
     items.push({ kind: 'relic', id: relic.id, price: price(BASE_RELIC_PRICE), sold: false });
@@ -243,6 +245,7 @@ export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
   if (p.relics.includes('war_chronicle')) { p.maxHp += 1; p.hp += 1; }
   for (const syn of getActiveSynergies(p.relics)) {
     if (syn.timing === 'combat_end' && syn.id === 'undying') heal(10);
+    if (syn.timing === 'combat_end' && syn.id === 'blood_feast') heal(6);
   }
 
   if (p.relics.includes('alchemist_kit') && p.potions.length < 3) {
@@ -402,8 +405,8 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
       case 'add_random_relic':
       case 'add_synergy_relic': {
         const ignoreLocks = !!run.dailyConfig;
-        const allowed = ignoreLocks ? PICKABLE_RELICS : PICKABLE_RELICS.filter((r) => isRelicUnlocked(r));
-        const source = allowed.length > 0 ? allowed : PICKABLE_RELICS;
+        const allowed = ignoreLocks ? pickableRelics() : pickableRelics().filter((r) => isRelicUnlocked(r));
+        const source = allowed.length > 0 ? allowed : pickableRelics();
         const unowned = source.filter((r) => !p.relics.includes(r.id));
         // 감정사: 가진 유물과 짝이 맞는 것부터. 없으면 무작위와 같다.
         const matching = effect.kind === 'add_synergy_relic'

@@ -2,11 +2,11 @@ import { el } from './dom';
 import { cardArt } from './art-cards';
 import { setScreen } from '../state';
 import { CARD_DEFS, cardDef } from '../content/cards';
-import { RELIC_DEFS, SYNERGY_SETS, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
+import { RELIC_DEFS, releasedSynergies, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
 import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex } from '../codex';
 import { RELIC_SVG } from './art-relics';
 import { ENEMY_DEFS, ENEMY_INDEX, enemyName } from '../content/enemies';
-import { isEnemyReleased } from '../release';
+import { isEnemyReleased, isRelicReleased } from '../release';
 import { isCurseLike } from './deck-overlay';
 import type { CardDef, RelicDef, EnemyDef } from '../types';
 import { isCardUnlocked, isRelicUnlocked, cardUnlockReq, relicUnlockReq, reqLabel } from '../unlocks';
@@ -229,7 +229,8 @@ export function renderCodex(): HTMLElement {
   };
 
   const appendRelicsTab = () => {
-    const allRelics = Object.values(RELIC_DEFS).map(localizeRelic);
+    // 아직 안 나온 주차의 유물은 도감에도 없다
+    const allRelics = Object.values(RELIC_DEFS).filter((r) => isRelicReleased(r.id)).map(localizeRelic);
     let filtered = allRelics;
 
     // Rarity filter for relics
@@ -286,7 +287,7 @@ export function renderCodex(): HTMLElement {
   const appendSynergiesTab = () => {
     const seen = getSeenSynergies();
     const seenRelics = getSeenRelics();
-    let sets = SYNERGY_SETS.map(localizeSynergy);
+    let sets = releasedSynergies().map(localizeSynergy);
     if (searchText) {
       const q = searchText.toLowerCase();
       sets = sets.filter((s) => seen.has(s.id)
@@ -430,7 +431,7 @@ function renderRelicSlot(def: RelicDef, isSeen: boolean): HTMLElement {
         t(RARITY_LABEL[def.rarity] ?? def.rarity)),
     );
   }
-  const synInfo = SYNERGY_SETS.filter((s) => s.relics.includes(def.id)).map(localizeSynergy)
+  const synInfo = releasedSynergies().filter((s) => s.relics.includes(def.id)).map(localizeSynergy)
     .map((s) => {
       const partner = s.relics.find((r) => r !== def.id)!;
       const partnerDef = relicDef(partner);

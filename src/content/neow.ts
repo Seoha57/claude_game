@@ -1,5 +1,5 @@
 import type { Player } from '../types';
-import { PICKABLE_RELICS, BOSS_RELICS } from './relics';
+import { pickableRelics, BOSS_RELICS } from './relics';
 import { POTION_LIST } from './potions';
 import { canUpgrade } from './cards';
 import { t } from '../i18n';
@@ -51,7 +51,7 @@ export const NEOW_BLESSINGS: NeowBlessing[] = [
     tone: 'positive',
     apply: (p, rng) => {
       const owned = new Set(p.relics);
-      const candidates = PICKABLE_RELICS.filter((r) => !owned.has(r.id));
+      const candidates = pickableRelics().filter((r) => !owned.has(r.id));
       const r = pickFrom(rng, candidates);
       if (r) p.relics.push(r.id);
     },

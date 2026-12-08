@@ -2,7 +2,7 @@ import type { CharacterClass } from './types';
 import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
 import { t } from './i18n';
-import { SYNERGY_SETS } from './content/relics';
+import { releasedSynergies } from './content/relics';
 import { releasedScheduledEnemies } from './release';
 
 export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight'];
@@ -17,8 +17,8 @@ export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter'
 const BASE_ENEMIES = 61;
 /** 지금 잡을 수 있는 적 도감 전체 수 */
 export function totalEnemies(): number { return BASE_ENEMIES + releasedScheduledEnemies().length; }
-/** 시너지 세트 수 (relics.ts는 순환이 없어 바로 센다). */
-export const TOTAL_SYNERGIES = SYNERGY_SETS.length;
+/** 시너지 세트 수 (relics.ts는 순환이 없어 바로 센다). 출시 일정으로 아직 안 나온 시너지는 뺀다. */
+export function totalSynergies(): number { return releasedSynergies().length; }
 
 /** "{n}"을 숫자로 바꾼 번역문. 화면 숫자를 손으로 적지 않기 위해. */
 const tn = (korean: string, n: number) => t(korean).replace('{n}', String(n));
@@ -89,7 +89,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'enemies_30',  get title() { return t('현상금 사냥꾼'); }, get description() { return t('30종 적 처치.'); },      emoji: '🎯', category: 'collection' },
   { id: 'synergy_1',   get title() { return t('첫 조합'); },     get description() { return t('유물 시너지를 처음 완성.'); },  emoji: '⚡', category: 'collection' },
   { id: 'synergy_6',   get title() { return t('조합의 달인'); }, get description() { return tn('유물 시너지 {n}종 완성.', 6); }, emoji: '🔗', category: 'collection' },
-  { id: 'synergy_all', get title() { return t('완벽한 조합'); }, get description() { return tn('모든 유물 시너지 {n}종 완성.', TOTAL_SYNERGIES); }, emoji: '🌟', category: 'collection' },
+  { id: 'synergy_all', get title() { return t('완벽한 조합'); }, get description() { return tn('모든 유물 시너지 {n}종 완성.', totalSynergies()); }, emoji: '🌟', category: 'collection' },
   { id: 'enemies_all', get title() { return t('도감 완성'); },   get description() { return tn('모든 적 {n}종 처치.', totalEnemies()); }, emoji: '📕', category: 'collection' },
 ];
 
@@ -281,7 +281,7 @@ export function reconcileAchievements(): void {
   if (codex.enemies >= totalEnemies() && !d.unlocked.includes('enemies_all')) { d.unlocked.push('enemies_all'); changed = true; }
   if (codex.synergies >= 1 && !d.unlocked.includes('synergy_1')) { d.unlocked.push('synergy_1'); changed = true; }
   if (codex.synergies >= 6 && !d.unlocked.includes('synergy_6')) { d.unlocked.push('synergy_6'); changed = true; }
-  if (codex.synergies >= TOTAL_SYNERGIES && !d.unlocked.includes('synergy_all')) { d.unlocked.push('synergy_all'); changed = true; }
+  if (codex.synergies >= totalSynergies() && !d.unlocked.includes('synergy_all')) { d.unlocked.push('synergy_all'); changed = true; }
 
   if (changed) persist(d);
 }
@@ -370,7 +370,7 @@ export function checkCodexEnemies(count: number): void {
 export function checkCodexSynergies(count: number): void {
   if (count >= 1) unlockId('synergy_1');
   if (count >= 6) unlockId('synergy_6');
-  if (count >= TOTAL_SYNERGIES) unlockId('synergy_all');
+  if (count >= totalSynergies()) unlockId('synergy_all');
 }
 
 export function resetAchievements(): void {

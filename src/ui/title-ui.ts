@@ -13,7 +13,8 @@ import { openAccount } from './account-ui';
 import type { GameMode } from '../mode-unlocks';
 import { unlockProgress } from '../unlocks';
 import { CARD_DEFS } from '../content/cards';
-import { RELIC_LIST } from '../content/relics';
+import { RELIC_LIST, releasedSynergies } from '../content/relics';
+import { RELIC_SVG } from './art-relics';
 import { isCurseLike } from './deck-overlay';
 import { FRAMES, getCardFrame } from '../card-frame';
 import { openFramePicker } from './frame-picker';
@@ -83,6 +84,15 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
     card.appendChild(el('div', { class: 'update-news-row' },
       el('span', { class: 'update-news-label' }, `${t('새 적')} `, el('b', {}, String(foes.length))),
       el('span', { class: 'update-news-sub' }, elites ? `${t('엘리트')} ${elites}` : '')));
+    card.appendChild(art);
+  }
+  if (news.relics.length) {
+    const syn = releasedSynergies().filter((x) => x.relics.some((r) => news.relics.includes(r))).length;
+    const art = el('span', { class: 'update-news-foes' });
+    art.innerHTML = news.relics.map((id) => RELIC_SVG[id] ?? '').join('');
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('새 유물')} `, el('b', {}, String(news.relics.length))),
+      el('span', { class: 'update-news-sub' }, syn ? `${t('시너지')} ${syn}` : '')));
     card.appendChild(art);
   }
   card.appendChild(el('button', { class: 'update-news-ok', onClick: onClose }, t('확인')));

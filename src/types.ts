@@ -179,6 +179,9 @@ export interface CombatState {
     endlessDotBonus?: number;
     /** 거울 파편: 이번 전투에 이미 막았는지 */
     mirrorShardUsed?: boolean;
+    /** 11주차 유물: 사슬 고리(이번 턴 공격 수)·불사조의 재(이번 전투에 썼나) */
+    attacksThisTurn?: number;
+    phoenixUsed?: boolean;
     // Signature relic counters (per combat unless noted)
     attackCount?: number;             // 공격 카드 사용 수 (per-card: pen_nib, 검혼, 탄창)
     cardsPlayedThisTurn?: number;     // resets each turn (일심)

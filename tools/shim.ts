@@ -14,9 +14,14 @@ function memStore() {
 (globalThis as any).sessionStorage ??= memStore();
 (globalThis as any).window ??= { addEventListener() {}, dispatchEvent() { return true; } };
 
-// 시뮬은 다 열린 게임을 잰다(출시 일정으로 잠긴 10주차 적까지). SIM_STAGE=0처럼 주면 그 단계 일정대로만 연다 —
-// 출시 전 단계의 조우 표가 예전과 같은지 볼 때 쓴다. (localStorage 깃발이라 release.ts를 여기서 부르지 않아도 된다)
+// 시뮬은 다 열린 게임을 잰다(출시 일정으로 잠긴 10주차 적까지). SIM_STAGE=N(0부터)을 주면 그 단계까지만 연다 —
+// 출시 전 단계의 조우 표가 예전과 같은지, 한 주차 콘텐츠만 뺀 전후를 볼 때 쓴다. (localStorage 깃발이라 release.ts를 여기서 부르지 않아도 된다)
 if (process.env.SIM_STAGE === undefined) localStorage.setItem('dod_all_content', '1');
+else {
+  // 몸통이 전역을 만든 뒤라 여기서는 불러도 된다 (맨 위 import는 끌어올려져 전역보다 먼저 돈다)
+  const { setReleaseOverride } = await import('../src/release');
+  setReleaseOverride(Number(process.env.SIM_STAGE));
+}
 
 /** 한글은 터미널에서 두 칸을 먹는다. */
 export function pad(s: string, n: number): string {

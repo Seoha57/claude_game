@@ -5,6 +5,7 @@ import { getAllDailyResults } from './daily';
 import { getAttendance } from './daily-attendance';
 import { CARD_DEFS } from './content/cards';
 import { RELIC_LIST } from './content/relics';
+import { isRelicReleased } from './release';
 
 const STORAGE_KEY = 'dod_card_frame';
 
@@ -61,8 +62,9 @@ const CURSES = new Set(['wound', 'decay', 'parasite', 'doubt']);
 function codexFull(): [number, number] {
   const cards = Object.keys(CARD_DEFS).filter((id) => !CURSES.has(id));
   const c = readCodex(), seenC = new Set(c.cards ?? []), seenR = new Set(c.relics ?? []);
-  const have = cards.filter((id) => seenC.has(id)).length + RELIC_LIST.filter((r) => seenR.has(r.id)).length;
-  return [have, cards.length + RELIC_LIST.length];
+  const relics = RELIC_LIST.filter((r) => isRelicReleased(r.id)); // 출시 일정으로 아직 안 나온 유물은 빼고
+  const have = cards.filter((id) => seenC.has(id)).length + relics.filter((r) => seenR.has(r.id)).length;
+  return [have, cards.length + relics.length];
 }
 
 export const FRAMES: FrameDef[] = [

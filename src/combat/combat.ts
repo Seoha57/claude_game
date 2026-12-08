@@ -1,6 +1,6 @@
 import type { CombatState, Enemy, Player } from '../types';
 import { ENEMY_DEFS, enemyName } from '../content/enemies';
-import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus, dealDamage } from './effects';
+import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus, dealDamage, cheatDeath } from './effects';
 import { applyStatus, getStatus, BULWARK_MAX } from './statuses';
 import { makeRng, randInt, uid } from '../rng';
 import { getModifiers } from '../ascension';
@@ -79,9 +79,14 @@ export function startCombat(player: Player, enemyDefIds: string[], seed: number)
 
   // Apply relic effects BEFORE first turn so diceMinimum etc. are set
   const run = getRunOrNull();
+  const energyBefore = state.player.energy;
   if (run) applyRelicCombatStart(run.player.relics, state);
+  // 전투 시작 유물의 에너지(행운의 주사위·아드레날린·시간 초월·태엽 장치)는 첫 턴에 얹는다.
+  // beginPlayerTurn이 에너지를 최대치로 채우면서 지워 버려, 2026-12-08까지 이 유물들의 에너지는 아무 일도 안 했다.
+  const relicEnergy = state.player.energy - energyBefore;
 
   beginPlayerTurn(state);
+  if (relicEnergy > 0) state.player.energy += relicEnergy;
   return state;
 }
 
@@ -144,6 +149,7 @@ export function beginPlayerTurn(state: CombatState): void {
   state.flags.fighterProcThisTurn = false;
   state.flags.resonanceUsedThisTurn = false;
   state.flags.hemocoreUsedThisTurn = false;
+  state.flags.attacksThisTurn = 0;
 
   // Innate cards — on turn 1 only, pull all innates from draw pile to hand
   // up to hand cap (10). Then normal draw fills the rest.
@@ -263,11 +269,17 @@ export function beginPlayerTurn(state: CombatState): void {
 
   // Start-of-turn statuses for player
   applyStartOfTurnStatuses(p, state, () => t('플레이어'));
+  cheatDeath(state);
   if (p.hp <= 0) { state.phase = 'lost'; return; }
 
   // 데일리 제약: 손패 ±N
   const drawCount = Math.max(1, PLAYER_DRAW + (run?.dailyConfig?.handDrawDelta ?? 0));
   drawCards(state, drawCount);
+  // 회중시계: 3의 배수 턴에 2장 더
+  if (state.turn % 3 === 0 && run?.player.relics.includes('pocket_watch')) {
+    drawCards(state, POCKET_WATCH_DRAW);
+    state.log.push(logLine(() => `${t('회중시계')} → ${t('카드')} +${POCKET_WATCH_DRAW}`));
+  }
   if (run?.player.relics.includes('hourglass')) drawCards(state, 1);
   if (run?.player.relics.includes('eternal_hourglass')) drawCards(state, 2);
   if (run?.player.relics.includes('void_crown')) drawCards(state, 1);
@@ -359,14 +371,25 @@ function applyStartOfTurnStatuses(c: any, state: CombatState, name: () => string
   }
 }
 
+export const POCKET_WATCH_DRAW = 2;
+export const TEMPERANCE_BLOCK = 6;
+
 export function endPlayerTurn(state: CombatState): void {
   const p = state.player;
+
+  // 절제의 부적 — 남긴 에너지 1당 방어도 (적 턴을 막는다)
+  if (p.energy > 0 && getRunOrNull()?.player.relics.includes('temperance_charm')) {
+    const gain = p.energy * TEMPERANCE_BLOCK;
+    p.block += gain;
+    state.log.push(logLine(() => `${t('절제의 부적')} → ${t('방어도')} +${gain}`));
+  }
 
   // 저주 카드 턴 종료 효과 (손에 있을 때)
   for (const c of p.hand) {
     if (c.defId === 'decay') {
       p.hp = Math.max(0, p.hp - 2);
       state.log.push(logLine(() => `${t('부식')} → HP -2`));
+      cheatDeath(state);
     } else if (c.defId === 'doubt') {
       applyStatus(p, 'weak', 1);
       state.log.push(logLine(() => `${t('의심')} → ${t('약화')} +1`));
@@ -390,6 +413,7 @@ export function endPlayerTurn(state: CombatState): void {
 
   // Player end-of-turn statuses
   endOfTurnStatuses(p, state, () => t('플레이어'));
+  cheatDeath(state);
   if (p.hp <= 0) {
     state.phase = 'lost';
     return;
@@ -629,6 +653,19 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
         break;
       case 'wildfire':
         for (const e of cs.enemies) applyStatus(e, 'burn', 4);
+        break;
+      // 11주차 (2026-12-08)
+      case 'venom_study':
+        for (const e of cs.enemies) applyStatus(e, 'poison', 4);
+        break;
+      case 'undying_pact':
+        applyStatus(cs.player, 'regen', 3);
+        break;
+      case 'clockwork':
+        cs.player.energy += 1;
+        break;
+      case 'steady_guard':
+        applyStatus(cs.player, 'metallicize', 3);
         break;
     }
   }

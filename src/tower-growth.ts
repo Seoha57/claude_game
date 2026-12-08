@@ -6,7 +6,7 @@
 //   5의 배수 단계는 유물(3개 중)도 고를 수 있다.
 import { cardPools, rollRewardCards } from './run/rules';
 import { canUpgrade } from './content/cards';
-import { ELITE_RELICS, PICKABLE_RELICS } from './content/relics';
+import { ELITE_RELICS, pickableRelics } from './content/relics';
 import { isRelicUnlocked } from './unlocks';
 import { makeRng, pick, shuffle } from './rng';
 import { canAddCard, makeCard } from './state';
@@ -60,7 +60,7 @@ export function growthRelicChoices(deck: SavedDeck, level: number): string[] {
   const rng = makeRng(deckSeed(deck, level, 2));
   const pool = [
     ...ELITE_RELICS.filter((r) => !r.forClass || r.forClass === deck.cls),
-    ...PICKABLE_RELICS.filter((r) => (!r.forClass || r.forClass === deck.cls) && isRelicUnlocked(r)),
+    ...pickableRelics().filter((r) => (!r.forClass || r.forClass === deck.cls) && isRelicUnlocked(r)),
   ].filter((r) => !deck.relics.includes(r.id));
   return shuffle(rng, pool).slice(0, 3).map((r) => r.id);
 }

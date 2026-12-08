@@ -1,5 +1,6 @@
 import { tName } from '../i18n';
 import { tDesc } from '../i18n-desc';
+import { isRelicReleased } from '../release';
 import type { RelicDef } from '../types';
 
 export const RELIC_DEFS: Record<string, RelicDef> = {
@@ -524,6 +525,60 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
     description: '전투마다 처음 받는 공격 데미지를 0으로.',
     rarity: 'rare',
   },
+  // ── 11주차 (2026-12-08): 출시 일정은 src/release.ts RELEASES의 relics. 없던 발동 자리를 고른다 —
+  // 첫 공격·세 턴마다·휴식·처치·턴의 세 번째 공격·중독 걸기·죽음·남은 에너지.
+  // 전후 (sim:level 2000판, 시드 8600000, 열한 직업 평균 A0/A5/A10):
+  //   전                                   52.4 / 32.4 / 9.2%
+  //   전투 시작 에너지 고침만(SIM_STAGE=9)  56.3 / 35.8 / 10.4%  ← 행운의 주사위·아드레날린이 처음으로 일한다
+  //   + 새 유물 8·시너지 5                  54.3 / 33.8 / 9.7%   ← 풀이 커져 에너지 유물을 덜 만난다
+  whetstone: {
+    id: 'whetstone',
+    name: '숫돌',
+    description: '전투의 첫 공격 카드 데미지 +8.',
+    rarity: 'common',
+  },
+  pocket_watch: {
+    id: 'pocket_watch',
+    name: '회중시계',
+    description: '3의 배수 턴 시작 시 카드 2장 드로우.',
+    rarity: 'common',
+  },
+  field_rations: {
+    id: 'field_rations',
+    name: '비상식량',
+    description: '휴식할 때 HP 10 추가 회복.',
+    rarity: 'common',
+  },
+  vampire_fang: {
+    id: 'vampire_fang',
+    name: '흡혈 송곳니',
+    description: '카드로 적을 쓰러뜨릴 때마다 HP 4 회복.',
+    rarity: 'uncommon',
+  },
+  chain_link: {
+    id: 'chain_link',
+    name: '사슬 고리',
+    description: '한 턴에 공격 카드를 3장째 사용하면 방어도 +6.',
+    rarity: 'uncommon',
+  },
+  toxic_vial: {
+    id: 'toxic_vial',
+    name: '독 약병',
+    description: '카드로 적에게 중독을 걸 때마다 중독 +2 추가.',
+    rarity: 'uncommon',
+  },
+  phoenix_ash: {
+    id: 'phoenix_ash',
+    name: '불사조의 재',
+    description: '전투마다 한 번, HP가 0이 되면 HP 10으로 일어선다.',
+    rarity: 'rare',
+  },
+  temperance_charm: {
+    id: 'temperance_charm',
+    name: '절제의 부적',
+    description: '턴 종료 시 남은 에너지 1당 방어도 +6.',
+    rarity: 'rare',
+  },
 };
 
 // ── 시너지 세트 ──
@@ -625,7 +680,48 @@ export const SYNERGY_SETS: SynergySet[] = [
     description: '전투 시작 시 모든 적에게 화상 +4.',
     timing: 'combat_start',
   },
+  // ── 11주차 (2026-12-08): 새 유물마다 기존 유물 하나와 잇는다 ──
+  {
+    id: 'blood_feast',
+    name: '피의 잔치',
+    relics: ['vampire_fang', 'blood_vial'],
+    description: '전투 종료 시 HP 6 추가 회복.',
+    timing: 'combat_end',
+  },
+  {
+    id: 'venom_study',
+    name: '맹독 연구',
+    relics: ['toxic_vial', 'frozen_dart'],
+    description: '전투 시작 시 모든 적에게 중독 +4.',
+    timing: 'combat_start',
+  },
+  {
+    id: 'undying_pact',
+    name: '불사의 계약',
+    relics: ['phoenix_ash', 'phoenix_feather'],
+    description: '전투 시작 시 재생 +3.',
+    timing: 'combat_start',
+  },
+  {
+    id: 'clockwork',
+    name: '태엽 장치',
+    relics: ['pocket_watch', 'metronome'],
+    description: '전투 시작 시 에너지 +1.',
+    timing: 'combat_start',
+  },
+  {
+    id: 'steady_guard',
+    name: '흔들림 없는 수비',
+    relics: ['temperance_charm', 'anchor'],
+    description: '전투 시작 시 금속화 +3.',
+    timing: 'combat_start',
+  },
 ];
+
+/** 지금 나와 있는 시너지 — 두 유물이 다 출시됐을 때만 (src/release.ts RELEASES의 relics) */
+export function releasedSynergies(): SynergySet[] {
+  return SYNERGY_SETS.filter((s) => s.relics.every((r) => isRelicReleased(r)));
+}
 
 /** 화면에 내보낼 시너지 — 이름·설명을 현재 언어로. */
 export function localizeSynergy(s: SynergySet): SynergySet {
@@ -637,7 +733,7 @@ export function localizeSynergy(s: SynergySet): SynergySet {
  * 유물을 고르는 화면(보상·상점·보스 유물)이 "이걸 고르면 시너지"를 보여 주는 데 쓴다.
  */
 export function synergyHintsFor(relicId: string, owned: string[]): { set: SynergySet; partner: string; complete: boolean }[] {
-  return SYNERGY_SETS.filter((s) => s.relics.includes(relicId)).map((s) => {
+  return releasedSynergies().filter((s) => s.relics.includes(relicId)).map((s) => {
     const partner = s.relics[0] === relicId ? s.relics[1] : s.relics[0];
     return { set: localizeSynergy(s), partner, complete: owned.includes(partner) };
   });
@@ -650,6 +746,11 @@ export function getActiveSynergies(relicIds: string[]): SynergySet[] {
 
 export const RELIC_LIST = Object.values(RELIC_DEFS);
 export const PICKABLE_RELICS = RELIC_LIST.filter((r) => r.rarity !== 'starter' && r.rarity !== 'boss' && r.rarity !== 'elite');
+/** 보상·상점·이벤트에서 나올 수 있는 유물 — 출시 일정으로 아직 안 나온 것은 뺀다. 새 유물은 정의 끝에 붙여서,
+ *  안 나온 단계에서는 예전과 같은 배열(같은 순서)이 나와 같은 시드가 같은 유물을 준다. */
+export function pickableRelics(): RelicDef[] {
+  return PICKABLE_RELICS.filter((r) => isRelicReleased(r.id));
+}
 export const ELITE_RELICS = RELIC_LIST.filter((r) => r.rarity === 'elite');
 export const BOSS_RELICS = RELIC_LIST.filter((r) => r.rarity === 'boss');
 

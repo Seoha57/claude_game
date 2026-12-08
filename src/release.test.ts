@@ -152,7 +152,7 @@ describe('새 업데이트 알림', () => {
     expect(pendingUpdateNews()).toBeNull();
     expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('0');
     setReleaseOverride(1);
-    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [] });
+    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [] });
     markUpdateSeen();
     expect(pendingUpdateNews()).toBeNull();
   });
@@ -244,6 +244,43 @@ describe('10주차 새 적 (2026-12-08)', () => {
       const card = renderTitle().querySelector('.update-news')!;
       expect(card.textContent).toContain(lang === 'ko' ? '새 적 9' : 'New enemies 9');
       expect(card.textContent).toContain(lang === 'ko' ? '엘리트 3' : 'Elite 3');
+    }
+  });
+});
+
+describe('11주차 새 유물·시너지 (2026-12-08)', () => {
+  const stageOf = () => RELEASES.findIndex((r) => r.relics?.includes('phoenix_ash'));
+
+  it('나오기 전에는 보상 풀이 예전 그대로(같은 순서)고 시너지·도감 수에도 안 든다', async () => {
+    const { pickableRelics, PICKABLE_RELICS, SYNERGY_SETS, synergyHintsFor } = await import('./content/relics');
+    const { totalSynergies } = await import('./achievements');
+    const { isRelicUnlocked } = await import('./unlocks');
+    const { RELIC_DEFS } = await import('./content/relics');
+    setReleaseOverride(stageOf() - 1);
+    const scheduled = RELEASES.flatMap((r) => r.relics ?? []);
+    expect(pickableRelics().map((r) => r.id)).toEqual(PICKABLE_RELICS.map((r) => r.id).filter((id) => !scheduled.includes(id)));
+    expect(isRelicUnlocked(RELIC_DEFS.whetstone)).toBe(false);
+    const hidden = SYNERGY_SETS.filter((s) => s.relics.some((r) => scheduled.includes(r))).length;
+    expect(hidden).toBe(5);
+    expect(totalSynergies()).toBe(SYNERGY_SETS.length - hidden);
+    // 기존 유물(피의 약병)을 고를 때 아직 안 나온 짝(흡혈 송곳니)을 귀띔하지 않는다
+    expect(synergyHintsFor('blood_vial', []).map((h) => h.partner)).not.toContain('vampire_fang');
+  });
+
+  it('나온 주부터 풀·시너지에 들어가고, 제목 카드에 새 유물 수·시너지 수가 뜬다', async () => {
+    const { pickableRelics, SYNERGY_SETS } = await import('./content/relics');
+    const { totalSynergies } = await import('./achievements');
+    const { SEEN_STAGE_KEY } = await import('./release');
+    localStorage.setItem(SEEN_STAGE_KEY, String(stageOf() - 1));
+    setReleaseOverride(stageOf());
+    expect(pickableRelics().map((r) => r.id)).toContain('temperance_charm');
+    expect(totalSynergies()).toBe(SYNERGY_SETS.length);
+    const { renderTitle } = await import('./ui/title-ui');
+    for (const lang of ['ko', 'en'] as const) {
+      setLang(lang);
+      const card = renderTitle().querySelector('.update-news')!;
+      expect(card.textContent).toContain(lang === 'ko' ? '새 유물 8' : 'New relics 8');
+      expect(card.textContent).toContain(lang === 'ko' ? '시너지 5' : 'Synergy 5');
     }
   });
 });

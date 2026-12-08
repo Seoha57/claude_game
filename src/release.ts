@@ -24,6 +24,8 @@ export interface ReleaseStep {
   modes?: GameMode[];
   /** 이 주차부터 조우 표에 나오는 적 (도감에도 이때부터 보인다) */
   enemies?: string[];
+  /** 이 주차부터 보상·상점에 나오는 유물. 두 유물이 다 나와야 그 시너지도 나온다 */
+  relics?: string[];
 }
 
 /** RELEASES[0]이 출시(1주차). 뒤로 갈수록 앞의 것에 더해진다. */
@@ -41,6 +43,9 @@ export const RELEASES: ReleaseStep[] = [
   // 10주차(2026-12-08 추가): 직업이 열한 개가 되니 "같은 적을 또 만난다"가 먼저 지겨워진다. 챕터마다 일반 둘·엘리트 하나.
   { enemies: ['bat_swarm', 'powder_goblin', 'bog_witch', 'chain_jailer', 'mimic_chest', 'slime_lord', 'slime_spawn',
     'hex_doll', 'shade_assassin', 'blood_moon_hunter'] },
+  // 11주차(2026-12-08 추가): 새 유물 여덟과 그것을 잇는 시너지 다섯
+  { relics: ['whetstone', 'pocket_watch', 'field_rations', 'vampire_fang', 'chain_link', 'toxic_vial', 'phoenix_ash',
+    'temperance_charm'] },
 ];
 
 export const ALL_CONTENT_KEY = 'dod_all_content';
@@ -127,6 +132,12 @@ export function releasedScheduledEnemies(now = Date.now()): string[] {
   return stepsUpTo(currentStage(now)).flatMap((r) => r.enemies ?? []);
 }
 
+/** 일정에 없는 유물은 처음부터 나온다 */
+export function isRelicReleased(id: string, now = Date.now()): boolean {
+  const i = RELEASES.findIndex((r) => r.relics?.includes(id));
+  return i < 0 || currentStage(now) >= i;
+}
+
 /** 일정에 없는 적은 처음부터 나온다 */
 export function isEnemyReleased(id: string, now = Date.now()): boolean {
   const i = RELEASES.findIndex((r) => r.enemies?.includes(id));
@@ -202,6 +213,7 @@ export interface UpdateNews {
   /** 이번에 새로 열린 등반 범위 (없으면 null) */
   ascension: { from: number; to: number } | null;
   enemies: string[];
+  relics: string[];
 }
 
 function readSeen(): number | null {
@@ -229,6 +241,7 @@ export function pendingUpdateNews(now = Date.now()): UpdateNews | null {
     modes: added.flatMap((r) => r.modes ?? []),
     ascension: newAsc > prevAsc ? { from: prevAsc + 1, to: newAsc } : null,
     enemies: added.flatMap((r) => r.enemies ?? []),
+    relics: added.flatMap((r) => r.relics ?? []),
   };
 }
 

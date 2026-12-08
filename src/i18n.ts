@@ -1663,6 +1663,22 @@ const EN: Record<string, string> = {
   '완벽한 박자': 'Perfect Rhythm',
   '최상위 포식자': 'Apex Hunter',
   '들불': 'Wildfire',
+  // 11주차 유물·시너지 (2026-12-08)
+  '숫돌': 'Whetstone',
+  '회중시계': 'Pocket Watch',
+  '비상식량': 'Field Rations',
+  '흡혈 송곳니': 'Vampire Fang',
+  '사슬 고리': 'Chain Link',
+  '독 약병': 'Toxic Vial',
+  '불사조의 재': 'Phoenix Ash',
+  '절제의 부적': 'Temperance Charm',
+  '피의 잔치': 'Blood Feast',
+  '맹독 연구': 'Venom Study',
+  '불사의 계약': 'Undying Pact',
+  '태엽 장치': 'Clockwork',
+  '흔들림 없는 수비': 'Unshakable Guard',
+  '새 유물': 'New relics',
+  '다시 일어섰다': 'revived',
 
   // 2026-11-30 공용 유물·물약
   '불씨 부적': 'Ember Charm',

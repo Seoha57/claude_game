@@ -222,16 +222,16 @@ describe('유물 시너지 도감·업적 (2026-11-30)', () => {
   });
 
   it('업적 설명의 숫자가 정의와 맞는다', async () => {
-    const { ACHIEVEMENTS, totalEnemies, TOTAL_SYNERGIES } = await import('./achievements');
+    const { ACHIEVEMENTS, totalEnemies, totalSynergies } = await import('./achievements');
     const desc = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)!.description;
     expect(desc('all_classes_win')).toContain('11 캐릭터');
     expect(desc('enemies_all')).toContain(`${totalEnemies()}종`);
-    expect(desc('synergy_all')).toContain(`${TOTAL_SYNERGIES}종`);
+    expect(desc('synergy_all')).toContain(`${totalSynergies()}종`);
   });
 
   it('완성한 시너지를 남기고, 수에 따라 업적이 열린다', async () => {
     const { recordSynergies, getSeenSynergies } = await import('./codex');
-    const { isUnlocked, TOTAL_SYNERGIES } = await import('./achievements');
+    const { isUnlocked, totalSynergies } = await import('./achievements');
     const { SYNERGY_SETS } = await import('./content/relics');
     recordSynergies(['warlord']);
     recordSynergies(['warlord']);
@@ -239,7 +239,7 @@ describe('유물 시너지 도감·업적 (2026-11-30)', () => {
     expect(isUnlocked('synergy_1')).toBe(true);
     expect(isUnlocked('synergy_6')).toBe(false);
     recordSynergies(SYNERGY_SETS.map((s) => s.id));
-    expect(getSeenSynergies().size).toBe(TOTAL_SYNERGIES);
+    expect(getSeenSynergies().size).toBe(totalSynergies());
     expect(isUnlocked('synergy_6')).toBe(true);
     expect(isUnlocked('synergy_all')).toBe(true);
   });

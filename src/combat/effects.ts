@@ -43,6 +43,7 @@ export function dealDamage(
   if (absorbed > 0 && target === state.player) state.flags.playerBlockAbsorbed = (state.flags.playerBlockAbsorbed ?? 0) + absorbed;
   const hpDmg = dmg - absorbed;
   target.hp = Math.max(0, target.hp - hpDmg);
+  if (target === state.player) cheatDeath(state);
 
   // 가시: 공격을 받기만 하면 발동 (블록으로 전부 막혀도 반사됨, STS 동작)
   if (fromAttack) {
@@ -59,6 +60,18 @@ export function dealDamage(
   // Phase transition: if target is an enemy and just crossed half HP, fire onHalfHp
   maybeTriggerPhase(state, target as Partial<Enemy>);
   return hpDmg;
+}
+
+/** 불사조의 재 — 전투마다 한 번, 플레이어 HP가 0이 되면 이만큼으로 일어선다 */
+export const PHOENIX_ASH_HP = 10;
+/** 플레이어 HP가 0이 된 자리마다 부른다 (데미지·중독·부식). 살려 냈으면 true */
+export function cheatDeath(state: CombatState): boolean {
+  const p = state.player;
+  if (p.hp > 0 || state.flags.phoenixUsed || !getRunOrNull()?.player.relics.includes('phoenix_ash')) return false;
+  state.flags.phoenixUsed = true;
+  p.hp = Math.min(p.maxHp, PHOENIX_ASH_HP);
+  state.log.push(logLine(() => `${t('불사조의 재')} → ${t('다시 일어섰다')} (HP ${PHOENIX_ASH_HP})`));
+  return true;
 }
 
 // 적이 HP 절반 이하로 떨어지면 onHalfHp 페이즈 전환을 한 번 발동.
@@ -88,6 +101,8 @@ export function gainBlock(c: { block: number; statuses: any }, base: number): vo
  * 600런 A0에서 2 → 4로 올렸을 때 4.8% → 12.5%.
  */
 const VENOM_FANG_POISON = 5;
+export const CHAIN_LINK_BLOCK = 6;
+export const VAMPIRE_FANG_HEAL = 4;
 
 function applyVenomFang(isFirstAttack: boolean | undefined, target: Enemy, log: Log): void {
   if (!isFirstAttack) return;
@@ -428,9 +443,12 @@ export function applyEnemyStatus(e: Enemy, status: any, amount: number, log: Log
     log(() => `${enemyName(e.defId)} ${t('빙결')} +${allowed} (${t('보스 저항')})`);
     return;
   }
+  // 독 약병 — 카드로 거는 중독에 +2
+  if (status === 'poison' && amount > 0 && getRunOrNull()?.player.relics.includes('toxic_vial')) amount += TOXIC_VIAL_BONUS;
   applyStatus(e, status, amount);
   log(() => `${enemyName(e.defId)} ${statusName(status)} +${amount}`);
 }
+export const TOXIC_VIAL_BONUS = 2;
 
 // 상태이상 적용 시 알맞은 SFX 재생.
 // onSelf=true: 플레이어가 본인에게 (버프), false: 적에게 (디버프)
@@ -488,6 +506,7 @@ export function playCard(
 
   // Snapshot alive enemies before effects for on_kill scaling detection
   const beforeAlive = state.enemies.filter((e) => e.hp > 0).length;
+  const aliveBefore = state.enemies.filter((e) => e.hp > 0);
 
   // ── 원소 공명 (마법사) — 방어 카드 사용 시 드로우 (턴당 1회) ──
   const run = getRunOrNull();
@@ -547,6 +566,12 @@ export function playCard(
     const ac = state.flags.attackCount;
     if (run?.player.relics.includes('gwihon_charm') && ac % 5 === 0) log(() => t('검혼 발동!'));
     if (run?.player.relics.includes('pen_nib') && ac % 10 === 0) log(() => `${t('펜촉')} → ${t('데미지 2배!')}`);
+    // 사슬 고리: 이번 턴 세 번째 공격 카드에 방어도 +6
+    state.flags.attacksThisTurn = (state.flags.attacksThisTurn ?? 0) + 1;
+    if (run?.player.relics.includes('chain_link') && state.flags.attacksThisTurn === 3) {
+      p.block += CHAIN_LINK_BLOCK;
+      log(() => `${t('사슬 고리')} → ${t('방어도')} +${CHAIN_LINK_BLOCK}`);
+    }
     if (run?.player.relics.includes('battle_horn') && ac % 5 === 0) {
       applyStatus(p, 'strength', 1);
       log(() => `${t('전투 나팔')} → ${t('힘')} +1`);
@@ -604,6 +629,14 @@ export function playCard(
       }
     }
   }
+
+  // 흡혈 송곳니 — 이 카드로 쓰러뜨린 적마다 회복 (전투 중에 불려 나온 적은 세지 않는다)
+  const killed = aliveBefore.filter((e) => e.hp <= 0).length;
+  if (killed > 0 && run?.player.relics.includes('vampire_fang') && p.hp > 0) {
+    const heal = Math.min(p.maxHp - p.hp, VAMPIRE_FANG_HEAL * killed);
+    p.hp += heal;
+    if (heal > 0) log(() => `${t('흡혈 송곳니')} → HP +${heal}`);
+  }
 }
 
 // Fire on-exhaust passive effects (powers like 속박 해방, 확산탄, 용의 분노, 인형의 숲)
@@ -635,6 +668,7 @@ function triggerOnExhaust(state: CombatState, log: Log): void {
 // 데미지 카드가 적에 적용되기 직전 호출 (per-hit). 카운터는 playCard에서 per-card로 관리.
 // attackCountOverride: 미리보기용 — 카드를 내면 공격 카운터가 먼저 +1 되므로
 // 그 시점의 값을 넘겨 실제와 같은 보너스를 계산한다.
+export const WHETSTONE_BONUS = 8;
 export function modifyAttackAmount(state: CombatState, base: number, attackCountOverride?: number): number {
   const run = getRunOrNull();
   if (!run) return base;
@@ -643,6 +677,8 @@ export function modifyAttackAmount(state: CombatState, base: number, attackCount
   // 데미지를 주는 스킬·파워 카드가 첫 사용부터 공짜로 보너스를 받는다.
   if (ac <= 0) return base;
   let amount = base;
+  // 숫돌: 전투의 첫 공격 카드 +8
+  if (ac === 1 && run.player.relics.includes('whetstone')) amount += WHETSTONE_BONUS;
   // 검혼: 5번째 공격마다 +6
   if (run.player.relics.includes('gwihon_charm') && ac % 5 === 0) {
     amount += 6;
