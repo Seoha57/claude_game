@@ -2,7 +2,7 @@
 // 획득 여부는 기존 기록(업적/도감/전적/등반)에서 파생하므로 저장은 "선택한 칭호" 하나뿐이다.
 
 import { t } from './i18n';
-import { TOTAL_ENEMIES } from './achievements';
+import { totalEnemies, isUnlocked } from './achievements';
 import { getMastery } from './stats';
 import type { CharacterClass } from './types';
 
@@ -87,7 +87,9 @@ export const TITLES: TitleDef[] = [
   { id: 'conqueror',  get name() { return t('여긴 내 앞마당이야'); },  emoji: '🔥', get condition() { return t('업적 15개'); },       check: () => readAchCount() >= 15 },
   { id: 'legend',     get name() { return t('이름은 남는다'); },  emoji: '👑', get condition() { return t('업적 22개'); },       check: () => readAchCount() >= 22 },
   { id: 'hunter',     get name() { return t('다음은 누구지?'); },       emoji: '🏹', get condition() { return t('적 30종 처치'); },    check: () => readCodex().enemies >= 30 },
-  { id: 'naturalist', get name() { return t('안 만나본 놈이 없다'); },     emoji: '📕', get condition() { return t('적 {n}종 처치').replace('{n}', String(TOTAL_ENEMIES)); }, check: () => readCodex().enemies >= TOTAL_ENEMIES },
+  { id: 'naturalist', get name() { return t('안 만나본 놈이 없다'); },     emoji: '📕', get condition() { return t('적 {n}종 처치').replace('{n}', String(totalEnemies())); },
+    // 새 주차에 적이 늘어도 이미 단 칭호는 빼앗지 않는다
+    check: () => readCodex().enemies >= totalEnemies() || isUnlocked('enemies_all') },
   { id: 'collector',  get name() { return t('이거 다 내 거야'); },       emoji: '💎', get condition() { return t('카드·유물 93종'); },  check: () => { const c = readCodex(); return c.cards + c.relics >= 93; } },
   { id: 'ace',        get name() { return t('나보다 잘하는 놈 있나?'); },       emoji: '🥇', get condition() { return t('숙련도 Lv.5 달성'); }, check: () => masteryLevels().some((l) => l >= 5) },
   { id: 'allrounder', get name() { return t('뭘 줘도 한다'); },  emoji: '🎭', get condition() { return t('전 캐릭터 Lv.3'); },  check: () => masteryLevels().every((l) => l >= 3) },

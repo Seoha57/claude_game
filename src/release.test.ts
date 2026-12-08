@@ -152,7 +152,7 @@ describe('새 업데이트 알림', () => {
     expect(pendingUpdateNews()).toBeNull();
     expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('0');
     setReleaseOverride(1);
-    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 } });
+    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [] });
     markUpdateSeen();
     expect(pendingUpdateNews()).toBeNull();
   });
@@ -206,5 +206,44 @@ describe('새 업데이트 알림', () => {
     localStorage.setItem('dod_stats', JSON.stringify({ version: 1, totalWins: 0, totalLosses: 4, perCharacter: { swordmaster: { runs: 3 }, gunner: { runs: 1 } } }));
     root = renderCharacterSelect(1, 0);
     expect(root.querySelector('.cs-item[data-class="gunner"] .cs-new')).toBeNull();
+  });
+});
+
+describe('10주차 새 적 (2026-12-08)', () => {
+  const stageOf = () => RELEASES.findIndex((r) => r.enemies?.includes('bog_witch'));
+
+  it('나오기 전에는 조우 표가 예전 그대로(같은 배열)고, 도감 완성 수에도 안 든다', async () => {
+    const { releasedEncounters, isEnemyReleased } = await import('./release');
+    const { NORMAL_ENCOUNTERS, ELITE_ENCOUNTERS, ENEMY_DEFS } = await import('./content/enemies');
+    const { totalEnemies } = await import('./achievements');
+    const { endlessEncounterTable } = await import('./run/rules');
+    setReleaseOverride(stageOf() - 1);
+    expect(isEnemyReleased('bog_witch')).toBe(false);
+    expect(isEnemyReleased('jaw_worm')).toBe(true);
+    const normal = releasedEncounters(NORMAL_ENCOUNTERS);
+    expect(normal.flat()).not.toContain('bat_swarm');
+    expect(releasedEncounters(ELITE_ENCOUNTERS).flat()).not.toContain('bog_witch');
+    for (let w = 1; w <= 40; w++) expect(endlessEncounterTable(w).flat()).not.toContain('slime_lord');
+    const scheduled = RELEASES.flatMap((r) => r.enemies ?? []);
+    expect(totalEnemies()).toBe(Object.keys(ENEMY_DEFS).length - scheduled.length);
+  });
+
+  it('나온 주부터 조우 표·도감에 들어가고, 제목 카드에 새 적 수·엘리트 수가 뜬다', async () => {
+    const { releasedEncounters, SEEN_STAGE_KEY, pendingUpdateNews } = await import('./release');
+    const { ELITE_ENCOUNTERS } = await import('./content/enemies');
+    const { totalEnemies } = await import('./achievements');
+    localStorage.setItem(SEEN_STAGE_KEY, String(stageOf() - 1));
+    setReleaseOverride(stageOf());
+    expect(releasedEncounters(ELITE_ENCOUNTERS)).toBe(ELITE_ENCOUNTERS);
+    const { ENEMY_DEFS } = await import('./content/enemies');
+    expect(totalEnemies()).toBe(Object.keys(ENEMY_DEFS).length);
+    expect(pendingUpdateNews()!.enemies).toContain('blood_moon_hunter');
+    const { renderTitle } = await import('./ui/title-ui');
+    for (const lang of ['ko', 'en'] as const) {
+      setLang(lang);
+      const card = renderTitle().querySelector('.update-news')!;
+      expect(card.textContent).toContain(lang === 'ko' ? '새 적 9' : 'New enemies 9');
+      expect(card.textContent).toContain(lang === 'ko' ? '엘리트 3' : 'Elite 3');
+    }
   });
 });

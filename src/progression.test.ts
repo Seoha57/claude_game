@@ -216,16 +216,16 @@ describe('덱 구성 규칙', () => {
 
 describe('유물 시너지 도감·업적 (2026-11-30)', () => {
   it('도감의 적 수 상수가 실제 적 수와 같다 (적을 추가하면 같이 바꾼다)', async () => {
-    const { TOTAL_ENEMIES } = await import('./achievements');
+    const { totalEnemies } = await import('./achievements');
     const { ENEMY_DEFS } = await import('./content/enemies');
-    expect(TOTAL_ENEMIES).toBe(Object.keys(ENEMY_DEFS).length);
+    expect(totalEnemies()).toBe(Object.keys(ENEMY_DEFS).length);
   });
 
   it('업적 설명의 숫자가 정의와 맞는다', async () => {
-    const { ACHIEVEMENTS, TOTAL_ENEMIES, TOTAL_SYNERGIES } = await import('./achievements');
+    const { ACHIEVEMENTS, totalEnemies, TOTAL_SYNERGIES } = await import('./achievements');
     const desc = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)!.description;
     expect(desc('all_classes_win')).toContain('11 캐릭터');
-    expect(desc('enemies_all')).toContain(`${TOTAL_ENEMIES}종`);
+    expect(desc('enemies_all')).toContain(`${totalEnemies()}종`);
     expect(desc('synergy_all')).toContain(`${TOTAL_SYNERGIES}종`);
   });
 

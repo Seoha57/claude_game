@@ -5,6 +5,8 @@ import { getUnlockedMax } from '../ascension';
 import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased, pendingUpdateNews, markUpdateSeen, type UpdateNews } from '../release';
 import { isClassUnlocked, classLockText } from '../class-unlocks';
 import { CHARACTER_SVG, CHAR_NAMES } from './art';
+import { ENEMY_SVG } from './art-enemies';
+import { ENEMY_INDEX, SUMMONED_BY } from '../content/enemies';
 import { isModeUnlocked, modeLockText, modeName } from '../mode-unlocks';
 import { cachedAccount } from '../account';
 import { openAccount } from './account-ui';
@@ -71,6 +73,17 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
     const { from, to } = news.ascension;
     card.appendChild(el('div', { class: 'update-news-row' },
       el('span', { class: 'update-news-label' }, `${t('등반 난이도')} `, el('b', {}, from === to ? `A${from}` : `A${from}~A${to}`))));
+  }
+  // 새 적은 조우 표에 나오는 것만 센다 (점액 새끼처럼 불려 나오는 것은 뺀다)
+  const foes = news.enemies.filter((id) => !SUMMONED_BY[id]);
+  if (foes.length) {
+    const elites = foes.filter((id) => ENEMY_INDEX[id]?.kind === 'elite').length;
+    const art = el('span', { class: 'update-news-foes' });
+    art.innerHTML = foes.map((id) => ENEMY_SVG[id] ?? '').join('');
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('새 적')} `, el('b', {}, String(foes.length))),
+      el('span', { class: 'update-news-sub' }, elites ? `${t('엘리트')} ${elites}` : '')));
+    card.appendChild(art);
   }
   card.appendChild(el('button', { class: 'update-news-ok', onClick: onClose }, t('확인')));
   return card;

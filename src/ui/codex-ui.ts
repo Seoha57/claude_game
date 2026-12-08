@@ -5,7 +5,8 @@ import { CARD_DEFS, cardDef } from '../content/cards';
 import { RELIC_DEFS, SYNERGY_SETS, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
 import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex } from '../codex';
 import { RELIC_SVG } from './art-relics';
-import { ENEMY_DEFS, ENEMY_INDEX } from '../content/enemies';
+import { ENEMY_DEFS, ENEMY_INDEX, enemyName } from '../content/enemies';
+import { isEnemyReleased } from '../release';
 import { isCurseLike } from './deck-overlay';
 import type { CardDef, RelicDef, EnemyDef } from '../types';
 import { isCardUnlocked, isRelicUnlocked, cardUnlockReq, relicUnlockReq, reqLabel } from '../unlocks';
@@ -270,7 +271,7 @@ export function renderCodex(): HTMLElement {
     const sorted = [...filtered].sort((a, b) => {
       const r = (rarityOrder[a.rarity] ?? 9) - (rarityOrder[b.rarity] ?? 9);
       if (r !== 0) return r;
-      return a.name.localeCompare(b.name);
+      return enemyName(a.id).localeCompare(enemyName(b.id));
     });
 
     const grid = el('div', { class: 'codex-relic-grid' });
@@ -317,7 +318,8 @@ export function renderCodex(): HTMLElement {
 
   const appendEnemiesTab = () => {
     const kills = getEnemyKills();
-    let entries = Object.values(ENEMY_DEFS);
+    // 아직 안 나온 주차의 적은 도감에도 없다 (src/release.ts RELEASES의 enemies)
+    let entries = Object.values(ENEMY_DEFS).filter((e) => isEnemyReleased(e.id));
 
     const chapterRow = el('div', { class: 'codex-filter-row' });
     const chapters: { key: ChapterFilter; label: string }[] = [
@@ -340,7 +342,7 @@ export function renderCodex(): HTMLElement {
     }
     if (searchText) {
       const q = searchText.toLowerCase();
-      entries = entries.filter((e) => e.name.toLowerCase().includes(q));
+      entries = entries.filter((e) => enemyName(e.id).toLowerCase().includes(q));
     }
 
     const killedCount = entries.filter((e) => (kills[e.id] ?? 0) > 0).length;
@@ -387,7 +389,7 @@ function renderEnemySlot(def: EnemyDef, killCount: number): HTMLElement {
     );
   }
   return el('div', { class: cls },
-    el('div', { class: 'codex-relic-name' }, def.name),
+    el('div', { class: 'codex-relic-name' }, enemyName(def.id)),
     el('div', { class: 'codex-relic-desc', style: { whiteSpace: 'pre-line' } },
       `HP ${def.hpRange[0]}~${def.hpRange[1]}\n${t('처치')} ×${killCount}`),
     el('div', { class: 'codex-relic-rarity', style: { color: kindColor } }, `${kindLabel} ${chapterLabel}`),

@@ -95,7 +95,14 @@ describe('가장 어려운 프레임도 열 수 있다', () => {
   });
 
   it('신화: 모든 적이 어느 전투 조우표에 있다 (도감 완성 업적)', async () => {
-    const { ENEMY_DEFS, ENEMY_INDEX } = await import('./content/enemies');
+    const { ENEMY_DEFS, ENEMY_INDEX, SUMMONED_BY, EASY_ENCOUNTERS, NORMAL_ENCOUNTERS, ELITE_ENCOUNTERS, BOSS_ENCOUNTERS,
+      CH2_NORMAL_ENCOUNTERS, CH2_ELITE_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_NORMAL_ENCOUNTERS, CH3_ELITE_ENCOUNTERS,
+      CH3_BOSS_ENCOUNTERS, CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS } = await import('./content/enemies');
+    const inTables = new Set([EASY_ENCOUNTERS, NORMAL_ENCOUNTERS, ELITE_ENCOUNTERS, BOSS_ENCOUNTERS, CH2_NORMAL_ENCOUNTERS,
+      CH2_ELITE_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_NORMAL_ENCOUNTERS, CH3_ELITE_ENCOUNTERS, CH3_BOSS_ENCOUNTERS,
+      CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS].flat(2));
+    // 조우 표에 있거나, 표에 있는 적이 불러낸다
+    expect(Object.keys(ENEMY_DEFS).filter((id) => !inTables.has(id) && !inTables.has(SUMMONED_BY[id]))).toEqual([]);
     expect(Object.keys(ENEMY_DEFS).filter((id) => ENEMY_INDEX[id].chapter === 0)).toEqual([]);
   });
 });

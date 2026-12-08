@@ -1,5 +1,6 @@
 import { t } from '../i18n';
-import type { EnemyDef, Intent } from '../types';
+import type { CombatState, Enemy, EnemyDef, Intent } from '../types';
+import { spawnEnemy } from '../combat/combat';
 import { dealDamage, gainBlock } from '../combat/effects';
 import { applyStatus, getStatus } from '../combat/statuses';
 import { logLine } from '../combat/log';
@@ -29,6 +30,26 @@ function wPick(rng: () => number, options: [Intent, number][]): Intent {
     if (roll <= 0) return val;
   }
   return options[options.length - 1][0];
+}
+
+
+/** 예고한 공격을 그대로 친다 (damage × hits) */
+function hitPlayer(state: CombatState, self: Enemy): void {
+  const it = self.intent;
+  if (!it.damage) return;
+  for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
+}
+
+/** 화약 고블린 폭발 데미지 (도화선 3턴 뒤) */
+export const POWDER_GOBLIN_BLAST = 30;
+
+/** 저주 카드를 이번 전투의 버린 카드 더미에만 넣는다 — 덱에는 남지 않는다 */
+function curseToDiscard(state: CombatState, defId: 'wound' | 'decay', n: number): void {
+  for (let i = 0; i < n; i++) {
+    state.player.discard.push({ uid: `${defId}-${state.turn}-${Math.floor(state.rng() * 1e9)}`, defId });
+  }
+  const name = defId === 'wound' ? '상처' : '부식';
+  state.log.push(logLine(() => t(`${name} ${n}장이 버린 카드 더미에 섞였다`)));
 }
 
 export const ENEMY_DEFS: Record<string, EnemyDef> = {
@@ -1696,6 +1717,207 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
     },
   },
+
+  // ─────────────────────────────────────────────────────────
+  // 10주차 새 적 (2026-12-08). 출시 일정은 src/release.ts RELEASES의 enemies.
+  // 넣기 전후 (sim:level 2000판, 시드 8400000, 열한 직업 평균): A0 52.1→52.4%, A5 32.4→32.2%, A10 9.6→9.6%.
+  // 직업별로 ±1.5%p 안(격투가 A0만 53.3→50.3, A5·A10은 -1·0이라 잡음으로 본다).
+  // 사망 원인 (tools/killer-sim.ts 300판×11, A0, 시드 8500000): 혈월 사냥꾼 0.5%, 늪 마녀·점액 군주 0.1%씩 —
+  // 기존 챕터 엘리트(꿈틀대는 덩어리 2.5%, 거대 골렘 0.7%) 범위. 죽음은 여전히 보스가 85%다.
+  // 출시 전 단계(SIM_STAGE=0)로 재면 검사 A0이 51.4%로 넣기 전과 똑같다 — 조우 표가 그대로다.
+  // ─────────────────────────────────────────────────────────
+
+  // 챕터 1 — 둘·셋이 떼로 나온다. 하나하나는 약하고 광역기가 빛난다.
+  bat_swarm: {
+    id: 'bat_swarm',
+    name: '박쥐 떼',
+    hpRange: [14, 17],
+    decideIntent(_state, _self, turn) {
+      return turn % 2 === 0 ? attack(3, 2) : attack(5, 1);
+    },
+    act(state, self) {
+      hitPlayer(state, self);
+    },
+  },
+
+  // 챕터 1 — 세 턴 뒤 스스로 터진다. 그 전에 잡거나 크게 막는다.
+  powder_goblin: {
+    id: 'powder_goblin',
+    name: '화약 고블린',
+    hpRange: [24, 28],
+    decideIntent(_state, _self, turn) {
+      if (turn < 3) return { kind: 'buff', label: `도화선 ${3 - turn}` };
+      return { kind: 'attack', damage: POWDER_GOBLIN_BLAST, hits: 1, label: `폭발 ${POWDER_GOBLIN_BLAST}` };
+    },
+    act(state, self) {
+      if (self.intent.kind !== 'attack') return;
+      hitPlayer(state, self);
+      self.hp = 0;
+      state.log.push(logLine(() => t('화약 고블린이 터졌다!')));
+    },
+  },
+
+  // 챕터 1 엘리트 — 중독과 상처로 오래 끄는 싸움을 벌을 준다.
+  bog_witch: {
+    id: 'bog_witch',
+    name: '늪 마녀',
+    hpRange: [74, 80],
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'debuff', label: '중독 +4' };
+      const i = (turn - 1) % 3;
+      if (i === 0) return { kind: 'attack', damage: 10, hits: 1, label: '10 + 상처 1장' };
+      if (i === 1) return attack(6, 2);
+      return { kind: 'block', block: 12, label: '방어 12 + 중독 +3' };
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (self.turn === 0) { applyStatus(state.player, 'poison', 4); return; }
+      if (it.kind === 'block') { gainBlock(self, 12); applyStatus(state.player, 'poison', 3); return; }
+      hitPlayer(state, self);
+      if (it.label?.includes('상처')) curseToDiscard(state, 'wound', 1);
+    },
+    onHalfHp(_state, self) {
+      applyStatus(self, 'strength', 2);
+      return '늪이 끓어오른다 — 힘 +2';
+    },
+  },
+
+  // 챕터 2 — 쇠약으로 방어도를 깎아 놓고 세게 친다. 방어로 버티는 덱의 적.
+  chain_jailer: {
+    id: 'chain_jailer',
+    name: '사슬 간수',
+    hpRange: [56, 62],
+    decideIntent(_state, _self, turn) {
+      const i = turn % 3;
+      if (i === 0) return { kind: 'block', block: 8, label: '방어 8 + 쇠약 +2' };
+      if (i === 1) return attack(14, 1);
+      return attack(6, 2);
+    },
+    act(state, self) {
+      if (self.intent.kind === 'block') { gainBlock(self, 8); applyStatus(state.player, 'frail', 2); return; }
+      hitPlayer(state, self);
+    },
+  },
+
+  // 챕터 2 — 첫 턴은 숨어 있다가 턴마다 더 세게 문다. 빨리 잡아야 한다.
+  mimic_chest: {
+    id: 'mimic_chest',
+    name: '상자 미믹',
+    hpRange: [52, 58],
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'block', block: 14, label: '잠복: 방어 14' };
+      return attack(Math.min(24, 9 + (turn - 1) * 3), 1);
+    },
+    act(state, self) {
+      if (self.intent.kind === 'block') { gainBlock(self, 14); return; }
+      hitPlayer(state, self);
+    },
+  },
+
+  // 챕터 2 엘리트 — 반피가 되면 새끼 둘로 갈라진다(적은 셋까지).
+  slime_lord: {
+    id: 'slime_lord',
+    name: '점액 군주',
+    hpRange: [112, 120],
+    decideIntent(_state, _self, turn) {
+      const i = turn % 3;
+      if (i === 0) return attack(13, 1);
+      if (i === 1) return { kind: 'attack', damage: 7, hits: 1, label: '7 + 상처 2장' };
+      return { kind: 'buff', label: '힘 +2, 방어 10' };
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'buff') { applyStatus(self, 'strength', 2); gainBlock(self, 10); return; }
+      hitPlayer(state, self);
+      if (it.label?.includes('상처')) curseToDiscard(state, 'wound', 2);
+    },
+    onHalfHp(state) {
+      for (let n = 0; n < 2 && state.enemies.filter((e) => e.hp > 0).length < 3; n++) {
+        const e = spawnEnemy('slime_spawn', state.rng);
+        e.intent = ENEMY_DEFS.slime_spawn.decideIntent(state, e, 0);
+        state.enemies.push(e);
+      }
+      return '점액 군주가 갈라진다!';
+    },
+  },
+  // 점액 군주가 낳는 새끼 (조우 표에는 없다)
+  slime_spawn: {
+    id: 'slime_spawn',
+    name: '점액 새끼',
+    hpRange: [16, 20],
+    decideIntent(_state, _self, turn) {
+      return turn % 2 === 0 ? attack(5, 1) : { kind: 'debuff', label: '약화 +1' };
+    },
+    act(state, self) {
+      if (self.intent.kind === 'debuff') { applyStatus(state.player, 'weak', 1); return; }
+      hitPlayer(state, self);
+    },
+  },
+
+  // 챕터 3 — 약화·쇠약을 번갈아 걸고 부식 저주를 섞는다.
+  hex_doll: {
+    id: 'hex_doll',
+    name: '저주 인형',
+    hpRange: [40, 46],
+    decideIntent(_state, _self, turn) {
+      const i = turn % 4;
+      if (i === 0) return { kind: 'attack', damage: 7, hits: 1, label: '7 + 약화 +1' };
+      if (i === 1) return { kind: 'attack', damage: 7, hits: 1, label: '7 + 쇠약 +1' };
+      if (i === 2) return { kind: 'debuff', label: '저주: 부식 1장' };
+      return attack(11, 1);
+    },
+    act(state, self) {
+      const i = self.turn % 4;
+      if (i === 2) { curseToDiscard(state, 'decay', 1); return; }
+      hitPlayer(state, self);
+      if (i === 0) applyStatus(state.player, 'weak', 1);
+      if (i === 1) applyStatus(state.player, 'frail', 1);
+    },
+  },
+
+  // 챕터 3 — 숨어서 방어를 두르고, 나와서 여러 번 벤다.
+  shade_assassin: {
+    id: 'shade_assassin',
+    name: '그림자 암살자',
+    hpRange: [48, 54],
+    decideIntent(_state, _self, turn) {
+      if (turn === 0) return { kind: 'block', block: 18, label: '은신: 방어 18' };
+      const i = (turn - 1) % 3;
+      if (i === 0) return attack(6, 3);
+      if (i === 1) return { kind: 'block', block: 12, label: '은신: 방어 12, 힘 +2' };
+      return attack(16, 1);
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'block') {
+        gainBlock(self, it.block ?? 0);
+        if (self.turn > 0) applyStatus(self, 'strength', 2);
+        return;
+      }
+      hitPlayer(state, self);
+    },
+  },
+
+  // 챕터 3 엘리트 — 표식(취약) → 연타 → 처형. 처형 턴을 보고 막는다.
+  blood_moon_hunter: {
+    id: 'blood_moon_hunter',
+    name: '혈월 사냥꾼',
+    hpRange: [150, 162],
+    decideIntent(_state, _self, turn) {
+      const i = turn % 3;
+      if (i === 0) return { kind: 'debuff', label: '표식: 취약 +2, 방어 12' };
+      if (i === 1) return attack(9, 2);
+      return { kind: 'attack', damage: 28, hits: 1, label: '처형 28' };
+    },
+    act(state, self) {
+      if (self.intent.kind === 'debuff') { applyStatus(state.player, 'vulnerable', 2); gainBlock(self, 12); return; }
+      hitPlayer(state, self);
+    },
+    onHalfHp(_state, self) {
+      applyStatus(self, 'strength', 3);
+      return '혈월이 떠오른다 — 힘 +3';
+    },
+  },
 };
 
 // ── Encounter tables ──
@@ -1710,6 +1932,8 @@ export const EASY_ENCOUNTERS: string[][] = [
   ['flame_wisp', 'flame_wisp'],
   ['poison_spider'],
   ['poison_spider', 'fungi_beast'],
+  // 10주차
+  ['bat_swarm', 'bat_swarm'],
 ];
 
 export const NORMAL_ENCOUNTERS: string[][] = [
@@ -1726,6 +1950,10 @@ export const NORMAL_ENCOUNTERS: string[][] = [
   ['charging_boar', 'flame_wisp'],
   ['poison_spider', 'wandering_swordsman'],
   ['poison_spider', 'jaw_worm'],
+  // 10주차
+  ['bat_swarm', 'bat_swarm', 'bat_swarm'],
+  ['powder_goblin', 'jaw_worm'],
+  ['powder_goblin', 'cultist'],
 ];
 
 export const ELITE_ENCOUNTERS: string[][] = [
@@ -1733,6 +1961,7 @@ export const ELITE_ENCOUNTERS: string[][] = [
   ['sentinel', 'sentinel'],
   ['frenzy_gremlin'],
   ['forest_spirit'],
+  ['bog_witch'],
 ];
 
 export const BOSS_ENCOUNTERS: string[][] = [['hexaghost'], ['mad_butcher'], ['obsidian_golem'], ['goblin_king']];
@@ -1757,6 +1986,11 @@ export const CH2_NORMAL_ENCOUNTERS: string[][] = [
   ['vampiric_bat'],
   ['vampiric_bat', 'blue_slaver'],
   ['vampiric_bat', 'curse_priest'],
+  // 10주차
+  ['chain_jailer'],
+  ['chain_jailer', 'shield_gremlin'],
+  ['mimic_chest'],
+  ['mimic_chest', 'curse_priest'],
 ];
 
 export const CH2_ELITE_ENCOUNTERS: string[][] = [
@@ -1767,6 +2001,7 @@ export const CH2_ELITE_ENCOUNTERS: string[][] = [
   ['heavy_armored'],
   ['heavy_armored', 'arcane_scholar'],
   ['dimension_sorcerer'],
+  ['slime_lord'],
 ];
 
 export const CH2_BOSS_ENCOUNTERS: string[][] = [['the_collector'], ['karnak_runemaster'], ['sirocco_phantom'], ['mirror_queen']];
@@ -1789,6 +2024,11 @@ export const CH3_NORMAL_ENCOUNTERS: string[][] = [
   ['exorcist_hunter', 'corrupted_beast'],
   ['mirror_knight'],
   ['mirror_knight', 'dark_slime'],
+  // 10주차
+  ['hex_doll', 'dark_knight'],
+  ['hex_doll', 'looter'],
+  ['shade_assassin'],
+  ['shade_assassin', 'dark_slime'],
 ];
 
 export const CH3_ELITE_ENCOUNTERS: string[][] = [
@@ -1797,6 +2037,7 @@ export const CH3_ELITE_ENCOUNTERS: string[][] = [
   ['dragonling'],
   ['dragonling', 'corrupted_beast'],
   ['titan_golem'],
+  ['blood_moon_hunter'],
 ];
 
 export const CH3_BOSS_ENCOUNTERS: string[][] = [['void_heart'], ['death_apostle'], ['isaris_overlord'], ['plague_doctor']];
@@ -1835,6 +2076,9 @@ export function pickEncounter(rng: () => number, table: string[][]): string[] {
 }
 
 
+/** 조우 표에는 없고 전투 중에 불려 나오는 적 → 부르는 적. 도감 완성에 들어가므로 부르는 적이 표에 있어야 한다. */
+export const SUMMONED_BY: Record<string, string> = { slime_spawn: 'slime_lord' };
+
 // ── 도감용 색인: 적 id → 등장 챕터 / 종류 ──
 export type EnemyKind = 'normal' | 'elite' | 'boss';
 
@@ -1861,6 +2105,10 @@ export const ENEMY_INDEX: Record<string, { chapter: number; kind: EnemyKind }> =
         if (!index[id]) index[id] = { chapter, kind };
       }
     }
+  }
+  // 다른 적이 불러내는 적은 부르는 적의 챕터에 둔다
+  for (const [id, parent] of Object.entries(SUMMONED_BY)) {
+    if (!index[id] && index[parent]) index[id] = { chapter: index[parent].chapter, kind: 'normal' };
   }
   // 조우 테이블에 없는 적(소환수 등)은 보스 플래그로만 분류
   for (const [id, def] of Object.entries(ENEMY_DEFS)) {

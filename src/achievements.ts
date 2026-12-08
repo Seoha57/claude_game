@@ -3,15 +3,20 @@ import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
 import { t } from './i18n';
 import { SYNERGY_SETS } from './content/relics';
+import { releasedScheduledEnemies } from './release';
 
 export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight'];
 
 /**
- * 적 도감 전체 수. content/enemies를 여기서 불러오면 순환 import(achievements →
+ * 출시 때부터 있던 적 수. content/enemies를 여기서 불러오면 순환 import(achievements →
  * enemies → combat/effects → achievements)라 상수로 둔다 — 적을 추가하면 바꾼다.
- * progression.test가 ENEMY_DEFS 수와 같은지 본다.
+ * 주차마다 여는 적(release.ts RELEASES의 enemies)은 totalEnemies()가 그 주차부터 더한다 —
+ * 안 나온 적까지 세면 그 주차 전에는 도감 완성을 못 한다.
+ * progression.test가 다 연 상태에서 ENEMY_DEFS 수와 같은지 본다.
  */
-export const TOTAL_ENEMIES = 61;
+const BASE_ENEMIES = 61;
+/** 지금 잡을 수 있는 적 도감 전체 수 */
+export function totalEnemies(): number { return BASE_ENEMIES + releasedScheduledEnemies().length; }
 /** 시너지 세트 수 (relics.ts는 순환이 없어 바로 센다). */
 export const TOTAL_SYNERGIES = SYNERGY_SETS.length;
 
@@ -85,7 +90,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'synergy_1',   get title() { return t('첫 조합'); },     get description() { return t('유물 시너지를 처음 완성.'); },  emoji: '⚡', category: 'collection' },
   { id: 'synergy_6',   get title() { return t('조합의 달인'); }, get description() { return tn('유물 시너지 {n}종 완성.', 6); }, emoji: '🔗', category: 'collection' },
   { id: 'synergy_all', get title() { return t('완벽한 조합'); }, get description() { return tn('모든 유물 시너지 {n}종 완성.', TOTAL_SYNERGIES); }, emoji: '🌟', category: 'collection' },
-  { id: 'enemies_all', get title() { return t('도감 완성'); },   get description() { return tn('모든 적 {n}종 처치.', TOTAL_ENEMIES); }, emoji: '📕', category: 'collection' },
+  { id: 'enemies_all', get title() { return t('도감 완성'); },   get description() { return tn('모든 적 {n}종 처치.', totalEnemies()); }, emoji: '📕', category: 'collection' },
 ];
 
 interface AchData {
@@ -273,7 +278,7 @@ export function reconcileAchievements(): void {
   if (codex.relics >= 30 && !d.unlocked.includes('relics_30')) { d.unlocked.push('relics_30'); changed = true; }
   if (codex.enemies >= 15 && !d.unlocked.includes('enemies_15')) { d.unlocked.push('enemies_15'); changed = true; }
   if (codex.enemies >= 30 && !d.unlocked.includes('enemies_30')) { d.unlocked.push('enemies_30'); changed = true; }
-  if (codex.enemies >= TOTAL_ENEMIES && !d.unlocked.includes('enemies_all')) { d.unlocked.push('enemies_all'); changed = true; }
+  if (codex.enemies >= totalEnemies() && !d.unlocked.includes('enemies_all')) { d.unlocked.push('enemies_all'); changed = true; }
   if (codex.synergies >= 1 && !d.unlocked.includes('synergy_1')) { d.unlocked.push('synergy_1'); changed = true; }
   if (codex.synergies >= 6 && !d.unlocked.includes('synergy_6')) { d.unlocked.push('synergy_6'); changed = true; }
   if (codex.synergies >= TOTAL_SYNERGIES && !d.unlocked.includes('synergy_all')) { d.unlocked.push('synergy_all'); changed = true; }
@@ -359,7 +364,7 @@ export function checkCodexRelics(count: number): void {
 export function checkCodexEnemies(count: number): void {
   if (count >= 15) unlockId('enemies_15');
   if (count >= 30) unlockId('enemies_30');
-  if (count >= TOTAL_ENEMIES) unlockId('enemies_all');
+  if (count >= totalEnemies()) unlockId('enemies_all');
 }
 
 export function checkCodexSynergies(count: number): void {

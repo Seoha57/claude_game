@@ -22,6 +22,8 @@ export interface ReleaseStep {
   /** 이 주차부터 고를 수 있는 가장 높은 등반 */
   maxAscension?: number;
   modes?: GameMode[];
+  /** 이 주차부터 조우 표에 나오는 적 (도감에도 이때부터 보인다) */
+  enemies?: string[];
 }
 
 /** RELEASES[0]이 출시(1주차). 뒤로 갈수록 앞의 것에 더해진다. */
@@ -36,6 +38,9 @@ export const RELEASES: ReleaseStep[] = [
   { classes: ['blood_mage'] },
   // 9주차(2026-12-08 추가): 8주차까지는 출시 전에 만든 것을 여는 일정이고, 방패기사가 첫 새 콘텐츠다.
   { classes: ['knight'] },
+  // 10주차(2026-12-08 추가): 직업이 열한 개가 되니 "같은 적을 또 만난다"가 먼저 지겨워진다. 챕터마다 일반 둘·엘리트 하나.
+  { enemies: ['bat_swarm', 'powder_goblin', 'bog_witch', 'chain_jailer', 'mimic_chest', 'slime_lord', 'slime_spawn',
+    'hex_doll', 'shade_assassin', 'blood_moon_hunter'] },
 ];
 
 export const ALL_CONTENT_KEY = 'dod_all_content';
@@ -117,6 +122,24 @@ export function isModeReleased(mode: GameMode, now = Date.now()): boolean {
   return currentStage(now) >= stageOfMode(mode);
 }
 
+/** 주차 일정으로 지금까지 열린 적 (출시 때부터 있던 적은 빼고) */
+export function releasedScheduledEnemies(now = Date.now()): string[] {
+  return stepsUpTo(currentStage(now)).flatMap((r) => r.enemies ?? []);
+}
+
+/** 일정에 없는 적은 처음부터 나온다 */
+export function isEnemyReleased(id: string, now = Date.now()): boolean {
+  const i = RELEASES.findIndex((r) => r.enemies?.includes(id));
+  return i < 0 || currentStage(now) >= i;
+}
+
+/** 조우 표에서 아직 안 나온 적이 낀 조합을 뺀다. 안 나온 적이 없으면 표를 그대로 돌려준다 —
+ *  그래야 출시 전 단계에서 같은 시드가 예전과 같은 전투를 낸다. */
+export function releasedEncounters(table: string[][], now = Date.now()): string[][] {
+  const out = table.filter((ids) => ids.every((id) => isEnemyReleased(id, now)));
+  return out.length === table.length ? table : out;
+}
+
 /** 지금 고를 수 있는 가장 높은 등반 */
 export function releasedMaxAscension(now = Date.now()): number {
   let m = 0;
@@ -178,6 +201,7 @@ export interface UpdateNews {
   modes: GameMode[];
   /** 이번에 새로 열린 등반 범위 (없으면 null) */
   ascension: { from: number; to: number } | null;
+  enemies: string[];
 }
 
 function readSeen(): number | null {
@@ -204,6 +228,7 @@ export function pendingUpdateNews(now = Date.now()): UpdateNews | null {
     classes: added.flatMap((r) => r.classes ?? []),
     modes: added.flatMap((r) => r.modes ?? []),
     ascension: newAsc > prevAsc ? { from: prevAsc + 1, to: newAsc } : null,
+    enemies: added.flatMap((r) => r.enemies ?? []),
   };
 }
 

@@ -7,6 +7,7 @@
 //
 // 규칙만 둔다. 도감 기록·효과음·리렌더 같은 부수효과는 UI 쪽에 남겨둔다.
 
+import { releasedEncounters } from '../release';
 import {
   COMMON_CARDS, UNCOMMON_CARDS, RARE_CARDS,
   GUNNER_COMMON_CARDS, GUNNER_UNCOMMON_CARDS, GUNNER_RARE_CARDS,
@@ -219,7 +220,7 @@ export function encounterFor(run: RunState, node: MapNode): string[] {
   else if (node.kind === 'boss')
     table = ch === 4 ? CH4_BOSS_ENCOUNTERS : ch === 3 ? CH3_BOSS_ENCOUNTERS : ch === 2 ? CH2_BOSS_ENCOUNTERS : BOSS_ENCOUNTERS;
   else if (ch === 1 && node.y <= 3) table = EASY_ENCOUNTERS;
-  return pickEncounter(rng, table);
+  return pickEncounter(rng, releasedEncounters(table));
 }
 
 /** 전투 시드 — 같은 노드를 다시 들어가도 같은 전투가 된다. */
@@ -560,6 +561,10 @@ export function usePotion(
 const ENDLESS_EXCLUDED_BOSSES = ['mirror_queen'];
 
 export function endlessEncounterTable(wave: number): string[][] {
+  return releasedEncounters(endlessTableAll(wave));
+}
+
+function endlessTableAll(wave: number): string[][] {
   if (wave % 10 === 0) {
     const bosses = wave >= 40 ? CH3_BOSS_ENCOUNTERS.concat(CH4_BOSS_ENCOUNTERS)
       : wave >= 30 ? CH2_BOSS_ENCOUNTERS.concat(CH3_BOSS_ENCOUNTERS)

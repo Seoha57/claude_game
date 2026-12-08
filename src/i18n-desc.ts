@@ -227,6 +227,8 @@ const INTENT_PHRASES: [RegExp, string][] = [
   [/카드 (\d+)장 버림/g, 'discard $1'],
   [/저주 (\d+)장 → 버림/g, 'discard $1'],
   [/\(매 턴 힘 누적\)/g, '(Strength each turn)'],
+  [/상처 (\d+)장/g, 'Wound ×$1'],
+  [/부식 (\d+)장/g, 'Decay ×$1'],
 ];
 
 const INTENT_WORDS: Record<string, string> = {
@@ -258,6 +260,14 @@ const INTENT_WORDS: Record<string, string> = {
   '재생': 'Regen',
   '화상': 'Burn',
   '힘': 'Strength',
+  // 10주차 새 적
+  '도화선': 'Fuse',
+  '폭발': 'Explode',
+  '잠복': 'Lurk',
+  '은신': 'Stealth',
+  '표식': 'Mark',
+  '처형': 'Execute',
+  '저주': 'Curse',
 };
 const INTENT_WORD_RE = new RegExp(
   Object.keys(INTENT_WORDS).sort((a, b) => b.length - a.length).join('|'), 'g');

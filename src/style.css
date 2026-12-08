@@ -151,6 +151,8 @@ button:disabled {
 .update-news-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; padding: 3px 0; text-align: left; }
 .update-news-art { width: 32px; height: 32px; flex-shrink: 0; }
 .update-news-art svg { width: 100%; height: 100%; }
+.update-news-foes { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 2px 0 6px; }
+.update-news-foes svg { width: 36px; height: 36px; }
 .update-news-label b { color: var(--text, #eee); }
 .update-news-sub { font-size: 11px; color: var(--muted); }
 .update-news-sub:empty { display: none; }

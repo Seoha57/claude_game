@@ -14,6 +14,10 @@ function memStore() {
 (globalThis as any).sessionStorage ??= memStore();
 (globalThis as any).window ??= { addEventListener() {}, dispatchEvent() { return true; } };
 
+// 시뮬은 다 열린 게임을 잰다(출시 일정으로 잠긴 10주차 적까지). SIM_STAGE=0처럼 주면 그 단계 일정대로만 연다 —
+// 출시 전 단계의 조우 표가 예전과 같은지 볼 때 쓴다. (localStorage 깃발이라 release.ts를 여기서 부르지 않아도 된다)
+if (process.env.SIM_STAGE === undefined) localStorage.setItem('dod_all_content', '1');
+
 /** 한글은 터미널에서 두 칸을 먹는다. */
 export function pad(s: string, n: number): string {
   const width = [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x1100 ? 2 : 1), 0);
