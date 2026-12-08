@@ -143,6 +143,8 @@ async function main() {
         if (!ti.news) bad(where, '새 업데이트 알림이 없다');
         else for (const c of step.classes ?? []) if (!ti.news.includes(names[c])) bad(where, `알림에 ${names[c]}가 없다`);
         for (const m of step.modes ?? []) if (ti.news && !ti.news.includes(modeNames[m])) bad(where, `알림에 ${modeNames[m]}가 없다`);
+        // 새 적만 여는 주(10주차~)
+        if (step.enemies?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New enemies' : '새 적')) bad(where, '알림에 새 적이 없다');
       }
       if (ti.hscroll) bad(where, '제목이 옆으로 스크롤된다');
       await page.waitForTimeout(800); await page.screenshot({ path: `${OUT}/${LANG}-week${s + 1}-title.png`, fullPage: true });
@@ -162,7 +164,7 @@ async function main() {
       if (cs.locked.length) bad(where, `고인물인데 잠긴 직업: ${cs.locked.join(',')}`);
       const expNew = expCls.filter((c) => !releases[0].classes.includes(c)); // 고인물은 시작 셋만 해 봤다
       if ([...cs.newBadges].sort().join() !== [...expNew].sort().join()) bad(where, `NEW ${cs.newBadges.join(',') || '없음'} ≠ 기대 ${expNew.join(',') || '없음'}`);
-      if (s + 1 < releases.length) {
+      if (s + 1 < releases.length && releases[s + 1].classes?.length) {
         const date = kstDate(launchMs + (s + 1) * WEEK);
         if (date && !cs.unreleasedLabels.some((l) => l.includes(date))) bad(where, `안 나온 직업에 다음 주 날짜(${date})가 없다`);
       }
