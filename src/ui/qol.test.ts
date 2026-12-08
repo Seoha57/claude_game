@@ -154,3 +154,34 @@ describe('제목 등반 선택', () => {
     localStorage.removeItem('dod_last_asc');
   });
 });
+
+describe('적 위 데미지 미리보기', () => {
+  // 2026-12-08 테스터: 휴대폰에서 카드를 눌렀다 취소해도 데미지 표시가 남아 적의 다음 행동을 가렸다.
+  // 탭 뒤에 오는 가짜 mouseenter로 켜지고 mouseleave가 안 와서 남았다.
+  const setup = async () => {
+    const { renderCombat } = await import('./combat-ui');
+    startNewRun(5, 0, 'swordmaster');
+    const cs = startCombat(getRun().player, ['jaw_worm'], 7);
+    setCombat(cs);
+    const root = renderCombat();
+    document.getElementById('app')!.appendChild(root);
+    return root.querySelector('.hand-cards .card.attack') as HTMLElement;
+  };
+
+  it('휴대폰은 올린(가짜 마우스) 카드로 미리보기를 띄우지 않는다', async () => {
+    (window as unknown as { matchMedia: unknown }).matchMedia = (q: string) => ({ matches: q.includes('hover: none'), addEventListener() {}, removeEventListener() {} });
+    try {
+      const card = await setup();
+      card.dispatchEvent(new MouseEvent('mouseenter'));
+      expect(document.querySelectorAll('.dmg-preview').length).toBe(0);
+    } finally { (window as unknown as { matchMedia: unknown }).matchMedia = undefined; }
+  });
+
+  it('마우스는 올린 카드의 미리보기를 띄우고 내리면 지운다', async () => {
+    const card = await setup();
+    card.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(document.querySelectorAll('.dmg-preview').length).toBe(1);
+    card.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(document.querySelectorAll('.dmg-preview').length).toBe(0);
+  });
+});

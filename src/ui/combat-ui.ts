@@ -156,10 +156,14 @@ function onCardHover(uid: string | null): void {
 function updateDamagePreviews(): void {
   // Clear existing previews
   document.querySelectorAll('.dmg-preview').forEach((el) => el.remove());
-  if (!hoveredCardUid) return;
+  // 휴대폰은 고른 카드만 본다 (2026-12-08 테스터: 카드를 눌렀다 취소해도 데미지 표시가 남아 적의 다음 행동을
+  // 가렸다). 탭 뒤에 따라오는 가짜 마우스가 hover를 켜는데, 손가락을 떼도 mouseleave가 오지 않아 계속 남았다.
+  // 마우스는 올린 카드, 없으면 고른 카드(대상 고르는 중).
+  const uid = isTouchOnly() ? selectedCardUid : (hoveredCardUid ?? selectedCardUid);
+  if (!uid) return;
   const state = getCombatOrNull();
   if (!state || state.phase !== 'player') return;
-  const card = state.player.hand.find((c) => c.uid === hoveredCardUid);
+  const card = state.player.hand.find((c) => c.uid === uid);
   if (!card) return;
   const def = getEffectiveDef(card);
   // Only show damage preview for cards that deal damage to enemies
