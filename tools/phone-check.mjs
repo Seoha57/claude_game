@@ -70,6 +70,9 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   'win_save_full',
   // 계정 (2026-12-02): 로그인 전(이메일 칸 펼침), 게스트 닉네임 정하기, 게스트(잇기 칸)
   'account', 'account_nick', 'account_guest',
+  // 방패기사 (2026-12-08): 설명이 긴 카드(반격 태세·짓누르는 방패·집결·창 돌격·앙갚음)를 손에 쥐고 견고·방패 광휘·
+  // 반격 태세가 붙은 전투, 기사로 고른 캐릭터 선택, 기사 카드 보상
+  'character_select_knight', 'combat_knight', 'reward_knight',
   // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
   // 지도 유물 목록 팝업(#app 밖 body에 붙는다). 팝업이 다음 화면에 남지 않게 맨 끝에 둔다.
   'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics'];
@@ -97,7 +100,7 @@ async function worker(engineName, devices, url) {
     for (const screen of SCREENS) {
       const res = await page.evaluate(gotoAndInspect, screen).catch((e) => ({ error: String(e).slice(0, 160) }));
       await page.screenshot({ path: `${OUT}/${lang}-${slug(dev)}-${screen}.png`, fullPage: true }).catch(() => {});
-      if (['combat', 'combat_crowded'].includes(screen) && cfg.hasTouch) res.touch = await touchPlay(page);
+      if (['combat', 'combat_crowded', 'combat_knight'].includes(screen) && cfg.hasTouch) res.touch = await touchPlay(page);
       report.push({ engine: engineName, device: dev, lang, screen, ...res });
     }
     if (errors.length) report.push({ engine: engineName, device: dev, lang, pageErrors: [...new Set(errors)] });
@@ -115,7 +118,9 @@ async function gotoAndInspect(screen) {
   const combat = await import('/src/combat/combat.ts');
   const i18n = await import('/src/i18n.ts');
   document.querySelectorAll('body > .relic-list-overlay').forEach((e) => e.remove());
-  state.startNewRun(1234, 0, 'swordmaster');
+  const knight = screen.endsWith('_knight');
+  if (knight) localStorage.setItem('dod_last_class', 'knight'); else localStorage.removeItem('dod_last_class');
+  state.startNewRun(1234, 0, knight ? 'knight' : 'swordmaster');
   const run = state.getRun();
   const stand = (kind) => { const n = run.map.find((m) => m.kind === kind) ?? run.map[1]; n.kind = kind; run.currentNodeId = n.id; run.floor = n.y; };
   if (screen === 'combat') state.setCombat(combat.startCombat(run.player, ['jaw_worm', 'cultist'], 7));
@@ -127,7 +132,16 @@ async function gotoAndInspect(screen) {
     Object.assign(cs.player.statuses, { strength: 3, dexterity: 2, regen: 4, thorns: 3 });
     state.setCombat(cs);
   }
+  if (screen === 'combat_knight') {
+    const cs = combat.startCombat(run.player, ['cultist', 'jaw_worm', 'fungi_beast'], 7);
+    cs.player.hand = ['k_counter_stance', 'k_crushing_shield', 'k_rally', 'k_lance_charge', 'k_vengeful_blow']
+      .map((defId, i) => ({ uid: `kh${i}`, defId, upgraded: i % 2 }));
+    cs.player.block = 24;
+    Object.assign(cs.player.statuses, { bulwark: 50, radiant_shield: 30, counter_stance: 4, metallicize: 3, thorns: 3 });
+    state.setCombat(cs);
+  }
   if (['reward', 'shop', 'rest', 'event'].includes(screen)) stand(screen);
+  if (screen === 'reward_knight') stand('reward');
   if (screen === 'reward_selected') stand('reward');
   if (screen === 'map_relics') {
     // 시너지 둘이 켜지고 하나는 짝을 기다리는 유물 여덟 개 — 목록이 화면보다 길다
@@ -151,7 +165,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
+  const REAL_SCREEN = { character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));

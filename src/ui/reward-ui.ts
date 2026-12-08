@@ -61,7 +61,8 @@ function ensureReward(): RewardChoiceUI {
   const run = getRun();
   // 노드 ID(n_5_0)는 런/챕터 간 반복되므로 seed+chapter+floor를 합쳐
   // 고유 캐시 키를 만든다. (이전: 노드 ID만 → 새 런에서 stale 보상 노출)
-  const key = `${run.seed}_${run.chapter}_${run.currentNodeId}`;
+  // 직업도 넣는다 — 같은 시드로 직업만 바꾼 런(휴대폰 점검)에서 앞 직업의 카드가 나왔다 (2026-12-08).
+  const key = `${run.seed}_${run.characterClass}_${run.chapter}_${run.currentNodeId}`;
   if (cachedReward && lastRewardKey === key) return cachedReward;
   lastRewardKey = key;
   const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
