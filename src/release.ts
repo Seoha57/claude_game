@@ -35,7 +35,10 @@ export const RELEASES: ReleaseStep[] = [
   { classes: ['engineer'], modes: ['endless'] },
   { classes: ['magician'], maxAscension: 10 },
   { classes: ['thief'], modes: ['tower'] },
-  { classes: ['summoner'] },
+  // 6주차에 새 유물 여덟과 그것을 잇는 시너지 다섯도 같이 (2026-12-08 추가). 직업 하나만 열던 주라 비어 있었고,
+  // 유물은 모든 직업이 같이 쓰니 이미 하던 직업에도 새로 해 볼 게 생긴다.
+  { classes: ['summoner'], relics: ['whetstone', 'pocket_watch', 'field_rations', 'vampire_fang', 'chain_link', 'toxic_vial',
+    'phoenix_ash', 'temperance_charm'] },
   { classes: ['gambler'] },
   { classes: ['blood_mage'] },
   // 9주차(2026-12-08 추가): 8주차까지는 출시 전에 만든 것을 여는 일정이고, 방패기사가 첫 새 콘텐츠다.
@@ -43,9 +46,6 @@ export const RELEASES: ReleaseStep[] = [
   // 10주차(2026-12-08 추가): 직업이 열한 개가 되니 "같은 적을 또 만난다"가 먼저 지겨워진다. 챕터마다 일반 둘·엘리트 하나.
   { enemies: ['bat_swarm', 'powder_goblin', 'bog_witch', 'chain_jailer', 'mimic_chest', 'slime_lord', 'slime_spawn',
     'hex_doll', 'shade_assassin', 'blood_moon_hunter'] },
-  // 11주차(2026-12-08 추가): 새 유물 여덟과 그것을 잇는 시너지 다섯
-  { relics: ['whetstone', 'pocket_watch', 'field_rations', 'vampire_fang', 'chain_link', 'toxic_vial', 'phoenix_ash',
-    'temperance_charm'] },
 ];
 
 export const ALL_CONTENT_KEY = 'dod_all_content';

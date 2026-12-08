@@ -654,7 +654,7 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
       case 'wildfire':
         for (const e of cs.enemies) applyStatus(e, 'burn', 4);
         break;
-      // 11주차 (2026-12-08)
+      // 6주차 새 시너지 (2026-12-08)
       case 'venom_study':
         for (const e of cs.enemies) applyStatus(e, 'poison', 4);
         break;

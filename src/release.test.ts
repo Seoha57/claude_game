@@ -248,7 +248,7 @@ describe('10주차 새 적 (2026-12-08)', () => {
   });
 });
 
-describe('11주차 새 유물·시너지 (2026-12-08)', () => {
+describe('6주차 새 유물·시너지 (2026-12-08)', () => {
   const stageOf = () => RELEASES.findIndex((r) => r.relics?.includes('phoenix_ash'));
 
   it('나오기 전에는 보상 풀이 예전 그대로(같은 순서)고 시너지·도감 수에도 안 든다', async () => {

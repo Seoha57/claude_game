@@ -1,4 +1,4 @@
-// 11주차 새 유물·시너지 (2026-12-08) — 발동 자리마다 하나씩.
+// 6주차(정령술사와 같이) 새 유물·시너지 (2026-12-08) — 발동 자리마다 하나씩.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { startNewRun, getRun, makeCard } from '../state';
 import { startCombat, beginPlayerTurn, endPlayerTurn, POCKET_WATCH_DRAW, TEMPERANCE_BLOCK } from '../combat/combat';
@@ -33,7 +33,7 @@ const strikeDamage = (relics: string[]) => {
   return [first, hp - first - s.enemies[0].hp];
 };
 
-describe('11주차 유물', () => {
+describe('6주차 유물', () => {
   it('숫돌: 전투의 첫 공격 카드만 +8', () => {
     const [plain] = strikeDamage([]);
     const [first, second] = strikeDamage(['whetstone']);
@@ -128,7 +128,7 @@ describe('전투 시작 에너지 유물 (2026-12-08 고침)', () => {
   });
 });
 
-describe('11주차 시너지', () => {
+describe('6주차 시너지', () => {
   it('짝을 맞추면 켜진다', () => {
     expect(getActiveSynergies(['vampire_fang', 'blood_vial']).map((s) => s.id)).toEqual(['blood_feast']);
     expect(getActiveSynergies(['pocket_watch', 'metronome']).map((s) => s.id)).toEqual(['clockwork']);
