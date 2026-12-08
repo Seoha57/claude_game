@@ -520,7 +520,7 @@ function renderMid(state: CombatState): HTMLElement {
   const lowHp = p.hp > 0 && hpPct <= 0.3;
   const hpBar = el(
     'div',
-    { class: `hp-bar ${lowHp ? 'low-hp' : ''}`, style: { width: '180px' } },
+    { class: `hp-bar player-hp-bar ${lowHp ? 'low-hp' : ''}`, style: { width: '180px' } },
     ...[hpTrailEl('player', hpPct)].filter((x): x is HTMLElement => !!x),
     hpFill,
     el('div', { class: 'text' }, `${p.hp}/${p.maxHp}`),
@@ -1276,7 +1276,7 @@ export function renderReviveOffer(run: RunState): HTMLElement {
 
 /** 방패기사 첫 전투 안내 — 숫자는 지금 견고 값과 BULWARK_MAX에서 읽는다 (적은 견고를 갖지 않는다) */
 function showKnightHint(state: CombatState): void {
-  const chip = document.querySelector('.st-bulwark') ? '.st-bulwark' : '.hp-bar';
+  const chip = document.querySelector('.st-bulwark') ? '.st-bulwark' : '.player-hp-bar';
   const keep = Math.min(BULWARK_MAX, getStatus(state.player.statuses, 'bulwark'));
   showClassHint(KNIGHT_HINT_KEY, [
     {
@@ -1286,7 +1286,7 @@ function showKnightHint(state: CombatState): void {
       position: 'bottom',
     },
     {
-      target: '.hp-bar',
+      target: '.player-hp-bar',
       title: t('방어도 쌓기'),
       text: t('남은 방어도에 새 방어도가 더해집니다. 견고 카드로 최대 {n}%까지 올릴 수 있습니다.').replace('{n}', String(BULWARK_MAX)),
       position: 'bottom',

@@ -50,7 +50,8 @@ function combatSteps(): TutorialStep[] {
       position: 'bottom',
     },
     {
-      target: '.hp-bar',
+      // 적 체력 막대도 .hp-bar라 첫 번째(적)를 가리켰다 (2026-12-08 고침)
+      target: '.player-hp-bar',
       title: t('체력과 방어도'),
       text: t('방어도는 적의 공격을 먼저 흡수합니다. 단, 매 턴 시작 시 0으로 초기화됩니다.'),
       position: 'bottom',
