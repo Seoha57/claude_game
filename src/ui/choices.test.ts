@@ -242,3 +242,70 @@ describe('챕터 클리어', () => {
     }
   });
 });
+
+describe('지도 칸 설명 창 (휴대폰)', () => {
+  // 2026-12-08 테스터: 휴대폰에서 칸을 누르면 바로 들어가 버려 설명을 못 봤다
+  const touch = (on: boolean) => {
+    (window as unknown as { matchMedia: unknown }).matchMedia = on
+      ? (q: string) => ({ matches: q.includes('hover: none'), addEventListener() {}, removeEventListener() {} })
+      : undefined;
+  };
+
+  it('휴대폰은 칸을 누르면 설명 창이 뜨고, "들어가기"를 눌러야 들어간다', () => {
+    touch(true);
+    try {
+      startNewRun(1234, 0, 'swordmaster');
+      const run = getRun();
+      const cur = nodeById(run.map, run.currentNodeId!);
+      for (const id of cur.next) nodeById(run.map, id).kind = 'rest';
+      setScreen('map');
+      const root = renderMap();
+      document.getElementById('app')!.appendChild(root);
+      const node = root.querySelector('.map-node.rest.accessible') as HTMLElement;
+      node.click();
+      expect(getScreen()).toBe('map');
+      const sheet = root.querySelector('.map-node-sheet')!;
+      expect(sheet.textContent).toContain('모닥불');
+      expect(sheet.textContent).toContain('HP를 회복');
+      // 닫기 → 그대로 지도
+      (sheet.querySelector('.mns-cancel') as HTMLElement).click();
+      expect(root.querySelector('.map-node-sheet')).toBeNull();
+      expect(getScreen()).toBe('map');
+      // 다시 눌러 들어가기
+      node.click();
+      (root.querySelector('.map-node-sheet .mns-enter') as HTMLElement).click();
+      expect(getScreen()).toBe('rest');
+      expect(cur.next).toContain(run.currentNodeId);
+    } finally { touch(false); }
+  });
+
+  it('같은 칸을 한 번 더 누르면 바로 들어간다', async () => {
+    // 앞 테스트에서 들어간 직후의 두 번 누르기 막기(enterNode)가 다음 틱에 풀린다
+    await new Promise((r) => setTimeout(r, 5));
+    touch(true);
+    try {
+      startNewRun(1234, 0, 'swordmaster');
+      const run = getRun();
+      const cur = nodeById(run.map, run.currentNodeId!);
+      for (const id of cur.next) nodeById(run.map, id).kind = 'rest';
+      setScreen('map');
+      const root = renderMap();
+      document.getElementById('app')!.appendChild(root);
+      const node = root.querySelector('.map-node.rest.accessible') as HTMLElement;
+      node.click();
+      node.click();
+      expect(getScreen()).toBe('rest');
+    } finally { touch(false); }
+  });
+
+  it('마우스(데스크톱)는 누르면 바로 들어간다', async () => {
+    await new Promise((r) => setTimeout(r, 5));
+    startNewRun(1234, 0, 'swordmaster');
+    const run = getRun();
+    const cur = nodeById(run.map, run.currentNodeId!);
+    for (const id of cur.next) nodeById(run.map, id).kind = 'rest';
+    setScreen('map');
+    (renderMap().querySelector('.map-node.rest.accessible') as HTMLElement).click();
+    expect(getScreen()).toBe('rest');
+  });
+});

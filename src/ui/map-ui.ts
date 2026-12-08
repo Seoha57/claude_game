@@ -154,6 +154,36 @@ export function renderMap(): HTMLElement {
     return true;
   };
 
+  // 휴대폰은 갈 수 있는 칸을 눌러도 바로 들어가지 않고 설명 창부터 띄운다 (2026-12-08 테스터: 설명을 보려면
+  // 꾹 눌러야 했는데 자꾸 잊고 그냥 눌러 들어가 버렸다). 창의 "들어가기"나 같은 칸을 한 번 더 누르면 들어간다.
+  // 마우스는 올리기만 해도 설명이 떠서 그대로 바로 들어간다.
+  const preview = isTouchOnly();
+  const wrapper = el('div', { class: 'map-screen' }, header);
+  let sheet: HTMLElement | null = null;
+  let sheetFor: string | null = null;
+  const closeSheet = () => {
+    sheet?.remove(); sheet = null;
+    if (sheetFor) nodeEls.get(sheetFor)?.classList.remove('picked');
+    sheetFor = null;
+  };
+  const openSheet = (n: MapNode, label: string) => {
+    closeSheet();
+    const [title, ...rest] = label.split('\n');
+    const icon = el('span', { class: 'mns-icon' });
+    icon.innerHTML = MAP_NODE_SVG[n.kind] ?? '';
+    sheet = el('div', { class: `map-node-sheet ${n.kind}`, role: 'dialog' },
+      el('div', { class: 'mns-head' }, icon, el('span', { class: 'mns-title' }, title)),
+      ...rest.map((line) => el('div', { class: 'mns-desc' }, line)),
+      el('div', { class: 'mns-actions' },
+        el('button', { class: 'mns-cancel', onClick: () => { playSfx('click'); closeSheet(); } }, t('닫기')),
+        el('button', { class: 'primary mns-enter', onClick: () => { closeSheet(); playSfx('map_node'); enterNode(n); } }, t('들어가기')),
+      ),
+    );
+    sheetFor = n.id;
+    nodeEls.get(n.id)?.classList.add('picked');
+    wrapper.appendChild(sheet);
+  };
+
   // Nodes
   for (const n of run.map) {
     const isAccessible = accessibleIds.has(n.id);
@@ -162,6 +192,7 @@ export function renderMap(): HTMLElement {
     const toggleMark = () => { pinAt(n.id); };
     const shopBlocked = n.kind === 'shop' && !!run.dailyConfig?.noShop;
     let longPressed = false;
+    const label = shopBlocked ? `${t('상점 폐쇄')}\n${t('오늘의 도전')}: ${t('상점 이용 불가')}` : nodeLabel(n, run.chapter);
     const nodeEl = el(
       'div',
       {
@@ -171,11 +202,14 @@ export function renderMap(): HTMLElement {
         style: { left: `${x}px`, top: `${y}px` },
         'data-node': n.id,
         'data-floor': n.y,
-        'data-tooltip': shopBlocked ? `${t('상점 폐쇄')}\n${t('오늘의 도전')}: ${t('상점 이용 불가')}` : nodeLabel(n, run.chapter),
+        // 휴대폰의 갈 수 있는 칸은 아래 설명 창이 같은 글을 보여 준다 — 떠 있는 설명까지 겹쳐 띄우지 않는다
+        'data-tooltip': preview && isAccessible ? undefined : label,
         // 상점 폐쇄 도전에서도 닫힌 상점은 지나갈 수 있다. 출구가 상점뿐인 칸이 흔해서(약 65% 지도) 막으면 런이 멈춘다.
         onClick: () => {
           if (longPressed) { longPressed = false; return; } // 길게 눌러 표시한 손을 뗀 것 — 들어가지 않는다
-          if (isAccessible) { playSfx('map_node'); enterNode(n); return; }
+          if (isAccessible && preview && sheetFor !== n.id) { playSfx('click'); openSheet(n, label); return; }
+          if (isAccessible) { closeSheet(); playSfx('map_node'); enterNode(n); return; }
+          closeSheet();
           // 바로 갈 수 없는 위쪽 칸을 누르면 핀 — 그 칸까지 가는 길이 빛난다
           pinAt(n.id);
         },
@@ -203,6 +237,9 @@ export function renderMap(): HTMLElement {
 
   refreshRoute();
   const board = el('div', { class: 'map-board' }, canvas);
+  // 칸 밖(빈 지도)을 누르면 설명 창을 닫는다
+  wrapper.appendChild(board);
+  board.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest?.('.map-node')) closeSheet(); });
 
   // 지금 칸을 화면 세로 가운데로 (2026-12-03 피드백). 시작 칸(맨 아래)·보스 앞(맨 위)도 가운데에 오게
   // 지도 위아래에 화면 절반만큼 빈 자리를 둔다. 휴대폰은 지도를 줄여 그려서(transform) 실제 위치로 잰다.
@@ -218,7 +255,6 @@ export function renderMap(): HTMLElement {
     });
   }
 
-  const wrapper = el('div', { class: 'map-screen' }, header, board);
 
   if (!isMapGuideDismissed()) {
     const guide = el('div', { class: 'map-guide' });

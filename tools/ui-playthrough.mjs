@@ -281,6 +281,8 @@ async function botRun(browser, cls) {
       case 'map':
         shopActions = 0;
         did = await tapPick('.map-node.accessible');
+        // 휴대폰은 칸을 누르면 설명 창이 먼저 뜬다 (2026-12-08) — "들어가기"
+        if (did) { await page.waitForTimeout(120); if (await page.locator('.map-node-sheet .mns-enter').count()) await tapFirst('.map-node-sheet .mns-enter'); }
         break;
       case 'combat': {
         if (st.phase === 'won' || st.enemyHp === 0) { did = await tapFirst('.combat-top button'); if (did) break; }

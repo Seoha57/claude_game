@@ -2,7 +2,7 @@
 // 되돌아가게 한다. 이게 없으면 한 화면짜리 웹앱이라 뒤로 가기 한 번에 앱이 꺼졌다.
 //
 // 방법: 기록(history)에 한 칸을 늘 깔아 두고, 뒤로 가기(popstate)가 오면 다시 깔면서 다음 순서로 처리한다.
-//   1. 열린 창(덱 보기·카드 프레임 고르기)이 있으면 그 창의 "닫기"
+//   1. 열린 창(덱 보기·카드 프레임 고르기·지도 칸 설명)이 있으면 그 창의 "닫기"
 //   2. 화면에 "← …" 버튼(돌아가기·뒤로·제목으로·맵으로·전투로·취소)이 있으면 그 버튼 — 화면마다 제 뒤로 가기를 쓴다
 //   3. 지도·무한 던전 웨이브 사이: 제목으로 (런은 그때 저장돼 있다)
 //   4. 끝난 런(승리·패배·진엔딩): "제목 화면으로"
@@ -55,7 +55,7 @@ function pressTwiceToExit(now: number): 'handled' | 'exit' {
 /** 뒤로 가기 한 번을 처리한다. 'exit'면 앱을 나간다. (테스트가 직접 부른다) */
 export function handleBack(now = Date.now()): 'handled' | 'exit' {
   // 1. 열린 창
-  const overlay = [...document.querySelectorAll('.card-list-overlay, .frame-picker-overlay')].pop();
+  const overlay = [...document.querySelectorAll('.card-list-overlay, .frame-picker-overlay, .map-node-sheet')].pop();
   if (overlay) {
     const close = [...overlay.querySelectorAll('button')].find((b) => /^(닫기|Close)/.test(b.textContent?.trim() ?? ''));
     if (close) close.click(); else overlay.remove();

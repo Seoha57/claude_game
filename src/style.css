@@ -67,9 +67,9 @@ html, body {
   display: flex;
   flex-direction: column;
   /* Respect iOS notch / Dynamic Island in PWA standalone mode */
-  padding-top: env(safe-area-inset-top);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   box-sizing: border-box;
 }
 
@@ -318,9 +318,19 @@ button:disabled {
   justify-content: center;
   align-items: flex-start;
 }
-.map-pin-hint { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 8px; width: min(420px, calc(100% - 32px)); background: var(--surface); border: 1px solid #d8ff4a; border-radius: 10px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+.map-pin-hint { position: fixed; left: 50%; bottom: calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 8px; width: min(420px, calc(100% - 32px)); background: var(--surface); border: 1px solid #d8ff4a; border-radius: 10px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
 .map-pin-hint span { flex: 1; line-height: 1.4; }
 .map-pin-hint button { padding: 4px 10px; font-size: 12px; }
+.map-node-sheet { position: fixed; left: 50%; bottom: calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); z-index: 105; width: min(420px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: 0 4px 24px rgba(0,0,0,0.6); animation: pwa-slide-up 0.18s ease; }
+.map-node-sheet .mns-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.map-node-sheet .mns-icon { width: 30px; height: 30px; flex: none; }
+.map-node-sheet .mns-icon svg { width: 100%; height: 100%; }
+.map-node-sheet .mns-title { font-weight: bold; font-size: 16px; color: var(--accent); }
+.map-node-sheet .mns-desc { font-size: 13px; line-height: 1.45; color: var(--text); }
+.map-node-sheet .mns-actions { display: flex; gap: 8px; margin-top: 10px; }
+.map-node-sheet .mns-actions button { flex: 1; padding: 10px 0; font-size: 15px; }
+.map-node-sheet .mns-enter { background: var(--accent-2); border-color: var(--accent); color: #fff; font-weight: bold; }
+.map-node.picked { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 50%; }
 .map-guide-pin { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 .map-guide {
   position: fixed;
@@ -2580,7 +2590,7 @@ button:disabled {
 .toast-label { font-size: 11px; color: var(--accent); letter-spacing: 1px; }
 .toast-title { font-size: 16px; font-weight: bold; color: #fff; }
 /* 전투가 아닌 화면에선 아래에서 올라온다 (achievement-toast.ts) */
-.achievement-toast.at-bottom { top: auto; bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--stack, 0px)); animation-name: ach-toast-in-up; }
+.achievement-toast.at-bottom { top: auto; bottom: calc(max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) + var(--stack, 0px)); animation-name: ach-toast-in-up; }
 .achievement-toast.at-bottom.fade-out { animation-name: ach-toast-out-down; }
 @keyframes ach-toast-in-up {
   0%   { opacity: 0; transform: translate(-50%, 40px) scale(0.85); }
@@ -3568,7 +3578,7 @@ button:disabled {
   }
   .hand-cards {
     gap: 10px;
-    padding: 30px 12px max(10px, env(safe-area-inset-bottom)) 12px;
+    padding: 30px 12px max(10px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) 12px;
   }
 
   /* Combat-mid: stack into 2 rows for clean grouping */
@@ -3765,7 +3775,7 @@ button:disabled {
 
   /* Safe area bottom padding for screens with scrollable content */
   .rest-screen, .event-screen, .reward-screen {
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-bottom: max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   }
 
   /* Swipe feedback flash */
@@ -4723,7 +4733,7 @@ button.relic-summary-btn {
 .relic-list-overlay {
   position: fixed; inset: 0; z-index: 100; background: rgba(8, 6, 10, 0.88);
   display: flex; align-items: flex-start; justify-content: center;
-  padding: max(24px, env(safe-area-inset-top)) 12px 24px; overflow-y: auto;
+  padding: max(24px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 12px 24px; overflow-y: auto;
 }
 .relic-list-box {
   width: min(560px, 100%); box-sizing: border-box;
@@ -4753,7 +4763,7 @@ button.relic-summary-btn {
 /* 물약 창·대상 고르기 (2026-12-03 실시간 피드백) */
 .potion-panel {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   width: min(420px, calc(100vw - 24px)); box-sizing: border-box;
   background: #1e1630; border: 2px solid #9966cc; border-radius: 12px;
   padding: 12px 14px; z-index: 60;
@@ -4773,7 +4783,7 @@ button.relic-summary-btn {
 
 .target-hint {
   position: fixed; left: 50%; transform: translateX(-50%);
-  top: max(10px, env(safe-area-inset-top));
+  top: max(10px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
   background: rgba(30, 10, 14, 0.92); color: #ff9a9a;
   border: 1px solid var(--bad); border-radius: 16px;
   padding: 5px 14px; font-size: 13px; font-weight: bold;
@@ -4828,7 +4838,7 @@ button.relic-summary-btn {
 
 /* 개발 서버 표시 (main.ts, release.ts isDevChannel) — 누름을 막지 않게 pointer-events 없음 */
 .dev-badge {
-  position: fixed; left: max(6px, env(safe-area-inset-left)); bottom: max(6px, env(safe-area-inset-bottom)); z-index: 20000;
+  position: fixed; left: max(6px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px))); bottom: max(6px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); z-index: 20000;
   pointer-events: none; font: 700 10px/1 sans-serif; letter-spacing: 1px; color: #1a1416;
   background: #e0a030; border-radius: 4px; padding: 3px 5px; opacity: 0.75;
 }

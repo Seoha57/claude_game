@@ -42,6 +42,7 @@ const EN: Record<string, string> = {
   '쓸 적을 누르세요': 'Tap an enemy to use it on',
   '대상 적을 누르세요': 'Tap a target enemy',
   '닫기': 'Close',
+  '들어가기': 'Enter',
   '단련': 'Temper',
   '시련의 탑': 'Trial Tower',
   '쓰러졌다...': 'You fell...',
