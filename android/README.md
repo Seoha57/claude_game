@@ -12,6 +12,10 @@
 
 스토어에 다시 올려야 하는 건 앱 껍데기(플러그인 추가, 아이콘, 이름, 권한, 버전)를 바꿀 때뿐이다.
 
+아래 내비게이션 줄(홈·뒤로 가기)은 `MainActivity.java`가 숨긴다(1.0.1, 2026-12-08 — 게임 아래쪽을 가렸다).
+아래 가장자리를 쓸어 올리면 잠깐 나왔다 다시 숨는다. 위 상태 표시줄은 둔다. 처음 켜면 안드로이드가 "전체 화면 보기" 안내를 한 번 띄운다.
+웹뷰의 `env(safe-area-inset-*)`가 0으로 나오는 기기가 있어 style.css는 Capacitor가 넣는 `--safe-area-inset-*`를 먼저 읽는다.
+
 ## 도구
 
 - Capacitor CLI는 **Node 22**가 필요하다(게임 빌드는 Node 20 그대로): `export PATH=/data/afk/.nvm/versions/node/v22.23.5/bin:$PATH`
