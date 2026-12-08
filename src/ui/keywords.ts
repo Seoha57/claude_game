@@ -1,6 +1,8 @@
 import type { StatusKey } from '../types';
 import { ic } from './art';
-import { getLang } from '../i18n';
+import { t, getLang } from '../i18n';
+import { STATUS_INFO } from '../combat/statuses';
+import { isTouchOnly } from './dom';
 
 interface KeywordDef {
   cls: string;
@@ -27,6 +29,46 @@ const KEYWORD_DEFS: Record<string, KeywordDef> = {
   '유지': { cls: 'retain', color: '#81ecec', en: 'Retain' },
   '영체': { cls: 'ethereal', color: '#dfe6e9', en: 'Ethereal' },
 };
+
+// 색 낱말의 뜻 (2026-12-08). 색만 칠해 두고 뜻을 볼 곳이 없었다 — 웹은 낱말에 마우스를 올리면,
+// 휴대폰·앱은 카드를 길게 누른 설명 창의 "용어" 칸에서 본다(touch-tooltip.ts).
+// 취약·약화·쇠약의 %는 상태 정의(statuses.ts) 설명을 그대로 쓴다 — 따로 적으면 어긋난다.
+const decays = () => t('턴마다 1씩 줄어든다.');
+const KEYWORD_MEANING: Record<string, () => string> = {
+  vulnerable: () => `${STATUS_INFO.vulnerable.description}. ${decays()}`,
+  weak: () => `${STATUS_INFO.weak.description}. ${decays()}`,
+  frail: () => `${STATUS_INFO.frail.description}. ${decays()}`,
+  poison: () => t('턴이 시작될 때 수치만큼 데미지를 받는다(방어도 무시). 그 뒤 1씩 줄어든다.'),
+  burn: () => t('턴이 끝날 때 수치만큼 데미지를 받는다(방어도 무시). 그 뒤 1씩 줄어든다.'),
+  freeze: () => t('수치만큼의 턴 동안 행동하지 못한다. 보스는 한 턴만 얼고, 풀리면 두 턴 동안 얼지 않는다.'),
+  strength: () => t('공격 데미지가 수치만큼 늘어난다. 전투가 끝날 때까지.'),
+  dexterity: () => t('방어도를 얻을 때 수치만큼 더 얻는다. 전투가 끝날 때까지.'),
+  regen: () => t('턴이 끝날 때 수치만큼 회복한다. 그 뒤 1씩 줄어든다.'),
+  thorns: () => t('공격받을 때마다 공격한 쪽에 수치만큼 데미지를 돌려준다.'),
+  ritual: () => t('턴이 끝날 때마다 힘을 수치만큼 얻는다.'),
+  metallicize: () => t('턴이 끝날 때마다 방어도를 수치만큼 얻는다.'),
+  exhaust: () => t('쓰고 나면 이번 전투에서 사라진다.'),
+  innate: () => t('전투 첫 손패에 항상 들어온다.'),
+  retain: () => t('턴을 끝내도 버려지지 않고 손패에 남는다.'),
+  ethereal: () => t('턴이 끝날 때 손패에 있으면 소멸한다.'),
+};
+
+/** 이 설명에 나오는 색 낱말과 뜻 — 나온 순서대로, 한 번씩. 길게 누른 카드 설명 창의 "용어" 칸. */
+export function keywordsIn(text: string): { name: string; cls: string; meaning: string }[] {
+  const pattern = PATTERNS[getLang()];
+  pattern.lastIndex = 0;
+  const seen = new Set<string>();
+  const out: { name: string; cls: string; meaning: string }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = pattern.exec(text)) !== null) {
+    const def = byName[m[1]];
+    const meaning = KEYWORD_MEANING[def.cls]?.();
+    if (!meaning || seen.has(def.cls)) continue;
+    seen.add(def.cls);
+    out.push({ name: getLang() === 'en' ? def.en : Object.keys(KEYWORD_DEFS).find((k) => KEYWORD_DEFS[k] === def)!, cls: def.cls, meaning });
+  }
+  return out;
+}
 
 // 2026-12-01: 한국어 낱말만 찾아서 영어 설명의 "Vulnerable", "Weak"에는 색이 하나도 안 붙었다.
 // 언어마다 찾는 낱말이 달라서 언어별로 만든다. 영어는 낱말 경계(\b)로 찾는다 —
@@ -55,6 +97,9 @@ export function kwDesc(text: string): HTMLElement {
     const kwSpan = document.createElement('span');
     kwSpan.className = `kw kw-${def.cls}`;
     kwSpan.textContent = keyword + suffix;
+    // 마우스가 있으면 낱말에 올렸을 때 뜻을 띄운다. 터치는 손패 탭(카드 고르기)과 겹쳐서 길게 누르기 창으로 본다.
+    const meaning = KEYWORD_MEANING[def.cls]?.();
+    if (meaning && !isTouchOnly()) kwSpan.setAttribute('data-tooltip', `${keyword}: ${meaning}`);
     span.appendChild(kwSpan);
     lastIndex = pattern.lastIndex;
   }

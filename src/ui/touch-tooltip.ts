@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { holdTaps, isTouchOnly } from './dom';
 import { getCombatOrNull } from '../state';
 import { getEffectiveDef, canUpgrade } from '../content/cards';
-import { kwDesc } from './keywords';
+import { kwDesc, keywordsIn } from './keywords';
 
 const CLS = 'tooltip-active';
 
@@ -104,6 +104,10 @@ export function initTooltips(): void {
   initTouchTooltip();
 }
 
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+}
+
 function dismissCardDetail(): void {
   document.querySelector('.card-detail-popup')?.remove();
 }
@@ -125,6 +129,13 @@ function showCardDetail(cardEl: HTMLElement): void {
     return `<div class="card-detail-upgrade"><div class="card-detail-upgrade-title">${t('강화하면')}${costNote}</div><div>${kwDesc(up.description).innerHTML}</div></div>`;
   })();
 
+  // 색 낱말(취약·소멸 등)의 뜻 (2026-12-08) — 휴대폰은 마우스를 올릴 수 없어서 여기서 본다. 강화 후 설명의 낱말도 같이.
+  const descText = cardEl.querySelector('.card-desc')?.textContent ?? '';
+  const upText = upgradeLine ? (new DOMParser().parseFromString(upgradeLine, 'text/html').body.textContent ?? '') : '';
+  const terms = keywordsIn(`${descText} ${upText}`);
+  const termsLine = terms.length === 0 ? '' : `<div class="card-detail-terms"><div class="card-detail-terms-title">${t('용어')}</div>${
+    terms.map((k) => `<div class="card-detail-term"><b class="kw kw-${k.cls}">${escapeHtml(k.name)}</b> ${escapeHtml(k.meaning)}</div>`).join('')}</div>`;
+
   const popup = document.createElement('div');
   popup.className = 'card-detail-popup';
   popup.innerHTML = `
@@ -134,6 +145,7 @@ function showCardDetail(cardEl: HTMLElement): void {
       <div class="card-detail-type">${type}</div>
       <div class="card-detail-desc">${desc}</div>
       ${upgradeLine}
+      ${termsLine}
       <div class="card-detail-hint">${t('탭하여 닫기')}</div>
     </div>
   `;
@@ -159,8 +171,9 @@ function initTouchTooltip(): void {
     }
 
     // Card long-press detection
+    // 손패만이 아니라 보상·상점·덱 보기·도감·휴식의 카드도 (2026-12-08) — 설명이 있는 카드면 어디서든
     const cardEl = (e.target as HTMLElement).closest?.('.card') as HTMLElement | null;
-    if (cardEl && cardEl.closest('.hand-cards')) {
+    if (cardEl && cardEl.querySelector('.card-desc') && !cardEl.closest('.card-detail-popup')) {
       longPressTarget = cardEl;
       longPressTimer = window.setTimeout(() => {
         if (longPressTarget === cardEl) {

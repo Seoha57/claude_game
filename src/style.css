@@ -4407,6 +4407,12 @@ button:disabled {
 /* 카드 길게 누르기 설명 창의 강화 미리보기 (touch-tooltip showCardDetail) */
 .card-detail-upgrade { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; line-height: 1.4; color: var(--text); }
 .card-detail-upgrade-title { color: #8fe08f; font-weight: 700; font-size: 12px; margin-bottom: 4px; }
+/* 색 낱말의 뜻 (2026-12-08) — 휴대폰에서 카드를 길게 누르면 본다 */
+.card-detail-terms { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); text-align: left; font-size: 12.5px; line-height: 1.45; color: var(--text); }
+.card-detail-terms-title { color: var(--muted); font-weight: 700; font-size: 12px; margin-bottom: 4px; text-align: center; }
+.card-detail-term + .card-detail-term { margin-top: 4px; }
+.card-detail-term b { margin-right: 2px; }
+.card-detail-inner { max-height: calc(100vh - 40px); overflow-y: auto; }
 
 /* 카드 프레임 버튼과 고르기 창 (title-ui, frame-picker.ts) */
 .title-screen button.frame-open-btn {

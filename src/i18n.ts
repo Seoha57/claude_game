@@ -1988,6 +1988,22 @@ const EN: Record<string, string> = {
   '짧은 손': 'Short Hand',
   '손패 -2': 'Hand -2',
   '힘 +3, HP -30%': 'Str +3, HP -30%',
+  // 색 낱말 뜻 (2026-12-08, ui/keywords.ts)
+  '용어': 'Terms',
+  '턴마다 1씩 줄어든다.': 'Goes down by 1 each turn.',
+  '턴이 시작될 때 수치만큼 데미지를 받는다(방어도 무시). 그 뒤 1씩 줄어든다.': 'Take that much damage at the start of the turn (ignores Block), then it goes down by 1.',
+  '턴이 끝날 때 수치만큼 데미지를 받는다(방어도 무시). 그 뒤 1씩 줄어든다.': 'Take that much damage at the end of the turn (ignores Block), then it goes down by 1.',
+  '수치만큼의 턴 동안 행동하지 못한다. 보스는 한 턴만 얼고, 풀리면 두 턴 동안 얼지 않는다.': 'Cannot act for that many turns. Bosses freeze for 1 turn only and are immune for 2 turns after.',
+  '공격 데미지가 수치만큼 늘어난다. 전투가 끝날 때까지.': 'Attacks deal that much more damage. Lasts the whole combat.',
+  '방어도를 얻을 때 수치만큼 더 얻는다. 전투가 끝날 때까지.': 'Gain that much more Block whenever you gain Block. Lasts the whole combat.',
+  '턴이 끝날 때 수치만큼 회복한다. 그 뒤 1씩 줄어든다.': 'Heal that much at the end of the turn, then it goes down by 1.',
+  '공격받을 때마다 공격한 쪽에 수치만큼 데미지를 돌려준다.': 'Whenever attacked, deal that much damage back to the attacker.',
+  '턴이 끝날 때마다 힘을 수치만큼 얻는다.': 'Gain that much Strength at the end of each turn.',
+  '턴이 끝날 때마다 방어도를 수치만큼 얻는다.': 'Gain that much Block at the end of each turn.',
+  '쓰고 나면 이번 전투에서 사라진다.': 'Removed for the rest of this combat after you play it.',
+  '전투 첫 손패에 항상 들어온다.': 'Always in your opening hand.',
+  '턴을 끝내도 버려지지 않고 손패에 남는다.': 'Stays in your hand at the end of the turn instead of being discarded.',
+  '턴이 끝날 때 손패에 있으면 소멸한다.': 'If still in your hand at the end of the turn, it is Exhausted.',
 };
 
 /**
