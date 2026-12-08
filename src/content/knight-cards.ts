@@ -172,8 +172,10 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
     description: '턴 종료 시 방어도의 30%만큼 모든 적에게 데미지.',
     effects: [{ kind: 'apply_self', status: 'radiant_shield', amount: 30 }],
   },
+  // 2026-12-08 2코→1코: 사용자 테스트에서 "코스트가 모자라다"(++이 9 데미지라 가장 센데 2코라 늦게 켜짐).
+  // knight 2000판, 시드 8100000: A0 54.4→56.0%, A5 32.9→33.6%, A10 8.6→9.3%.
   k_counter_stance: {
-    id: 'k_counter_stance', name: '반격 태세', type: 'power', rarity: 'rare', cost: 2, target: 'self',
+    id: 'k_counter_stance', name: '반격 태세', type: 'power', rarity: 'rare', cost: 1, target: 'self',
     description: '방어도를 얻는 카드를 낼 때마다 무작위 적에게 4 데미지.',
     effects: [{ kind: 'apply_self', status: 'counter_stance', amount: 4 }],
   },

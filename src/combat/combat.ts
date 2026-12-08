@@ -35,6 +35,19 @@ const TURN_HEAL_RELICS: Record<string, number> = {
 
 /** 탑 방패가 주는 견고(%). 방패기사의 정체성이자 가장 큰 손잡이. */
 export const TOWER_SHIELD_BULWARK = 50;
+/**
+ * 탑 방패: 턴 시작에 남은 방어도가 이 값 이상이면 에너지 +1 (0이면 끔).
+ * 2026-12-08 실험 — 사용자 테스트에서 "코스트가 모자라다". sim:class knight 1000판 A0/A5, 시드 1000.
+ *   기준(끔, 견고 50)            52.7% / 33.4%
+ *   10 이상, 견고 50             60.5% / 41.8%  (+8%p — 너무 셈)
+ *   15 이상, 견고 50             57.4% / 37.7%
+ *   20 이상, 견고 50             55.2% / 36.5%
+ *   10 이상, 견고 40             54.5% / 35.2%
+ *   10 이상, 견고 30             49.2% / 30.6%
+ *   (비교) 2코 넷(반격 태세·짓누르는 방패·방패 회전·참호)을 1코로  57.9% / 33.6%
+ *   (비교) 반격 태세만 1코                                          54.9% / 34.3%  ← 이걸 골랐다
+ */
+export const TOWER_SHIELD_ENERGY_AT = 0;
 
 export function startCombat(player: Player, enemyDefIds: string[], seed: number): CombatState {
   const rng = makeRng(seed);
@@ -118,6 +131,12 @@ export function beginPlayerTurn(state: CombatState): void {
     p.block = kept;
   }
   p.energy = p.maxEnergy;
+  // 탑 방패: 남은 방어도가 넉넉하면 에너지 +1 (실험 손잡이 — 0이면 끔)
+  if (TOWER_SHIELD_ENERGY_AT > 0 && state.turn > 1 && p.block >= TOWER_SHIELD_ENERGY_AT
+      && getRunOrNull()?.player.relics.includes('tower_shield')) {
+    p.energy += 1;
+    state.log.push(logLine(() => `${t('탑 방패')} → ${t('에너지')} +1`));
+  }
   state.flags.firstAttackThisTurn = true;
   state.flags.lastPlayedType = undefined;
   // Reset per-turn signature counters
