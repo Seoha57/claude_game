@@ -1,10 +1,11 @@
-// 12주차 새 보스(시계탑 파수꾼)·13주차 오늘의 도전 새 제약 (2026-12-09)
+// 10주차 새 보스(시계탑 파수꾼)·12주차 오늘의 도전 새 제약 (2026-12-09)
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { startNewRun, getRun } from '../state';
 import { startCombat, endPlayerTurn } from '../combat/combat';
+import { playCard } from '../combat/effects';
 import { getStatus } from '../combat/statuses';
 import { RELEASES, setReleaseOverride, releasedEncounters } from '../release';
-import { CH2_BOSS_ENCOUNTERS } from './enemies';
+import { CH2_BOSS_ENCOUNTERS, CLOCKWORK_JAM_AT } from './enemies';
 import { getDailySetup, type DailyConstraint } from '../daily';
 import type { CombatState } from '../types';
 
@@ -37,7 +38,28 @@ describe('시계탑 파수꾼', () => {
     expect(n).toBe(3);
   });
 
-  it('12주차 전에는 챕터 2 보스 표에서 빠지고 표는 예전 그대로다', () => {
+  it('한 턴에 카드를 4장 내면 톱니가 걸려 종소리가 절반, 힘을 얻지 못한다', () => {
+    startNewRun(1, 0, 'swordmaster');
+    const s = startCombat(getRun().player, ['clockwork_warden'], 1);
+    s.player.hp = s.player.maxHp = 9999;
+    const w = s.enemies[0];
+    expect(getStatus(w.statuses, 'clock_gears')).toBe(CLOCKWORK_JAM_AT);
+    pass(s, 3); // 태엽 감기 → 손 → 톱니 6×3 → 다음이 종
+    expect(w.intent.label).toMatch(/^종소리/);
+    const full = w.intent.damage!;
+    s.player.energy = 99;
+    s.player.hand = Array.from({ length: CLOCKWORK_JAM_AT }, (_, i) => ({ uid: 'g' + i, defId: 'defend' }));
+    for (const c of [...s.player.hand]) playCard(s, c, w, () => {});
+    expect(getStatus(w.statuses, 'gears_jammed')).toBe(1);
+    expect(w.intent.damage).toBe(Math.floor(full / 2));
+    const str = getStatus(w.statuses, 'strength');
+    pass(s);
+    expect(getStatus(w.statuses, 'strength')).toBe(str);
+    expect(getStatus(w.statuses, 'clock_gears')).toBe(CLOCKWORK_JAM_AT); // 다음 턴 다시 감는다
+    expect(getStatus(w.statuses, 'gears_jammed')).toBe(0);
+  });
+
+  it('나오기 전 주에는 챕터 2 보스 표에서 빠지고 표는 예전 그대로다', () => {
     const stage = RELEASES.findIndex((r) => r.enemies?.includes('clockwork_warden'));
     setReleaseOverride(stage - 1);
     expect(releasedEncounters(CH2_BOSS_ENCOUNTERS).flat()).toEqual(['the_collector', 'karnak_runemaster', 'sirocco_phantom', 'mirror_queen']);
@@ -46,7 +68,7 @@ describe('시계탑 파수꾼', () => {
   });
 });
 
-describe('오늘의 도전 13주차 제약', () => {
+describe('오늘의 도전 12주차 제약', () => {
   const daily = (c: Partial<DailyConstraint>) =>
     startNewRun(42, 0, 'swordmaster', { daily: { date: '2027-01-01', constraint: { id: 'test', name: '', desc: '', ...c } as DailyConstraint } });
 
@@ -56,7 +78,7 @@ describe('오늘의 도전 13주차 제약', () => {
     for (const id of RELEASES.flatMap((r) => r.dailyRules ?? [])) expect(ids.has(id)).toBe(false);
   });
 
-  it('13주차가 열린 날부터는 새 제약도 로테이션에 든다', () => {
+  it('12주차가 열린 날부터는 새 제약도 로테이션에 든다', () => {
     const stage = RELEASES.findIndex((r) => r.dailyRules?.length);
     // 점검용 출시 시각(localhost에서만 읽는다): 2027-01-01이 그 주차가 되게
     localStorage.setItem('dod_launch_at', new Date(Date.UTC(2027, 0, 1) - stage * 7 * 86_400_000).toISOString());

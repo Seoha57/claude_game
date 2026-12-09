@@ -650,7 +650,7 @@ describe('새 보스 셋 (2026-11-30)', () => {
     }
   });
 
-  it('챕터마다 보스가 4종 이상이다 (12주차에 챕터 2가 5종)', async () => {
+  it('챕터마다 보스가 4종 이상이다 (10주차에 챕터 2가 5종)', async () => {
     const e = await import('../content/enemies');
     for (const t of [e.BOSS_ENCOUNTERS, e.CH2_BOSS_ENCOUNTERS, e.CH3_BOSS_ENCOUNTERS, e.CH4_BOSS_ENCOUNTERS]) expect(t.length).toBeGreaterThanOrEqual(4);
   });

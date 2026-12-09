@@ -440,11 +440,12 @@ export const ENGINEER_CARD_DEFS: Record<string, CardDef> = {
     ],
   },
   // 공격 드론과 보호 드론을 한 장에, 선천으로. 드론 코어는 한 번만 터지는 대신 첫 턴부터 깔린다.
+  // 설명을 "드론 배치:" 두 문장으로 적었더니 영어가 휴대폰 손패 카드 밖으로 넘쳐 한 문장으로 줄였다.
   n_drone_squadron: {
     id: 'n_drone_squadron',
     name: '드론 편대',
     type: 'power', rarity: 'rare', cost: 2, target: 'self',
-    description: '드론 배치: 매턴 랜덤 적에게 5 데미지. 드론 배치: 2턴마다 방어도 +6. 선천.',
+    description: '드론 둘 배치: 매턴 랜덤 적에게 5 데미지, 2턴마다 방어도 +6. 선천.',
     effects: [
       { kind: 'apply_self', status: 'drone_basic', amount: 5 },
       { kind: 'apply_self', status: 'drone_shield', amount: 6 },
@@ -501,7 +502,7 @@ const ENGINEER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   // 11주차
   n_sync_fire:      { name: '동기화 사격+',     description: '12 데미지. 배치된 모든 드론 즉시 1회 발사.',
                       effects: [{ kind: 'damage', amount: 12 }, { kind: 'fire_all_drones' }] },
-  n_drone_squadron: { name: '드론 편대+',       description: '드론 배치: 매턴 랜덤 적에게 7 데미지. 드론 배치: 2턴마다 방어도 +8. 선천.',
+  n_drone_squadron: { name: '드론 편대+',       description: '드론 둘 배치: 매턴 랜덤 적에게 7 데미지, 2턴마다 방어도 +8. 선천.',
                       effects: [{ kind: 'apply_self', status: 'drone_basic', amount: 7 }, { kind: 'apply_self', status: 'drone_shield', amount: 8 }] },
 };
 

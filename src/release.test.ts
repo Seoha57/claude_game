@@ -236,7 +236,7 @@ describe('10주차 새 적 (2026-12-08)', () => {
     setReleaseOverride(stageOf());
     expect(releasedEncounters(ELITE_ENCOUNTERS)).toBe(ELITE_ENCOUNTERS);
     const { ENEMY_DEFS } = await import('./content/enemies');
-    // 그 뒤 주차에 나오는 적(12주차 보스 등)은 아직 안 센다
+    // 그 뒤 주차에 나오는 적(11주차 카드처럼 적이 아닌 주는 상관없고, 나중에 적을 더 넣으면)은 아직 안 센다
     const later = RELEASES.slice(stageOf() + 1).flatMap((r) => r.enemies ?? []);
     expect(totalEnemies()).toBe(Object.keys(ENEMY_DEFS).length - later.length);
     expect(pendingUpdateNews()!.enemies).toContain('blood_moon_hunter');
@@ -244,8 +244,10 @@ describe('10주차 새 적 (2026-12-08)', () => {
     for (const lang of ['ko', 'en'] as const) {
       setLang(lang);
       const card = renderTitle().querySelector('.update-news')!;
-      expect(card.textContent).toContain(lang === 'ko' ? '새 적 9' : 'New enemies 9');
+      // 점액 새끼(불려 나오는 것)는 안 센다 — 일반·엘리트 9에 보스 시계탑 파수꾼
+      expect(card.textContent).toContain(lang === 'ko' ? '새 적 10' : 'New enemies 10');
       expect(card.textContent).toContain(lang === 'ko' ? '엘리트 3' : 'Elite 3');
+      expect(card.textContent).toContain(lang === 'ko' ? '보스 1' : 'Boss 1');
     }
   });
 });

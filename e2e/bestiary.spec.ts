@@ -27,7 +27,7 @@ test('적을 쓰러뜨리면 도감에 처치 기록이 남는다', { tag: '@slo
 
 // 적 수는 src/content/enemies.ts의 ENEMY_DEFS 전부다 — e2e는 dod_all_content로 출시 일정을 다 열고 돈다
 // (achievements.ts totalEnemies()의 다 연 값, progression.test가 맞춘다). 적을 추가하면 여기도 바꾼다.
-// 2026-11-30: 53 → 58 → 61. 2026-12-09: 10주차 새 적 10(불려 나오는 점액 새끼 포함) → 71. 12주차 시계탑 파수꾼 → 72.
+// 2026-11-30: 53 → 58 → 61. 2026-12-09: 10주차 새 적 10(불려 나오는 점액 새끼 포함) → 71. 시계탑 파수꾼(10주차 보스) → 72.
 const TOTAL_ENEMIES = 72;
 
 test('도감 적 탭이 전체 적을 보여준다', async ({ page }) => {

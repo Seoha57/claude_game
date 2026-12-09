@@ -1,5 +1,5 @@
 import type { CombatState, Enemy, Player } from '../types';
-import { ENEMY_DEFS, enemyName } from '../content/enemies';
+import { ENEMY_DEFS, enemyName, clockworkTurnStart } from '../content/enemies';
 import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus, dealDamage, cheatDeath } from './effects';
 import { applyStatus, getStatus, BULWARK_MAX } from './statuses';
 import { makeRng, randInt, uid } from '../rng';
@@ -155,6 +155,7 @@ export function beginPlayerTurn(state: CombatState): void {
   state.flags.resonanceUsedThisTurn = false;
   state.flags.hemocoreUsedThisTurn = false;
   state.flags.attacksThisTurn = 0;
+  clockworkTurnStart(state);
 
   // Innate cards — on turn 1 only, pull all innates from draw pile to hand
   // up to hand cap (10). Then normal draw fills the rest.

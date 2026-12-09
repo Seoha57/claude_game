@@ -140,4 +140,6 @@ export const STATUS_ICON: Record<StatusKey, string> = {
   bulwark: ic('mountain'),
   radiant_shield: ic('sparkle'),
   counter_stance: ic('sword'),
+  clock_gears: ic('gear'),
+  gears_jammed: ic('gear'),
 };

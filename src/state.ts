@@ -482,7 +482,7 @@ export function startNewRun(
   if (achCount >= 20) { player.maxHp += 5; player.hp += 5; }
   if (achCount >= 25) player.gold += 50;
 
-  // 13주차 제약: 시작 골드·유물·물약. 오늘의 도전은 모두에게 같아야 해서 유물 풀은 일정으로만 본다(다 열기 무시).
+  // 12주차 제약: 시작 골드·유물·물약. 오늘의 도전은 모두에게 같아야 해서 유물 풀은 일정으로만 본다(다 열기 무시).
   const dc = options.daily?.constraint;
   const dailyRelics: string[] = [];
   if (dc?.startGold) player.gold += dc.startGold;

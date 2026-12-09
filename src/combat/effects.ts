@@ -8,7 +8,7 @@ import type {
 import { modifiedAttackDamage, modifiedBlockGain, applyStatus, getStatus, STATUS_INFO } from './statuses';
 import { fireDrones } from './combat';
 import { getEffectiveDef } from '../content/cards';
-import { ENEMY_DEFS, enemyName } from '../content/enemies';
+import { ENEMY_DEFS, enemyName, clockworkCardPlayed } from '../content/enemies';
 import { getRunOrNull } from '../state';
 import { playSfx } from '../audio';
 import { checkRitual } from '../achievements';
@@ -547,6 +547,7 @@ export function playCard(
 
   // Track cards played this turn for 일심
   state.flags.cardsPlayedThisTurn = (state.flags.cardsPlayedThisTurn ?? 0) + 1;
+  clockworkCardPlayed(state);
   // 박자기 — 한 턴의 4번째 카드에 에너지 +1 (턴마다 한 번)
   if (run?.player.relics.includes('metronome') && state.flags.cardsPlayedThisTurn === 4) {
     p.energy += 1;

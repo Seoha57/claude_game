@@ -74,7 +74,7 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   // 반격 태세가 붙은 전투, 기사로 고른 캐릭터 선택, 기사 카드 보상
   'character_select_knight', 'combat_knight', 'reward_knight',
   // 6~10주차 새 콘텐츠 (2026-12-09): 선택지 셋에 영어가 긴 새 이벤트(퇴역 병사), 점액 군주가 새끼 둘을 부른 전투
-  'event_new', 'combat_new_foes',
+  'event_new', 'combat_new_foes', 'combat_boss_new', 'daily_new',
   // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
   // 지도 유물 목록 팝업(#app 밖 body에 붙는다). 팝업이 다음 화면에 남지 않게 맨 끝에 둔다.
   'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics'];
@@ -120,6 +120,9 @@ async function gotoAndInspect(screen) {
   const combat = await import('/src/combat/combat.ts');
   const i18n = await import('/src/i18n.ts');
   document.querySelectorAll('body > .relic-list-overlay').forEach((e) => e.remove());
+  // daily_new가 바꿔 둔 시계·출시 시각을 되돌린다
+  if (window.__RealDate) { window.Date = window.__RealDate; delete window.__RealDate; }
+  localStorage.removeItem('dod_launch_at');
   const knight = screen.endsWith('_knight');
   if (knight) localStorage.setItem('dod_last_class', 'knight'); else localStorage.removeItem('dod_last_class');
   state.startNewRun(1234, 0, knight ? 'knight' : 'swordmaster');
@@ -146,6 +149,27 @@ async function gotoAndInspect(screen) {
     const cs = combat.startCombat(run.player, ['slime_lord', 'slime_spawn', 'slime_spawn'], 7);
     Object.assign(cs.enemies[0].statuses, { strength: 2, poison: 6 });
     state.setCombat(cs);
+  }
+  if (screen === 'combat_boss_new') {
+    // 시계탑 파수꾼: 톱니가 걸린 종소리(가장 긴 예고)·힘, 손패는 설명이 긴 11주차 카드
+    const cs = combat.startCombat(run.player, ['clockwork_warden'], 7);
+    const w = cs.enemies[0];
+    w.intent = { kind: 'attack', damage: 11, hits: 1, label: '종소리 11 (걸림)' };
+    delete w.statuses.clock_gears; // 걸리면 남은 장수 대신 걸림 표시만
+    Object.assign(w.statuses, { strength: 10, gears_jammed: 1 });
+    cs.player.hand = ['final_flash', 'v_blood_verdict', 'n_drone_squadron', 'g_covering_fire', 'k_immovable']
+      .map((defId, i) => ({ uid: `bh${i}`, defId, upgraded: i % 2 }));
+    state.setCombat(cs);
+  }
+  if (screen === 'daily_new') {
+    // 12주차 오늘의 도전 규칙 중 영어가 가장 긴 강철 군단이 걸리는 날로 시계를 옮긴다 (출시 시각은 127.0.0.1에서만 읽힌다)
+    const daily = await import('/src/daily.ts');
+    localStorage.setItem('dod_launch_at', '2026-01-01T00:00:00Z');
+    let day = Date.UTC(2027, 0, 1);
+    for (let i = 0; i < 90 && daily.getDailySetup(new Date(day).toISOString().slice(0, 10)).constraint.id !== 'iron_legion'; i++) day += 86_400_000;
+    const Real = Date; const fixed = day + 12 * 3_600_000;
+    window.__RealDate = Real;
+    window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
   }
   if (['reward', 'shop', 'rest', 'event'].includes(screen)) stand(screen);
   if (screen === 'event_new') {
@@ -179,7 +203,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
+  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));

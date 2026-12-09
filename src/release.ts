@@ -51,8 +51,9 @@ export const RELEASES: ReleaseStep[] = [
   // 9주차(2026-12-08 추가): 8주차까지는 출시 전에 만든 것을 여는 일정이고, 방패기사가 첫 새 콘텐츠다.
   { classes: ['knight'] },
   // 10주차(2026-12-08 추가): 직업이 열한 개가 되니 "같은 적을 또 만난다"가 먼저 지겨워진다. 챕터마다 일반 둘·엘리트 하나.
+  // 챕터 2 새 보스 시계탑 파수꾼(2026-12-09)도 여기 — 처음엔 12주차에 혼자 두었는데 보스 하나로는 한 주 업데이트로 약했다.
   { enemies: ['bat_swarm', 'powder_goblin', 'bog_witch', 'chain_jailer', 'mimic_chest', 'slime_lord', 'slime_spawn',
-    'hex_doll', 'shade_assassin', 'blood_moon_hunter'] },
+    'hex_doll', 'shade_assassin', 'blood_moon_hunter', 'clockwork_warden'] },
   // 11주차(2026-12-09 추가): 직업마다 새 카드 둘(고급 하나·희귀 하나). 새 직업이 더 없으니 이미 하던 직업에 새 조합을.
   { cards: [
     'quick_draw', 'final_flash', 'f_straight_punch', 'f_hundred_fists', 'p_grace_strike', 'p_communion',
@@ -60,9 +61,7 @@ export const RELEASES: ReleaseStep[] = [
     's_soul_tribute', 's_spirit_king', 'n_sync_fire', 'n_drone_squadron', 'b_bait_hand', 'b_credit_bet',
     'v_open_veins', 'v_blood_verdict', 'k_immovable', 'k_gatebreaker',
   ] },
-  // 12주차(2026-12-09 추가): 챕터 2 새 보스 시계탑 파수꾼 — 챕터 2 보스가 넷에서 다섯으로.
-  { enemies: ['clockwork_warden'] },
-  // 13주차(2026-12-09 추가): 오늘의 도전 새 제약 다섯 — 시작 골드·유물·물약, 적 금속화, 매 전투 재생.
+  // 12주차(2026-12-09 추가): 오늘의 도전 새 제약 다섯 — 시작 골드·유물·물약, 적 금속화, 매 전투 재생.
   { dailyRules: ['gold_rush', 'treasure_hunt', 'alchemist', 'iron_legion', 'second_wind'] },
 ];
 

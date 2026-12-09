@@ -214,7 +214,7 @@ export const BOSS_INTRO_FLAVOR_EN: Record<string, string> = {
   'obsidian_golem': 'The obsidian giant wakes. The ground shudders.',
   'the_collector': '“Your soul will join my collection.” The Collector beckons.',
   'mirror_queen': '“The you in the mirror has already lost.” Countless mirrors reflect you.',
-  'clockwork_warden': 'A bell tolls from the rusted clock tower. “Time is up. Yours too.”',
+  'clockwork_warden': 'A bell tolls from the rusted clock tower. “Time is up. Yours too.” There is a gap between the turning gears.',
   'goblin_king': '“How dare you set foot in my kingdom!” The Goblin King raises his scepter.',
   'plague_doctor': '“Worry not, the treatment will be quick.” Laughter leaks from behind the beaked mask.',
   'star_devourer': 'One by one, the stars go out. The darkness opens its maw.',

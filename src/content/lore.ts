@@ -21,7 +21,7 @@ export const BOSS_INTRO_FLAVOR: Record<string, string> = {
   // Chapter 2
   the_collector: '"네 영혼도 내 수집품이 되겠군." 수집가가 손짓한다.',
   mirror_queen: '"거울 속의 너는 이미 졌다." 수많은 거울이 당신을 비춘다.',
-  clockwork_warden: '녹슨 시계탑에서 종이 울린다. "시간이 다 되었다. 네 시간도."',
+  clockwork_warden: '녹슨 시계탑에서 종이 울린다. "시간이 다 되었다. 네 시간도." 맞물린 톱니 사이로 틈이 보인다.',
   goblin_king: '"감히 내 왕국에 발을 들이다니!" 고블린 왕이 왕홀을 치켜든다.',
   plague_doctor: '"걱정 마시오, 치료는 금방 끝나니." 부리 가면 너머로 웃음소리가 새어 나온다.',
   star_devourer: '하늘의 별이 하나씩 꺼진다. 어둠이 입을 벌렸다.',

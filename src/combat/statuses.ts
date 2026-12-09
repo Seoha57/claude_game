@@ -173,6 +173,18 @@ export const STATUS_INFO: Record<StatusKey, StatusInfo> = {
     get description() { return t('방어도를 얻는 카드를 낼 때마다 무작위 적에게 N 데미지'); },
     buff: true,
   },
+  clock_gears: {
+    key: 'clock_gears',
+    get name() { return t('톱니바퀴'); },
+    get description() { return t('이번 턴 카드를 N장 더 내면 톱니가 걸려 종소리가 약해진다'); },
+    buff: true,
+  },
+  gears_jammed: {
+    key: 'gears_jammed',
+    get name() { return t('톱니 걸림'); },
+    get description() { return t('이번 턴 종소리 데미지 절반, 힘을 얻지 못한다'); },
+    buff: false,
+  },
 };
 
 /** 견고는 아무리 쌓아도 이만큼만 남긴다. 100%면 방어도가 끝없이 쌓여 버티기만 하는 덱이 된다. */

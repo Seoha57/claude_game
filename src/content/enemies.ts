@@ -41,20 +41,50 @@ function hitPlayer(state: CombatState, self: Enemy): void {
 }
 
 /** 화약 고블린 폭발 데미지 (도화선 3턴 뒤) */
-// 시계탑 파수꾼 (12주차 챕터 2 보스). 종소리 = BASE + STEP × 턴(3턴 16, 6턴 22 …), 울릴 때마다 힘 +BELL_STR.
+// 시계탑 파수꾼 (10주차 챕터 2 보스). 종소리 = BASE + STEP × 턴(3턴 16, 6턴 22 …), 울릴 때마다 힘 +BELL_STR.
 // 런 전체 사망 수로 같은 챕터 보스들에 맞췄다 (killer-sim 11직업 × 500판, A0, 시드 9600000 — 카르낙 141·거울 여왕 126·
 // 시로코 57·수집가 16, 평균 85):
 //   처음(HP 236, 손 16, 힘 없음) 4 (1000판에서도 4) — 종 데미지만 턴 따라 늘고 힘이 없어 오래 끌수록 오히려 약했다
 //   종마다 힘 2·절반 힘 3 → 10 · 3/4, HP 250 → 26 · 4/4, HP 260, 손 18 → 55
 //   5/5, HP 275, 손 18 → 91 ← 채택 · 4/6, HP 285, 손 20 → 103 · 6/6, HP 270 → 126
-const CLOCKWORK_HP: [number, number] = [275, 287];
+// 톱니 걸림(한 턴 카드 4장이면 그 턴 종 절반·힘 없음)을 넣고 다시 (같은 시드, 동료 평균 85): 걸림 없이 93 → 4장 48 · 5장 73 ·
+//   4장+HP 300 60 · 4장+힘 6, HP 290 74 · 4장+힘 7, HP 290 93 ← 채택. 봇은 걸림을 노리지 않고 낼 수 있는 만큼 낸다.
+//   처음 보는 시드 10200000(1000판): A0 99 (거울 여왕 237·카르낙 218·시로코 130·수집가 42), A5 173 (평균 245) — 시로코와 수집가 사이.
+const CLOCKWORK_HP: [number, number] = [290, 302];
 const CLOCKWORK_WIND_BLOCK = 20;
 const CLOCKWORK_HAND_HIT = 18;
 const CLOCKWORK_GEAR_HIT = 6;
 const CLOCKWORK_BELL_BASE = 10;
 const CLOCKWORK_BELL_STEP = 2;
-const CLOCKWORK_BELL_STR = 5;
-const CLOCKWORK_HALF_STR = 5;
+const CLOCKWORK_BELL_STR = 7;
+const CLOCKWORK_HALF_STR = 7;
+/** 한 턴에 카드를 이만큼 내면 톱니가 걸린다 — 그 턴 종소리 데미지 절반, 힘 없음. 싼 카드를 몰아 내는 턴으로 받아친다. */
+export const CLOCKWORK_JAM_AT = 4;
+
+/** 플레이어 턴 시작: 톱니를 다시 감는다 */
+export function clockworkTurnStart(state: CombatState): void {
+  for (const e of state.enemies) {
+    if (e.defId !== 'clockwork_warden' || e.hp <= 0) continue;
+    delete e.statuses.gears_jammed;
+    e.statuses.clock_gears = CLOCKWORK_JAM_AT;
+  }
+}
+
+/** 카드를 낼 때마다: 남은 장수를 줄이고, 다 채우면 톱니가 걸린다. 종소리 예고 숫자도 바로 절반으로 바꿔 보여 준다. */
+export function clockworkCardPlayed(state: CombatState): void {
+  for (const e of state.enemies) {
+    if (e.defId !== 'clockwork_warden' || e.hp <= 0 || !e.statuses.clock_gears) continue;
+    e.statuses.clock_gears -= 1;
+    if (e.statuses.clock_gears > 0) continue;
+    delete e.statuses.clock_gears;
+    e.statuses.gears_jammed = 1;
+    if (e.intent.label?.startsWith('종소리') && e.intent.damage) {
+      const dmg = Math.floor(e.intent.damage / 2);
+      e.intent = { ...e.intent, damage: dmg, label: `종소리 ${dmg} (걸림)` };
+    }
+    state.log.push(logLine(() => t('톱니가 걸렸다! 이번 턴 종소리가 둔해진다')));
+  }
+}
 export const POWDER_GOBLIN_BLAST = 30;
 
 /** 저주 카드를 이번 전투의 버린 카드 더미에만 넣는다 — 덱에는 남지 않는다 */
@@ -1637,7 +1667,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
     },
   },
-  // 챕터 2 보스 (12주차, 2026-12-09) — 종이 울릴 때마다 종소리가 커진다. 오래 끌수록 불리하게, 짧게 끝내라는 보스.
+  // 챕터 2 보스 (10주차, 2026-12-09) — 종이 울릴 때마다 종소리가 커진다. 오래 끌수록 불리하게, 짧게 끝내라는 보스.
   // 절반 아래로 떨어지면 시계가 빨라져 세 턴마다 치던 종을 두 턴마다 친다. 숫자는 아래 CLOCKWORK_* (맞춘 값은 머리 주석).
   clockwork_warden: {
     id: 'clockwork_warden',
@@ -1647,7 +1677,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     onHalfHp(_state, self) {
       gainBlock(self, 15);
       applyStatus(self, 'strength', CLOCKWORK_HALF_STR);
-      return '태엽이 튕겨 나가며 시계가 빨라진다! (방어 15, 힘 +5, 종이 두 턴마다)';
+      return '태엽이 튕겨 나가며 시계가 빨라진다! (방어 15, 힘 +7, 종이 두 턴마다)';
     },
     decideIntent(_state, self, turn) {
       if (turn === 0) return { kind: 'block', label: `태엽 감기 (방어 ${CLOCKWORK_WIND_BLOCK})` };
@@ -1664,7 +1694,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       const it = self.intent;
       if (it.kind === 'block') { gainBlock(self, CLOCKWORK_WIND_BLOCK); return; }
       if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
-      if (it.label?.startsWith('종소리')) applyStatus(self, 'strength', CLOCKWORK_BELL_STR);
+      if (it.label?.startsWith('종소리') && !self.statuses.gears_jammed) applyStatus(self, 'strength', CLOCKWORK_BELL_STR);
     },
   },
   // ── 2026-11-30 추가 보스: 챕터마다 4종이 되게. 거울 여왕 일로 가시는 뺐다 ──

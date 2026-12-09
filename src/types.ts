@@ -32,7 +32,9 @@ export type StatusKey =
   // 방패기사 (2026-12-08)
   | 'bulwark'          // 견고: 턴 시작 시 방어도의 N%가 남는다 (최대 BULWARK_MAX)
   | 'radiant_shield'   // 방패 광휘: 턴 종료 시 방어도의 N%만큼 모든 적에게 데미지
-  | 'counter_stance';  // 반격 태세: 방어도를 얻는 카드를 낼 때마다 무작위 적에게 N 데미지
+  | 'counter_stance'  // 반격 태세: 방어도를 얻는 카드를 낼 때마다 무작위 적에게 N 데미지
+  | 'clock_gears'     // 시계탑 파수꾼: 이번 턴 카드를 N장 더 내면 톱니가 걸린다
+  | 'gears_jammed';   // 시계탑 파수꾼: 톱니가 걸렸다 — 이번 턴 종소리 데미지 절반, 힘 없음
 
 export type EffectCondition =
   | { kind: 'nth_or_more'; n: number }           // 이번 턴 N번째 이상의 카드일 때 (cardsPlayedThisTurn >= n)
@@ -268,7 +270,7 @@ export interface RunState {
     noShop?: boolean;
     costIncrease?: number;
     enemyStrBonus?: number;
-    /** 13주차 제약: 모든 적이 이 상태로 / 매 전투 플레이어가 이 상태로 시작 */
+    /** 12주차 제약: 모든 적이 이 상태로 / 매 전투 플레이어가 이 상태로 시작 */
     /** 시작 힘. 전투마다 상태가 비워져서(startCombat) 전투 시작 때 건다 */
     startStr?: number;
     enemyStartStatus?: { status: StatusKey; amount: number };

@@ -64,6 +64,7 @@ const FRAGMENTS: Record<string, string> = {
   '{n} × 🎲 회복.': 'Heal {n} × 🎲 HP.',
   '모든 적 약화 +{n}.': 'Apply {n} Weak to ALL enemies.',
   '드론 배치: 매턴 랜덤 적에게 {n} 데미지.': 'Deploy drone: each turn, deal {n} damage to a random enemy.',
+  '드론 둘 배치: 매턴 랜덤 적에게 {n} 데미지, {n}턴마다 방어도 +{n}.': 'Deploy 2 drones: {n} damage to a random enemy each turn; every {n} turns, gain {n} Block.',
   '모든 적에게 약화 +{n}.': 'Apply {n} Weak to ALL enemies.',
   '{n} 데미지를 세 번.': 'Deal {n} damage three times.',
   '{n} × 🎲 재생.': 'Gain {n} × 🎲 Regen.',
@@ -276,7 +277,7 @@ const INTENT_WORDS: Record<string, string> = {
   // 10주차 새 적
   '도화선': 'Fuse',
   '태엽 감기': 'Winding',
-  '종소리': 'Bell Toll',
+  '종소리': 'Bell Toll', '걸림': 'Jammed',
   '폭발': 'Explode',
   '잠복': 'Lurk',
   '은신': 'Stealth',
