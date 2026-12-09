@@ -16,11 +16,13 @@ export const TOWER_BOSS_FLOORS: readonly number[] = [5, 10, 15];
  * 층 손잡이 (tools/tower-sim.ts가 덮어써 잰다).
  *  wavePerFloor: 층 하나가 무한 던전 몇 웨이브만큼의 배수인가
  *  bossHeal: 마지막이 아닌 보스 층을 깨면 최대 HP의 이만큼 회복
+ *  bossHpMult / floorHpMult: 보스 층 / 그 밖의 층 적 HP에 더 곱한다 (탑 단계 배수 위에). 직업 격차를 줄이려고
+ *    보스를 약하게·층을 세게 해 봤지만 새 시드에서 격차가 그대로여서 1로 둔다 (tools/tower-sim.ts 머리 주석 2026-12-09~10)
  * 층당 2웨이브(15층 = 옛 30웨이브와 같은 끝 배수)로 시작했더니 층 규칙·고정 보스·휴식 없음이 겹쳐 평균 3.1단계로
  * 너무 어려웠다. 1.1로 낮추고 단계 배수(tower.ts TOWER_TUNING)를 같이 다시 맞췄다 — 표는 tools/tower-sim.ts.
  * 보스 회복 0.3 → 0.5는 사다리 결과가 한 자리도 안 바뀌어 0.3으로 둔다.
  */
-export const TOWER_FLOOR_TUNING = { wavePerFloor: 1.1, bossHeal: 0.3 };
+export const TOWER_FLOOR_TUNING = { wavePerFloor: 1.1, bossHeal: 0.3, bossHpMult: 1, floorHpMult: 1 };
 export const TOWER_BOSS_HEAL = TOWER_FLOOR_TUNING.bossHeal;
 
 export type TowerFloorKind = 'normal' | 'elite' | 'boss';
@@ -34,6 +36,11 @@ export function towerFloorKind(floor: number): TowerFloorKind {
 /** 무한 던전 성장 보상을 고르는 층 — 엘리트·보스 (마지막 층은 끝이라 없다) */
 export function hasTowerReward(floor: number): boolean {
   return floor < TOWER_FLOORS && towerFloorKind(floor) !== 'normal';
+}
+
+/** 층 종류별 적 HP 배수 (보스 층과 나머지) */
+export function towerFloorHpMult(floor: number): number {
+  return towerFloorKind(floor) === 'boss' ? TOWER_FLOOR_TUNING.bossHpMult : TOWER_FLOOR_TUNING.floorHpMult;
 }
 
 export function towerEquivWave(floor: number): number {

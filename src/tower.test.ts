@@ -1,7 +1,7 @@
 // 시련의 탑 (2026-12-02): 덱 저장 3칸, 저장한 덱으로 시작, 단계 배수, 15층 클리어 → 다음 단계,
 // 무한 던전 기록과 섞이지 않기.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { startNewRun, getRun, getRunOrNull, setScreen, getScreen, startTowerRun, ENDLESS_ENTRY_HP } from './state';
+import { startNewRun, getRun, getRunOrNull, setScreen, getScreen, startTowerRun, TOWER_ENTRY_HP } from './state';
 import {
   loadSavedDecks, saveRunDeck, canSaveRunDeck, deleteSavedDeck, getTowerBest, towerUnlockedLevel,
   towerHpMult, towerStrBonus, TOWER_SLOTS, TOWER_FLOORS, TOWER_LEVELS,
@@ -74,7 +74,7 @@ describe('시련의 탑 런', () => {
     expect(t.characterClass).toBe('magician');
     expect(t.player.deck.map((c) => c.defId)).toEqual(saved.cards.map((c) => c.defId));
     expect(t.player.relics).toEqual(saved.relics);
-    expect(t.player.maxHp).toBe(80 + ENDLESS_ENTRY_HP.magician);
+    expect(t.player.maxHp).toBe(80 + TOWER_ENTRY_HP.magician);
     expect(t.player.hp).toBe(t.player.maxHp);
     expect(t.ascension).toBe(0);
     expect(t.endless).toMatchObject({ wave: 0, tower: { level: 3, deckId: saved.id } });

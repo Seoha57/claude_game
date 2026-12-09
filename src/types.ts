@@ -250,7 +250,7 @@ export interface RunState {
     bonusDot?: number;
     /** 판금: 전투 시작 시 금속화 +N (2026-12-01) */
     bonusPlating?: number;
-    /** 들어올 때 직업별로 얹은 최대 HP (state.ts ENDLESS_ENTRY_HP) */
+    /** 들어올 때 직업별로 얹은 최대 HP (state.ts ENDLESS_ENTRY_HP, 탑은 TOWER_ENTRY_HP) */
     entryHp?: number;
     /** 시련의 탑 런이면 (src/tower.ts) — 단계와 덱. 마지막 층(15)을 깨면 끝난다. wave가 곧 층이다. */
     tower?: { level: number; deckId: string; cleared?: boolean; unlocked?: number; growth?: boolean };

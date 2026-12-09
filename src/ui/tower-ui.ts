@@ -6,12 +6,12 @@ import { RELIC_SVG } from './art-relics';
 import { relicDef } from '../content/relics';
 import { openDeckOverlay } from './deck-overlay';
 import { setScreen, hasSave, startTowerRun, makeCard } from '../state';
-import { endlessHpMult, towerBossEncounter } from '../run/rules';
-import { towerRules, towerFloorKind, towerEquivWave } from '../tower-floors';
+import { towerEnemyHpMult, towerBossEncounter } from '../run/rules';
+import { towerRules, towerFloorKind } from '../tower-floors';
 import { enemyName } from '../content/enemies';
 import {
   loadSavedDecks, deleteSavedDeck, saveRunDeck, canSaveRunDeck, getTowerBest, towerUnlockedLevel,
-  towerHpMult, towerStrBonus, TOWER_LEVELS, TOWER_SLOTS, TOWER_FLOORS,
+  towerStrBonus, TOWER_LEVELS, TOWER_SLOTS, TOWER_FLOORS,
 } from '../tower';
 import type { SavedDeck } from '../tower';
 import type { RunState } from '../types';
@@ -124,8 +124,9 @@ export function renderTower(): HTMLElement {
   lv.appendChild(inc);
   wrapper.appendChild(lv);
   // 화면 숫자는 정의에서 읽는다 — 첫 웨이브와 마지막 웨이브의 적 HP 배수, 단계 힘 보너스
-  const hp1 = (endlessHpMult(towerEquivWave(1)) * towerHpMult(selectedLevel)).toFixed(1);
-  const hpN = (endlessHpMult(towerEquivWave(TOWER_FLOORS)) * towerHpMult(selectedLevel)).toFixed(1);
+  const hps = Array.from({ length: TOWER_FLOORS }, (_, i) => towerEnemyHpMult(selectedLevel, i + 1));
+  const hp1 = Math.min(...hps).toFixed(1);
+  const hpN = Math.max(...hps).toFixed(1);
   const str = towerStrBonus(selectedLevel);
   wrapper.appendChild(el('div', { class: 'tower-level-desc' },
     `${t('적 HP')} ×${hp1}~×${hpN}${str !== 0 ? ` · ${t('적 힘')} ${str > 0 ? '+' : ''}${str}` : ''}`

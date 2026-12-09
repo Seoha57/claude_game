@@ -11,6 +11,7 @@ import {
   applyEndlessScaling, endlessHpMult, endlessStrBonus, calcEndlessScore,
   endlessRewardChoices, applyEndlessReward, ENDLESS_TEMPER, ENDLESS_PLATING, temperableCards,
   waveEncounterIds, isRestWave, hasWaveReward, scalingWave, towerBossEncounter,
+  towerEnemyHpMult,
 } from '../run/rules';
 import { towerFloorKind, towerRules, TOWER_FLOORS, TOWER_BOSS_FLOORS, TOWER_FLOOR_TUNING } from '../tower-floors';
 import { enemyName } from '../content/enemies';
@@ -23,7 +24,7 @@ import { shareRun } from './share-run';
 import type { RunState } from '../types';
 import { t } from '../i18n';
 import { getEffectiveDef } from '../content/cards';
-import { towerHpMult, towerStrBonus, loadSavedDecks, TOWER_LEVELS } from '../tower';
+import { towerStrBonus, loadSavedDecks, TOWER_LEVELS } from '../tower';
 import { startTowerRun } from '../state';
 import { renderGrowthPanel } from './tower-ui';
 import { cachedAccount, submitLeaderboard } from '../account';
@@ -55,7 +56,7 @@ function waveScalingText(wave: number): string {
   const tower = run?.endless?.tower;
   const sw = scalingWave(run, wave);
   const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
-  const parts: string[] = [`HP ×${(endlessHpMult(sw) * (tower ? towerHpMult(tower.level) : 1)).toFixed(1)}`];
+  const parts: string[] = [`HP ×${(tower ? towerEnemyHpMult(tower.level, wave) : endlessHpMult(sw)).toFixed(1)}`];
   if (strBonus > 0) parts.push(`${t('힘')}+${strBonus}`);
   return parts.join(' · ');
 }
@@ -205,11 +206,11 @@ export function renderEndlessWaveClear(): HTMLElement {
       wrapper.appendChild(el('div', { class: 'endless-rule-note', style: { color: 'var(--accent)', fontSize: '13px', maxWidth: '400px', textAlign: 'center', marginBottom: '16px' } },
         `🩸 ${t('무한 던전에서는 흡혈 회복이 카드에 적힌 수치까지만입니다.')}`));
     }
-    // 직업별 입장 보정 (state.ts ENDLESS_ENTRY_HP) — 이미 최대 HP에 들어가 있다
+    // 직업별 입장 보정 (state.ts ENDLESS_ENTRY_HP, 탑은 TOWER_ENTRY_HP) — 이미 최대 HP에 들어가 있다
     const entryHp = run.endless.entryHp ?? 0;
     if (entryHp > 0) {
       const note = el('div', { class: 'endless-rule-note', style: { color: 'var(--good)', fontSize: '13px', maxWidth: '400px', textAlign: 'center', marginBottom: '16px' } });
-      note.innerHTML = `${ic('heart')} ${t('직업 보정: 무한 던전 최대 HP +{n}').replace('{n}', String(entryHp))} (${run.player.hp}/${run.player.maxHp})`;
+      note.innerHTML = `${ic('heart')} ${(tw0 ? t('직업 보정: 시련의 탑 최대 HP +{n}') : t('직업 보정: 무한 던전 최대 HP +{n}')).replace('{n}', String(entryHp))} (${run.player.hp}/${run.player.maxHp})`;
       wrapper.appendChild(note);
     }
     if (tw0) {

@@ -6,6 +6,8 @@
 //   npx vite-node tools/tower-sim.ts 40 13 0.4,0.04,3,-2 ladder  # 사다리: 1단계부터, 단계마다 3번까지, 처음 깨면 덱 성장
 //   npx vite-node tools/tower-sim.ts 20 13 0.4,0.03,4,-2,1.1,0.3 ladder  # + 층 손잡이(층당 웨이브, 보스 회복 — tower-floors.ts)
 //   RULES=off npx vite-node tools/tower-sim.ts 20 13 ladder      # 층 규칙을 끄고
+//   BOSS_HP=0.8 FLOOR_HP=1.25 npx vite-node …                     # 보스 층 / 나머지 층 적 HP 배수 (tower-floors.ts)
+//   TOWER_ENTRY=0 또는 TOWER_ENTRY=thief=50,magician=20 npx vite-node …  # 탑 입장 HP (state.ts TOWER_ENTRY_HP)
 //
 // 덱은 시뮬 봇이 A0~A4(반씩 A0)에서 이긴 런을 그대로 저장한 것이다. 사람은 잘 깎은 덱을 골라 저장하니
 // 실제 클리어율은 이보다 높을 것이다 — 봇 기준으로 1단계 ~80%, 20단계 한 자릿수를 목표로 한다.
@@ -81,6 +83,34 @@
 //   도적·검사가 다섯 시드 모두 아래, 마법사가 다섯 중 넷 맨 위 — 잡음이 아니다. 둘 다 1단계는 거의 다 깨는데
 //   10단계부터 무너진다: 적 HP가 커질수록 덱이 같이 커지는(영구 데미지·의식·흡혈) 직업이 오른다.
 //   30웨이브 때 바닥이던 정령술사(6.5)는 15층에서 중간(8.4)으로 올라왔다.
+//
+// ── 직업 격차 줄이기 (2026-12-09~10) — 탑 입장 HP를 무한 던전과 따로 ──
+//   모두 사다리, 직업당 덱 20개 × 시드 다섯 개. "맞춘" = 8400000~8800000, "새" = 9900000~10300000.
+//   직업 간 편차 = 직업별 평균 단계의 표준편차.
+//     시도                                         시드   평균  L1  ≥L10 ≥L15 =L20  편차  범위
+//     지금 (무한 던전 입장 HP 그대로)                 맞춘   8.7  91%  38%  16%   8%  1.25  6.7~11.0
+//                                                   새     8.8  91%  38%  16%   9%  1.17  6.7~10.7
+//     ✗ 보스 HP×0.7·층 HP×1.5                        맞춘  14.0  97%  78%  48%  28%  1.20  10.9~15.3  (너무 쉬움)
+//     ✗ 보스 HP×0.8·층 HP×1.25                       맞춘  12.5  97%  69%  36%  20%  1.21  9.5~13.7
+//     ✗ 보스×0.7·층×1.5, 0.4+0.06, 1/3단계            맞춘   8.3  97%  34%  10%   5%  0.99  6.2~9.9
+//     ✗ 보스×0.8·층×1.25, 0.4+0.05, 1/3단계           맞춘   8.4  97%  35%  11%   5%  1.01  6.4~10.3
+//     ✗ 보스×0.8·층×1.25, 0.4+0.045, 1/3단계          새     9.0  96%  40%  13%   6%  1.08  6.9~10.6  ← 새 시드에선 거의 그대로
+//     ✗ 층 규칙 끔                                    새     9.0  91%  39%  17%  10%  1.28  6.7~11.5  ← 규칙 탓도 아니다
+//   진 곳을 세 보니(.sim-scratch/why.ts) 거의 다 15층 보스였지만, 보스를 약하게 해도 격차는 그대로였다.
+//   원인은 탑이 무한 던전 입장 HP(마법사·총잡이 +30, 도적 +35, 검사 +10 …)를 그대로 쓰던 것 — 무한 던전은 덱이
+//   계속 자라는 긴 소모전에 맞춘 값이라 15층 탑에서는 마법사에게 너무 후하고 도적·검사에게 모자랐다.
+//   입장 HP 0과 +50으로 직업별 기울기(단계/HP 50)를 재서 평균 9단계에 맞췄다:
+//     직업      HP 0 → +50 (기울기)    채택
+//     도적      3.9 → 8.9  (5.0)       50
+//     격투가    5.6 → 12.7 (7.1)       25
+//     총잡이    6.2 → 12.8 (6.6)       20
+//     마법사    6.2 → 13.5 (7.3)       20
+//     검사      6.4 → 13.4 (7.0)       20
+//     공학자    7.5 → 15.9 (8.4)       10
+//     성직자 8.0 · 방패기사 8.1 · 정령술사 8.4 → 5, 갬블러 8.8 → 0, 혈술사 9.9 → 0 (깎지는 않는다)
+//     채택 (탑 입장 HP)                               맞춘   8.9  92%  40%  17%   9%  0.40  8.3~9.9
+//                                                   새     9.0  92%  40%  16%  10%  0.71  7.8~10.4  ← 편차 1.17 → 0.71
+//   혈술사는 HP를 빼야 맞지만 입장 화면에 "+N"으로 보이는 값이라 0에서 멈췄다. 보스·층 HP 손잡이(tower-floors.ts)는 1로 둔다.
 import './shim';
 import { pad, CLASS_NAME } from './shim';
 
@@ -97,6 +127,17 @@ if (knob.length >= 3) Object.assign(TOWER_TUNING, { hpBase: knob[0], hpPerLevel:
 const { TOWER_FLOOR_TUNING } = await import('../src/tower-floors');
 if (knob.length >= 5) TOWER_FLOOR_TUNING.wavePerFloor = knob[4];
 if (knob.length >= 6) TOWER_FLOOR_TUNING.bossHeal = knob[5];
+// BOSS_HP·FLOOR_HP: 보스 층 / 그 밖의 층 적 HP 배수
+if (process.env.BOSS_HP) TOWER_FLOOR_TUNING.bossHpMult = Number(process.env.BOSS_HP);
+if (process.env.FLOOR_HP) TOWER_FLOOR_TUNING.floorHpMult = Number(process.env.FLOOR_HP);
+// TOWER_ENTRY=숫자 또는 직업=숫자,…: 탑 입장 HP (state.ts TOWER_ENTRY_HP)
+if (process.env.TOWER_ENTRY) {
+  const { TOWER_ENTRY_HP } = await import('../src/state');
+  for (const part of process.env.TOWER_ENTRY.split(',')) {
+    const [k, v] = part.includes('=') ? part.split('=') : ['*', part];
+    for (const cls of Object.keys(TOWER_ENTRY_HP) as (keyof typeof TOWER_ENTRY_HP)[]) if (k === '*' || k === cls) TOWER_ENTRY_HP[cls] = Number(v);
+  }
+}
 // RULES=off: 층 규칙을 끄고 잰다 (규칙이 얼마나 어렵게 하는지)
 if (process.env.RULES === 'off') {
   // 값만 0으로 (설명 getter가 값을 읽어서 지우면 전투 로그에서 죽는다)
@@ -118,7 +159,7 @@ reportEndless('swordmaster', 0); // 시뮬 해금 상태를 맞춘다
 
 if (LADDER) {
   // 사다리: 덱이 1단계부터 오른다. 한 단계에 TRIES번까지, 처음 깨면 봇이 성장 보상을 고른다.
-  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계 · 층당 ${TOWER_FLOOR_TUNING.wavePerFloor}웨이브 · 보스 회복 ${TOWER_FLOOR_TUNING.bossHeal}${process.env.RULES === 'off' ? ' · 규칙 끔' : ''}\n`);
+  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계 · 층당 ${TOWER_FLOOR_TUNING.wavePerFloor}웨이브 · 보스 회복 ${TOWER_FLOOR_TUNING.bossHeal}${TOWER_FLOOR_TUNING.bossHpMult !== 1 || TOWER_FLOOR_TUNING.floorHpMult !== 1 ? ` · HP 보스×${TOWER_FLOOR_TUNING.bossHpMult} 층×${TOWER_FLOOR_TUNING.floorHpMult}` : ''}${process.env.RULES === 'off' ? ' · 규칙 끔' : ''}\n`);
   console.log(`${pad('캐릭터', 12)}  평균 단계  L1첫판  ≥L5   ≥L10  ≥L15  =L20  판수/단계`);
   const all: number[] = []; let first1 = 0, n1 = 0;
   for (const cls of ALL_CLASSES) {

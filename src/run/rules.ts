@@ -42,7 +42,7 @@ import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
 import { makeCard, canAddCard } from '../state';
 import { towerHpMult, towerStrBonus } from '../tower';
-import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave } from '../tower-floors';
+import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave, towerFloorHpMult } from '../tower-floors';
 import type { CardDef, CardInstance, CombatState, Effect, Enemy, MapNode, RelicDef, RunState } from '../types';
 
 // ── 카드 풀 ──
@@ -681,6 +681,11 @@ export function afterWaveCleared(run: RunState): number {
 }
 
 /** 무한 던전 배수를 읽을 웨이브 — 탑은 층 × 2 */
+/** 탑의 그 단계·그 층 적 HP 배수 — 전투와 화면(탑 고르기·다음 층 안내)이 같이 쓴다 */
+export function towerEnemyHpMult(level: number, floor: number): number {
+  return endlessHpMult(towerEquivWave(floor)) * towerHpMult(level) * towerFloorHpMult(floor);
+}
+
 export function scalingWave(run: RunState | null | undefined, wave: number): number {
   return run?.endless?.tower ? towerEquivWave(wave) : wave;
 }
@@ -707,7 +712,7 @@ export function applyEndlessScaling(run: RunState, state: CombatState, wave: num
   // 시련의 탑이면 단계 배수를 더 얹는다 (src/tower.ts)
   const tower = run.endless?.tower;
   const sw = scalingWave(run, wave);
-  const hpMult = endlessHpMult(sw) * (tower ? towerHpMult(tower.level) : 1);
+  const hpMult = tower ? towerEnemyHpMult(tower.level, wave) : endlessHpMult(sw);
   const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
   for (const e of state.enemies) {
     e.maxHp = Math.round(e.maxHp * hpMult);

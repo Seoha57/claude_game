@@ -217,6 +217,7 @@ const EN: Record<string, string> = {
   '칸이 꽉 찼습니다. 덮어쓸 덱을 고르세요': 'All slots are full. Pick a deck to replace',
   '덱 저장 (시련의 탑)': 'Save Deck (Trial Tower)',
   '직업 보정: 무한 던전 최대 HP +{n}': 'Class bonus: Endless max HP +{n}',
+  '직업 보정: 시련의 탑 최대 HP +{n}': 'Class bonus: Trial Tower max HP +{n}',
   '독술': 'Venomcraft',
   '판금': 'Plating',
   '공격 카드 1장 영구 데미지 +{n}': 'One attack card: +{n} permanent damage',

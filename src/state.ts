@@ -708,9 +708,20 @@ export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
   thief: 35, summoner: 0, engineer: 10, gambler: 0, blood_mage: 0, knight: 0,
 };
 
+/**
+ * 시련의 탑에 들어갈 때 직업별로 얹는 최대 HP (2026-12-10). 무한 던전 표와 따로 둔다 — 탑은 덱이 거의 자라지 않고
+ * 15층 끝에 보스가 있어서 같은 보정이 다르게 먹는다(무한 던전 값을 그대로 쓰니 마법사가 혼자 높고 도적·검사가 바닥이었다).
+ * 입장 HP 0·+50으로 직업별 기울기를 재서 평균 9단계에 맞췄다. 사다리 직업별 평균 단계 편차 1.17 → 0.71
+ * (처음 보는 시드 9900000~10300000, 직업당 덱 100개), 범위 6.7~10.7 → 7.8~10.4. 표는 tools/tower-sim.ts 머리 주석.
+ */
+export const TOWER_ENTRY_HP: Record<CharacterClass, number> = {
+  swordmaster: 20, gunner: 20, fighter: 25, magician: 20, priest: 5,
+  thief: 50, summoner: 5, engineer: 10, gambler: 0, blood_mage: 0, knight: 5,
+};
+
 /** 무한 던전 시작: 직업별 최대 HP를 얹고 만피로 웨이브 0에 선다. 화면(state.startEndless)과 시뮬이 같이 쓴다. */
-export function enterEndless(run: RunState): void {
-  const bonus = ENDLESS_ENTRY_HP[run.characterClass] ?? 0;
+export function enterEndless(run: RunState, table: Record<CharacterClass, number> = ENDLESS_ENTRY_HP): void {
+  const bonus = table[run.characterClass] ?? 0;
   run.player.maxHp += bonus;
   run.player.hp = run.player.maxHp;
   run.endless = { wave: 0, score: 0, ...(bonus ? { entryHp: bonus } : {}) };
@@ -730,7 +741,7 @@ export function startTowerRun(deck: SavedDeck, level: number, seed: number): voi
   };
   const map = generateMap(makeSeedRng(seed), 3);
   runState = { player, map, currentNodeId: startNode(map).id, floor: 0, seed, chapter: 3, ascension: 0, characterClass: deck.cls };
-  enterEndless(runState);
+  enterEndless(runState, TOWER_ENTRY_HP);
   runState.endless!.tower = { level, deckId: deck.id };
   combatState = null;
   setScreen('endless_wave_clear');
