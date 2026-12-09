@@ -298,6 +298,8 @@ const EN: Record<string, string> = {
   // ── 설정 ──
   '효과음': 'SFX',
   '배경음악': 'BGM',
+  '진동': 'Vibration',
+  '진동 세기': 'Vibration strength',
   '언어': 'Language',
   '한국어': 'Korean',
   'English': 'English',

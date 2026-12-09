@@ -11,6 +11,7 @@ import { getEffectiveDef } from '../content/cards';
 import { ENEMY_DEFS, enemyName, clockworkCardPlayed } from '../content/enemies';
 import { getRunOrNull } from '../state';
 import { playSfx } from '../audio';
+import { haptic } from '../haptics';
 import { checkRitual } from '../achievements';
 import { t, tTarget } from '../i18n';
 import { logLine, type Log } from './log';
@@ -87,6 +88,7 @@ export function maybeTriggerPhase(state: CombatState, target: Partial<Enemy>): v
       const id = target.defId;
       state.log.push(logLine(() => `⚡ ${enemyName(id)}: ${t(flavor)}`));
       playSfx('boss_phase');
+      haptic('boss_phase');
     }
   }
 }

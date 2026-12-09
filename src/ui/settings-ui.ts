@@ -3,6 +3,7 @@ import { openFeedback } from './feedback';
 import { setScreen } from '../state';
 import { getMuted, setMuted, getVolume, setVolume, playSfx, getBgmMuted, setBgmMuted, getBgmVolume, setBgmVolume } from '../audio';
 import { ic } from './art';
+import { hapticsSupported, getHapticsOff, setHapticsOff, getHapticStrength, setHapticStrength, haptic } from '../haptics';
 import { t, getLang, setLang } from '../i18n';
 import { render } from './router';
 import { getSettings, setSetting } from '../game-settings';
@@ -58,6 +59,27 @@ export function renderSettings(): HTMLElement {
       }));
     }
     wrapper.appendChild(bgmRow);
+
+    // 진동 — 진동을 낼 수 있는 기기(앱·안드로이드 브라우저)에서만
+    if (hapticsSupported()) {
+      const hOff = getHapticsOff();
+      const hRow = el('div', { class: 'audio-row' });
+      hRow.appendChild(el('button', {
+        class: 'audio-toggle',
+        onClick: () => { setHapticsOff(!getHapticsOff()); if (!getHapticsOff()) haptic('hit'); rebuild(); },
+      }, hOff ? `📴 ${t('진동')} OFF` : `📳 ${t('진동')} ON`));
+      if (!hOff) {
+        hRow.appendChild(el('input', {
+          type: 'range', min: '0', max: '100',
+          value: String(Math.round(getHapticStrength() * 100)),
+          class: 'volume-slider',
+          'aria-label': t('진동 세기'),
+          onInput: (e: Event) => setHapticStrength(parseInt((e.target as HTMLInputElement).value, 10) / 100),
+          onChange: () => haptic('hit'),
+        }));
+      }
+      wrapper.appendChild(hRow);
+    }
 
     // ── Gameplay ──
     const gs = getSettings();

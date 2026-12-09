@@ -3,6 +3,7 @@
 // snapshot/detect/flush 네 쌍과 카드 연출뿐이다.
 import { getRunOrNull } from '../state';
 import { playSfx } from '../audio';
+import { haptic } from '../haptics';
 import { checkDamage } from '../achievements';
 import { getSettings } from '../game-settings';
 import { ic } from './art';
@@ -122,7 +123,7 @@ export function flushFx(): void {
     } else if (fx.kind === 'player_dmg') {
       spawnPlayerDamageNumber(fx.amount);
       triggerPlayerHitFlash();
-      if (!playedPlayerDmg) { playSfx('enemy_attack'); playedPlayerDmg = true; }
+      if (!playedPlayerDmg) { playSfx('enemy_attack'); haptic('hit', fx.amount); playedPlayerDmg = true; }
       if (fx.amount > maxDamageThisFlush) maxDamageThisFlush = fx.amount;
     } else if (fx.kind === 'player_heal') {
       spawnHealNumber(fx.amount);
@@ -161,13 +162,14 @@ export function flushEnemyTurnFx(): void {
       spawnPlayerDamageNumber(playerDmg.amount);
       triggerPlayerHitFlash();
       playSfx('enemy_attack');
+      haptic('hit', playerDmg.amount);
       if (playerDmg.amount >= 25) triggerScreenShake('heavy');
       else if (playerDmg.amount >= 15) triggerScreenShake('light');
     }
     if (blockedFx) {
       spawnPlayerBlockedNumber(blockedFx.amount, !!playerDmg);
       // 다 막았으면 맞는 소리 대신 방패 소리
-      if (!playerDmg) playSfx('block_hit');
+      if (!playerDmg) { playSfx('block_hit'); haptic('block'); }
     }
     if (blockFx) {
       spawnBlockFx(blockFx.amount);
@@ -196,6 +198,7 @@ function triggerEnemyDeath(enemyUid: string): void {
   spawnDeathParticles(enemyEl.getBoundingClientRect());
   enemyEl.classList.add('death-anim');
   playSfx('damage_hit');
+  haptic('kill');
 }
 
 function triggerHitFlash(enemyEl: HTMLElement): void {

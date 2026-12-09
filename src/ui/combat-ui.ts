@@ -20,6 +20,7 @@ import type { CardInstance, CombatState, Enemy } from '../types';
 import { POTION_DEFS } from '../content/potions';
 import { isCurseLike } from './deck-overlay';
 import { playSfx, getMuted, setMuted, getVolume, setVolume, getBgmMuted, setBgmMuted, getBgmVolume, setBgmVolume } from '../audio';
+import { haptic } from '../haptics';
 import { checkBlock, checkTurnCount, checkStrength, checkFreezeChain, checkPoison, checkGlassCannon, checkExhaust, checkVictoryFoes } from '../achievements';
 import { t } from '../i18n';
 import { adsAvailable, showRewarded } from '../ads';
@@ -213,6 +214,7 @@ export function renderCombat(): HTMLElement {
   if (state.phase === 'won') {
     if (lastPhasePlayed !== 'won') {
       playSfx('victory');
+      haptic('victory');
       checkTurnCount(state.turn);
       checkGlassCannon(state.player.hp);
       checkExhaust(state.player.exhaust.length);
@@ -227,7 +229,7 @@ export function renderCombat(): HTMLElement {
     holding = true;
   }
   if (state.phase === 'lost') {
-    if (lastPhasePlayed !== 'lost') { playSfx('defeat'); lastPhasePlayed = 'lost'; }
+    if (lastPhasePlayed !== 'lost') { playSfx('defeat'); haptic('defeat'); lastPhasePlayed = 'lost'; }
     const run = getRunOrNull();
     // 한 번 더 버티기 (2026-12-02): 앱에서, 시련의 탑·무한 던전에서 쓰러지면 리워드 광고를 보고 런당 한 번
     // 최대 HP의 절반으로 그 웨이브를 처음부터 다시 싸운다. 웹(광고 없음)이나 이미 썼으면 바로 결과로.
@@ -847,6 +849,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
           const before = snapshotFx(state);
           state.player.energy -= cost;
           playSfx(def.type === 'attack' ? 'card_attack' : def.type === 'skill' ? 'card_skill' : 'card_power');
+          haptic('tap');
           playCard(state, c, null, (make) => state.log.push(logLine(make)));
           checkCombatEnd(state);
           detectFx(state, before);
@@ -1006,6 +1009,7 @@ function playSelectedCard(target: Enemy): void {
   state.player.energy -= cost;
   selectedCardUid = null;
   playSfx(def.type === 'attack' ? 'card_attack' : def.type === 'skill' ? 'card_skill' : 'card_power');
+  haptic('tap');
   playCard(state, card, target, (make) => state.log.push(logLine(make)));
   checkCombatEnd(state);
   detectFx(state, before);
@@ -1083,6 +1087,7 @@ function playCardWithFx(state: CombatState, card: CardInstance, target: Enemy | 
   const cost = playCost(def.cost);
   if (state.player.energy < cost) return;
   playSfx(def.type === 'attack' ? 'card_attack' : def.type === 'skill' ? 'card_skill' : 'card_power');
+  haptic('tap');
   const handCards = document.querySelectorAll('.hand-cards .card');
   const idxInHand = state.player.hand.findIndex((c) => c.uid === card.uid);
   if (idxInHand >= 0 && handCards[idxInHand]) {
