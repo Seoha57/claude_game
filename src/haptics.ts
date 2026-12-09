@@ -8,7 +8,7 @@ import { isNativeApp } from './native';
 
 const STORAGE_KEY = 'dod_haptics';
 
-export type HapticKind = 'tap' | 'block' | 'hit' | 'kill' | 'boss_phase' | 'victory' | 'defeat';
+export type HapticKind = 'select' | 'confirm' | 'tap' | 'block' | 'hit' | 'kill' | 'boss_phase' | 'victory' | 'defeat';
 
 interface HapticPrefs { off: boolean; strength: number }
 
@@ -56,6 +56,8 @@ export function hapticsSupported(): boolean {
  * 1이면 두 배(1에서 자른다), 0이면 안 떤다. 카드 내기는 자주 나오니 가장 약하게.
  */
 const PATTERNS: Record<HapticKind, [number, number][]> = {
+  select: [[0.15, 0]],
+  confirm: [[0.3, 0]],
   tap: [[0.2, 0]],
   block: [[0.3, 0]],
   hit: [[0.5, 0]],
@@ -137,6 +139,31 @@ export function haptic(kind: HapticKind, amount = 0): void {
     if (i < beats.length - 1) pattern.push(gap);
   });
   webVibrate(pattern);
+}
+
+/** 얻는 소리(구매·강화·유물·골드·물약·회복)에 맞춰 조금 더 세게 — audio.playSfx가 소리를 끈 상태에서도 부른다 */
+const CONFIRM_SFX = new Set(['shop_buy', 'upgrade', 'relic', 'gold', 'potion', 'heal']);
+export function hapticForSfx(name: string): void {
+  if (CONFIRM_SFX.has(name)) haptic('confirm');
+}
+
+/**
+ * 누를 수 있는 것(버튼·맵 칸·카드·선택지 — 손가락 모양 커서가 걸린 것)을 누르면 가볍게 한 번.
+ * 화면마다 따로 달지 않고 문서에 하나 건다. 전투 카드·구매처럼 먼저 더 센 진동을 낸 클릭은 겹침 막기(70ms)에 걸려 한 번만 떤다.
+ */
+export function installTapHaptics(): void {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('click', (e) => {
+    if (prefs.off) return;
+    let node = e.target as Element | null;
+    for (let i = 0; node && i < 6; i++, node = node.parentElement) {
+      if ((node as HTMLButtonElement).disabled) return;
+      if (node.tagName === 'BUTTON' || node.tagName === 'A' || getComputedStyle(node).cursor === 'pointer') {
+        haptic('select');
+        return;
+      }
+    }
+  });
 }
 
 // 앱이면 플러그인을 미리 불러 둔다 — 첫 진동부터 세기가 맞게

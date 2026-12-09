@@ -89,3 +89,41 @@ describe('진동', () => {
     expect(screen.textContent).not.toContain('진동');
   });
 });
+
+describe('선택 진동', () => {
+  it('버튼·누를 수 있는 칸을 누르면 가볍게, 꺼져 있으면 안 떤다', async () => {
+    const { installTapHaptics } = await import('./haptics');
+    installTapHaptics();
+    const btn = document.createElement('button');
+    const span = document.createElement('span');
+    btn.appendChild(span);
+    const node = document.createElement('div');
+    node.style.cursor = 'pointer';
+    const plain = document.createElement('div');
+    document.body.append(btn, node, plain);
+    span.click();
+    expect(calls).toHaveLength(1);
+    vi.setSystemTime(2_000_000);
+    node.click();
+    expect(calls).toHaveLength(2);
+    vi.setSystemTime(3_000_000);
+    plain.click();
+    expect(calls).toHaveLength(2);
+    setHapticsOff(true);
+    vi.setSystemTime(4_000_000);
+    btn.click();
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0]).toBeLessThan(webDuration(0.3));
+  });
+
+  it('구매·강화 같은 소리에는 조금 더 세게 — 효과음을 꺼도', async () => {
+    const { playSfx, setMuted } = await import('./audio');
+    setMuted(true);
+    playSfx('shop_buy');
+    expect(calls).toHaveLength(1);
+    vi.setSystemTime(2_000_000);
+    playSfx('card_draw');
+    expect(calls).toHaveLength(1);
+    setMuted(false);
+  });
+});

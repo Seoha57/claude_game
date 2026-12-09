@@ -12,6 +12,7 @@ import { initializeSync } from './sync/sync';
 import { loadHeavyArt } from './ui/art-loader';
 import { initPwaInstall } from './ui/pwa-install';
 import { initTooltips } from './ui/touch-tooltip';
+import { installTapHaptics } from './haptics';
 import { applyToDOM } from './game-settings';
 import { setPendingRunParams } from './ui/title-ui';
 import { setScreen, hasSave, getScreen, getRunOrNull } from './state';
@@ -103,6 +104,7 @@ if (seedParam) {
 
 initPwaInstall();
 initTooltips();
+installTapHaptics();
 
 // Re-render when sync pulls in remote changes
 window.addEventListener('dod:sync-applied', () => {

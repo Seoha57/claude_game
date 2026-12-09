@@ -1,6 +1,7 @@
 // Lightweight Web Audio synth-based SFX + procedural BGM engine.
 
 import { markDirty } from './sync/sync';
+import { hapticForSfx } from './haptics';
 
 const STORAGE_KEY = 'dod_audio';
 
@@ -176,6 +177,7 @@ export type SfxName =
   | 'block_hit';
 
 export function playSfx(name: SfxName): void {
+  hapticForSfx(name);
   if (muted) return;
   switch (name) {
     case 'card_attack':
