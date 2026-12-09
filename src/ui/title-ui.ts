@@ -11,7 +11,7 @@ import { isModeUnlocked, modeLockText, modeName } from '../mode-unlocks';
 import { cachedAccount } from '../account';
 import { openAccount } from './account-ui';
 import type { GameMode } from '../mode-unlocks';
-import { unlockProgress } from '../unlocks';
+import { contentProgress, type ContentPart } from '../unlocks';
 import { CARD_DEFS } from '../content/cards';
 import { RELIC_LIST, releasedSynergies } from '../content/relics';
 import { RELIC_SVG } from './art-relics';
@@ -158,31 +158,31 @@ export function renderTitle(): HTMLElement {
       : `📅 ${t('연속 출석')} ${att.streak}${t('일')}`;
     wrapper.appendChild(attEl);
 
-    // 언락 진행도 표시 (전체 컨텐츠 X% 해제)
+    // 언락 진행도 표시 (벌어서 여는 콘텐츠 X% — unlocks.ts contentProgress)
     const allCards = Object.values(CARD_DEFS).filter((c) => !isCurseLike(c.id));
-    const prog = unlockProgress(allCards, RELIC_LIST);
-    const totalUnlocked = prog.cards.unlocked + prog.relics.unlocked;
-    const totalAll = prog.cards.total + prog.relics.total;
-    const pct = totalAll > 0 ? Math.floor((totalUnlocked / totalAll) * 100) : 100;
-    if (pct < 100) {
-      wrapper.appendChild(
-        el(
-          'div',
-          {
-            style: {
-              color: 'var(--muted)',
-              fontSize: '11px',
-              marginBottom: '8px',
-              padding: '4px 10px',
-              border: '1px solid var(--border)',
-              borderRadius: '6px',
-              background: 'rgba(0,0,0,0.2)',
-            },
-          },
-          '',
-        ),
-      );
-      wrapper.lastElementChild!.innerHTML = `${ic('unlock')} ${t('컨텐츠')} ${pct}% ${t('해금됨')} · ${t('카드')} ${prog.cards.unlocked}/${prog.cards.total} · ${t('유물')} ${prog.relics.unlocked}/${prog.relics.total}`;
+    const prog = contentProgress(allCards, RELIC_LIST);
+    if (prog.pct < 100) {
+      // 카드·유물 단계는 퍼센트에만 넣는다 — "카드 2/11"로 적으면 카드가 270장인데 무슨 뜻인지 알 수 없었다
+      const partLabel: Partial<Record<ContentPart, string>> = { classes: t('직업'), modes: t('모드'), ascension: t('등반') };
+      const detail = (Object.keys(partLabel) as ContentPart[])
+        .filter((k) => prog.parts[k].total > 0)
+        .map((k) => `${partLabel[k]!} ${prog.parts[k].unlocked}/${prog.parts[k].total}`)
+        .join(' · ');
+      const box = el('div', {
+        className: 'title-progress',
+        style: {
+          color: 'var(--muted)',
+          fontSize: '11px',
+          marginBottom: '8px',
+          padding: '4px 10px',
+          border: '1px solid var(--border)',
+          borderRadius: '6px',
+          background: 'rgba(0,0,0,0.2)',
+          textAlign: 'center',
+        },
+      }, '');
+      box.innerHTML = `${ic('unlock')} ${t('컨텐츠')} ${prog.pct}% ${t('해금됨')}<div style="opacity:.8">${detail}</div>`;
+      wrapper.appendChild(box);
     }
 
     if (unlockedMax > 0) {

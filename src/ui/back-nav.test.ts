@@ -1,7 +1,7 @@
 // 안드로이드 뒤로 가기 (2026-12-02) — 화면마다 무엇을 하는지.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { startNewRun, getRun, setScreen, getScreen, getRunOrNull } from '../state';
-import { handleBack } from './back-nav';
+import { handleBack, setExitAction } from './back-nav';
 import { CACHE_KEY } from '../account';
 
 beforeEach(() => { localStorage.clear(); document.body.innerHTML = '<div id="app"></div>'; });
@@ -45,28 +45,58 @@ describe('뒤로 가기', () => {
     expect(document.querySelector('.back-toast')?.textContent).toContain('나갈 수 없습니다');
   });
 
-  it('제목 화면은 2초 안에 두 번 눌러야 종료', async () => {
+  it('제목 화면은 "게임을 종료할까요?" 창 — 종료를 눌러야 나가고, 뒤로 가기·취소·바깥은 닫기만 (2026-12-10)', async () => {
+    let exits = 0;
+    setExitAction(() => { exits++; });
     setScreen('title'); await show();
-    expect(handleBack(10_000)).toBe('handled');
-    expect(document.querySelector('.back-toast')).not.toBeNull();
-    expect(handleBack(13_000)).toBe('handled'); // 3초 뒤 — 다시 처음
-    expect(handleBack(14_000)).toBe('exit');
+    const box = () => document.querySelector('.exit-confirm-overlay');
+    expect(handleBack()).toBe('handled');
+    expect(box()?.textContent).toContain('게임을 종료할까요?');
+    expect(handleBack()).toBe('handled'); // 창이 떠 있으면 뒤로 가기는 닫기
+    expect(box()).toBeNull();
+    handleBack();
+    (document.querySelector('.exit-cancel') as HTMLButtonElement).click();
+    expect(box()).toBeNull();
+    handleBack();
+    box()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(box()).toBeNull();
+    expect(exits).toBe(0);
+    handleBack();
+    (document.querySelector('.exit-quit') as HTMLButtonElement).click();
+    expect(exits).toBe(1);
+    expect(getScreen()).toBe('title');
   });
 
-  it('처음 켜서 뜬 계정 화면은 첫 화면 — 두 번 눌러 종료 (2026-12-07)', async () => {
+  it('처음 켜서 뜬 계정 화면은 첫 화면 — 종료 확인 창 (2026-12-07)', async () => {
     const { openAccount } = await import('./account-ui');
     openAccount('title'); await show();
-    expect(handleBack(20_000)).toBe('handled');
-    expect(document.querySelector('.back-toast')?.textContent).toContain('한 번 더');
-    expect(handleBack(21_000)).toBe('exit');
+    expect(handleBack()).toBe('handled');
+    expect(document.querySelector('.exit-confirm-overlay')).not.toBeNull();
     expect(getScreen()).toBe('account');
+  });
+
+  it('지도의 "← 제목으로" 버튼 — 런은 남아 이어하기로 돌아온다 (2026-12-10)', async () => {
+    startNewRun(3, 0, 'swordmaster');
+    setScreen('map'); await show();
+    const btn = document.querySelector('.map-back') as HTMLButtonElement;
+    expect(btn.textContent).toContain('제목으로');
+    btn.click();
+    expect(getScreen()).toBe('title');
+    expect(getRunOrNull()).not.toBeNull();
+  });
+
+  it('도감의 "← 제목으로"는 맨 위 줄에 있다 (2026-12-10)', async () => {
+    setScreen('codex'); await show();
+    const back = [...document.querySelectorAll('.codex-screen button')].find((b) => b.textContent?.includes('제목으로'));
+    expect(back?.closest('.codex-topbar')).not.toBeNull();
+    expect(document.querySelector('.codex-screen')!.firstElementChild!.classList.contains('codex-topbar')).toBe(true);
   });
 
   it('계정 화면을 제목에서 열었으면 뒤로 가기는 "나중에"처럼 제목으로', async () => {
     localStorage.setItem('dod_account_seen', '1');
     const { openAccount } = await import('./account-ui');
     openAccount('title'); await show();
-    handleBack(30_000);
+    handleBack();
     expect(getScreen()).toBe('title');
   });
 
@@ -76,14 +106,14 @@ describe('뒤로 가기', () => {
     const { openAccount } = await import('./account-ui');
     openAccount('title'); await show();
     expect([...document.querySelectorAll('#app button')].some((b) => b.textContent?.includes('돌아가기'))).toBe(false);
-    expect(handleBack(40_000)).toBe('handled');
-    expect(handleBack(40_500)).toBe('handled');
+    expect(handleBack()).toBe('handled');
+    expect(handleBack()).toBe('handled');
     expect(getScreen()).toBe('account');
     expect(document.querySelector('.back-toast')?.textContent).toContain('닉네임');
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: 'g1', kind: 'anonymous', nickname: '용사' }));
     await show();
-    handleBack(50_000);
+    handleBack();
     expect(getScreen()).toBe('title');
   });
 });

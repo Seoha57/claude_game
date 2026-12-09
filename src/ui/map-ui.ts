@@ -37,9 +37,16 @@ export function renderMap(): HTMLElement {
   const accessibleIds = new Set<string>();
   if (cur) for (const n of cur.next) accessibleIds.add(n);
 
+  // 제목으로 (2026-12-10 테스터: 지도에서 잠깐 그만두고 싶을 때 나갈 버튼이 없었다). 런은 지도에 올 때마다
+  // 저장돼 있어서 제목의 "이어하기"로 그 자리에 돌아온다. 안드로이드 뒤로 가기(back-nav.ts)도 이 버튼을 누른다.
   const header = el(
     'div',
     { class: 'map-header' },
+    el('button', {
+      class: 'map-back',
+      title: t('제목으로'),
+      onClick: () => { playSfx('click'); setScreen('title'); },
+    }, t('← 제목으로')),
     el(
       'div',
       { class: 'info' },

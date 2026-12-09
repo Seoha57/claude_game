@@ -44,9 +44,14 @@ export function renderCodex(): HTMLElement {
   };
 
   const appendContent = () => {
+    // 제목으로는 맨 위 줄에 (2026-12-10 테스터: 카드 목록 끝까지 내려가야 나갈 수 있었다).
+    // 줄이 화면 위에 붙어 있어서 목록을 내려 봐도 늘 보인다.
     const codexTitle = el('h1', { style: { color: 'var(--accent)', margin: '0' } });
     codexTitle.innerHTML = `${ic('card')} ${t('도감')}`;
-    wrapper.appendChild(codexTitle);
+    wrapper.appendChild(el('div', { class: 'codex-topbar' },
+      el('button', { class: 'codex-back', onClick: () => setScreen('title') }, t('← 제목으로')),
+      codexTitle,
+    ));
     wrapper.appendChild(
       el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '4px', textAlign: 'center' } },
         t('발견한 카드와 유물, 쓰러뜨린 적을 모두 모아보세요. 미발견 항목은 ???로 표시됩니다.')),
@@ -111,8 +116,7 @@ export function renderCodex(): HTMLElement {
     }
 
     // Footer
-    const footer = el('div', { style: { display: 'flex', gap: '10px', marginTop: '20px' } });
-    footer.appendChild(el('button', { onClick: () => setScreen('title') }, t('← 제목으로')));
+    const footer = el('div', { style: { display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'center' } });
     footer.appendChild(el('button', {
       style: { background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
       onClick: () => {

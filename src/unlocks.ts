@@ -10,7 +10,10 @@ import type { CardRarity, CardDef, RelicDef } from './types';
 import { loadStats } from './stats';
 import { isUnlocked as isAchUnlocked, ACHIEVEMENTS } from './achievements';
 import { t } from './i18n';
-import { isRelicReleased, isCardReleased } from './release';
+import { isRelicReleased, isCardReleased, isClassReleased, isModeReleased, releasedMaxAscension } from './release';
+import { UNLOCKABLE_CLASSES, isClassUnlocked } from './class-unlocks';
+import { ALL_MODES, isModeUnlocked } from './mode-unlocks';
+import { getUnlockedMax } from './ascension';
 
 export type UnlockReq = 'always' | 'any_win' | 'wins_3' | 'true_win' | `ach:${string}`;
 
@@ -87,24 +90,38 @@ export function reqLabel(req: UnlockReq): string {
   return '';
 }
 
-// 진행도 (몇/몇 해제) — 코덱스/타이틀에 노출용
-export function unlockProgress(
+export type ContentPart = 'classes' | 'modes' | 'ascension' | 'cards';
+
+/**
+ * 제목 화면의 "콘텐츠 N% 해금됨" (2026-12-10 테스터: 처음 깔고 검사 A0 한 판에 75%).
+ * 예전에는 처음부터 열려 있는 기본·일반 카드와 유물까지 "해금됨"으로 세서, 아무것도 안 한 사람도 70%를 넘었다.
+ * 이제는 벌어서 여는 것만 하나씩 센다 — 직업(시작 셋 빼고)·모드·등반 단계(A1~)·카드·유물 해금 단계.
+ * 카드·유물은 장 수가 아니라 단계로 센다(첫 승리·3승·업적마다 하나). 첫 승리 한 번에 언커먼 백몇십 장이
+ * 한꺼번에 풀려서, 장 수로 세면 한 판에 절반을 넘었다(갈래 평균으로 재 보니 1주차 첫 승리 63%).
+ * 아직 안 나온 것(출시 일정)은 빼고 센다. 1주차 일정에서 새로 깐 사람 0% · 패배 한 판 0% · A0 첫 승리 26% · 3승 42%
+ * (전부 열린 일정: 2% · 17% · 32%).
+ */
+export function contentProgress(
   allCards: CardDef[],
   allRelics: RelicDef[],
-): { cards: { unlocked: number; total: number }; relics: { unlocked: number; total: number } } {
-  const cards = { unlocked: 0, total: 0 };
-  for (const c of allCards) {
-    if (!isCardReleased(c.id)) continue; // 출시 일정으로 아직 안 나온 카드는 세지 않는다
-    cards.total++;
-    if (isCardUnlocked(c)) cards.unlocked++;
-  }
-  const relics = { unlocked: 0, total: 0 };
-  for (const r of allRelics) {
-    if (!isRelicReleased(r.id)) continue; // 출시 일정으로 아직 안 나온 유물은 세지 않는다
-    relics.total++;
-    if (isRelicUnlocked(r)) relics.unlocked++;
-  }
-  return { cards, relics };
+): { pct: number; parts: Record<ContentPart, { unlocked: number; total: number }> } {
+  const count = <T>(items: T[], open: (x: T) => boolean) => ({ unlocked: items.filter(open).length, total: items.length });
+  const steps = new Set<UnlockReq>([
+    ...allCards.filter((c) => isCardReleased(c.id)).map(cardUnlockReq),
+    ...allRelics.filter((r) => isRelicReleased(r.id)).map(relicUnlockReq),
+  ]);
+  steps.delete('always');
+  const maxAsc = releasedMaxAscension();
+  const parts: Record<ContentPart, { unlocked: number; total: number }> = {
+    classes: count(UNLOCKABLE_CLASSES.filter((c) => isClassReleased(c)), isClassUnlocked),
+    modes: count(ALL_MODES.filter((m) => isModeReleased(m)), isModeUnlocked),
+    ascension: { unlocked: Math.min(getUnlockedMax(), maxAsc), total: maxAsc },
+    cards: count([...steps], isReqMet),
+  };
+  const all = Object.values(parts);
+  const total = all.reduce((a, p) => a + p.total, 0);
+  const pct = total > 0 ? Math.floor((all.reduce((a, p) => a + p.unlocked, 0) / total) * 100) : 100;
+  return { pct, parts };
 }
 
 // 직전 승리로 새로 해제된 항목 수 계산 — 토스트용
