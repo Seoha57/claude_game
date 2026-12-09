@@ -3,7 +3,7 @@ import { CARD_DEFS } from './content/cards';
 import { generateMap, startNode } from './map/map';
 import { uid } from './rng';
 import { getModifiers, unlockAfterWin } from './ascension';
-import { recordTowerClear, loadSavedDecks, TOWER_WAVES } from './tower';
+import { recordTowerClear, loadSavedDecks, TOWER_FLOORS } from './tower';
 import { unlockedModes, modeName } from './mode-unlocks';
 import { unlockedClasses } from './class-unlocks';
 import type { GameMode } from './mode-unlocks';
@@ -168,9 +168,9 @@ export function setScreen(s: Screen): void {
       }
     }
   }
-  // 시련의 탑: 웨이브 30을 깨고 결과로 오면 그 단계를 깬 것으로 한 번만 센다
+  // 시련의 탑: 마지막 층을 깨고 결과로 오면 그 단계를 깬 것으로 한 번만 센다
   const tw = runState?.endless?.tower;
-  if (s === 'endless_result' && tw && !tw.cleared && (runState?.endless?.wave ?? 0) >= TOWER_WAVES) {
+  if (s === 'endless_result' && tw && !tw.cleared && (runState?.endless?.wave ?? 0) >= TOWER_FLOORS) {
     tw.cleared = true;
     // 이 덱으로 이 단계를 처음 깼으면 덱 성장 보상 (tower-growth.ts) — 기록보다 먼저 본다
     const savedDeck = loadSavedDecks().find((d) => d?.id === tw.deckId);

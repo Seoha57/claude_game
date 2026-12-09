@@ -3,7 +3,7 @@ import { setScreen, getRunOrNull, getCombatOrNull } from '../state';
 import { ic } from './art';
 import { t } from '../i18n';
 import { ALL_MODES, MODE_UNLOCK_ASC, modeName } from '../mode-unlocks';
-import { TOWER_SLOTS, TOWER_WAVES, TOWER_LEVELS } from '../tower';
+import { TOWER_SLOTS, TOWER_FLOORS, TOWER_LEVELS } from '../tower';
 import { GROWTH_MAXHP, GROWTH_RELIC_EVERY } from '../tower-growth';
 
 type HelpLine = string | { text: string; highlight?: boolean };
@@ -115,11 +115,11 @@ export function renderHelp(): HTMLElement {
 
   wrapper.appendChild(section(`${ic('crown')} ${t('시련의 탑')}`, [
     t('3챕터를 깬 런의 결과 화면에서 "덱 저장" — 모두 합쳐 {n}칸, 덱·유물·최대 HP·에너지를 남깁니다.').replace('{n}', String(TOWER_SLOTS)),
-    t('제목 화면 → 시련의 탑 → 덱과 단계를 골라 {w}웨이브. 캐릭터 선택은 없습니다.').replace('{w}', String(TOWER_WAVES)),
+    t('제목 화면 → 시련의 탑 → 덱과 단계를 골라 {w}층. 캐릭터 선택은 없습니다.').replace('{w}', String(TOWER_FLOORS)),
     t('N단계를 깨면 다음 단계가 열립니다 (최대 {n}단계).').replace('{n}', String(TOWER_LEVELS)),
     { text: t('어떤 단계를 그 덱으로 처음 깨면 덱이 자랍니다: 카드 추가·강화·제거·최대 HP +{hp}, {r}의 배수 단계는 유물.')
       .replace('{hp}', String(GROWTH_MAXHP)).replace('{r}', String(GROWTH_RELIC_EVERY)), highlight: true },
-    t('리더보드는 무한 던전과 따로입니다 (단계 → 웨이브 순).'),
+    t('리더보드는 무한 던전과 따로입니다 (단계 → 층 순).'),
   ]));
 
   // 단축키는 키보드가 있는 PC에서만 보인다 (앱·폰에는 필요 없다)

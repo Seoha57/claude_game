@@ -1247,7 +1247,8 @@ export function renderReviveOffer(run: RunState): HTMLElement {
   const inner = el('div', { class: 'revive-box' });
   inner.appendChild(el('h2', { class: 'lose' }, t('쓰러졌다...')));
   inner.appendChild(el('div', { class: 'revive-desc' },
-    t('광고를 보면 최대 HP의 절반으로 웨이브 {w}을(를) 처음부터 다시 싸웁니다. 한 판에 한 번.').replace('{w}', String(wave))));
+    (run.endless?.tower ? t('광고를 보면 최대 HP의 절반으로 {w}층을 처음부터 다시 싸웁니다. 한 판에 한 번.')
+      : t('광고를 보면 최대 HP의 절반으로 웨이브 {w}을(를) 처음부터 다시 싸웁니다. 한 판에 한 번.')).replace('{w}', String(wave))));
   inner.appendChild(el('div', { class: 'revive-note' }, t('되살아난 판은 리더보드에 올라가지 않습니다.')));
   const watch = el('button', {
     class: 'revive-btn',

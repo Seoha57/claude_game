@@ -66,6 +66,8 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   // 시련의 탑 (2026-12-02): 덱 셋을 저장한 탑 화면, 5단계를 깬 결과(성장 칸), 성장 칸의 카드 목록, 리더보드 탑 탭.
   // 탑 화면들은 통계를 A3 클리어로 세워 둔다(잠금 해제). 앞 화면에 영향이 없게 맨 끝에 둔다.
   'tower', 'tower_result', 'tower_result_cards', 'leaderboard_tower',
+  // 탑 층 (2026-12-09): 층 구성을 펼친 탑 화면(12단계), 엘리트 층을 깬 뒤(보상 + 다음 층 규칙), 보스 직전(다음 층 보스)
+  'tower_plan', 'tower_floor', 'tower_floor_boss',
   // 저장 칸 셋이 꽉 찬 채 승리 화면에서 덱 저장 → 덮어쓸 칸 고르기
   'win_save_full',
   // 계정 (2026-12-02): 로그인 전(이메일 칸 펼침), 게스트 닉네임 정하기, 게스트(잇기 칸)
@@ -198,12 +200,15 @@ async function gotoAndInspect(screen) {
     if (screen.startsWith('tower_result')) {
       localStorage.removeItem('dod_tower_best');
       const d = tower.loadSavedDecks()[0]; d.grown = []; d.best = 0;
-      state.startTowerRun(d, 5, 3); state.getRun().endless.wave = 30;
+      state.startTowerRun(d, 5, 3); state.getRun().endless.wave = 15;
     }
+    if (screen === 'tower_plan') localStorage.setItem('dod_tower_best', '11');
+    if (screen === 'tower_floor') { state.startTowerRun(tower.loadSavedDecks()[1], 6, 3); state.getRun().endless.wave = 8; }
+    if (screen === 'tower_floor_boss') { state.startTowerRun(tower.loadSavedDecks()[2], 12, 3); state.getRun().endless.wave = 14; }
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard' };
+  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));
@@ -212,6 +217,7 @@ async function gotoAndInspect(screen) {
   await new Promise((r) => setTimeout(r, 900));
   if (screen === 'account') { [...document.querySelectorAll('.account-btn')].find((b) => /이메일|Email/.test(b.textContent))?.click(); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'win_save_full') { document.querySelector('.deck-save-btn')?.click(); await new Promise((r) => setTimeout(r, 300)); }
+  if (screen === 'tower_plan') { const dl = document.querySelector('.tower-plan'); if (dl) dl.open = true; await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'tower_result_cards') { document.querySelectorAll('.growth-option')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
   const tap = async (sel, i = 0) => { document.querySelectorAll(sel)[i]?.click(); await new Promise((r) => setTimeout(r, 300)); };
   if (screen === 'reward_selected') await tap('.reward-cards .card');

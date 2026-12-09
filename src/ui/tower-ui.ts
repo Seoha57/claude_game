@@ -6,10 +6,12 @@ import { RELIC_SVG } from './art-relics';
 import { relicDef } from '../content/relics';
 import { openDeckOverlay } from './deck-overlay';
 import { setScreen, hasSave, startTowerRun, makeCard } from '../state';
-import { endlessHpMult } from '../run/rules';
+import { endlessHpMult, towerBossEncounter } from '../run/rules';
+import { towerRules, towerFloorKind, towerEquivWave } from '../tower-floors';
+import { enemyName } from '../content/enemies';
 import {
   loadSavedDecks, deleteSavedDeck, saveRunDeck, canSaveRunDeck, getTowerBest, towerUnlockedLevel,
-  towerHpMult, towerStrBonus, TOWER_LEVELS, TOWER_SLOTS, TOWER_WAVES,
+  towerHpMult, towerStrBonus, TOWER_LEVELS, TOWER_SLOTS, TOWER_FLOORS,
 } from '../tower';
 import type { SavedDeck } from '../tower';
 import type { RunState } from '../types';
@@ -72,8 +74,8 @@ export function renderTower(): HTMLElement {
   h.innerHTML = `${ic('crown')} ${t('시련의 탑')}`;
   wrapper.appendChild(h);
   wrapper.appendChild(el('div', { class: 'tower-intro' },
-    t('일반 런에서 깬 덱을 저장해 두고, 그 덱으로 {w}웨이브를 오릅니다. 캐릭터 선택은 없습니다 — 덱이 곧 빌드입니다.')
-      .replace('{w}', String(TOWER_WAVES))));
+    t('일반 런에서 깬 덱을 저장해 두고, 그 덱으로 {w}층을 오릅니다. 캐릭터 선택은 없습니다 — 덱이 곧 빌드입니다.')
+      .replace('{w}', String(TOWER_FLOORS))));
   const best = getTowerBest();
   wrapper.appendChild(el('div', { class: 'tower-best' },
     best > 0 ? `${t('최고 기록')}: ${t('{n}단계').replace('{n}', String(best))} / ${TOWER_LEVELS}` : t('아직 깬 단계가 없습니다')));
@@ -122,12 +124,14 @@ export function renderTower(): HTMLElement {
   lv.appendChild(inc);
   wrapper.appendChild(lv);
   // 화면 숫자는 정의에서 읽는다 — 첫 웨이브와 마지막 웨이브의 적 HP 배수, 단계 힘 보너스
-  const hp1 = (endlessHpMult(1) * towerHpMult(selectedLevel)).toFixed(1);
-  const hpN = (endlessHpMult(TOWER_WAVES) * towerHpMult(selectedLevel)).toFixed(1);
+  const hp1 = (endlessHpMult(towerEquivWave(1)) * towerHpMult(selectedLevel)).toFixed(1);
+  const hpN = (endlessHpMult(towerEquivWave(TOWER_FLOORS)) * towerHpMult(selectedLevel)).toFixed(1);
   const str = towerStrBonus(selectedLevel);
   wrapper.appendChild(el('div', { class: 'tower-level-desc' },
     `${t('적 HP')} ×${hp1}~×${hpN}${str !== 0 ? ` · ${t('적 힘')} ${str > 0 ? '+' : ''}${str}` : ''}`
     + (selectedLevel === unlocked && unlocked < TOWER_LEVELS ? ` · ${t('깨면 {n}단계가 열립니다').replace('{n}', String(unlocked + 1))}` : '')));
+
+  wrapper.appendChild(floorPlan(selectedLevel));
 
   const start = el('button', {
     class: 'tower-start-btn',
@@ -144,6 +148,31 @@ export function renderTower(): HTMLElement {
   wrapper.appendChild(start);
   wrapper.appendChild(el('button', { class: 'tower-back-btn', onClick: () => setScreen('title') }, `← ${t('제목으로')}`));
   return wrapper;
+}
+
+/**
+ * 그 단계의 층 구성 — 층 규칙과 보스는 단계로 정해져 있다(tower-floors.ts). 떨어진 층을 외워 다시 오르라고 다 보여 준다.
+ * 접어 두고(휴대폰에서 시작 버튼이 밀리지 않게) 누르면 펼친다.
+ */
+function floorPlan(level: number): HTMLElement {
+  const box = el('details', { class: 'tower-plan' });
+  box.appendChild(el('summary', {}, t('층 구성 보기')));
+  const list = el('div', { class: 'tower-plan-list' });
+  const rules = towerRules(level);
+  for (let f = 1; f <= TOWER_FLOORS; f++) {
+    const kind = towerFloorKind(f);
+    const row = el('div', { class: `tower-plan-row ${kind}` });
+    row.appendChild(el('span', { class: 'tower-plan-floor' }, t('{n}층').replace('{n}', String(f))));
+    const what = el('span', { class: 'tower-plan-what' });
+    const r = rules[f - 1];
+    what.innerHTML = kind === 'boss'
+      ? `${ic('crown')} <b>${towerBossEncounter(level, f).map((id) => enemyName(id)).join(' · ')}</b>`
+      : `${kind === 'elite' ? `${ic('sword')} ${t('엘리트')} · ` : ''}<b>${r?.name ?? ''}</b> <span class="tower-plan-desc">${r?.desc ?? ''}</span>`;
+    row.appendChild(what);
+    list.appendChild(row);
+  }
+  box.appendChild(list);
+  return box;
 }
 
 /**

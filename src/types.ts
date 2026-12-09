@@ -252,7 +252,7 @@ export interface RunState {
     bonusPlating?: number;
     /** 들어올 때 직업별로 얹은 최대 HP (state.ts ENDLESS_ENTRY_HP) */
     entryHp?: number;
-    /** 시련의 탑 런이면 (src/tower.ts) — 단계와 덱. 웨이브 30을 깨면 끝난다. */
+    /** 시련의 탑 런이면 (src/tower.ts) — 단계와 덱. 마지막 층(15)을 깨면 끝난다. wave가 곧 층이다. */
     tower?: { level: number; deckId: string; cleared?: boolean; unlocked?: number; growth?: boolean };
     /** 리워드 광고로 한 번 더 버텼다 (런당 한 번, 리더보드 등록 안 됨) */
     revived?: boolean;

@@ -42,6 +42,7 @@ import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
 import { makeCard, canAddCard } from '../state';
 import { towerHpMult, towerStrBonus } from '../tower';
+import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave } from '../tower-floors';
 import type { CardDef, CardInstance, CombatState, Effect, Enemy, MapNode, RelicDef, RunState } from '../types';
 
 // ── 카드 풀 ──
@@ -614,6 +615,76 @@ export function endlessEncounterIds(run: RunState, wave: number): string[] {
   return pickEncounter(makeRng(run.seed * 97 + wave * 31), endlessEncounterTable(wave));
 }
 
+// ── 시련의 탑 층 (src/tower-floors.ts) ──
+// 일반·엘리트 층은 판마다 다르고, 보스 층(5·10·15)은 단계로만 정해진다 — 같은 단계는 같은 보스.
+function towerTableAll(floor: number): string[][] {
+  const kind = towerFloorKind(floor);
+  const band = floor <= 5 ? 1 : floor <= 10 ? 2 : 3;
+  const noMirror = (t: string[][]) => t.filter((e) => !e.some((id) => ENDLESS_EXCLUDED_BOSSES.includes(id)));
+  if (kind === 'boss') {
+    if (band === 1) return noMirror(BOSS_ENCOUNTERS);
+    if (band === 2) return noMirror(CH2_BOSS_ENCOUNTERS);
+    // 4챕터(진엔딩) 보스를 11단계부터 섞었더니 그 단계에서 봇이 전부 막혔다(≥L15 0%) — 3챕터 보스만
+    return noMirror(CH3_BOSS_ENCOUNTERS);
+  }
+  if (kind === 'elite') {
+    if (band === 1) return ELITE_ENCOUNTERS.concat(CH2_ELITE_ENCOUNTERS);
+    if (band === 2) return CH2_ELITE_ENCOUNTERS.concat(CH3_ELITE_ENCOUNTERS);
+    return CH3_ELITE_ENCOUNTERS.concat(CH4_ELITE_ENCOUNTERS);
+  }
+  if (band === 1) return CH2_NORMAL_ENCOUNTERS;
+  if (band === 2) return CH3_NORMAL_ENCOUNTERS;
+  return CH3_NORMAL_ENCOUNTERS.concat(CH4_NORMAL_ENCOUNTERS);
+}
+
+/** 그 단계의 보스 층 적 — 화면(탑 고르기·다음 층 안내)도 이걸로 이름을 그린다 */
+export function towerBossEncounter(level: number, floor: number): string[] {
+  return pickEncounter(makeRng(level * 6007 + floor * 101), releasedEncounters(towerTableAll(floor)));
+}
+
+export function towerEncounterIds(run: RunState, floor: number): string[] {
+  const level = run.endless?.tower?.level ?? 1;
+  if (towerFloorKind(floor) === 'boss') return towerBossEncounter(level, floor);
+  return pickEncounter(makeRng(run.seed * 97 + floor * 31), releasedEncounters(towerTableAll(floor)));
+}
+
+/** 무한 던전·시련의 탑 공통 — 이번 웨이브(층)의 적 */
+export function waveEncounterIds(run: RunState, wave: number): string[] {
+  return run.endless?.tower ? towerEncounterIds(run, wave) : endlessEncounterIds(run, wave);
+}
+
+/** 휴식 웨이브인가 — 탑에는 휴식 층이 없다(보스를 깨면 회복) */
+export function isRestWave(run: RunState, wave: number): boolean {
+  return !run.endless?.tower && isEndlessRestWave(wave);
+}
+
+/** 이 웨이브(층)를 깨면 성장 보상을 고르는가 */
+export function hasWaveReward(run: RunState, wave: number): boolean {
+  return run.endless?.tower ? hasTowerReward(wave) : hasEndlessReward(wave);
+}
+
+/** 탑의 마지막 층을 깼나 */
+export function isTowerTop(run: RunState): boolean {
+  return !!run.endless?.tower && (run.endless.wave ?? 0) >= TOWER_FLOORS;
+}
+
+/** 웨이브(층)를 깬 직후 한 번 — 탑의 보스 층(마지막 빼고)이면 회복하고 회복량을 돌려준다 */
+export function afterWaveCleared(run: RunState): number {
+  const tw = run.endless?.tower;
+  const floor = run.endless?.wave ?? 0;
+  if (!tw || towerFloorKind(floor) !== 'boss' || floor >= TOWER_FLOORS) return 0;
+  const heal = Math.ceil(run.player.maxHp * TOWER_FLOOR_TUNING.bossHeal);
+  const before = run.player.hp;
+  run.player.hp = Math.min(run.player.maxHp, run.player.hp + heal);
+  run.endless!.lastHeal = run.player.hp - before;
+  return run.endless!.lastHeal;
+}
+
+/** 무한 던전 배수를 읽을 웨이브 — 탑은 층 × 2 */
+export function scalingWave(run: RunState | null | undefined, wave: number): number {
+  return run?.endless?.tower ? towerEquivWave(wave) : wave;
+}
+
 export function endlessCombatSeed(run: RunState, wave: number): number {
   return run.seed + wave * 17;
 }
@@ -635,8 +706,9 @@ export function applyEndlessScaling(run: RunState, state: CombatState, wave: num
   state.flags.endlessLifestealCap = ENDLESS_LIFESTEAL_CAP;
   // 시련의 탑이면 단계 배수를 더 얹는다 (src/tower.ts)
   const tower = run.endless?.tower;
-  const hpMult = endlessHpMult(wave) * (tower ? towerHpMult(tower.level) : 1);
-  const strBonus = endlessStrBonus(wave) + (tower ? towerStrBonus(tower.level) : 0);
+  const sw = scalingWave(run, wave);
+  const hpMult = endlessHpMult(sw) * (tower ? towerHpMult(tower.level) : 1);
+  const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
   for (const e of state.enemies) {
     e.maxHp = Math.round(e.maxHp * hpMult);
     e.hp = e.maxHp;
@@ -711,7 +783,8 @@ export function endlessRewardChoices(run: RunState): EndlessRewardId[] {
   const pool: EndlessRewardId[] = ['str', 'dex', 'heal', 'upgrade', 'maxhp'];
   if (run.player.potions.length < 3) pool.push('potion');
   const rng = makeRng(run.seed * 59 + wave * 43);
-  const base = shuffle(rng, pool).slice(0, wave % 10 === 0 ? 4 : 3);
+  const bossWave = run.endless?.tower ? towerFloorKind(wave) === 'boss' : wave % 10 === 0;
+  const base = shuffle(rng, pool).slice(0, bossWave ? 4 : 3);
   // 새 성장 길은 한 칸 더 얹는다. 같은 후보 안에 섞었더니 힘이 나올 확률이 50% → 33%로 줄어,
   // 여러 번 때리는 하위 직업(도적·총잡이)이 오히려 약해졌다 (tools/endless-sim.ts 2026-12-01).
   const growth: EndlessRewardId[] = ['plating'];

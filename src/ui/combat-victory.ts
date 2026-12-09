@@ -3,7 +3,7 @@
 // 휴대폰에선 "승리!"와 버튼이 왼쪽 위 구석에 붙어 있었다. 가운데 패널(.victory-panel)로 감싼다.
 // combat-ui.ts에서 떼어냈다. 전투 로직과는 승리 보상 적용만 공유한다.
 import { el } from './dom';
-import { TOWER_WAVES } from '../tower';
+import { afterWaveCleared, isTowerTop } from '../run/rules';
 import { getRun, setCombat, setScreen } from '../state';
 import { bossDefeatFlavor } from '../content/lore';
 import { applyVictoryRewards } from '../run/rules';
@@ -39,15 +39,17 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
     const wave = run.endless.wave;
     return el('div', { class: `combat-screen ch-${run.chapter}` },
       el('div', { class: 'combat-top victory-top' }, el('div', { class: 'victory-panel' },
-        el('h2', { class: 'victory-title' }, `${t('웨이브')} ${wave} ${t('클리어!')}`),
+        el('h2', { class: 'victory-title' }, run.endless.tower ? t('{n}층 클리어!').replace('{n}', String(wave)) : `${t('웨이브')} ${wave} ${t('클리어!')}`),
         el('div', { style: { color: 'var(--muted)' } }, `HP ${run.player.hp}/${run.player.maxHp} · ${t('점수')} ${run.endless.score + wave * 100 + run.player.hp + run.player.gold + run.player.relics.length * 25}`),
         el('button', {
           onClick: () => {
             setCombat(null);
-            // 시련의 탑은 마지막 웨이브를 깨면 끝난다
-            setScreen(run.endless?.tower && wave >= TOWER_WAVES ? 'endless_result' : 'endless_wave_clear');
+            // 탑의 보스 층이면 회복 (rules.ts afterWaveCleared) — 다음 화면이 회복량을 보여 준다
+            if (run.endless?.tower) afterWaveCleared(run);
+            // 시련의 탑은 마지막 층을 깨면 끝난다
+            setScreen(isTowerTop(run) ? 'endless_result' : 'endless_wave_clear');
           },
-        }, run.endless?.tower && wave >= TOWER_WAVES ? t('탑 정복!') : t('다음 웨이브')),
+        }, isTowerTop(run) ? t('탑 정복!') : run.endless.tower ? t('다음 층') : t('다음 웨이브')),
       )),
     );
   }

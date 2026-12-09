@@ -1,16 +1,18 @@
-// 시련의 탑 (2026-12-02) — 일반 런에서 깎은 덱을 저장해 두고, 그 덱으로 30웨이브를 난이도 1~20단계로 오른다.
+// 시련의 탑 (2026-12-02) — 일반 런에서 깎은 덱을 저장해 두고, 그 덱으로 15층을 난이도 1~20단계로 오른다.
+// (2026-12-09 30웨이브 → 15층·층 규칙·보스 층 고정 — src/tower-floors.ts)
 //
 // - 저장: 3챕터 보스를 깬 런에서 "덱 저장". 칸은 모두 합쳐 3개다(직업별이 아니다). 덱·유물·최대 HP·최대 에너지를
 //   통째로 남긴다(보스 유물로 오른 에너지까지). 물약·골드·열쇠는 안 남긴다. 저장한 덱은 몇 번이고 다시 쓴다.
 // - 진행: 캐릭터 선택이 없다. 덱을 고르면 그 덱의 직업으로 들어간다. 웨이브 규칙·성장 보상·휴식은
-//   무한 던전(run/rules.ts endless*)을 그대로 쓰고, 난이도 배수만 더 얹는다(towerHpMult·towerStrBonus).
+//   무한 던전(run/rules.ts endless*)을 쓰고, 난이도 배수를 더 얹는다(towerHpMult·towerStrBonus).
+//   층 구성(엘리트·보스 층·층 규칙)은 tower-floors.ts.
 // - 해금: 어떤 덱으로든 N단계를 깨면 N+1이 열린다. 무한 던전 기록(최고 웨이브·리더보드·칭호·프레임)과는 섞지 않는다.
 import type { CardInstance, CharacterClass, RunState } from './types';
 import { markDirty } from './sync/sync';
 import { checkTowerClear, checkTowerDecks } from './achievements';
 
 export const TOWER_SLOTS = 3;
-export const TOWER_WAVES = 30;
+export { TOWER_FLOORS } from './tower-floors';
 export const TOWER_LEVELS = 20;
 
 export const SAVED_DECKS_KEY = 'dod_saved_decks';
@@ -37,10 +39,11 @@ export interface SavedDeck {
 /**
  * 난이도 — 무한 던전 웨이브 배수 위에 곱하고(HP), 웨이브 힘에 더한다(힘). 1단계는 게임을 깬 덱이면 대개 깨고,
  * 덱이 단계마다 자라며(tower-growth.ts) 오르면 20단계는 한 자릿수 %가 되게 맞췄다.
- * 봇 사다리(단계마다 3번, 처음 깨면 성장): 1단계 첫 판 79%, 10단계 45%, 15단계 18%, 20단계 5%.
- * 표와 버린 후보는 tools/tower-sim.ts 머리 주석.
+ * 봇 사다리(단계마다 3번, 처음 깨면 성장) — 15층(2026-12-09)으로 다시 맞춘 값, 층 손잡이(tower-floors.ts)와 짝이다:
+ *   평균 9.3단계, 1단계 첫 판 93%, 10단계 46%, 15단계 15%, 20단계 9% (시드 13).
+ * 30웨이브 때는 0.4+0.04, -2+1/3이었다. 표와 버린 후보는 tools/tower-sim.ts 머리 주석.
  */
-export const TOWER_TUNING = { hpBase: 0.4, hpPerLevel: 0.04, strEvery: 3, strBase: -2 };
+export const TOWER_TUNING = { hpBase: 0.4, hpPerLevel: 0.03, strEvery: 4, strBase: -2 };
 
 export function towerHpMult(level: number): number {
   return TOWER_TUNING.hpBase + TOWER_TUNING.hpPerLevel * (level - 1);

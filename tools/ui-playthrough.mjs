@@ -4,7 +4,7 @@
 //   npm run check:playthrough -- gunner thief # 고른 직업만
 //   npm run check:playthrough -- --lang en    # 영어로
 //   npm run check:playthrough -- --random --seed 7  # 화면마다 누를 수 있는 것 중 무작위로 (상점 구매·대장간·물약·리롤·일반 엔딩 등)
-//   npm run check:playthrough -- --tower      # 런을 깨고 덱 저장 → 제목 → 시련의 탑 2단계까지(성장 보상 고르기 포함)
+//   npm run check:playthrough -- --tower      # 런을 깨고 덱 저장 → 제목 → 시련의 탑 2단계까지(15층·층 규칙·보스 층, 성장 보상 고르기 포함)
 //   npm run check:playthrough -- --endless    # 3챕터 갈림길(열쇠가 없으면 엔딩 화면)에서 무한 던전으로 들어가 웨이브 21까지 (보상·단련 고르기·휴식·보스 웨이브)
 //
 // 시뮬(tools/*-sim.ts)은 게임 규칙만 돌리고 화면은 안 거친다. 이건 그 반대로, 화면 버튼을 눌러서만 진행한다.
@@ -216,7 +216,7 @@ async function botRun(browser, cls) {
         if (grown < towerClears + 1) grown = towerClears + 1;
       }
       if (st.towerCleared) towerClears++;
-      else issues.push(`탑 ${st.towerLevel}단계에서 짐 (웨이브 ${st.wave})`);
+      else issues.push(`탑 ${st.towerLevel}단계에서 짐 (${st.wave}층)`);
       if (towerClears >= TOWER_TO || !st.towerCleared) return 'done';
       return (await tapFirst('#app button:has-text("오르기"), #app button:has-text("Climb")')) ? 'acted' : 'done';
     }

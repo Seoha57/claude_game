@@ -1,9 +1,11 @@
-// 시련의 탑 난이도 곡선 — 게임을 깬 덱으로 단계별 30웨이브 클리어율.
+// 시련의 탑 난이도 곡선 — 게임을 깬 덱으로 단계별 15층 클리어율 (2026-12-09 전엔 30웨이브).
 //
 //   npx vite-node tools/tower-sim.ts                 # 직업당 덱 40개, 단계 1·3·5·8·10·12·15·20
 //   npx vite-node tools/tower-sim.ts 60 9000000      # 덱 수 + 시드 시작값 (검증은 처음 보는 시드로)
 //   npx vite-node tools/tower-sim.ts 40 13 0.6,0.06,2,0  # + TOWER_TUNING(hpBase,hpPerLevel,strEvery,strBase) 덮어쓰기
 //   npx vite-node tools/tower-sim.ts 40 13 0.4,0.04,3,-2 ladder  # 사다리: 1단계부터, 단계마다 3번까지, 처음 깨면 덱 성장
+//   npx vite-node tools/tower-sim.ts 20 13 0.4,0.03,4,-2,1.1,0.3 ladder  # + 층 손잡이(층당 웨이브, 보스 회복 — tower-floors.ts)
+//   RULES=off npx vite-node tools/tower-sim.ts 20 13 ladder      # 층 규칙을 끄고
 //
 // 덱은 시뮬 봇이 A0~A4(반씩 A0)에서 이긴 런을 그대로 저장한 것이다. 사람은 잘 깎은 덱을 골라 저장하니
 // 실제 클리어율은 이보다 높을 것이다 — 봇 기준으로 1단계 ~80%, 20단계 한 자릿수를 목표로 한다.
@@ -39,18 +41,61 @@
 //   크게 다시 쟀다 — 잡음이었다.
 //     단판, 덱 200개, 시드 8200000: 기사 L1 66% L10 32% L15 17% L20 5% / 전체 70% 31% 15% 4%
 //     사다리, 덱 100개, 시드 8300000: 기사 평균 7.7단계 / 전체 7.8 (정령술사 6.0 ~ 마법사 9.1)
+//
+// ── 15층으로 다시 (2026-12-09) ──
+//   30웨이브가 무한 던전과 똑같이 느껴진다는 말에 15층으로 줄이고 층마다 규칙(12개, 단계마다 자리만 섞임),
+//   5·10·15층 보스(단계마다 고정), 3·8·13층 엘리트를 넣었다. 휴식 층은 없고 보스 층(15층 빼고)에서 30% 회복.
+//   사다리, 직업당 덱 20개, 시드 13. 손잡이 = hp 기본, 단계당, 힘 1/N단계, 힘 기본, 층당 웨이브, 보스 회복:
+//     후보                          평균  L1 첫 판  ≥L5  ≥L10  ≥L15  =L20
+//     0.4,0.04,3,-2,2,0.3            3.1    68%     28%    3%    0%    0%   ← 옛 손잡이 그대로 + 층당 2웨이브(끝 배수가 옛 30웨이브와 같다)
+//     0.4,0.04,3,-2,1.5,0.3          5.0    83%     59%   10%    0%    0%
+//     0.4,0.04,3,-2,1.5,0.5          5.0    83%     59%   10%    0%    0%   ← 보스 회복 0.5는 한 자리도 안 바뀐다
+//     0.4,0.04,3,-2,1,0.3            7.1    94%     84%   35%    0%    0%
+//     0.3,0.03,3,-3,2,0.5            5.5    91%     69%   15%    0%    0%
+//     0.4,0.025,4,-2,1,0.3           8.5    94%     91%   66%    0%    0%
+//     0.45,0.02,4,-1,1,0.3           7.6    90%     83%   53%    0%    0%
+//     0.35,0.03,4,-2,1.2,0.3         8.1    96%     90%   56%    0%    0%
+//     0.4,0.02,5,-1,1.2,0.3          7.5    91%     85%   50%    0%    0%
+//   어떻게 해도 ≥L15가 0%였다 — 11단계부터 15층 보스에 4챕터(진엔딩) 보스를 섞어 둔 게 벽이었다. 3챕터 보스만 두고 다시:
+//     0.4,0.025,4,-2,1,0.3          12.2    94%     91%   66%   36%   19%   ← 너무 쉽다
+//     0.35,0.03,4,-2,1.2,0.3        10.4    96%     90%   56%   20%    9%
+//     0.4,0.04,3,-2,1,0.3            8.4    94%     84%   35%    9%    5%
+//     0.4,0.03,3,-2,1.2,0.3          8.0    91%     80%   35%    9%    5%
+//     0.35,0.035,4,-2,1.2,0.3        9.3    96%     90%   47%   11%    7%
+//     0.38,0.035,4,-2,1.1,0.3        9.3    95%     85%   44%   14%    9%
+//     0.4,0.03,4,-2,1.1,0.3          9.3    93%     84%   46%   15%    9%   ← 채택 (옛 30웨이브 9.0·79%·77%·45%·18%·5%와 가깝다)
+//     처음 보는 시드 9900000 (채택안)  8.8    91%     76%   40%   19%   10%
+//     규칙 끔 (채택안, 시드 13)        9.6    93%     85%   48%   16%    9%   ← 규칙은 돕는 것·막는 것이 섞여 평균 0.3단계만 어렵게
+//   채택안 직업별 평균(시드 13): 도적 7.2 · 검사 7.8 · 정령술사 8.2 ~ 혈술사·총잡이 10.3 · 마법사 12.7.
+//   1단계 첫 판이 옛 79%보다 높은(93%) 건 그대로 둔다 — 첫 단계는 층 규칙·보스를 구경하는 판이다.
 import './shim';
 import { pad, CLASS_NAME } from './shim';
 
 const { simulateRun, simulateTower, reportEndless } = await import('../src/sim/run-sim');
 const { ALL_CLASSES } = await import('../src/sim/simulator');
 const { getRun } = await import('../src/state');
-const { deckFromRun, TOWER_TUNING, TOWER_WAVES } = await import('../src/tower');
+const { deckFromRun, TOWER_TUNING, TOWER_FLOORS } = await import('../src/tower');
 
 const DECKS = Number(process.argv[2] ?? 40);
 const SEED = Number(process.argv[3] ?? 13);
 const knob = (process.argv[4] ?? '').split(',').filter(Boolean).map(Number);
 if (knob.length >= 3) Object.assign(TOWER_TUNING, { hpBase: knob[0], hpPerLevel: knob[1], strEvery: knob[2], strBase: knob[3] ?? 0 });
+// 5·6번째 값: 층 손잡이 (tower-floors.ts TOWER_FLOOR_TUNING) — 층당 웨이브, 보스 회복
+const { TOWER_FLOOR_TUNING } = await import('../src/tower-floors');
+if (knob.length >= 5) TOWER_FLOOR_TUNING.wavePerFloor = knob[4];
+if (knob.length >= 6) TOWER_FLOOR_TUNING.bossHeal = knob[5];
+// RULES=off: 층 규칙을 끄고 잰다 (규칙이 얼마나 어렵게 하는지)
+if (process.env.RULES === 'off') {
+  // 값만 0으로 (설명 getter가 값을 읽어서 지우면 전투 로그에서 죽는다)
+  const tf = await import('../src/tower-floors');
+  tf.TOWER_RULES.forEach((r) => {
+    if (r.enemyHpMult) r.enemyHpMult = 1;
+    if (r.enemyStatus) r.enemyStatus = { ...r.enemyStatus, amount: 0 };
+    if (r.playerStatus) r.playerStatus = { ...r.playerStatus, amount: 0 };
+    if (r.handDrawDelta) r.handDrawDelta = 0;
+    if (r.energyDelta) r.energyDelta = 0;
+  });
+}
 const LEVELS = [1, 3, 5, 8, 10, 12, 15, 20];
 const LADDER = process.argv.includes('ladder');
 const TRIES = 3;
@@ -60,7 +105,7 @@ reportEndless('swordmaster', 0); // 시뮬 해금 상태를 맞춘다
 
 if (LADDER) {
   // 사다리: 덱이 1단계부터 오른다. 한 단계에 TRIES번까지, 처음 깨면 봇이 성장 보상을 고른다.
-  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계\n`);
+  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계 · 층당 ${TOWER_FLOOR_TUNING.wavePerFloor}웨이브 · 보스 회복 ${TOWER_FLOOR_TUNING.bossHeal}${process.env.RULES === 'off' ? ' · 규칙 끔' : ''}\n`);
   console.log(`${pad('캐릭터', 12)}  평균 단계  L1첫판  ≥L5   ≥L10  ≥L15  =L20  판수/단계`);
   const all: number[] = []; let first1 = 0, n1 = 0;
   for (const cls of ALL_CLASSES) {
@@ -74,7 +119,7 @@ if (LADDER) {
         let ok = false;
         for (let k = 0; k < TRIES && !ok; k++) {
           tries++;
-          ok = simulateTower(deck, level, SEED * 31 + i * 977 + level * 13 + k) >= TOWER_WAVES;
+          ok = simulateTower(deck, level, SEED * 31 + i * 977 + level * 13 + k) >= TOWER_FLOORS;
           if (level === 1 && k === 0 && ok) f1++;
         }
         if (!ok) break;
@@ -108,7 +153,7 @@ for (const cls of ALL_CLASSES) {
     let clear = 0;
     decks.forEach((d, di) => {
       const w = simulateTower(d, lv, SEED * 31 + di * 977 + lv);
-      if (w >= TOWER_WAVES) clear++;
+      if (w >= TOWER_FLOORS) clear++;
       if (lv === 10) waves10 += w;
     });
     total[li][0] += clear; total[li][1] += decks.length;

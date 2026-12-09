@@ -7,10 +7,13 @@ import { getAchievementTitle } from '../achievements';
 import { getSelectedTitle } from '../titles';
 import { startCombat } from '../combat/combat';
 import {
-  isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed,
+  applyEndlessRest, endlessCombatSeed,
   applyEndlessScaling, endlessHpMult, endlessStrBonus, calcEndlessScore,
-  hasEndlessReward, endlessRewardChoices, applyEndlessReward, ENDLESS_TEMPER, ENDLESS_PLATING, temperableCards,
+  endlessRewardChoices, applyEndlessReward, ENDLESS_TEMPER, ENDLESS_PLATING, temperableCards,
+  waveEncounterIds, isRestWave, hasWaveReward, scalingWave, towerBossEncounter,
 } from '../run/rules';
+import { towerFloorKind, towerRules, TOWER_FLOORS, TOWER_BOSS_FLOORS, TOWER_FLOOR_TUNING } from '../tower-floors';
+import { enemyName } from '../content/enemies';
 import type { EndlessRewardId } from '../run/rules';
 import { resetCombatUiState } from './combat-ui';
 import { playSfx } from '../audio';
@@ -20,7 +23,7 @@ import { shareRun } from './share-run';
 import type { RunState } from '../types';
 import { t } from '../i18n';
 import { getEffectiveDef } from '../content/cards';
-import { towerHpMult, towerStrBonus, loadSavedDecks, TOWER_WAVES, TOWER_LEVELS } from '../tower';
+import { towerHpMult, towerStrBonus, loadSavedDecks, TOWER_LEVELS } from '../tower';
 import { startTowerRun } from '../state';
 import { renderGrowthPanel } from './tower-ui';
 import { cachedAccount, submitLeaderboard } from '../account';
@@ -37,17 +40,59 @@ function saveEndlessBest(wave: number): void {
 }
 
 function nextWaveLabel(nextWave: number): string {
+  const run = getRunOrNull();
+  if (run?.endless?.tower) {
+    const k = towerFloorKind(nextWave);
+    return k === 'boss' ? t('보스') : k === 'elite' ? t('엘리트') : t('일반');
+  }
   if (nextWave % 10 === 0) return t('보스');
   if (nextWave % 5 === 0) return t('엘리트');
   return t('일반');
 }
 
 function waveScalingText(wave: number): string {
-  const tower = getRunOrNull()?.endless?.tower;
-  const strBonus = endlessStrBonus(wave) + (tower ? towerStrBonus(tower.level) : 0);
-  const parts: string[] = [`HP ×${(endlessHpMult(wave) * (tower ? towerHpMult(tower.level) : 1)).toFixed(1)}`];
+  const run = getRunOrNull();
+  const tower = run?.endless?.tower;
+  const sw = scalingWave(run, wave);
+  const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
+  const parts: string[] = [`HP ×${(endlessHpMult(sw) * (tower ? towerHpMult(tower.level) : 1)).toFixed(1)}`];
   if (strBonus > 0) parts.push(`${t('힘')}+${strBonus}`);
   return parts.join(' · ');
+}
+
+/** "웨이브 N" / 탑이면 "N층" */
+export function waveName(n: number): string {
+  return getRunOrNull()?.endless?.tower ? t('{n}층').replace('{n}', String(n)) : `${t('웨이브')} ${n}`;
+}
+
+/** 탑 보스 층의 보스 이름 (단계로 정해진다) */
+function towerBossName(level: number, floor: number): string {
+  return towerBossEncounter(level, floor).map((id) => enemyName(id)).join(' · ');
+}
+
+/** 다음 웨이브(층) 안내 + 시작 버튼 + 그만두기 — 휴식·보상 뒤·일반 웨이브 뒤가 같이 쓴다 */
+function nextWaveBlock(run: RunState, nw: number): HTMLElement[] {
+  const nt = nextWaveLabel(nw);
+  const out: HTMLElement[] = [];
+  out.push(el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px' } },
+    `${t('다음')}: ${run.endless?.tower ? `${waveName(nw)} · ` : ''}${nt} · ${waveScalingText(nw)}`));
+  const tw = run.endless?.tower;
+  if (tw) {
+    // 층 규칙·보스는 단계로 정해져 있어 미리 보여 준다 (tower-floors.ts)
+    const rule = towerRules(tw.level)[nw - 1];
+    const note = el('div', { class: 'tower-floor-note' });
+    note.innerHTML = rule
+      ? `🗼 ${t('층 규칙')}: <b>${rule.name}</b> — ${rule.desc}`
+      : `${ic('crown')} ${t('보스')}: <b>${towerBossName(tw.level, nw)}</b>`;
+    out.push(note);
+  }
+  out.push(el('button', { onClick: () => startNextWave() },
+    tw ? `${t('{n}층 시작').replace('{n}', String(nw))} (${nt})` : `${t('웨이브')} ${nw} ${t('시작')} (${nt})`));
+  out.push(el('button', {
+    style: { marginTop: '8px', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
+    onClick: () => setScreen('endless_result'),
+  }, t('그만두기')));
+  return out;
 }
 
 export function startNextWave(): void {
@@ -56,14 +101,14 @@ export function startNextWave(): void {
   run.endless.wave += 1;
   const wave = run.endless.wave;
 
-  if (isEndlessRestWave(wave)) {
+  if (isRestWave(run, wave)) {
     run.endless.lastHeal = applyEndlessRest(run);
     setScreen('endless_wave_clear');
     return;
   }
 
   resetCombatUiState();
-  const cs = startCombat(run.player, endlessEncounterIds(run, wave), endlessCombatSeed(run, wave));
+  const cs = startCombat(run.player, waveEncounterIds(run, wave), endlessCombatSeed(run, wave));
   applyEndlessScaling(run, cs, wave);
   setCombat(cs);
   setScreen('combat');
@@ -136,7 +181,7 @@ export function renderEndlessWaveClear(): HTMLElement {
   const run = getRunOrNull();
   if (!run?.endless) return el('div', {}, t('오류'));
   const wave = run.endless.wave;
-  const isRest = wave > 1 && (wave - 1) % 5 === 0 && (wave - 1) % 10 !== 0;
+  const isRest = isRestWave(run, wave);
   const rewardKey = `${run.seed}_${wave}`;
   const alreadyPicked = pickedRewardKey === rewardKey;
 
@@ -149,7 +194,8 @@ export function renderEndlessWaveClear(): HTMLElement {
       tw0 ? `${t('시련의 탑')} · ${t('{n}단계').replace('{n}', String(tw0.level))}` : t('무한 던전')));
     wrapper.appendChild(
       el('div', { style: { color: 'var(--muted)', maxWidth: '400px', textAlign: 'center', lineHeight: '1.7', marginBottom: '20px' } },
-        tw0 ? t('{w}웨이브를 버티면 클리어입니다. 웨이브가 올라갈수록 적이 강해지지만, 매 웨이브 보상으로 성장할 수 있습니다.').replace('{w}', String(TOWER_WAVES))
+        tw0 ? t('{w}층을 오르면 클리어입니다. {b}층은 보스, 나머지 층에는 규칙이 하나씩 붙습니다. 엘리트·보스를 잡으면 보상을 고르고, 보스를 잡으면 HP를 {h}% 회복합니다.')
+            .replace('{w}', String(TOWER_FLOORS)).replace('{b}', TOWER_BOSS_FLOORS.join('·')).replace('{h}', String(Math.round(TOWER_FLOOR_TUNING.bossHeal * 100)))
           : t('끝없는 적의 물결이 밀려옵니다. 얼마나 오래 버틸 수 있을까요? 웨이브가 올라갈수록 적이 강해지지만, 매 웨이브 보상으로 성장할 수 있습니다.')),
     );
     // 무한 던전 전용 규칙(rules.ts ENDLESS_LIFESTEAL_CAP). 흡혈 카드가 있을 때만 알린다.
@@ -166,11 +212,20 @@ export function renderEndlessWaveClear(): HTMLElement {
       note.innerHTML = `${ic('heart')} ${t('직업 보정: 무한 던전 최대 HP +{n}').replace('{n}', String(entryHp))} (${run.player.hp}/${run.player.maxHp})`;
       wrapper.appendChild(note);
     }
+    if (tw0) {
+      // 첫 층 규칙을 미리 (나머지는 층마다 다음 층 안내에)
+      const r1 = towerRules(tw0.level)[0];
+      if (r1) {
+        const note = el('div', { class: 'tower-floor-note' });
+        note.innerHTML = `🗼 ${t('{n}층').replace('{n}', '1')} ${t('층 규칙')}: <b>${r1.name}</b> — ${r1.desc}`;
+        wrapper.appendChild(note);
+      }
+    }
     const startBtn = el('button', {
       style: { fontSize: '16px' },
       onClick: () => startNextWave(),
     });
-    startBtn.innerHTML = `${ic('sword')} ${t('웨이브')} 1 ${t('시작')}`;
+    startBtn.innerHTML = tw0 ? `${ic('sword')} ${t('{n}층 시작').replace('{n}', '1')}` : `${ic('sword')} ${t('웨이브')} 1 ${t('시작')}`;
     wrapper.appendChild(startBtn);
     return wrapper;
   }
@@ -187,33 +242,25 @@ export function renderEndlessWaveClear(): HTMLElement {
       el('div', { style: { color: 'var(--muted)', marginBottom: '20px' } },
         `${t('웨이브')} ${wave} ${t('완료')} · ${t('점수')} ${calcEndlessScore(run)}`),
     );
-    const nextW = wave + 1;
-    const nextType = nextWaveLabel(nextW);
-    wrapper.appendChild(
-      el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px' } },
-        `${t('다음')}: ${nextType} · ${waveScalingText(nextW)}`),
-    );
-    wrapper.appendChild(
-      el('button', {
-        onClick: () => startNextWave(),
-      }, `${t('웨이브')} ${nextW} ${t('시작')} (${nextType})`),
-    );
-    wrapper.appendChild(
-      el('button', {
-        style: { marginTop: '8px', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
-        onClick: () => setScreen('endless_result'),
-      }, t('그만두기')),
-    );
+    for (const e of nextWaveBlock(run, wave + 1)) wrapper.appendChild(e);
     return wrapper;
   }
 
   // Normal / elite / boss wave clear
-  const isBossWave = wave > 0 && wave % 10 === 0;
-  const isEliteWave = !isBossWave && wave > 0 && wave % 5 === 0;
-  const showReward = hasEndlessReward(wave);
+  const towerKind = run.endless.tower ? towerFloorKind(wave) : null;
+  const isBossWave = towerKind ? towerKind === 'boss' : wave > 0 && wave % 10 === 0;
+  const isEliteWave = towerKind ? towerKind === 'elite' : !isBossWave && wave > 0 && wave % 5 === 0;
+  const showReward = hasWaveReward(run, wave);
   const waveH = el('h1', { style: { color: 'var(--accent)' } });
-  waveH.innerHTML = isBossWave ? `${ic('crown')} ${t('웨이브')} ${wave} ${t('보스 처치!')}` : isEliteWave ? `${ic('sword')} ${t('웨이브')} ${wave} ${t('엘리트 처치!')}` : `${t('웨이브')} ${wave} ${t('클리어!')}`;
+  const clearTitle = () => (isBossWave ? `${ic('crown')} ${waveName(wave)} ${t('보스 처치!')}` : isEliteWave ? `${ic('sword')} ${waveName(wave)} ${t('엘리트 처치!')}` : `${waveName(wave)} ${t('클리어!')}`);
+  waveH.innerHTML = clearTitle();
   wrapper.appendChild(waveH);
+  // 탑 보스 층을 깨면 회복했다 (rules.ts afterWaveCleared)
+  if (towerKind === 'boss' && (run.endless.lastHeal ?? 0) > 0) {
+    const healEl = el('div', { style: { color: 'var(--good)', marginBottom: '8px' } });
+    healEl.innerHTML = `${ic('heart')} HP +${run.endless.lastHeal} ${t('회복')}`;
+    wrapper.appendChild(healEl);
+  }
 
   // Buff summary
   const buffText = endlessBuffText(run);
@@ -302,7 +349,7 @@ export function renderEndlessWaveClear(): HTMLElement {
           // Rebuild to show result
           while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
           const rh = el('h1', { style: { color: 'var(--accent)' } });
-          rh.innerHTML = isBossWave ? `${ic('crown')} ${t('웨이브')} ${wave} ${t('보스 처치!')}` : `${t('웨이브')} ${wave} ${t('클리어!')}`;
+          rh.innerHTML = clearTitle();
           wrapper.appendChild(rh);
           const rm = el('div', { style: { color: 'var(--good)', fontSize: '16px', marginBottom: '16px' } });
           rm.innerHTML = resultMsg;
@@ -312,39 +359,11 @@ export function renderEndlessWaveClear(): HTMLElement {
             el('div', { style: { color: 'var(--muted)', marginBottom: '20px' } },
               `HP ${run!.player.hp}/${run!.player.maxHp} · ${t('점수')} ${calcEndlessScore(run!)}${bt}`),
           );
-          const nw = wave + 1;
-          const nt = nextWaveLabel(nw);
-          wrapper.appendChild(
-            el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px' } },
-              `${t('다음')}: ${nt} · ${waveScalingText(nw)}`),
-          );
-          wrapper.appendChild(
-            el('button', { onClick: () => startNextWave() }, `${t('웨이브')} ${nw} ${t('시작')} (${nt})`),
-          );
-          wrapper.appendChild(
-            el('button', {
-              style: { marginTop: '8px', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
-              onClick: () => setScreen('endless_result'),
-            }, t('그만두기')),
-          );
+          for (const e of nextWaveBlock(run!, wave + 1)) wrapper.appendChild(e);
     }
   } else {
     // No reward (normal wave) or already picked — show continue
-    const nwNo = wave + 1;
-    const ntNo = nextWaveLabel(nwNo);
-    wrapper.appendChild(
-      el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px' } },
-        `${t('다음')}: ${ntNo} · ${waveScalingText(nwNo)}`),
-    );
-    wrapper.appendChild(
-      el('button', { onClick: () => startNextWave() }, `${t('웨이브')} ${nwNo} ${t('시작')} (${ntNo})`),
-    );
-    wrapper.appendChild(
-      el('button', {
-        style: { marginTop: '8px', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
-        onClick: () => setScreen('endless_result'),
-      }, t('그만두기')),
-    );
+    for (const e of nextWaveBlock(run, wave + 1)) wrapper.appendChild(e);
   }
 
   return wrapper;
@@ -461,7 +480,7 @@ let lastSubmitNickname = '';
 let lbBoard: 'endless' | 'tower' = 'endless';
 /** 탑 기록은 "N단계 · W웨이브", 무한 던전은 "W웨이브 · A등반" */
 function lbMeta(e: any): string {
-  if (lbBoard === 'tower') return `${t('{n}단계').replace('{n}', String(e.level))} · W${e.wave}`;
+  if (lbBoard === 'tower') return `${t('{n}단계').replace('{n}', String(e.level))} · ${t('{n}층').replace('{n}', String(e.wave))}`;
   return `W${e.wave}${e.ascension > 0 ? ` · A${e.ascension}` : ''}`;
 }
 
@@ -520,7 +539,7 @@ export function renderLeaderboard(): HTMLElement {
           }
           if (lbBoard === 'tower') card.appendChild(el('div', { class: 'lb-podium-score' }, t('{n}단계').replace('{n}', String(e.level))));
           else card.appendChild(el('div', { class: 'lb-podium-score' }, `${e.score}`));
-          card.appendChild(el('div', { class: 'lb-podium-meta' }, lbBoard === 'tower' ? `W${e.wave}` : lbMeta(e)));
+          card.appendChild(el('div', { class: 'lb-podium-meta' }, lbBoard === 'tower' ? t('{n}층').replace('{n}', String(e.wave)) : lbMeta(e)));
           if (e.timestamp) {
             card.appendChild(el('div', { class: 'lb-podium-time' }, relativeTime(e.timestamp)));
           }
@@ -562,7 +581,7 @@ export function renderLeaderboard(): HTMLElement {
             el('span', { class: 'lb-rank' }, rankText),
             nameCell,
             classCell,
-            el('span', { class: 'lb-wave' }, lbBoard === 'tower' ? `W${e.wave}` : `W${e.wave}${e.ascension > 0 ? ` A${e.ascension}` : ''}`),
+            el('span', { class: 'lb-wave' }, lbBoard === 'tower' ? t('{n}층').replace('{n}', String(e.wave)) : `W${e.wave}${e.ascension > 0 ? ` A${e.ascension}` : ''}`),
             el('span', { class: 'lb-score' }, lbBoard === 'tower' ? t('{n}단계').replace('{n}', String(e.level)) : `${e.score}`),
           );
           table.appendChild(row);
@@ -598,7 +617,7 @@ function renderTowerResult(run: RunState): HTMLElement {
     : `${t('시련의 탑')} · ${t('{n}단계').replace('{n}', String(tw.level))}`;
   wrapper.appendChild(h);
   wrapper.appendChild(el('div', { style: { fontSize: '18px', color: 'var(--accent)', marginBottom: '8px' } },
-    `${t('웨이브')} ${Math.min(wave, TOWER_WAVES)} / ${TOWER_WAVES}`));
+    t('{n} / {m}층').replace('{n}', String(Math.min(wave, TOWER_FLOORS))).replace('{m}', String(TOWER_FLOORS))));
   if (tw.unlocked) {
     const u = el('div', { style: { color: 'var(--good)', marginBottom: '12px' } });
     u.innerHTML = `${ic('unlock')} ${t('{n}단계 해금!').replace('{n}', String(tw.unlocked))}`;
@@ -618,7 +637,7 @@ function renderTowerResult(run: RunState): HTMLElement {
   // 시련의 탑 리더보드 — 점수는 서버가 단계·웨이브로 계산한다 (functions/_lib/leaderboard.ts)
   if (wave >= 1) {
     wrapper.appendChild(leaderboardSubmit(() => ({
-      board: 'tower', level: tw.level, wave: Math.min(wave, TOWER_WAVES),
+      board: 'tower', level: tw.level, wave: Math.min(wave, TOWER_FLOORS),
       characterClass: run.characterClass, title: getSelectedTitle()?.name ?? getAchievementTitle()?.name ?? '',
     })));
   }

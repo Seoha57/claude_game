@@ -1,13 +1,14 @@
-// 시련의 탑 (2026-12-02): 덱 저장 3칸, 저장한 덱으로 시작, 단계 배수, 30웨이브 클리어 → 다음 단계,
+// 시련의 탑 (2026-12-02): 덱 저장 3칸, 저장한 덱으로 시작, 단계 배수, 15층 클리어 → 다음 단계,
 // 무한 던전 기록과 섞이지 않기.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { startNewRun, getRun, getRunOrNull, setScreen, getScreen, startTowerRun, ENDLESS_ENTRY_HP } from './state';
 import {
   loadSavedDecks, saveRunDeck, canSaveRunDeck, deleteSavedDeck, getTowerBest, towerUnlockedLevel,
-  towerHpMult, towerStrBonus, TOWER_SLOTS, TOWER_WAVES, TOWER_LEVELS,
+  towerHpMult, towerStrBonus, TOWER_SLOTS, TOWER_FLOORS, TOWER_LEVELS,
 } from './tower';
 import { startCombat } from './combat/combat';
 import { applyEndlessScaling, endlessHpMult, endlessStrBonus } from './run/rules';
+import { towerEquivWave } from './tower-floors';
 
 beforeEach(() => { localStorage.clear(); document.body.innerHTML = '<div id="app"></div>'; });
 
@@ -87,18 +88,19 @@ describe('시련의 탑 런', () => {
       const run = getRun();
       const cs = startCombat(run.player, ['jaw_worm'], 1);
       const base = cs.enemies[0].maxHp;
-      applyEndlessScaling(run, cs, 12);
-      expect(cs.enemies[0].maxHp).toBe(Math.round(base * endlessHpMult(12) * towerHpMult(level)));
-      expect(cs.enemies[0].statuses.strength ?? 0).toBe(endlessStrBonus(12) + towerStrBonus(level));
+      // 층은 무한 던전 웨이브 두 개만큼의 배수 (tower-floors.ts towerEquivWave)
+      applyEndlessScaling(run, cs, 6);
+      expect(cs.enemies[0].maxHp).toBe(Math.round(base * endlessHpMult(towerEquivWave(6)) * towerHpMult(level)));
+      expect(cs.enemies[0].statuses.strength ?? 0).toBe(Math.max(0, endlessStrBonus(towerEquivWave(6)) + towerStrBonus(level)));
     }
     expect(towerHpMult(20)).toBeGreaterThan(towerHpMult(1));
   });
 
-  it('30웨이브를 깨면 그 단계를 깬 것 — 다음 단계가 열리고, 무한 던전 기록에는 안 들어간다', async () => {
+  it('마지막 층을 깨면 그 단계를 깬 것 — 다음 단계가 열리고, 무한 던전 기록에는 안 들어간다', async () => {
     const saved = saveRunDeck(wonRun('thief'), 0);
     expect(towerUnlockedLevel()).toBe(1);
     startTowerRun(saved, 1, 5);
-    getRun().endless!.wave = TOWER_WAVES;
+    getRun().endless!.wave = TOWER_FLOORS;
     setScreen('endless_result');
     expect(getTowerBest()).toBe(1);
     expect(towerUnlockedLevel()).toBe(2);
@@ -117,7 +119,7 @@ describe('시련의 탑 런', () => {
   it('중간에 쓰러지면 단계를 깬 게 아니다', () => {
     const saved = saveRunDeck(wonRun('thief'), 0);
     startTowerRun(saved, 1, 5);
-    getRun().endless!.wave = 17;
+    getRun().endless!.wave = 7;
     setScreen('endless_result');
     expect(getTowerBest()).toBe(0);
     expect(getRunOrNull()?.endless?.tower?.cleared).toBeUndefined();
@@ -183,7 +185,7 @@ describe('덱 성장 (처음 깬 단계마다 한 번)', () => {
     const { applyGrowth, GROWTH_MAXHP, upgradableIndexes } = await import('./tower-growth');
     const saved = saveRunDeck(wonRun('thief'), 0);
     startTowerRun(saved, 1, 5);
-    getRun().endless!.wave = TOWER_WAVES;
+    getRun().endless!.wave = TOWER_FLOORS;
     setScreen('endless_result');
     expect(getRun().endless!.tower!.growth).toBe(true);
     expect(applyGrowth(saved.id, 1, { kind: 'maxhp' })).toBe(true);
@@ -194,7 +196,7 @@ describe('덱 성장 (처음 깬 단계마다 한 번)', () => {
     expect(loadSavedDecks()[0]!.cards[i].upgraded).toBe(1);
     // 1단계를 다시 깨도 성장은 없다
     startTowerRun(loadSavedDecks()[0]!, 1, 6);
-    getRun().endless!.wave = TOWER_WAVES;
+    getRun().endless!.wave = TOWER_FLOORS;
     setScreen('endless_result');
     expect(getRun().endless!.tower!.growth).toBeUndefined();
   });
@@ -220,7 +222,7 @@ describe('덱 성장 (처음 깬 단계마다 한 번)', () => {
     const { renderEndlessResult } = await import('./ui/endless-ui');
     const saved = saveRunDeck(wonRun('gunner'), 0);
     startTowerRun(saved, 1, 5);
-    getRun().endless!.wave = TOWER_WAVES;
+    getRun().endless!.wave = TOWER_FLOORS;
     setScreen('endless_result');
     const root = renderEndlessResult();
     document.getElementById('app')!.replaceChildren(root);
@@ -237,7 +239,7 @@ describe('탑 업적·카드 프레임', () => {
     const { applyGrowth } = await import('./tower-growth');
     const saved = saveRunDeck(wonRun('thief'), 0);
     startTowerRun(saved, 1, 5);
-    getRun().endless!.wave = TOWER_WAVES;
+    getRun().endless!.wave = TOWER_FLOORS;
     setScreen('endless_result');
     expect(isUnlocked('tower_1')).toBe(true);
     expect(isUnlocked('tower_5')).toBe(false);

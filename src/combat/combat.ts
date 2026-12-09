@@ -11,6 +11,7 @@ import { getActiveSynergies, RELIC_DEFS, SYNERGY_SETS } from '../content/relics'
 import { POTION_LIST } from '../content/potions';
 import { t, tName, tTarget } from '../i18n';
 import { logLine } from './log';
+import { towerFloorRule } from '../tower-floors';
 
 const PLAYER_DRAW = 5;
 // 매 턴 2 회복으로 전환된 캐릭터 시작 유물
@@ -84,6 +85,12 @@ export function startCombat(player: Player, enemyDefIds: string[], seed: number)
   const dailyPlayer = run?.dailyConfig?.combatStartStatus;
   if (dailyPlayer) applyStatus(state.player, dailyPlayer.status, dailyPlayer.amount);
   if (run?.dailyConfig?.startStr) applyStatus(state.player, 'strength', run.dailyConfig.startStr);
+  // 시련의 탑 층 규칙 (src/tower-floors.ts) — 적 쪽은 spawnEnemy, 손패·에너지는 beginPlayerTurn이 읽는다
+  const floorRule = towerFloorRule(run);
+  if (floorRule) {
+    if (floorRule.playerStatus) applyStatus(state.player, floorRule.playerStatus.status, floorRule.playerStatus.amount);
+    state.log.push(logLine(() => `🗼 ${t('층 규칙')}: ${floorRule.name} — ${floorRule.desc}`));
+  }
   // 전투 시작 유물의 에너지(행운의 주사위·아드레날린·시간 초월·태엽 장치)는 첫 턴에 얹는다.
   // beginPlayerTurn이 에너지를 최대치로 채우면서 지워 버려, 2026-12-08까지 이 유물들의 에너지는 아무 일도 안 했다.
   const relicEnergy = state.player.energy - energyBefore;
@@ -100,7 +107,8 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
   const baseHp = randInt(rng, def.hpRange[0], def.hpRange[1]);
   // 데일리 제약: 적 HP 배율
   const dailyMult = run?.dailyConfig?.enemyHpMult ?? 1;
-  const hp = Math.round(baseHp * mods.enemyHpMult * dailyMult);
+  const floorRule = towerFloorRule(run);
+  const hp = Math.round(baseHp * mods.enemyHpMult * dailyMult * (floorRule?.enemyHpMult ?? 1));
   const enemy: Enemy = {
     uid: uid(),
     defId,
@@ -120,6 +128,7 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
   }
   const dailyEnemy = run?.dailyConfig?.enemyStartStatus;
   if (dailyEnemy) applyStatus(enemy, dailyEnemy.status, dailyEnemy.amount);
+  if (floorRule?.enemyStatus) applyStatus(enemy, floorRule.enemyStatus.status, floorRule.enemyStatus.amount);
   return enemy;
 }
 
@@ -140,7 +149,7 @@ export function beginPlayerTurn(state: CombatState): void {
     if (kept > 0) state.log.push(logLine(() => `${t('견고')} → ${t('방어도')} ${kept} ${t('유지')}`));
     p.block = kept;
   }
-  p.energy = p.maxEnergy;
+  p.energy = Math.max(0, p.maxEnergy + (towerFloorRule(getRunOrNull())?.energyDelta ?? 0));
   // 탑 방패: 남은 방어도가 넉넉하면 에너지 +1 (실험 손잡이 — 0이면 끔)
   if (TOWER_SHIELD_ENERGY_AT > 0 && state.turn > 1 && p.block >= TOWER_SHIELD_ENERGY_AT
       && getRunOrNull()?.player.relics.includes('tower_shield')) {
@@ -279,7 +288,7 @@ export function beginPlayerTurn(state: CombatState): void {
   if (p.hp <= 0) { state.phase = 'lost'; return; }
 
   // 데일리 제약: 손패 ±N
-  const drawCount = Math.max(1, PLAYER_DRAW + (run?.dailyConfig?.handDrawDelta ?? 0));
+  const drawCount = Math.max(1, PLAYER_DRAW + (run?.dailyConfig?.handDrawDelta ?? 0) + (towerFloorRule(run)?.handDrawDelta ?? 0));
   drawCards(state, drawCount);
   // 회중시계: 3의 배수 턴에 2장 더
   if (state.turn % 3 === 0 && run?.player.relics.includes('pocket_watch')) {

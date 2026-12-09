@@ -175,9 +175,13 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     // 시련의 탑 (2026-12-02): 탑 화면, 탑 입장, 탑 클리어 결과, 엔딩의 덱 저장 버튼
     ['tower-ui', 'renderTower', () => { localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } })); const r = state.getRun(); r.winRecorded = true; saveRunDeck(r, 0); }],
     ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); }],
+    // 탑 층 (2026-12-09): 엘리트 층(보상 고르기·다음 층 규칙), 보스 층(회복·다음 층), 보스 직전(다음 층 보스 이름)
+    ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); state.getRun().endless!.wave = 3; }],
+    ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); const run = state.getRun(); run.endless!.wave = 5; run.player.hp = 5; }],
+    ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 12, 3); state.getRun().endless!.wave = 14; }],
     ['endless-ui', 'renderEndlessResult', () => {
       const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 1, 3);
-      state.getRun().endless!.wave = 30; state.setScreen('endless_result');
+      state.getRun().endless!.wave = 15; state.setScreen('endless_result');
     }],
     ['end-ui', 'renderWin', () => { localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } })); state.getRun().winRecorded = true; }],
     // 잠긴 모드 버튼(자물쇠와 조건)이 영어로 — 통계가 비어 있으면 무한 던전이 잠겨 있다
