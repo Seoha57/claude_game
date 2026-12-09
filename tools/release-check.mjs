@@ -147,6 +147,8 @@ async function main() {
         if (step.enemies?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New enemies' : '새 적')) bad(where, '알림에 새 적이 없다');
         if (step.relics?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New relics' : '새 유물')) bad(where, '알림에 새 유물이 없다');
         if (step.events?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New events' : '새 이벤트')) bad(where, '알림에 새 이벤트가 없다');
+        if (step.cards?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New cards' : '새 카드')) bad(where, '알림에 새 카드가 없다');
+        if (step.dailyRules?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New Daily Challenge rules' : '오늘의 도전 새 규칙')) bad(where, '알림에 오늘의 도전 새 규칙이 없다');
       }
       if (ti.hscroll) bad(where, '제목이 옆으로 스크롤된다');
       await page.waitForTimeout(800); await page.screenshot({ path: `${OUT}/${LANG}-week${s + 1}-title.png`, fullPage: true });

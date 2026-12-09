@@ -438,6 +438,32 @@ export const GUNNER_CARD_DEFS: Record<string, CardDef> = {
     ],
     exhaust: true,
   },
+
+  // ── 11주차 (총잡이) ──────────────────────────────────────
+  // 엄호 사격: 공격을 이어 가며 몸도 가린다 — 공격 카드로 세어져 탄창이 도는 방어.
+  // 처음엔 조건 없이 '모든 적에게 5 데미지. 방어도 +5.'였는데 총잡이 승률이 A0 +3.6~4.6%p·A5 +3.1~3.5%p(2000판, 시드 7700000·7800000),
+  // 4/4로 줄여도 +3.6/+3.1이라 방어도를 '직전이 공격이면'으로 묶었다.
+  g_covering_fire: {
+    id: 'g_covering_fire',
+    name: '엄호 사격',
+    type: 'attack', rarity: 'uncommon', cost: 1, target: 'all_enemies',
+    description: '모든 적에게 5 데미지. 직전이 공격이면 방어도 +6.',
+    effects: [
+      { kind: 'damage_all', amount: 5 },
+      { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'block', amount: 6 }] },
+    ],
+  },
+  // 과부하 사격: 1코스트 큰 한 방이지만 손패 한 장을 태운다 — 손이 비었을 때(마지막에) 내면 공짜, 저주를 태우면 이득.
+  g_overload_shot: {
+    id: 'g_overload_shot',
+    name: '과부하 사격',
+    type: 'attack', rarity: 'rare', cost: 1, target: 'enemy',
+    description: '16 데미지. 무작위 카드 1장 소멸.',
+    effects: [
+      { kind: 'damage', amount: 16 },
+      { kind: 'exhaust_random_hand' },
+    ],
+  },
 };
 
 const GUNNER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
@@ -484,6 +510,10 @@ const GUNNER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   g_helios:         { name: '최종 병기+',      description: '45 데미지. 모든 적 약화 +3. 소멸.',   effects: [{ kind: 'damage', amount: 45 }, { kind: 'apply_all', status: 'weak', amount: 3 }] },
   g_weapon_calibration: { name: '무기 보정+', description: '턴 시작 시 힘 +3. 선천.',              effects: [{ kind: 'apply_self', status: 'ritual', amount: 3 }] },
   g_quick_reload: { name: '속사 장전+', description: '카드 3장 드로우. 에너지 +1. 소멸.', effects: [{ kind: 'draw', amount: 3 }, { kind: 'energy', amount: 1 }] },
+  // 11주차
+  g_covering_fire:  { name: '엄호 사격+',    description: '모든 적에게 7 데미지. 직전이 공격이면 방어도 +8.',
+                      effects: [{ kind: 'damage_all', amount: 7 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'block', amount: 8 }] }] },
+  g_overload_shot:  { name: '과부하 사격+',  description: '22 데미지. 무작위 카드 1장 소멸.',    effects: [{ kind: 'damage', amount: 22 }, { kind: 'exhaust_random_hand' }] },
 };
 
 export function gunnerGetEffectiveDef(card: CardInstance): CardDef {

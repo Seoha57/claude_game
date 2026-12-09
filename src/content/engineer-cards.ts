@@ -423,6 +423,34 @@ export const ENGINEER_CARD_DEFS: Record<string, CardDef> = {
     effects: [{ kind: 'apply_self', status: 'metallicize', amount: 6 }],
     innate: true,
   },
+
+  // ── 11주차 (2026-12-09) ──
+  // 깔린 드론이 다 같이 한 번 더 쏜다. 드론을 많이 깔수록 세진다.
+  // 처음엔 '6 데미지. 직전이 효과카드면 드론 발사'였다 — 공학자 50.7/49.8%, 이 카드를 빼면 56.0/53.9%
+  // (SIM_STAGE 12, 2000판, A0, 시드 9900000/10000000). 조건이 거의 안 켜져 1코 6 데미지 카드가 언커먼 자리를 먹었다.
+  // 9 데미지(51.8/50.5) · 조건 없이 발사(52.7/52.3) · 0코 4 데미지+발사(57.5/55.8) → 9 데미지+발사 54.0/53.2%.
+  n_sync_fire: {
+    id: 'n_sync_fire',
+    name: '동기화 사격',
+    type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
+    description: '9 데미지. 배치된 모든 드론 즉시 1회 발사.',
+    effects: [
+      { kind: 'damage', amount: 9 },
+      { kind: 'fire_all_drones' },
+    ],
+  },
+  // 공격 드론과 보호 드론을 한 장에, 선천으로. 드론 코어는 한 번만 터지는 대신 첫 턴부터 깔린다.
+  n_drone_squadron: {
+    id: 'n_drone_squadron',
+    name: '드론 편대',
+    type: 'power', rarity: 'rare', cost: 2, target: 'self',
+    description: '드론 배치: 매턴 랜덤 적에게 5 데미지. 드론 배치: 2턴마다 방어도 +6. 선천.',
+    effects: [
+      { kind: 'apply_self', status: 'drone_basic', amount: 5 },
+      { kind: 'apply_self', status: 'drone_shield', amount: 6 },
+    ],
+    innate: true,
+  },
 };
 
 const ENGINEER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
@@ -470,6 +498,11 @@ const ENGINEER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   n_railgun:        { name: '레일건+',          description: '22 데미지 2회. 소멸.',                   effects: [{ kind: 'damage', amount: 22, times: 2 }] },
   n_final_count:    { name: '최종 카운트+',     description: '데미지 = 5 × 이번 턴 사용한 카드 수. 소멸.', effects: [{ kind: 'damage_per_card_this_turn', amount: 5 }] },
   n_shield_generator: { name: '방어막 발생기+', description: '금속화 +8. 선천.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 8 }] },
+  // 11주차
+  n_sync_fire:      { name: '동기화 사격+',     description: '12 데미지. 배치된 모든 드론 즉시 1회 발사.',
+                      effects: [{ kind: 'damage', amount: 12 }, { kind: 'fire_all_drones' }] },
+  n_drone_squadron: { name: '드론 편대+',       description: '드론 배치: 매턴 랜덤 적에게 7 데미지. 드론 배치: 2턴마다 방어도 +8. 선천.',
+                      effects: [{ kind: 'apply_self', status: 'drone_basic', amount: 7 }, { kind: 'apply_self', status: 'drone_shield', amount: 8 }] },
 };
 
 export function engineerGetEffectiveDef(card: CardInstance): CardDef {

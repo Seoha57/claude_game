@@ -10,7 +10,7 @@ import type { CardRarity, CardDef, RelicDef } from './types';
 import { loadStats } from './stats';
 import { isUnlocked as isAchUnlocked, ACHIEVEMENTS } from './achievements';
 import { t } from './i18n';
-import { isRelicReleased } from './release';
+import { isRelicReleased, isCardReleased } from './release';
 
 export type UnlockReq = 'always' | 'any_win' | 'wins_3' | 'true_win' | `ach:${string}`;
 
@@ -67,7 +67,7 @@ export function isReqMet(req: UnlockReq): boolean {
 }
 
 export function isCardUnlocked(def: CardDef): boolean {
-  return isReqMet(cardUnlockReq(def));
+  return isCardReleased(def.id) && isReqMet(cardUnlockReq(def));
 }
 
 export function isRelicUnlocked(def: RelicDef): boolean {
@@ -94,6 +94,7 @@ export function unlockProgress(
 ): { cards: { unlocked: number; total: number }; relics: { unlocked: number; total: number } } {
   const cards = { unlocked: 0, total: 0 };
   for (const c of allCards) {
+    if (!isCardReleased(c.id)) continue; // 출시 일정으로 아직 안 나온 카드는 세지 않는다
     cards.total++;
     if (isCardUnlocked(c)) cards.unlocked++;
   }

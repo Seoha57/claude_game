@@ -6,7 +6,7 @@ import { RELIC_DEFS, releasedSynergies, localizeRelic, localizeSynergy, relicDef
 import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex } from '../codex';
 import { RELIC_SVG } from './art-relics';
 import { ENEMY_DEFS, ENEMY_INDEX, enemyName } from '../content/enemies';
-import { isEnemyReleased, isRelicReleased } from '../release';
+import { isEnemyReleased, isRelicReleased, isCardReleased } from '../release';
 import { isCurseLike } from './deck-overlay';
 import type { CardDef, RelicDef, EnemyDef } from '../types';
 import { isCardUnlocked, isRelicUnlocked, cardUnlockReq, relicUnlockReq, reqLabel } from '../unlocks';
@@ -176,7 +176,7 @@ export function renderCodex(): HTMLElement {
     wrapper.appendChild(rarityRow);
 
     // 화면 언어로 바꿔 둔다 — 이름 검색도 보이는 이름으로 찾게 된다.
-    const allCards = Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id)).map(cardDef);
+    const allCards = Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id) && isCardReleased(id)).map(cardDef);
     let filtered = allCards.filter((c) => {
       if (cardFilter === 'all') return true;
       if (cardFilter === 'gunner') return c.id.startsWith('g_');

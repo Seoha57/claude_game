@@ -2,6 +2,37 @@
 // 도박사 카드 그림 — .sim-scratch/cards/batch-gambler.json의 카드마다 하나.
 import { p, ci, rc, el, st } from '../art-shapes';
 const W = (parts: string[]) => `<svg viewBox="0 0 100 50" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
+
+// ── 11주차 새 카드용 조각 (2026-12-09) ──
+const n1 = (v: number) => Math.round(v * 10) / 10;
+/** 모서리가 둥근 정사각형 — 가운데 (x,y), 반폭 h */
+const sq = (x: number, y: number, h: number) => {
+  const c = h * 0.28, L = n1(x - h), R = n1(x + h), T = n1(y - h), B = n1(y + h);
+  return `M${n1(L + c)} ${T} L${n1(R - c)} ${T} Q${R} ${T} ${R} ${n1(T + c)} L${R} ${n1(B - c)} Q${R} ${B} ${n1(R - c)} ${B} L${n1(L + c)} ${B} Q${L} ${B} ${L} ${n1(B - c)} L${L} ${n1(T + c)} Q${L} ${T} ${n1(L + c)} ${T}Z`;
+};
+const PIPS: Record<number, number[][]> = {
+  1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]],
+  4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+};
+/** 주사위 한 면 — 가운데 (x,y), 반폭 h, 눈 k개 */
+const die = (x: number, y: number, h: number, k: number, face = '#f4f0e8', pip = '#2a1a2a', side = '#a89c94') =>
+  p(sq(x + h * 0.16, y + h * 0.2, h), side) + p(sq(x, y, h), face) +
+  PIPS[k].map(([dx, dy]) => ci(n1(x + dx * h * 0.52), n1(y + dy * h * 0.52), n1(h * (k === 1 ? 0.3 : 0.2)), pip)).join('');
+/** 뾰족한 별 — 번쩍임 */
+const burst = (x: number, y: number, m: number, r1: number, r2: number) =>
+  'M' + Array.from({ length: m * 2 }, (_, i) => {
+    const a = (-90 + (i * 180) / m) * Math.PI / 180, r = i % 2 ? r2 : r1;
+    return `${n1(x + r * Math.cos(a))} ${n1(y + r * Math.sin(a))}`;
+  }).join(' L') + 'Z';
+/** 돌린 직사각형 (카드·종이) */
+const tilt = (x: number, y: number, w: number, h: number, a: number, f: string) => {
+  const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  return p('M' + [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]
+    .map(([dx, dy]) => `${n1(x + dx * c - dy * s)} ${n1(y + dx * s + dy * c)}`).join(' L') + 'Z', f);
+};
+const coin = (x: number, y: number, r: number) =>
+  ci(x, y, r, '#a87018') + ci(x, y, r * 0.84, '#f0c040') + ci(x, y, r * 0.52, '#e0a828') + el(x - r * 0.3, y - r * 0.35, r * 0.28, r * 0.16, '#fff4c0');
+const twinkle = (x: number, y: number, r: number, f = '#fff4c0') => p(burst(x, y, 4, r, r * 0.25), f);
 export const CARD_ART_GAMBLER: Record<string, string> = {
   b_dice_throw: W([
     p('M99.8 26.8 L90.1 27.9 L93.2 37.1 L85.6 31 L81.2 39.8 L80.1 30.1 L70.9 33.2 L77 25.6 L68.2 21.2 L77.9 20.1 L74.8 10.9 L82.4 17 L86.8 8.2 L87.9 17.9 L97.1 14.8 L91 22.4Z', '#ff803044'), p('M94 24 L88.2 25.7 L91.1 31.1 L85.7 28.2 L84 34 L82.3 28.2 L76.9 31.1 L79.8 25.7 L74 24 L79.8 22.3 L76.9 16.9 L82.3 19.8 L84 14 L85.7 19.8 L91.1 16.9 L88.2 22.3Z', '#ffd08066'), st('M4 14 L34 18 M0 26 L32 26 M6 38 L34 33', '#ffffff55', 2),
@@ -355,5 +386,32 @@ export const CARD_ART_GAMBLER: Record<string, string> = {
     el(54.5, 4.3, 1.4, 0.8, '#fff4c0'), ci(50, 32, 6, '#a87018'), ci(50, 32, 5, '#f0c040'),
     ci(50, 32, 3.1, '#e0a828'), el(48.2, 29.9, 1.7, 1, '#fff4c0'), p('M16 6 L10 20 L16 20 L12 32 L24 16 L18 16 L22 6Z', '#ffe040'),
     p('M84 10 L78 24 L84 24 L80 36 L92 20 L86 20 L90 10Z', '#ffe040'),
+  ]),
+
+  // ── 11주차 ──
+  // 미끼 패 — 낚싯바늘에 꿴 에이스 한 장을 내주고, 다음 판의 3을 낚아 온다
+  b_bait_hand: W([
+    p('M0 40 L100 36 L100 50 L0 50Z', '#1a5a30'), p('M0 40 L100 36 L100 38 L0 42Z', '#7a4024'),
+    st('M24 -2 Q22 6 24 12', '#e8e0d0', 0.9),
+    tilt(24, 27, 17, 23, -10, '#00000055'), tilt(23, 26, 17, 23, -10, '#f6f2ea'), tilt(23, 26, 13, 19, -10, '#ece4d6'),
+    p('M23 21.6 C18.8 26 20.6 29.6 22.4 28 L21.4 31.2 L24.6 31 L23.4 28 C25.6 29.6 27.2 26 23 21.6Z', '#1e1a24'),
+    st('M24 12 L24 17 Q24 21 21 21 Q18.4 21 18.6 18.2', '#c8ccd4', 1.6), p('M17.4 19.4 L18.6 16.6 L20 19Z', '#c8ccd4'),
+    st('M38 30 Q52 12 66 20', '#ffe080', 1.8), p('M64.4 15.8 L70 22 L61.8 22.4Z', '#ffe080'),
+    ci(80, 24, 17, '#ffd06026'), ci(80, 24, 12.4, '#ffd06033'),
+    die(80, 24, 10, 3, '#fff4d8', '#2a1a2a', '#c8a050'),
+    twinkle(93, 9, 3), twinkle(66, 40, 2.4), twinkle(92, 41, 2.2), twinkle(46, 6, 2),
+  ]),
+
+  // 외상 베팅 (희귀) — 차용증에 다음 판 1을 걸고, 지금 굴린 주사위가 판돈 더미에 터진다
+  b_credit_bet: W([
+    p(burst(68, 24, 10, 26, 11), '#ff803044'), p(burst(68, 24, 10, 17, 8), '#ffd08077'),
+    st('M38 10 L50 14 M36 22 L50 22 M40 34 L52 30', '#ffffff55', 2),
+    coin(84, 40, 6), coin(92, 30, 4.6), coin(88, 10, 4.2), coin(56, 42, 4.4), coin(76, 6, 3.4),
+    die(68, 23, 10, 3),
+    tilt(19, 26, 26, 34, -8, '#00000055'), tilt(18, 25, 26, 34, -8, '#efe4c8'),
+    st('M9 15 L25 12.8 M9.6 20 L27 17.6 M10.2 25 L22 23.4', '#8a7a6a', 1.2),
+    ci(20, 34, 7.4, '#8a1828'), ci(20, 34, 6.2, '#c02030'),
+    die(20, 34, 3.6, 1, '#f4f0e8', '#c02030', '#8a1828'),
+    twinkle(50, 4, 2.4), twinkle(96, 20, 2),
   ]),
 };

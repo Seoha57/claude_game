@@ -128,10 +128,10 @@ describe('방패기사 — 방어도로 치기', () => {
 });
 
 describe('방패기사 — 카드 정의', () => {
-  it('시작 덱 10장, 카드 36장(스타터 3·커먼 12·언커먼 14·레어 7)', () => {
+  it('시작 덱 10장, 카드 38장(스타터 3·커먼 12·언커먼 15·레어 8 — 11주차에 둘)', () => {
     expect(starterDeck('knight')).toHaveLength(10);
     const by = (r: string) => Object.values(KNIGHT_CARD_DEFS).filter((c) => c.rarity === r).length;
-    expect([by('starter'), by('common'), by('uncommon'), by('rare')]).toEqual([3, 12, 14, 7]);
+    expect([by('starter'), by('common'), by('uncommon'), by('rare')]).toEqual([3, 12, 15, 8]);
   });
 
   it('두 번 강화(++)하면 설명의 숫자와 효과가 같이 오른다 — 조건부 데미지·반격 태세까지', () => {

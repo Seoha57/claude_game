@@ -41,6 +41,20 @@ function hitPlayer(state: CombatState, self: Enemy): void {
 }
 
 /** 화약 고블린 폭발 데미지 (도화선 3턴 뒤) */
+// 시계탑 파수꾼 (12주차 챕터 2 보스). 종소리 = BASE + STEP × 턴(3턴 16, 6턴 22 …), 울릴 때마다 힘 +BELL_STR.
+// 런 전체 사망 수로 같은 챕터 보스들에 맞췄다 (killer-sim 11직업 × 500판, A0, 시드 9600000 — 카르낙 141·거울 여왕 126·
+// 시로코 57·수집가 16, 평균 85):
+//   처음(HP 236, 손 16, 힘 없음) 4 (1000판에서도 4) — 종 데미지만 턴 따라 늘고 힘이 없어 오래 끌수록 오히려 약했다
+//   종마다 힘 2·절반 힘 3 → 10 · 3/4, HP 250 → 26 · 4/4, HP 260, 손 18 → 55
+//   5/5, HP 275, 손 18 → 91 ← 채택 · 4/6, HP 285, 손 20 → 103 · 6/6, HP 270 → 126
+const CLOCKWORK_HP: [number, number] = [275, 287];
+const CLOCKWORK_WIND_BLOCK = 20;
+const CLOCKWORK_HAND_HIT = 18;
+const CLOCKWORK_GEAR_HIT = 6;
+const CLOCKWORK_BELL_BASE = 10;
+const CLOCKWORK_BELL_STEP = 2;
+const CLOCKWORK_BELL_STR = 5;
+const CLOCKWORK_HALF_STR = 5;
 export const POWDER_GOBLIN_BLAST = 30;
 
 /** 저주 카드를 이번 전투의 버린 카드 더미에만 넣는다 — 덱에는 남지 않는다 */
@@ -1623,6 +1637,36 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
     },
   },
+  // 챕터 2 보스 (12주차, 2026-12-09) — 종이 울릴 때마다 종소리가 커진다. 오래 끌수록 불리하게, 짧게 끝내라는 보스.
+  // 절반 아래로 떨어지면 시계가 빨라져 세 턴마다 치던 종을 두 턴마다 친다. 숫자는 아래 CLOCKWORK_* (맞춘 값은 머리 주석).
+  clockwork_warden: {
+    id: 'clockwork_warden',
+    name: '시계탑 파수꾼',
+    hpRange: [CLOCKWORK_HP[0], CLOCKWORK_HP[1]],
+    isBoss: true,
+    onHalfHp(_state, self) {
+      gainBlock(self, 15);
+      applyStatus(self, 'strength', CLOCKWORK_HALF_STR);
+      return '태엽이 튕겨 나가며 시계가 빨라진다! (방어 15, 힘 +5, 종이 두 턴마다)';
+    },
+    decideIntent(_state, self, turn) {
+      if (turn === 0) return { kind: 'block', label: `태엽 감기 (방어 ${CLOCKWORK_WIND_BLOCK})` };
+      const cycle = self.phaseTriggered ? 2 : 3;
+      const i = (turn - 1) % cycle;
+      if (i === cycle - 1) {
+        const dmg = CLOCKWORK_BELL_BASE + CLOCKWORK_BELL_STEP * turn;
+        return { kind: 'attack', damage: dmg, hits: 1, label: `종소리 ${dmg}` };
+      }
+      if (i === 0) return attack(CLOCKWORK_HAND_HIT, 1);
+      return attack(CLOCKWORK_GEAR_HIT, 3);
+    },
+    act(state, self) {
+      const it = self.intent;
+      if (it.kind === 'block') { gainBlock(self, CLOCKWORK_WIND_BLOCK); return; }
+      if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
+      if (it.label?.startsWith('종소리')) applyStatus(self, 'strength', CLOCKWORK_BELL_STR);
+    },
+  },
   // ── 2026-11-30 추가 보스: 챕터마다 4종이 되게. 거울 여왕 일로 가시는 뺐다 ──
   // 같은 챕터 보스와 1:1로 맞췄다 (10직업 × 150판, 챕터에 맞춘 덱·HP, A0 / A10 승률).
   // 처음 값은 셋 다 한참 쉬웠다 (고블린 왕 86.7%, 나머지는 동료 보스의 3~10배).
@@ -2005,7 +2049,7 @@ export const CH2_ELITE_ENCOUNTERS: string[][] = [
   ['slime_lord'],
 ];
 
-export const CH2_BOSS_ENCOUNTERS: string[][] = [['the_collector'], ['karnak_runemaster'], ['sirocco_phantom'], ['mirror_queen']];
+export const CH2_BOSS_ENCOUNTERS: string[][] = [['the_collector'], ['karnak_runemaster'], ['sirocco_phantom'], ['mirror_queen'], ['clockwork_warden']];
 
 // Chapter 3
 export const CH3_NORMAL_ENCOUNTERS: string[][] = [

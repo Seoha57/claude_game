@@ -288,6 +288,32 @@ export const SUMMONER_CARD_DEFS: Record<string, CardDef> = {
     ],
     innate: true,
   },
+
+  // ── 11주차 (2026-12-09) ──
+  // 손패 한 장을 바치고 크게 친다. 영혼의 군주(소멸 시 드로우)가 있으면 바친 만큼 다시 뽑고, 저주·상처를 태우면 이득이다.
+  // 처음엔 0코스트 '에너지 +2. 1장 드로우. 무작위 카드 1장 소멸.'이었다 — 시뮬 A5 정령술사 30.1 → 46.0%.
+  // 에너지 +1로 줄여도, 소멸로 바꿔도 40% 언저리(에너지가 원인). 공격으로 바꾸니 33.4% (2000판, 시드 8100000).
+  s_soul_tribute: {
+    id: 's_soul_tribute',
+    name: '영혼 공물',
+    type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
+    description: '무작위 카드 1장 소멸. 12 데미지.',
+    effects: [
+      { kind: 'exhaust_random_hand' },
+      { kind: 'damage', amount: 12 },
+    ],
+  },
+  // 한 턴을 통째로 바치는 소환. 선천이 없어 언제 깔지(첫 턴에 맞으며 깔지, 숨 돌릴 때 깔지)가 갈린다.
+  s_spirit_king: {
+    id: 's_spirit_king',
+    name: '정령왕 강림',
+    type: 'power', rarity: 'rare', cost: 3, target: 'self',
+    description: '턴 시작 시 힘 +2. 턴 종료 시 방어도 +4.',
+    effects: [
+      { kind: 'apply_self', status: 'ritual', amount: 2 },
+      { kind: 'apply_self', status: 'metallicize', amount: 4 },
+    ],
+  },
 };
 
 // ── Upgrade map ──
@@ -328,6 +354,9 @@ export const SUMMONER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   s_plague_spirit:     { name: '역병 정령+',        description: '모든 적에게 중독 +14. 소멸.',            effects: [{ kind: 'apply_all', status: 'poison', amount: 14 }] },
   s_spirit_veil:     { name: '정령의 장막+',   description: '방어도 +12. 민첩 +3.',            effects: [{ kind: 'block', amount: 12 }, { kind: 'apply_self', status: 'dexterity', amount: 3 }] },
   s_elemental_echo:  { name: '원소 메아리+',   description: '재생 +4. 가시 +6. 선천.',         effects: [{ kind: 'apply_self', status: 'regen', amount: 4 }, { kind: 'apply_self', status: 'thorns', amount: 6 }] },
+  // 11주차
+  s_soul_tribute:    { name: '영혼 공물+',   description: '무작위 카드 1장 소멸. 16 데미지.', effects: [{ kind: 'exhaust_random_hand' }, { kind: 'damage', amount: 16 }] },
+  s_spirit_king:     { name: '정령왕 강림+', cost: 2 },
 };
 
 export function summonerGetEffectiveDef(card: CardInstance): CardDef {

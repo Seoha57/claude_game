@@ -450,6 +450,34 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
       { kind: 'apply_all', status: 'weak', amount: 2 },
     ],
   },
+
+  // ── 11주차 (성직자) ──────────────────────────────────────
+  // 은총의 일격: 방어 카드(치유·방어) 다음에 내면 회복까지 — 신성한 인장이 방어도 +2를 더 얹는다.
+  p_grace_strike: {
+    id: 'p_grace_strike',
+    name: '은총의 일격',
+    type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
+    description: '8 데미지. 직전이 방어카드면 5 회복.',
+    effects: [
+      { kind: 'damage', amount: 8 },
+      { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'heal', amount: 5 }] },
+    ],
+  },
+  // 성찬: HP를 바쳐 이번 턴 에너지를 얻고, 성배로 줄지 않는 재생으로 몇 턴에 걸쳐 되찾는다.
+  // 처음 'HP -6. 에너지 +2. 재생 +3'은 성직자 57.0%(빼면 52.5%) (SIM_STAGE 12, 2000판, A0, 시드 9800000). 에너지 +1(55.3)·HP -8 재생 +2(54.8)·
+  // HP -10 재생 +3(55.5) → HP -8·에너지 +1·재생 +2에서 53.3%.
+  p_communion: {
+    id: 'p_communion',
+    name: '성찬',
+    type: 'skill', rarity: 'rare', cost: 0, target: 'self',
+    description: 'HP -8. 에너지 +1. 재생 +2. 소멸.',
+    effects: [
+      { kind: 'lose_hp', amount: 8 },
+      { kind: 'energy', amount: 1 },
+      { kind: 'apply_self', status: 'regen', amount: 2 },
+    ],
+    exhaust: true,
+  },
 };
 
 // ── Upgrade map ──
@@ -497,6 +525,11 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_smite:             { name: '응징+',          description: '10 데미지. 취약 +2.',                     effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }] },
   p_sanctuary: { name: '성역+', description: '금속화 +5. 재생 +4. 선천.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 5 }, { kind: 'apply_self', status: 'regen', amount: 4 }] },
   p_martyrdom: { name: '순교+', description: 'HP -6. 모든 적에게 취약 +3, 약화 +3.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'apply_all', status: 'vulnerable', amount: 3 }, { kind: 'apply_all', status: 'weak', amount: 3 }] },
+  // 11주차
+  p_grace_strike: { name: '은총의 일격+', description: '11 데미지. 직전이 방어카드면 7 회복.',
+                    effects: [{ kind: 'damage', amount: 11 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'heal', amount: 7 }] }] },
+  p_communion:    { name: '성찬+', description: 'HP -8. 에너지 +1. 재생 +4. 소멸.',
+                    effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'energy', amount: 1 }, { kind: 'apply_self', status: 'regen', amount: 4 }] },
 };
 
 export function priestGetEffectiveDef(card: CardInstance): CardDef {

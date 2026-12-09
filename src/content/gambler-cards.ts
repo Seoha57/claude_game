@@ -372,6 +372,22 @@ export const GAMBLER_CARD_DEFS: Record<string, CardDef> = {
       { kind: 'apply_enemy_dice', status: 'freeze', base: 1 },
     ],
   },
+  // 11주차 (2026-12-09) — 주사위가 낮은 턴에 내서 이번 턴을 버리고 다음 턴 최댓값(3)을 잡아 둔다.
+  // 외상 베팅의 "다음 턴 1"을 뒤에 내면 덮어쓴다(고정은 마지막 것만 남는다).
+  // 처음 2×🎲·외상 베팅 8×🎲에서 갬블러 51.9%(둘을 빼면 53.8·54.1) (SIM_STAGE 12, 2000판, A0, 시드 9800000). 미끼 4×만 54.3 아닌 52.8, 둘 다(4×·11×) 54.3%.
+  b_bait_hand: {
+    id: 'b_bait_hand',
+    name: '미끼 패',
+    type: 'attack',
+    rarity: 'uncommon',
+    cost: 1,
+    target: 'enemy',
+    description: '4 × 🎲 데미지. 다음 턴 🎲 → 3.',
+    effects: [
+      { kind: 'damage_dice', base: 4 },
+      { kind: 'fix_dice', value: 3 },
+    ],
+  },
 
   // ── Rare ──
   b_all_in: {
@@ -489,6 +505,21 @@ export const GAMBLER_CARD_DEFS: Record<string, CardDef> = {
     ],
     exhaust: true,
   },
+  // 11주차 (2026-12-09) — 다음 턴 주사위를 1로 잡히고 지금 크게 친다. 막타·전투 마지막 턴에 좋고,
+  // 뒤에 미끼 패·하우스 엣지 같은 고정 카드를 내면 빚을 덮어쓸 수 있다.
+  b_credit_bet: {
+    id: 'b_credit_bet',
+    name: '외상 베팅',
+    type: 'attack',
+    rarity: 'rare',
+    cost: 1,
+    target: 'enemy',
+    description: '11 × 🎲 데미지. 다음 턴 🎲 → 1.',
+    effects: [
+      { kind: 'damage_dice', base: 11 },
+      { kind: 'fix_dice', value: 1 },
+    ],
+  },
 };
 
 const GAMBLER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
@@ -533,6 +564,8 @@ const GAMBLER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   b_house_edge: { name: '하우스 엣지+', description: '4 × 🎲 방어도. 다음 턴 🎲 → 5.', effects: [{ kind: 'block_dice', base: 4 }, { kind: 'fix_dice', value: 5 }] },
   b_tilted_table: { name: '기울어진 판+', description: '🎲 최솟값 4. 카드 1장 드로우.', effects: [{ kind: 'set_dice_minimum', value: 4 }, { kind: 'draw', amount: 1 }] },
   b_big_score: { name: '한탕+', description: '에너지 +2. 카드 2장 드로우. 소멸.', effects: [{ kind: 'energy', amount: 2 }, { kind: 'draw', amount: 2 }] },
+  b_bait_hand:    { name: '미끼 패+',         description: '5 × 🎲 데미지. 다음 턴 🎲 → 3.',                            effects: [{ kind: 'damage_dice', base: 5 }, { kind: 'fix_dice', value: 3 }] },
+  b_credit_bet:   { name: '외상 베팅+',       description: '14 × 🎲 데미지. 다음 턴 🎲 → 1.',                           effects: [{ kind: 'damage_dice', base: 14 }, { kind: 'fix_dice', value: 1 }] },
 };
 
 const GAMBLER_UPGRADE_PP_MAP: Record<string, Partial<CardDef>> = {

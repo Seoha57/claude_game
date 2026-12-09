@@ -304,6 +304,25 @@ export const BLOOD_MAGE_CARD_DEFS: Record<string, CardDef> = {
     description: '모든 적에게 8 흡혈 데미지.',
     effects: [{ kind: 'lifesteal_all', amount: 8 }],
   },
+  // 11주차 (2026-12-09) — HP를 바쳐 에너지·드로우. HP를 잃으니 피의 방벽·광기·혈술의 핵도 켜진다.
+  // 처음엔 소멸 없는 0코 'HP -2. 첫 카드면 에너지 +1, 1장 드로우'였다 — 혈술사 46.9%, 이 카드를 빼면 53.6% (SIM_STAGE 12, 2000판, A0, 시드 9800000).
+  // 늦게 내면 HP만 잃는데 봇(같은 등급이면 싼 카드)이 매번 집고 매번 냈다. 드로우를 조건 밖으로(47.5)·드로우 2(47.3)·
+  // 1코에 첫 카드면 에너지 +2(48.5)도 그대로 — 소멸로 한 전투 한 번만 쓰게 하니 52.8%.
+  v_open_veins: {
+    id: 'v_open_veins',
+    name: '혈맥 개방',
+    type: 'skill',
+    rarity: 'uncommon',
+    cost: 0,
+    target: 'self',
+    description: 'HP -3. 에너지 +1. 2장 드로우. 소멸.',
+    effects: [
+      { kind: 'lose_hp', amount: 3 },
+      { kind: 'energy', amount: 1 },
+      { kind: 'draw', amount: 2 },
+    ],
+    exhaust: true,
+  },
 
   // ── Rare ──
   v_blood_nova: {
@@ -420,6 +439,21 @@ export const BLOOD_MAGE_CARD_DEFS: Record<string, CardDef> = {
     ],
     innate: true,
   },
+  // 11주차 (2026-12-09) — 0코 HP 카드(사혈·피의 제물·혈맥 개방)로 턴을 연 뒤 세 번째 이후에 내는 마무리.
+  v_blood_verdict: {
+    id: 'v_blood_verdict',
+    name: '피의 단죄',
+    type: 'attack',
+    rarity: 'rare',
+    cost: 2,
+    target: 'enemy',
+    description: 'HP -4. 14 흡혈 데미지. 이번 턴 3번째 이후 카드면 +10 데미지.',
+    effects: [
+      { kind: 'lose_hp', amount: 4 },
+      { kind: 'lifesteal', amount: 14 },
+      { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 10 }] },
+    ],
+  },
 };
 
 const BLOOD_MAGE_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
@@ -461,6 +495,8 @@ const BLOOD_MAGE_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   v_last_drop:       { name: '마지막 한 방울+', description: 'HP -4. 30 데미지. 힘 +2. 소멸.',     effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'damage', amount: 30 }, { kind: 'apply_self', status: 'strength', amount: 2 }] },
   v_blood_ward: { name: '혈벽+', description: 'HP -3. 방어도 +26.', effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'block', amount: 26 }] },
   v_thorn_of_blood: { name: '피가시+', description: '가시 +7. 재생 +3. 선천.', effects: [{ kind: 'apply_self', status: 'thorns', amount: 7 }, { kind: 'apply_self', status: 'regen', amount: 3 }] },
+  v_open_veins:      { name: '혈맥 개방+',     description: 'HP -3. 에너지 +1. 3장 드로우. 소멸.', effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'energy', amount: 1 }, { kind: 'draw', amount: 3 }] },
+  v_blood_verdict:   { name: '피의 단죄+',     description: 'HP -4. 18 흡혈 데미지. 이번 턴 3번째 이후 카드면 +12 데미지.', effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'lifesteal', amount: 18 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 12 }] }] },
 };
 
 export function bloodMageGetEffectiveDef(card: CardInstance): CardDef {

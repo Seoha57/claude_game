@@ -314,6 +314,33 @@ export const THIEF_CARD_DEFS: Record<string, CardDef> = {
       { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage', amount: 12 }] },
     ],
   },
+
+  // ── 11주차 (2026-12-09) ──
+  // 턴을 여는 공격. 급소 찌르기(데미지)·심장 찌르기도 첫 자리를 원해서 무엇으로 턴을 열지 고르게 된다.
+  // 처음엔 '방어도 +6. 첫 카드면 에너지 +1, 1장 드로우' 방어카드였다 — 시뮬 봇에 방어카드가 모자라
+  // A5 도적 33.4 → 37.5%로 튀었다(맨 방어도 +6 한 장만 넣어도 37.2%). 공격으로 바꾸니 32.1% (2000판, 시드 8100000).
+  // 6 데미지는 A0 53.8%(빼면 55.8) (SIM_STAGE 12, 2000판, A0, 시드 9800000) → 9 데미지 54.7% (약화 3도 54.7이라 2로 둔다).
+  t_initiative: {
+    id: 't_initiative',
+    name: '기선 제압',
+    type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
+    description: '9 데미지. 이번 턴 첫 카드면 약화 +2.',
+    effects: [
+      { kind: 'damage', amount: 9 },
+      { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'weak', amount: 2 }] },
+    ],
+  },
+  // 심장 찌르기의 반대편 — 0코스트 단검·쾌속으로 카드를 여러 장 낸 턴의 끝에 넣는다. 다단이라 힘도 네 번 붙는다.
+  t_blade_flurry: {
+    id: 't_blade_flurry',
+    name: '칼날 폭풍',
+    type: 'attack', rarity: 'rare', cost: 1, target: 'enemy',
+    description: '5 데미지 2회. 이번 턴 3번째 이후 카드면 +2회 추가.',
+    effects: [
+      { kind: 'damage', amount: 5, times: 2 },
+      { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 5, times: 2 }] },
+    ],
+  },
 };
 
 // ── Upgrade map ──
@@ -359,6 +386,11 @@ export const THIEF_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   t_phantom_blade:   { name: '환영의 칼날+',     description: '민첩 +4. 1장 드로우. 선천.',             effects: [{ kind: 'apply_self', status: 'dexterity', amount: 4 }, { kind: 'draw', amount: 1 }] },
   t_smoke_veil: { name: '연막 장막+', description: '방어도 +11. 민첩 +3.', effects: [{ kind: 'block', amount: 11 }, { kind: 'apply_self', status: 'dexterity', amount: 3 }] },
   t_heart_piercer: { name: '심장 찌르기+', description: '13 데미지. 이번 턴 첫 공격이면 +15.', effects: [{ kind: 'damage', amount: 13 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage', amount: 15 }] }] },
+  // 11주차
+  t_initiative:    { name: '기선 제압+', description: '12 데미지. 이번 턴 첫 카드면 약화 +3.',
+                     effects: [{ kind: 'damage', amount: 12 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'weak', amount: 3 }] }] },
+  t_blade_flurry:  { name: '칼날 폭풍+', description: '6 데미지 2회. 이번 턴 3번째 이후 카드면 +2회 추가.',
+                     effects: [{ kind: 'damage', amount: 6, times: 2 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 6, times: 2 }] }] },
 };
 
 export function thiefGetEffectiveDef(card: CardInstance): CardDef {

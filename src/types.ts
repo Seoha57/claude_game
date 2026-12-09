@@ -268,6 +268,11 @@ export interface RunState {
     noShop?: boolean;
     costIncrease?: number;
     enemyStrBonus?: number;
+    /** 13주차 제약: 모든 적이 이 상태로 / 매 전투 플레이어가 이 상태로 시작 */
+    /** 시작 힘. 전투마다 상태가 비워져서(startCombat) 전투 시작 때 건다 */
+    startStr?: number;
+    enemyStartStatus?: { status: StatusKey; amount: number };
+    combatStartStatus?: { status: StatusKey; amount: number };
   };
 }
 

@@ -21,7 +21,10 @@ import { loadStats } from './stats';
 import { recordRunHistory } from './run-history';
 import type { RunOutcome } from './run-history';
 import { ENEMY_DEFS } from './content/enemies';
-import { RELIC_LIST } from './content/relics';
+import { RELIC_LIST, PICKABLE_RELICS } from './content/relics';
+import { POTION_LIST } from './content/potions';
+import { makeRng } from './rng';
+import { isRelicScheduled } from './release';
 import { isCurseLike } from './ui/deck-overlay';
 import { showAchievementToast } from './ui/achievement-toast';
 import { t } from './i18n';
@@ -355,6 +358,10 @@ const BASE_HP: Record<CharacterClass, number> = {
 //    정령술사·검사·성직자·혈술사 -1, 갬블러 -3 (합 +1).
 //  - 결과(직업당 2000판): 처음 보는 7500000에서 A5 5.0 → 2.2%p, A3 4.1 → 3.1%p, A8 2.4 → 2.9%p(잡음 폭),
 //    평균 승률은 세 단계 다 그대로. 자세한 표는 tools/level-sim.ts 머리 주석.
+//
+// 2026-12-09 A10 재측정(11직업, 직업당 2000판, 시드 9200000·9300000·9500000·9900000·10100000, 10주차까지/13주차까지
+// 아홉 번): 평균 9.2~10.1%, 편차 2.0~3.9%p(잡음 폭). 아홉 번 평균 편차가 가장 큰 직업도 방패기사 -0.9·공학자 +0.8%p
+// (HP 1당 0.5%p로 ±1.5 HP, 80%면 ±1)라 고치지 않았다. 다음에 볼 때 방패기사(아홉 번 중 여덟 번 평균 아래)부터.
 // [A5에서의 보정, A10에서의 보정]
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
   swordmaster: [4, 12], gunner: [3, 8], fighter: [4, 8], magician: [3, 7], priest: [-2, -8],
@@ -475,8 +482,23 @@ export function startNewRun(
   if (achCount >= 20) { player.maxHp += 5; player.hp += 5; }
   if (achCount >= 25) player.gold += 50;
 
-  if (options.daily?.constraint.startStr) {
-    player.statuses.strength = (player.statuses.strength ?? 0) + options.daily.constraint.startStr;
+  // 13주차 제약: 시작 골드·유물·물약. 오늘의 도전은 모두에게 같아야 해서 유물 풀은 일정으로만 본다(다 열기 무시).
+  const dc = options.daily?.constraint;
+  const dailyRelics: string[] = [];
+  if (dc?.startGold) player.gold += dc.startGold;
+  if (dc?.startRelics || dc?.startPotions) {
+    const rng = makeRng(seed * 97 + 13);
+    const dayMs = options.daily!.date === 'challenge' ? Date.now() : Date.parse(`${options.daily!.date}T00:00:00Z`);
+    for (let i = 0; i < (dc.startRelics ?? 0); i++) {
+      const pool = PICKABLE_RELICS.filter((r) => isRelicScheduled(r.id, dayMs) && !player.relics.includes(r.id));
+      if (pool.length === 0) break;
+      const id = pool[Math.floor(rng() * pool.length)].id;
+      player.relics.push(id);
+      dailyRelics.push(id);
+    }
+    for (let i = 0; i < Math.min(3, dc.startPotions ?? 0); i++) {
+      player.potions.push(POTION_LIST[Math.floor(rng() * POTION_LIST.length)].id);
+    }
   }
 
   // 챌린지 링크는 런이 시작되면 역할이 끝난다 (main.ts가 리로드 대비로 남겨둔 값)
@@ -505,6 +527,10 @@ export function startNewRun(
         noShop: options.daily.constraint.noShop,
         costIncrease: options.daily.constraint.costIncrease,
         enemyStrBonus: options.daily.constraint.enemyStrBonus,
+        // 광전사의 힘: 예전엔 여기서 player.statuses에 넣었는데 startCombat이 상태를 비워 한 번도 안 걸렸다(2026-12-09에 찾음)
+        startStr: options.daily.constraint.startStr,
+        enemyStartStatus: options.daily.constraint.enemyStartStatus,
+        combatStartStatus: options.daily.constraint.combatStartStatus,
       },
     }),
   };
@@ -514,6 +540,7 @@ export function startNewRun(
   recordCards(deck.map((c) => c.defId));
   recordRelic(startingRelic);
   recordRelic(signatureRelic);
+  for (const id of dailyRelics) recordRelic(id);
   setScreen(options.goToScreen ?? 'map');
 }
 

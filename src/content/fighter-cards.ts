@@ -426,6 +426,33 @@ export const FIGHTER_CARD_DEFS: Record<string, CardDef> = {
       { kind: 'apply_self', status: 'thorns', amount: 4 },
     ],
   },
+
+  // ── 11주차 (격투가) ──────────────────────────────────────
+  // 정권 지르기: 턴의 첫 카드로 내면 힘이 쌓인다 — 집중타와 첫 자리를 두고 고른다.
+  // 처음 '7 데미지 / 힘 +1'(뒤에 8)은 격투가 승률을 A0 -1.3~-2.7%p·A5 -0.5~-2.1%p 끌어내렸다(2000판, 시드 7700000~7900000).
+  // 봇이 싼 고급 카드를 먼저 집어 이 카드가 다른 고급 카드 자리를 차지하는데, 조건이 거의 안 맞아 그냥 약한 공격이었다. 9 / 힘 +2로.
+  f_straight_punch: {
+    id: 'f_straight_punch',
+    name: '정권 지르기',
+    type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
+    description: '9 데미지. 이번 턴 첫 카드면 힘 +2.',
+    effects: [
+      { kind: 'damage', amount: 9 },
+      { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_self', status: 'strength', amount: 2 }] },
+    ],
+  },
+  // 백렬권: 일심과 같은 세 번째 카드에서 타수가 두 배 — 힘이 쌓일수록 커진다.
+  // 4 데미지(강화 5)로 시작했다가 5(강화 6)로 — 조건 없이 낼 때도 이중 사격만큼은 하게.
+  f_hundred_fists: {
+    id: 'f_hundred_fists',
+    name: '백렬권',
+    type: 'attack', rarity: 'rare', cost: 1, target: 'enemy',
+    description: '5 데미지 2회. 이번 턴 3번째 이후 카드면 +2회 추가.',
+    effects: [
+      { kind: 'damage', amount: 5, times: 2 },
+      { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 5, times: 2 }] },
+    ],
+  },
 };
 
 const FIGHTER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
@@ -473,6 +500,11 @@ const FIGHTER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   f_ten_count:      { name: '연타 카운트+',   description: '데미지 = 5 × 이번 턴 사용한 카드 수. 소멸.', effects: [{ kind: 'damage_per_card_this_turn', amount: 5 }] },
   f_steel_flesh: { name: '강철 육신+', description: '금속화 +7. 선천.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 7 }] },
   f_counter_stance: { name: '반격 자세+', description: '방어도 +13. 가시 +6.', effects: [{ kind: 'block', amount: 13 }, { kind: 'apply_self', status: 'thorns', amount: 6 }] },
+  // 11주차
+  f_straight_punch: { name: '정권 지르기+', description: '12 데미지. 이번 턴 첫 카드면 힘 +2.',
+                       effects: [{ kind: 'damage', amount: 12 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_self', status: 'strength', amount: 2 }] }] },
+  f_hundred_fists:  { name: '백렬권+', description: '6 데미지 2회. 이번 턴 3번째 이후 카드면 +2회 추가.',
+                       effects: [{ kind: 'damage', amount: 6, times: 2 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 6, times: 2 }] }] },
 };
 
 export function fighterGetEffectiveDef(card: CardInstance): CardDef {

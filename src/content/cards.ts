@@ -528,6 +528,31 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { kind: 'draw', amount: 1 },
     ],
   },
+
+  // ── 11주차 (검사) ────────────────────────────────────────
+  // 발도: 공격 다음에 내면 제 자리를 채우는 0코스트 공격 — 연계를 잇고 검혼·천 번의 칼날 횟수를 늘린다.
+  quick_draw: {
+    id: 'quick_draw',
+    name: '발도',
+    type: 'attack', rarity: 'uncommon', cost: 0, target: 'enemy',
+    description: '4 데미지. 직전이 공격이면 1장 드로우.',
+    effects: [
+      { kind: 'damage', amount: 4 },
+      { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'draw', amount: 1 }] },
+    ],
+  },
+  // 마무리 일섬: 손에 들고 있다가 그 턴 세 번째 이후에 내는 마무리 — 유지라서 조건이 맞는 턴을 기다릴 수 있다.
+  final_flash: {
+    id: 'final_flash',
+    name: '마무리 일섬',
+    type: 'attack', rarity: 'rare', cost: 1, target: 'enemy',
+    description: '6 데미지. 이번 턴 3번째 이후 카드면 +10 데미지. 유지.',
+    effects: [
+      { kind: 'damage', amount: 6 },
+      { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 10 }] },
+    ],
+    retain: true,
+  },
 };
 
 // Merge all character cards into CARD_DEFS so getEffectiveDef works universally
@@ -586,6 +611,11 @@ const UPGRADE_MAP: Record<string, Partial<CardDef>> = {
                       effects: [{ kind: 'damage', amount: 36 }], scaling: { kind: 'on_kill', amount: 5 } },
   indomitable:    { name: '불굴+',         description: '금속화 +7. 선천.',                effects: [{ kind: 'apply_self', status: 'metallicize', amount: 7 }] },
   second_wind:    { name: '재정비+',       description: '방어도 +16. 카드 1장 드로우.',    effects: [{ kind: 'block', amount: 16 }, { kind: 'draw', amount: 1 }] },
+  // 11주차
+  quick_draw:     { name: '발도+',         description: '7 데미지. 직전이 공격이면 1장 드로우.',
+                    effects: [{ kind: 'damage', amount: 7 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'draw', amount: 1 }] }] },
+  final_flash:    { name: '마무리 일섬+',   description: '8 데미지. 이번 턴 3번째 이후 카드면 +13 데미지. 유지.',
+                    effects: [{ kind: 'damage', amount: 8 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 13 }] }] },
 };
 
 import type { CardInstance } from '../types';

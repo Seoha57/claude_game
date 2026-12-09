@@ -3,13 +3,14 @@
 //
 // UTC 날짜를 기반으로 deterministic하게:
 //  - 시드 (모든 플레이어가 같은 맵/적/보상)
-//  - 캐릭터 (6캐릭 로테이션)
-//  - 제약 조건 (8종 로테이션)
+//  - 캐릭터 (그날 나와 있던 직업 로테이션)
+//  - 제약 조건 (그날 나와 있던 제약 로테이션 — 13주차에 다섯 개가 더해진다, release.ts dailyRules)
 // 을 결정한다. 결과는 로컬 + sync.
 // ─────────────────────────────────────────────────────────────────
 
 import type { CharacterClass } from './types';
-import { scheduledClasses } from './release';
+import { scheduledClasses, isDailyRuleReleased } from './release';
+import type { StatusKey } from './types';
 import { markDirty } from './sync/sync';
 import { t } from './i18n';
 
@@ -32,6 +33,12 @@ export interface DailyConstraint {
   costIncrease?: number;      // 모든 카드 비용 +N
   enemyStrBonus?: number;     // 적 시작 힘 +N
   startStr?: number;          // 플레이어 시작 힘 +N
+  // 13주차 (2026-12-09)
+  startGold?: number;         // 시작 골드 +N
+  startRelics?: number;       // 무작위 유물 N개로 시작 (시드로 정해져 모두 같다)
+  startPotions?: number;      // 무작위 물약 N개로 시작
+  enemyStartStatus?: { status: StatusKey; amount: number }; // 모든 적이 이 상태로 전투 시작
+  combatStartStatus?: { status: StatusKey; amount: number }; // 매 전투 시작 시 플레이어에게
 }
 
 const CONSTRAINTS: DailyConstraint[] = [
@@ -51,9 +58,39 @@ const CONSTRAINTS: DailyConstraint[] = [
   { id: 'berserker',     get name() { return t('광전사'); },       get desc() { return t('힘 +3, 상처 3장'); },                 startStr: 3, startCurses: 3 },
   { id: 'double_seal',   get name() { return t('이중 봉인'); },    get desc() { return t('강화·정화 모두 불가'); },             disableUpgrade: true, disableRemove: true },
   { id: 'fragile',       get name() { return t('취약체질'); },     get desc() { return t('HP -20%, 적 HP -15%'); },             hpMult: 0.8, enemyHpMult: 0.85 },
+  // 13주차 (2026-12-09, release.ts dailyRules). 그 주 전에는 목록에서 빠져 예전 로테이션 그대로다.
+  // 설명의 숫자는 아래 값에서 읽는다(손으로 적지 않는다).
+  { id: 'gold_rush',     get name() { return t('황금광 시대'); },  get desc() { return tn2('시작 골드 +{a}, 강화 불가', 200); },        startGold: 200, disableUpgrade: true },
+  { id: 'treasure_hunt', get name() { return t('보물 사냥'); },    get desc() { return tn2('무작위 유물 {a}개로 시작, 적 HP +{b}%', 2, 25); }, startRelics: 2, enemyHpMult: 1.25 },
+  { id: 'alchemist',     get name() { return t('연금술사'); },     get desc() { return tn2('물약 {a}개로 시작, HP -{b}%', 3, 20); },          startPotions: 3, hpMult: 0.8 },
+  { id: 'iron_legion',   get name() { return t('강철 군단'); },    get desc() { return tn2('적 금속화 +{a}, 힘 +{b}', 3, 2); },               enemyStartStatus: { status: 'metallicize', amount: 3 }, startStr: 2 },
+  { id: 'second_wind',   get name() { return t('끈질긴 생명'); },  get desc() { return tn2('매 전투 재생 +{a}, 손패 -{b}', 3, 1); },          combatStartStatus: { status: 'regen', amount: 3 }, handDrawDelta: -1 },
 ];
 
-const CHARACTERS: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'blood_mage', 'knight'];
+/** "{a}", "{b}"를 숫자로 바꾼 번역문 */
+function tn2(korean: string, a: number, b?: number): string {
+  let s = t(korean).replace('{a}', String(a));
+  if (b !== undefined) s = s.replace('{b}', String(b));
+  return s;
+}
+
+/** 날마다 몇 칸씩 건너 뛸지. 3을 썼는데 제약 수가 3의 배수(13주차에 21개)면 세 개 중 하나만 돌았다 —
+ *  수와 서로소인 가장 작은 값을 쓴다. 16개(13주차 전)에서는 3 그대로라 지난 날짜 결과가 바뀌지 않는다. */
+function stride(n: number): number {
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+  return [3, 5, 7, 11, 13].find((k) => gcd(k, n) === 1) ?? 1;
+}
+
+/** 그날(UTC 0시) 나와 있던 제약만 — 직업과 같이 출시 일정만 본다 */
+function dailyConstraints(date: string): DailyConstraint[] {
+  const [y, m, d] = date.split('-').map(Number);
+  const ts = Date.UTC(y, m - 1, d);
+  return CONSTRAINTS.filter((c) => isDailyRuleReleased(c.id, ts));
+}
+
+
+// 공학자·갬블러가 빠져 있었다 — 직업을 더할 때 여기를 잊었다(2026-12-09에 찾음). 출시 전이라 바로 넣는다.
+const CHARACTERS: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight'];
 
 /** 그날(UTC 0시) 나와 있던 직업만 — 모두에게 같은 직업이 나오게 출시 일정만 본다(release.ts) */
 function dailyPool(date: string): CharacterClass[] {
@@ -93,7 +130,7 @@ export function getDailySetup(dateStr?: string): DailySetup {
     date,
     character: dailyPool(date)[idx % dailyPool(date).length],
     // 캐릭터와 제약이 다른 주기로 돌도록 살짝 어긋나게
-    constraint: CONSTRAINTS[(idx * 3 + 1) % CONSTRAINTS.length],
+    constraint: (() => { const pool = dailyConstraints(date); return pool[(idx * stride(pool.length) + 1) % pool.length]; })(),
     // 시드 — 모든 플레이어 같은 값. 짧은 해시.
     seed: hashSeed(idx),
   };

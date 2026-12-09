@@ -284,9 +284,12 @@ describe('유물 시너지가 고르는 순간에 보인다', () => {
   it('상점: 짝을 가졌으면 "시너지 완성", 아니면 짝 이름을 흐리게', async () => {
     const { buildShopItems } = await import('../run/rules');
     const run = standOn('shop');
+    run.seed += 1; // 앞 테스트가 같은 시드·칸으로 연 상점이 shop-ui에 캐시돼 있으면 그걸 그린다 — 열쇠를 바꾼다
     const relicIds = buildShopItems(run).filter((i) => i.kind === 'relic').map((i) => i.id!);
     const { SYNERGY_SETS } = await import('../content/relics');
-    const set = SYNERGY_SETS.find((s) => s.relics.some((r) => relicIds.includes(r)));
+    // 짝을 이미 가진 세트는 처음부터 "완성"이라 고르지 않는다 (11주차 카드로 상점 시드가 바뀌어 시작 유물의 짝이 걸렸다)
+    const owned = run.player.relics;
+    const set = SYNERGY_SETS.find((s) => s.relics.some((r) => relicIds.includes(r)) && !s.relics.some((r) => owned.includes(r)));
     if (!set) return; // 이 시드의 상점에 시너지 유물이 없으면 넘어간다 (아래 단위 검사가 본다)
     const offered = set.relics.find((r) => relicIds.includes(r))!;
     const partner = set.relics.find((r) => r !== offered)!;

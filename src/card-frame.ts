@@ -5,7 +5,7 @@ import { getAllDailyResults } from './daily';
 import { getAttendance } from './daily-attendance';
 import { CARD_DEFS } from './content/cards';
 import { RELIC_LIST } from './content/relics';
-import { isRelicReleased } from './release';
+import { isRelicReleased, isCardReleased } from './release';
 
 const STORAGE_KEY = 'dod_card_frame';
 
@@ -60,7 +60,7 @@ const classCount = (k: 'perCharClear' | 'perCharTrue') => { const m = readAch()[
 /** 도감 화면과 같은 기준 — 저주를 뺀 모든 카드와 모든 유물. 지금 정의에 있는 것만 센다. */
 const CURSES = new Set(['wound', 'decay', 'parasite', 'doubt']);
 function codexFull(): [number, number] {
-  const cards = Object.keys(CARD_DEFS).filter((id) => !CURSES.has(id));
+  const cards = Object.keys(CARD_DEFS).filter((id) => !CURSES.has(id) && isCardReleased(id));
   const c = readCodex(), seenC = new Set(c.cards ?? []), seenR = new Set(c.relics ?? []);
   const relics = RELIC_LIST.filter((r) => isRelicReleased(r.id)); // 출시 일정으로 아직 안 나온 유물은 빼고
   const have = cards.filter((id) => seenC.has(id)).length + relics.filter((r) => seenR.has(r.id)).length;

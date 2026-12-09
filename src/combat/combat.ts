@@ -81,6 +81,9 @@ export function startCombat(player: Player, enemyDefIds: string[], seed: number)
   const run = getRunOrNull();
   const energyBefore = state.player.energy;
   if (run) applyRelicCombatStart(run.player.relics, state);
+  const dailyPlayer = run?.dailyConfig?.combatStartStatus;
+  if (dailyPlayer) applyStatus(state.player, dailyPlayer.status, dailyPlayer.amount);
+  if (run?.dailyConfig?.startStr) applyStatus(state.player, 'strength', run.dailyConfig.startStr);
   // 전투 시작 유물의 에너지(행운의 주사위·아드레날린·시간 초월·태엽 장치)는 첫 턴에 얹는다.
   // beginPlayerTurn이 에너지를 최대치로 채우면서 지워 버려, 2026-12-08까지 이 유물들의 에너지는 아무 일도 안 했다.
   const relicEnergy = state.player.energy - energyBefore;
@@ -115,6 +118,8 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
   if (dailyStr > 0) {
     applyStatus(enemy, 'strength', dailyStr);
   }
+  const dailyEnemy = run?.dailyConfig?.enemyStartStatus;
+  if (dailyEnemy) applyStatus(enemy, dailyEnemy.status, dailyEnemy.amount);
   return enemy;
 }
 

@@ -152,7 +152,7 @@ describe('새 업데이트 알림', () => {
     expect(pendingUpdateNews()).toBeNull();
     expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('0');
     setReleaseOverride(1);
-    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [], events: [] });
+    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [], events: [], cards: [], dailyRules: [] });
     markUpdateSeen();
     expect(pendingUpdateNews()).toBeNull();
   });
@@ -236,7 +236,9 @@ describe('10주차 새 적 (2026-12-08)', () => {
     setReleaseOverride(stageOf());
     expect(releasedEncounters(ELITE_ENCOUNTERS)).toBe(ELITE_ENCOUNTERS);
     const { ENEMY_DEFS } = await import('./content/enemies');
-    expect(totalEnemies()).toBe(Object.keys(ENEMY_DEFS).length);
+    // 그 뒤 주차에 나오는 적(12주차 보스 등)은 아직 안 센다
+    const later = RELEASES.slice(stageOf() + 1).flatMap((r) => r.enemies ?? []);
+    expect(totalEnemies()).toBe(Object.keys(ENEMY_DEFS).length - later.length);
     expect(pendingUpdateNews()!.enemies).toContain('blood_moon_hunter');
     const { renderTitle } = await import('./ui/title-ui');
     for (const lang of ['ko', 'en'] as const) {

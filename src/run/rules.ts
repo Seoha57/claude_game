@@ -7,7 +7,7 @@
 //
 // 규칙만 둔다. 도감 기록·효과음·리렌더 같은 부수효과는 UI 쪽에 남겨둔다.
 
-import { releasedEncounters, isEventReleased } from '../release';
+import { releasedEncounters, isEventReleased, isCardReleased } from '../release';
 import {
   COMMON_CARDS, UNCOMMON_CARDS, RARE_CARDS,
   GUNNER_COMMON_CARDS, GUNNER_UNCOMMON_CARDS, GUNNER_RARE_CARDS,
@@ -73,7 +73,10 @@ function filterUnlocked(pool: CardDef[], ignoreLocks: boolean): CardDef[] {
 
 /** 이 직업이 보상·상점에서 만날 카드 풀. 데일리는 잠금을 무시한다. */
 export function cardPools(run: RunState): CardPools {
-  const [c, u, r] = CLASS_POOLS[run.characterClass] ?? [COMMON_CARDS, UNCOMMON_CARDS, RARE_CARDS];
+  const [c0, u0, r0] = CLASS_POOLS[run.characterClass] ?? [COMMON_CARDS, UNCOMMON_CARDS, RARE_CARDS];
+  // 출시 일정으로 아직 안 나온 카드는 뺀다. 새 카드는 목록 끝에 붙어서, 빼고 나면 예전과 같은 순서다 — 같은 시드가 같은 보상을 낸다.
+  const released = (pool: CardDef[]) => pool.filter((x) => isCardReleased(x.id));
+  const [c, u, r] = [released(c0), released(u0), released(r0)];
   const ignoreLocks = !!run.dailyConfig;
   return {
     common: filterUnlocked(c, ignoreLocks),

@@ -2,6 +2,17 @@
 // 격투가 카드 그림 — .sim-scratch/cards/render.ts fighter로 미리 본다.
 import { p, ci, rc, el, st } from '../art-shapes';
 const W = (parts: string[]) => `<svg viewBox="0 0 100 50" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
+// 오른쪽으로 곧게 뻗은 주먹(손목이 (x,y)). a는 색 뒤에 붙이는 투명도 — 잔상은 '66'처럼 옅게. 정권 지르기·백렬권이 쓴다.
+const fist = (x: number, y: number, a = '') => [
+  p(`M${x - 48} ${y - 5} L${x} ${y - 4.4} L${x} ${y + 5} L${x - 48} ${y + 5.6}Z`, '#e0a878' + a),
+  p(`M${x - 48} ${y - 5} L${x} ${y - 4.4} L${x} ${y - 2} L${x - 48} ${y - 2.4}Z`, '#f0c090' + a),
+  p(`M${x - 16} ${y - 4.6} L${x - 12} ${y - 4.5} L${x - 12} ${y + 5.2} L${x - 16} ${y + 5.3}Z`, '#e04030' + a),
+  p(`M${x - 12} ${y - 4.5} L${x} ${y - 4.4} L${x} ${y + 5} L${x - 12} ${y + 5.2}Z`, '#f0e8d8' + a),
+  p(`M${x} ${y - 8} L${x + 15} ${y - 8} Q${x + 19} ${y - 8} ${x + 19} ${y - 4} L${x + 19} ${y + 5} Q${x + 19} ${y + 9} ${x + 15} ${y + 9} L${x} ${y + 9}Z`, '#f0e8d8' + a),
+  p(`M${x} ${y + 5} L${x + 19} ${y + 5} Q${x + 19} ${y + 9} ${x + 15} ${y + 9} L${x} ${y + 9}Z`, '#cfc2a8' + a),
+  p(`M${x + 3} ${y + 1} L${x + 13} ${y + 1} Q${x + 15} ${y + 1} ${x + 15} ${y + 3} L${x + 3} ${y + 3.6}Z`, '#cfc2a8' + a),
+  st(`M${x + 15} ${y - 3.6} L${x + 19} ${y - 3.6} M${x + 15} ${y + 0.4} L${x + 19} ${y + 0.4}`, '#cfc2a8' + a, 1),
+];
 export const CARD_ART_FIGHTER: Record<string, string> = {
   // 강철 방어 — 얼굴 앞에서 교차한 두 팔, 쇳빛 광택과 막아낸 불꽃
   f_nen_guard: W([
@@ -794,5 +805,30 @@ export const CARD_ART_FIGHTER: Record<string, string> = {
     p('M44.5 9.5 Q44.5 3.5 50 3.5 Q55.5 3.5 55.5 9.5 Q52 7 44.5 9.5Z', '#2a1a14'),
     p('M44.5 7.5 L55.5 7.5 L55.5 10 L44.5 10Z', '#e04030'),
     p('M55 8 L63 5 L62 8 L55 10Z', '#e04030'),
+  ]),
+  // 정권 지르기 — 곧게 뻗은 주먹과 주먹 끝의 충격, 위로 솟는 붉은 기운(힘)
+  f_straight_punch: W([
+    ci(78, 26, 20, '#ffd08022'),
+    st('M2 12 L24 12 M0 40 L20 40 M6 18 L16 18 M4 34 L14 34', '#ffffff55', 1.5),
+    p('M98 26 L88 28.5 L94 36 L85.5 31.5 L84 41 L80 32 L72 38 L75.5 29.5 L66 28 L75.5 24.5 L71 15 L79.5 20.5 L82 11 L84.5 20.5 L93 15 L88.5 23.5Z', '#ffd04066'),
+    p('M90 26.5 L85 27.5 L87 32 L82.6 29 L80.6 33.4 L79.6 28.6 L74.6 28 L79 25.4 L76.6 21 L81 23.4 L83 19 L84 24 L88.6 22.4 L85.6 25.6Z', '#fff4c0cc'),
+    ...fist(50, 26),
+    st('M86 10 L90 5 L94 10 M86 15 L90 10 L94 15', '#ff7a5a', 2),
+  ]),
+
+  // 백렬권 — 겹겹이 쏟아지는 주먹 잔상, 오른쪽에 연달아 터지는 충격
+  f_hundred_fists: W([
+    st('M0 6 L14 6 M0 46 L12 46', '#ffffff44', 1.5),
+    ...fist(40, 9, '44'), ...fist(32, 25, '44'), ...fist(38, 41, '44'),
+    ...[[84, 10, 10], [92, 27, 12], [82, 42, 9]].map(([cx, cy, R]) => {
+      let d = '';
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8, rr = i % 2 ? R * 0.42 : R * (i % 4 ? 0.8 : 1);
+        d += `${i ? 'L' : 'M'}${Math.round((cx + Math.cos(a) * rr) * 10) / 10} ${Math.round((cy + Math.sin(a) * rr) * 10) / 10}`;
+      }
+      return p(d + 'Z', '#ffd040aa');
+    }),
+    ...fist(62, 17), ...fist(56, 34),
+    ci(84, 10, 2.6, '#fff4c0'), ci(92, 27, 3.2, '#fff4c0'), ci(82, 42, 2.4, '#fff4c0'),
   ]),
 };

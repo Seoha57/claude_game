@@ -79,11 +79,12 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
   const foes = news.enemies.filter((id) => !SUMMONED_BY[id]);
   if (foes.length) {
     const elites = foes.filter((id) => ENEMY_INDEX[id]?.kind === 'elite').length;
+    const bosses = foes.filter((id) => ENEMY_INDEX[id]?.kind === 'boss').length;
     const art = el('span', { class: 'update-news-foes' });
     art.innerHTML = foes.map((id) => ENEMY_SVG[id] ?? '').join('');
     card.appendChild(el('div', { class: 'update-news-row' },
       el('span', { class: 'update-news-label' }, `${t('새 적')} `, el('b', {}, String(foes.length))),
-      el('span', { class: 'update-news-sub' }, elites ? `${t('엘리트')} ${elites}` : '')));
+      el('span', { class: 'update-news-sub' }, [elites ? `${t('엘리트')} ${elites}` : '', bosses ? `${t('보스')} ${bosses}` : ''].filter(Boolean).join(' · '))));
     card.appendChild(art);
   }
   if (news.relics.length) {
@@ -94,6 +95,15 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
       el('span', { class: 'update-news-label' }, `${t('새 유물')} `, el('b', {}, String(news.relics.length))),
       el('span', { class: 'update-news-sub' }, syn ? `${t('시너지')} ${syn}` : '')));
     card.appendChild(art);
+  }
+  if (news.cards.length) {
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('새 카드')} `, el('b', {}, String(news.cards.length))),
+      el('span', { class: 'update-news-sub' }, t('직업마다'))));
+  }
+  if (news.dailyRules.length) {
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('오늘의 도전 새 규칙')} `, el('b', {}, String(news.dailyRules.length)))));
   }
   if (news.events.length) {
     card.appendChild(el('div', { class: 'update-news-row' },

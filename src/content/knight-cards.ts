@@ -165,6 +165,15 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
     description: '힘 +2.',
     effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }],
   },
+  // 11주차 (2026-12-09) — 방어도를 쌓아 두면(견고) 공짜가 된다. 짓누르는 방패·심판의 일격으로 다 쓸지, 들고 있을지.
+  k_immovable: {
+    id: 'k_immovable', name: '부동의 자세', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self',
+    description: '방어도 +7. 방어도가 20 이상이면 에너지 +1.',
+    effects: [
+      { kind: 'block', amount: 7 },
+      { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'energy', amount: 1 }] },
+    ],
+  },
 
   // ── Rare ──
   k_radiant_aegis: {
@@ -206,6 +215,12 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
     effects: [{ kind: 'energy', amount: 2 }, { kind: 'block', amount: 6 }],
     exhaust: true,
   },
+  // 11주차 (2026-12-09) — 짓누르는 방패와 같은 2배지만 방어도를 잃지 않는다. 대신 1코 비싸고, 모든 적 약화로 다음 공격도 막는다.
+  k_gatebreaker: {
+    id: 'k_gatebreaker', name: '성문 부수기', type: 'attack', rarity: 'rare', cost: 3, target: 'enemy',
+    description: '방어도의 2배만큼 데미지. 모든 적에게 약화 +2.',
+    effects: [{ kind: 'damage_from_block', percent: 200 }, { kind: 'apply_all', status: 'weak', amount: 2 }],
+  },
 };
 
 const KNIGHT_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
@@ -245,6 +260,8 @@ const KNIGHT_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   k_bastion:         { name: '철옹성+', cost: 1 },
   k_holy_lance:      { name: '성스러운 창+', description: '28 데미지. 방어도 +12.', effects: [{ kind: 'damage', amount: 28 }, { kind: 'block', amount: 12 }] },
   k_valor:           { name: '용맹+', description: '에너지 +2. 방어도 +10. 소멸.', effects: [{ kind: 'energy', amount: 2 }, { kind: 'block', amount: 10 }] },
+  k_immovable:       { name: '부동의 자세+', description: '방어도 +10. 방어도가 20 이상이면 에너지 +1.', effects: [{ kind: 'block', amount: 10 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'energy', amount: 1 }] }] },
+  k_gatebreaker:     { name: '성문 부수기+', cost: 2 },
 };
 
 export function knightGetEffectiveDef(card: CardInstance): CardDef {

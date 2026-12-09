@@ -439,6 +439,31 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
     ],
     exhaust: true,
   },
+
+  // ── 11주차 (2026-12-09) ──
+  // 방어카드인데 화상을 건다 — 원소 공명(방어카드 드로우)·마력 증폭(직전이 방어카드)을 굴리면서도 딜이 빠지지 않게.
+  m_flame_veil: {
+    id: 'm_flame_veil',
+    name: '화염 장막',
+    type: 'skill', rarity: 'uncommon', cost: 1, target: 'enemy',
+    description: '방어도 +6. 화상 +3.',
+    effects: [
+      { kind: 'block', amount: 6 },
+      { kind: 'apply_enemy', status: 'burn', amount: 3 },
+    ],
+  },
+  // 방어카드 뒤에 내면 두 배. 유지라서 방어카드가 손에 들어올 때까지 쥐고 기다릴 수 있다.
+  m_meteor: {
+    id: 'm_meteor',
+    name: '유성 낙하',
+    type: 'attack', rarity: 'rare', cost: 2, target: 'enemy',
+    description: '12 데미지. 직전이 방어카드면 +12 데미지. 유지.',
+    effects: [
+      { kind: 'damage', amount: 12 },
+      { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 12 }] },
+    ],
+    retain: true,
+  },
 };
 
 const MAGICIAN_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
@@ -485,6 +510,10 @@ const MAGICIAN_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
                       effects: [{ kind: 'damage', amount: 12 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'draw', amount: 2 }] }] },
   m_mana_veil: { name: '마나 장막+', description: '방어도 +15. 카드 1장 드로우.', effects: [{ kind: 'block', amount: 15 }, { kind: 'draw', amount: 1 }] },
   m_absolute_zero: { name: '절대 영도+', description: '모든 적에게 빙결 +1, 약화 +4. 소멸.', effects: [{ kind: 'apply_all', status: 'freeze', amount: 1 }, { kind: 'apply_all', status: 'weak', amount: 4 }] },
+  // 11주차
+  m_flame_veil: { name: '화염 장막+', description: '방어도 +9. 화상 +4.', effects: [{ kind: 'block', amount: 9 }, { kind: 'apply_enemy', status: 'burn', amount: 4 }] },
+  m_meteor:     { name: '유성 낙하+', description: '15 데미지. 직전이 방어카드면 +15 데미지. 유지.',
+                  effects: [{ kind: 'damage', amount: 15 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 15 }] }] },
 };
 
 export function magicianGetEffectiveDef(card: CardInstance): CardDef {
