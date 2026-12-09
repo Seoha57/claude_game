@@ -19,6 +19,27 @@ const POTION_SELL_PRICE = 25; // 구매가의 절반 이하
 let shopItems: ShopItem[] | null = null;
 let lastShopKey: string | null = null;
 
+// 산 것 되돌리기 (2026-12-09 테스터 제보: "상점에서 구매취소?") — 상점을 나가기 전까지 산 물건·카드 제거를
+// 되돌려 골드를 돌려받는다. 산 카드를 그 뒤 제거 서비스로 지웠거나 산 물약을 팔았으면 되돌릴 게 없으니 버튼을 안 띄운다.
+const undoers = new Map<ShopItem, { can: () => boolean; undo: () => void }>();
+
+function undoButton(item: ShopItem, rebuild: () => void): HTMLElement {
+  const u = undoers.get(item);
+  if (!u || !u.can()) return el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('판매 완료'));
+  return el('button', {
+    class: 'shop-undo',
+    onClick: () => {
+      const cur = undoers.get(item);
+      if (!item.sold || !cur || !cur.can()) return;
+      cur.undo();
+      undoers.delete(item);
+      item.sold = false;
+      playSfx('gold');
+      rebuild();
+    },
+  }, `↶ ${t('되돌리기')} (+${item.price})`);
+}
+
 /** 상점 진열 + 본 물건을 도감에 적는다. 진열 규칙 자체는 run/rules.ts에 있다. */
 function buildShop(): ShopItem[] {
   const items = buildShopItems(getRun());
@@ -41,6 +62,7 @@ export function renderShop(): HTMLElement {
   if (!shopItems || lastShopKey !== shopKey) {
     shopItems = buildShop();
     lastShopKey = shopKey;
+    undoers.clear();
     removalState = 'none';
   }
 
@@ -107,6 +129,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
         },
         noRemove ? t('정화 봉인') : removalItem.sold ? t('이용 완료') : `${removalItem.price} ${t('골드')}`,
       ),
+      ...(removalItem.sold && undoers.get(removalItem)?.can() ? [undoButton(removalItem, rebuild)] : []),
     ),
   );
 
@@ -141,7 +164,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
   }
 
   wrapper.appendChild(
-    el('button', { onClick: () => { shopItems = null; setScreen('map'); } }, t('상점 나가기')),
+    el('button', { onClick: () => { shopItems = null; undoers.clear(); setScreen('map'); } }, t('상점 나가기')),
   );
 }
 
@@ -163,8 +186,16 @@ function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild:
         onClick: () => {
           if (item.sold || run.player.gold < item.price || !canAddCard(run.player.deck, def.id)) return;
           run.player.gold -= item.price;
-          run.player.deck.push(makeCard(def.id));
+          const bought = makeCard(def.id);
+          run.player.deck.push(bought);
           item.sold = true;
+          undoers.set(item, {
+            can: () => run.player.deck.some((c) => c.uid === bought.uid),
+            undo: () => {
+              run.player.deck.splice(run.player.deck.findIndex((c) => c.uid === bought.uid), 1);
+              run.player.gold += item.price;
+            },
+          });
           playSfx('shop_buy');
           rebuild();
         },
@@ -176,7 +207,7 @@ function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild:
       el('div', { class: 'card-type' }, typeLabel(def.type)),
     ),
     item.sold
-      ? el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('판매 완료'))
+      ? undoButton(item, rebuild)
       : atMax
         ? el('div', { style: { color: 'var(--bad)', fontSize: '13px' } }, t('최대 보유'))
         : (() => { const d = el('div', { style: { color: canAfford ? 'var(--accent)' : 'var(--bad)', fontWeight: 'bold' } }); d.innerHTML = `${ic('gold')} ${item.price}`; return d; })(),
@@ -200,15 +231,17 @@ function renderRelicItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild
         border: `1px solid ${item.sold || alreadyOwned ? 'var(--border)' : 'var(--accent)'}`,
         borderRadius: '8px',
         minWidth: '160px',
-        opacity: item.sold || alreadyOwned ? '0.5' : '1',
+        opacity: item.sold ? '0.8' : alreadyOwned ? '0.5' : '1', // 산 것은 되돌리기 버튼이 보이게 덜 흐리게
       },
     },
     (() => { const ri = el('div', { style: { width: '32px', height: '32px' } }); const rs = RELIC_SVG[item.id!]; ri.innerHTML = rs || ic('gem'); return ri; })(),
     el('div', { style: { fontWeight: 'bold' } }, def.name),
     el('div', { style: { fontSize: '12px', color: 'var(--muted)', textAlign: 'center' } }, kwDesc(def.description)),
     ...(item.sold ? [] : [synergyHintEl(def.id, run.player.relics)].filter((x): x is HTMLElement => !!x)),
-    item.sold || alreadyOwned
-      ? el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, alreadyOwned ? t('이미 보유') : t('판매 완료'))
+    item.sold
+      ? undoButton(item, rebuild)
+      : alreadyOwned
+      ? el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('이미 보유'))
       : (() => { const b = el('button', {
             disabled: !canAfford ? true : undefined,
             onClick: () => {
@@ -219,6 +252,13 @@ function renderRelicItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild
               playSfx('relic');
               announceNewSynergies(before, run.player.relics);
               item.sold = true;
+              undoers.set(item, {
+                can: () => run.player.relics.includes(def.id),
+                undo: () => {
+                  run.player.relics.splice(run.player.relics.lastIndexOf(def.id), 1);
+                  run.player.gold += item.price;
+                },
+              });
               rebuild();
             },
           }); b.innerHTML = `${ic('gold')} ${item.price}`; return b; })(),
@@ -243,14 +283,14 @@ function renderPotionItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuil
         border: `1px solid ${blocked ? 'var(--border)' : 'var(--accent)'}`,
         borderRadius: '8px',
         minWidth: '160px',
-        opacity: blocked ? '0.5' : '1',
+        opacity: item.sold ? '0.8' : blocked ? '0.5' : '1',
       },
     },
     (() => { const pi = el('div', { style: { width: '28px', height: '28px' } }); const ps = POTION_SVG[item.id!]; pi.innerHTML = ps || ic('potion_small'); return pi; })(),
     el('div', { style: { fontWeight: 'bold' } }, def.name),
     el('div', { style: { fontSize: '12px', color: 'var(--muted)', textAlign: 'center' } }, kwDesc(def.description)),
     item.sold
-      ? el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('판매 완료'))
+      ? undoButton(item, rebuild)
       : potionsFull
         ? el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('물약 가득 (최대 3)'))
         : (() => { const b = el('button', {
@@ -261,6 +301,13 @@ function renderPotionItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuil
                 run.player.potions.push(def.id);
                 playSfx('potion');
                 item.sold = true;
+                undoers.set(item, {
+                  can: () => run.player.potions.includes(def.id),
+                  undo: () => {
+                    run.player.potions.splice(run.player.potions.lastIndexOf(def.id), 1);
+                    run.player.gold += item.price;
+                  },
+                });
                 rebuild();
               },
             }); b.innerHTML = `${ic('gold')} ${item.price}`; return b; })(),
@@ -296,8 +343,15 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
             if (idx < 0) return;
             if (run.player.gold < removal.price) return;
             run.player.gold -= removal.price;
-            run.player.deck.splice(idx, 1);
+            const [removed] = run.player.deck.splice(idx, 1);
             removal.sold = true;
+            undoers.set(removal, {
+              can: () => !run.player.deck.some((c) => c.uid === removed.uid),
+              undo: () => {
+                run.player.deck.splice(Math.min(idx, run.player.deck.length), 0, removed);
+                run.player.gold += removal.price;
+              },
+            });
             removalState = 'none';
             rebuild();
             wrapper.scrollTop = scrollBeforeRemoval;

@@ -4898,3 +4898,40 @@ button.relic-summary-btn {
 .app-update-actions { display: flex; gap: 8px; }
 .app-update-actions button { flex: 1; margin-top: 0; padding: 8px 0; }
 .app-update .app-update-go { background: var(--accent-2); border-color: var(--accent); color: #fff; font-weight: bold; }
+
+/* 상점 되돌리기 — 산 물건 아래 판매 완료 자리 */
+.shop-undo {
+  font-size: 12px;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px dashed var(--muted);
+  color: var(--text);
+}
+
+/* 처음 본 상태이상 안내 (status-intro.ts) — 적 행동 예고 위, 화면 위쪽 가운데 */
+.status-intro {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1001;
+  width: min(420px, calc(100vw - 32px));
+  background: rgba(20, 16, 24, 0.96);
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  animation: status-intro-in 0.25s ease-out;
+}
+.status-intro.fade-out { opacity: 0; transition: opacity 0.3s; }
+.status-intro-title { color: var(--accent); font-weight: bold; margin-bottom: 4px; }
+.status-intro-row { margin: 3px 0; }
+.status-intro-hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
+@keyframes status-intro-in {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}

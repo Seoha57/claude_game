@@ -8,6 +8,7 @@ import { ENEMY_DEFS, enemyName } from '../content/enemies';
 import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus, BULWARK_MAX } from '../combat/statuses';
 import { kwDesc, STATUS_ICON } from './keywords';
+import { noteStatusSeen } from './status-intro';
 import { ENEMY_SVG, POTION_SVG, ic } from './art';
 import { renderRelicBar } from './relic-bar';
 import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
@@ -489,6 +490,7 @@ function renderStatuses(s: Record<string, number | undefined>, ownerId = '_playe
     cur.add(k);
     const key = k as keyof typeof STATUS_INFO;
     const isNew = !prev.has(k);
+    if (isNew) noteStatusSeen(k);
     const icon = STATUS_ICON[key] ?? '';
     const statusEl = el(
       'div',

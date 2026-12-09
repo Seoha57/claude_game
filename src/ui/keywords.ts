@@ -55,6 +55,16 @@ const KEYWORD_MEANING: Record<string, () => string> = {
   bulwark: () => `${t('턴이 시작될 때 방어도가 0이 되지 않고 수치(%)만큼 남는다.')} (${t('최대')} ${BULWARK_MAX}%)`,
 };
 
+/** 전투에 붙는 상태 가운데 뜻을 적어 둔 것 — 도움말 목록·처음 본 상태 안내(status-intro.ts) 순서 */
+export const STATUS_GLOSSARY: readonly StatusKey[] = [
+  'vulnerable', 'weak', 'frail', 'poison', 'burn', 'freeze',
+  'strength', 'dexterity', 'regen', 'thorns', 'metallicize', 'ritual', 'bulwark',
+];
+
+export function statusMeaning(key: string): string | undefined {
+  return KEYWORD_MEANING[key]?.();
+}
+
 /** 이 설명에 나오는 색 낱말과 뜻 — 나온 순서대로, 한 번씩. 길게 누른 카드 설명 창의 "용어" 칸. */
 export function keywordsIn(text: string): { name: string; cls: string; meaning: string }[] {
   const pattern = PATTERNS[getLang()];

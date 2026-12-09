@@ -5,6 +5,12 @@ import { t } from '../i18n';
 import { ALL_MODES, MODE_UNLOCK_ASC, modeName } from '../mode-unlocks';
 import { TOWER_SLOTS, TOWER_FLOORS, TOWER_LEVELS } from '../tower';
 import { GROWTH_MAXHP, GROWTH_RELIC_EVERY } from '../tower-growth';
+import { STATUS_GLOSSARY, statusMeaning, STATUS_ICON } from './keywords';
+import { STATUS_INFO } from '../combat/statuses';
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+}
 
 type HelpLine = string | { text: string; highlight?: boolean };
 
@@ -65,21 +71,10 @@ export function renderHelp(): HTMLElement {
     t('방어도는 다음 턴 시작 시 사라짐 — 매 턴 새로 쌓아야 함.'),
   ]));
 
+  // 뜻은 카드 설명 창·처음 본 상태 안내와 같은 정의(keywords.ts)에서 읽는다 — 여기 따로 적으면 어긋난다
   wrapper.appendChild(section(`${ic('sparkle')} ${t('상태이상')}`, [
-    t('아이콘에 마우스 올리거나 탭하면 자세한 설명 + 누적 총량이 뜸.'),
-    t('주요 상태이상:'),
-    t('  • 힘 +N: 공격 데미지 +N (영구)'),
-    t('  • 민첩 +N: 획득 방어도 +N (영구)'),
-    t('  • 취약 +N: 받는 데미지 +50% (N턴)'),
-    t('  • 약화 +N: 주는 데미지 -25% (N턴)'),
-    t('  • 쇠약 +N: 획득 방어도 -25% (N턴)'),
-    t('  • 중독 +N: 턴 시작 시 N 데미지, N은 1씩 감소'),
-    t('  • 화상 +N: 턴 종료 시 N 데미지 (방어 무시), 1씩 감소'),
-    t('  • 빙결 +N: 다음 N턴 동안 행동 불가 (보스는 최대 1턴, 해제 후 2턴 면역)'),
-    t('  • 재생 +N: 턴 종료 시 N 회복, 1씩 감소'),
-    t('  • 가시 +N: 공격받을 때마다 N 반사 (영구)'),
-    t('  • 금속화 +N: 턴 종료 시 방어도 +N (영구)'),
-    t('  • 의식 +N: 턴 종료 시 힘 +N (영구)'),
+    isTouchOnly() ? t('전투에서 상태 아이콘을 누르면 남은 턴·누적 총량까지 뜹니다.') : t('전투에서 상태 아이콘에 마우스를 올리면 남은 턴·누적 총량까지 뜹니다.'),
+    ...STATUS_GLOSSARY.map((key) => `  ${STATUS_ICON[key] ?? '•'} <b class="kw kw-${key}">${escapeHtml(STATUS_INFO[key].name)}</b>: ${escapeHtml(statusMeaning(key) ?? STATUS_INFO[key].description)}`),
   ]));
 
   wrapper.appendChild(section(`${ic('star')} ${t('맵 노드')}`, [
