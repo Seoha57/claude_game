@@ -217,7 +217,8 @@ async function gotoAndInspect(screen) {
   await new Promise((r) => setTimeout(r, 900));
   if (screen === 'account') { [...document.querySelectorAll('.account-btn')].find((b) => /이메일|Email/.test(b.textContent))?.click(); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'win_save_full') { document.querySelector('.deck-save-btn')?.click(); await new Promise((r) => setTimeout(r, 300)); }
-  if (screen === 'tower_plan') { const dl = document.querySelector('.tower-plan'); if (dl) dl.open = true; await new Promise((r) => setTimeout(r, 300)); }
+  // 목록은 안쪽 스크롤 아래에 있어 전체 페이지 사진에 안 잡힌다 — 펼친 목록으로 스크롤
+  if (screen === 'tower_plan') { const dl = document.querySelector('.tower-plan'); if (dl) { dl.open = true; dl.scrollIntoView({ block: 'start' }); } await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'tower_result_cards') { document.querySelectorAll('.growth-option')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
   const tap = async (sel, i = 0) => { document.querySelectorAll(sel)[i]?.click(); await new Promise((r) => setTimeout(r, 300)); };
   if (screen === 'reward_selected') await tap('.reward-cards .card');

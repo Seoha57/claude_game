@@ -79,6 +79,19 @@ async function botRun(browser, cls) {
     localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
     // 무한 던전·시련의 탑은 A3을 깨야 열린다 (src/mode-unlocks.ts) — 봇은 A0로 돌므로 열어 둔다
     if (!localStorage.getItem('dod_stats')) localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } }));
+    // 덮어쓰기 확인이 가끔 틀린다(2026-12-02·12-09, 다시 돌리면 통과) — 저장 칸에 쓴 것·페이지 로드를 남겨 두고
+    // 확인이 틀릴 때 찍는다. 재로드에도 남게 sessionStorage에.
+    try {
+      const logW = (e) => { const a = JSON.parse(sessionStorage.getItem('__deckLog') ?? '[]'); a.push(e); sessionStorage.setItem('__deckLog', JSON.stringify(a.slice(-20))); };
+      logW({ at: Date.now(), load: location.href, saved: (JSON.parse(localStorage.getItem('dod_saved_decks') ?? '[]') || []).map((d) => d?.id ?? null) });
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (this === localStorage && k === 'dod_saved_decks') {
+          try { logW({ at: Date.now(), ids: JSON.parse(v).map((d) => d?.id ?? null), stack: (new Error().stack ?? '').split('\n').slice(2, 7).map((x) => x.trim().replace(/https?:\/\/[^/]+/, '')).join(' < ') }); } catch { /* 기록만 */ }
+        }
+        return orig.call(this, k, v);
+      };
+    } catch { /* 기록 못 해도 봇은 돈다 */ }
     // 탑 모드: 저장 칸 셋을 미리 채워 둔다 — 덱 저장이 "덮어쓸 칸 고르기"를 거치게 (2026-12-02 요청)
     if (tower && !localStorage.getItem('dod_saved_decks')) {
       const dummy = (i) => ({ id: `filler${i}`, cls: 'swordmaster', cards: Array.from({ length: 8 }, (_, k) => ({ defId: k % 2 ? 'defend' : 'strike' })),
@@ -187,7 +200,11 @@ async function botRun(browser, cls) {
       const slots = await page.evaluate(() => JSON.parse(localStorage.getItem('dod_saved_decks') ?? '[]'));
       const mine = slots.findIndex((d) => d && !String(d.id).startsWith('filler') && d.cls === cls);
       const fillers = slots.filter((d) => d && String(d.id).startsWith('filler')).length;
-      if (mine < 0 || fillers !== 2) issues.push(`덮어쓰기 결과가 이상함: ${slots.map((d) => d?.cls ?? '빈칸').join(',')}`);
+      if (mine < 0 || fillers !== 2) {
+        issues.push(`덮어쓰기 결과가 이상함: ${slots.map((d) => d?.cls ?? '빈칸').join(',')}`);
+        const log = await page.evaluate(() => sessionStorage.getItem('__deckLog') ?? '[]');
+        for (const e of JSON.parse(log)) issues.push(`  [칸 기록] ${JSON.stringify(e)}`);
+      }
       // 그 덱을 골라 시작한다
       if (mine >= 0) { await page.locator('.tower-deck').nth(mine).click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); }
       if (!(await tapFirst('.tower-start-btn'))) { issues.push('탑 화면에서 시작을 못 누름'); return 'done'; }
