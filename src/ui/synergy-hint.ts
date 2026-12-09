@@ -12,7 +12,7 @@ import { getActiveSynergies, relicName, synergyHintsFor } from '../content/relic
 import { playSfx } from '../audio';
 import { recordSynergies } from '../codex';
 
-/** "바즈라와 시너지" / "닻과 시너지" / "Synergy with Vajra" — 받침에 따라 와·과를 고른다. */
+/** "무쇠 팔찌와 시너지" / "닻과 시너지" / "Synergy with Iron Bracer" — 받침에 따라 와·과를 고른다. */
 function withPartner(name: string): string {
   // 어순이 달라 번역 표 대신 언어별로 만든다.
   if (getLang() === 'en') return `Synergy with ${name}`;

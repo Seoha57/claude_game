@@ -382,7 +382,7 @@ describe('영어 설명의 키워드 색', () => {
     const kws = (text: string) => [...kwDesc(text).querySelectorAll('.kw')].map((e) => `${e.className.replace('kw kw-', '')}:${e.textContent}`);
     expect(kws('Deal 8 damage. Apply 2 Vulnerable. Gain Strength +1. Exhaust.'))
       .toEqual(['vulnerable:Vulnerable', 'strength:Strength +1', 'exhaust:Exhaust']);
-    expect(kws('Burning Blood heals you. When Exhausted, draw 1.')).toEqual([]);
+    expect(kws('Warrior’s Bandage heals you. When Exhausted, draw 1.')).toEqual([]);
     // 실제 카드 설명에서도 붙는다 — 영어 이름이 설명 번역과 어긋나면 여기서 0이 된다.
     const all = Object.keys(cards.CARD_DEFS).map((id) => cards.getEffectiveDef({ defId: id, upgraded: 0, uid: 'x' } as never).description);
     const found = new Set(all.flatMap((d) => kws(d).map((k) => k.split(':')[0])));

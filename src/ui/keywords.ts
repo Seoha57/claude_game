@@ -23,7 +23,7 @@ const KEYWORD_DEFS: Record<string, KeywordDef> = {
   '재생': { cls: 'regen', color: '#7bed9f', en: 'Regen' },
   '가시': { cls: 'thorns', color: '#ff9f43', en: 'Thorns' },
   '의식': { cls: 'ritual', color: '#feca57', en: 'Ritual' },
-  '금속화': { cls: 'metallicize', color: '#c8d6e5', en: 'Metallicize' },
+  '금속화': { cls: 'metallicize', color: '#c8d6e5', en: 'Plating' },
   '소멸': { cls: 'exhaust', color: '#a29bfe', en: 'Exhaust' },
   '선천': { cls: 'innate', color: '#ffeaa7', en: 'Innate' },
   '유지': { cls: 'retain', color: '#81ecec', en: 'Retain' },

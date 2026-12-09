@@ -329,7 +329,7 @@ test('[en 944×656] 세로가 짧은 넓은 화면에서도 손패가 다 보인
     const row = document.querySelector('.enemies > div')!;
     const first = row.querySelector('.enemy')!;
     while (row.querySelectorAll('.enemy').length < 3) row.appendChild(first.cloneNode(true));
-    const chips = ['Vulnerable 3 turns', 'Poison 12 (Total 78)', 'Weak 2 turns', 'Burn 4 (Total 10)', 'Strength 5', 'Metallicize 4', 'Freeze 1 turn'];
+    const chips = ['Vulnerable 3 turns', 'Poison 12 (Total 78)', 'Weak 2 turns', 'Burn 4 (Total 10)', 'Strength 5', 'Plating 4', 'Freeze 1 turn'];
     for (const st of document.querySelectorAll('.enemy .statuses')) {
       for (const c of chips) {
         const d = document.createElement('div');

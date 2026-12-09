@@ -19,7 +19,7 @@ export const BOSS_INTRO_FLAVOR: Record<string, string> = {
   mad_butcher: '피 묻은 칼날이 번뜩인다. "신선한 고기로군."',
   obsidian_golem: '흑요암 거인이 깨어난다. 대지가 진동한다.',
   // Chapter 2
-  the_collector: '"네 영혼도 내 수집품이 되겠군." 수집가가 손짓한다.',
+  the_collector: '"네 영혼도 내 수집품이 되겠군." 수장고 군주가 손짓한다.',
   mirror_queen: '"거울 속의 너는 이미 졌다." 수많은 거울이 당신을 비춘다.',
   clockwork_warden: '녹슨 시계탑에서 종이 울린다. "시간이 다 되었다. 네 시간도." 맞물린 톱니 사이로 틈이 보인다.',
   goblin_king: '"감히 내 왕국에 발을 들이다니!" 고블린 왕이 왕홀을 치켜든다.',

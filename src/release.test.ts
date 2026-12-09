@@ -267,7 +267,7 @@ describe('6주차 새 유물·시너지 (2026-12-08)', () => {
     const hidden = SYNERGY_SETS.filter((s) => s.relics.some((r) => scheduled.includes(r))).length;
     expect(hidden).toBe(5);
     expect(totalSynergies()).toBe(SYNERGY_SETS.length - hidden);
-    // 기존 유물(피의 약병)을 고를 때 아직 안 나온 짝(흡혈 송곳니)을 귀띔하지 않는다
+    // 기존 유물(작은 생명수)을 고를 때 아직 안 나온 짝(흡혈 송곳니)을 귀띔하지 않는다
     expect(synergyHintsFor('blood_vial', []).map((h) => h.partner)).not.toContain('vampire_fang');
   });
 

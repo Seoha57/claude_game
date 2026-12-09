@@ -16,7 +16,7 @@ const star = (cx: number, cy: number, n: number, r1: number, r2: number, rot = -
   }));
 
 export const RELICS_A_ART: Record<string, string> = {
-  // 불타는 피 — 핏방울 안에 불꽃
+  // 전사의 붕대 — 핏방울 안에 불꽃
   burning_blood: C([
     o('M32 3 Q47 24 50 37 Q52 58 32 61 Q12 58 14 37 Q17 24 32 3Z', '#d01828'),
     p('M41 20 Q51 34 50 44 Q48 59 32 61 Q46 52 41 20Z', '#8a0c18'),
@@ -25,7 +25,7 @@ export const RELICS_A_ART: Record<string, string> = {
     hl('M21 34 Q23 25 28 18'),
   ].join('')),
 
-  // 바즈라 — 금빛 쌍끝 금강저, 가운데 푸른 보석
+  // 무쇠 팔찌 — 금빛 쌍끝 금강저, 가운데 푸른 보석
   vajra: C([
     o('M17 28 Q9 15 22 7 Q24 16 28 20 L32 2 L36 20 Q40 16 42 7 Q55 15 47 28Z', '#e8b830'),
     o('M17 36 Q9 49 22 57 Q24 48 28 44 L32 62 L36 44 Q40 48 42 57 Q55 49 47 36Z', '#e8b830'),
@@ -44,7 +44,7 @@ export const RELICS_A_ART: Record<string, string> = {
     hl('M30.6 28 L30.6 50', 2),
   ].join('')),
 
-  // 구슬 주머니 — 보라 자루와 굴러나온 구슬
+  // 모래 주머니 — 보라 자루와 굴러나온 구슬
   bag_of_marbles: C([
     o('M13 32 Q9 54 22 58 L42 58 Q55 54 51 32 Q47 22 38 20 L26 20 Q17 22 13 32Z', '#8a4ac0'),
     p('M38 20 Q47 22 51 32 Q55 54 42 58 L36 58 Q48 46 38 20Z', '#5e2c8a'),
@@ -54,7 +54,7 @@ export const RELICS_A_ART: Record<string, string> = {
     oc(50, 47, 6.5, '#30c060'), ci(48, 45, 2.2, '#b0ffc8'),
   ].join('')),
 
-  // 펜촉 — 비스듬한 금 펜촉
+  // 열 번째 매듭 — 비스듬한 금 열 번째 매듭
   pen_nib: C([
     o('M36.5 6.5 L57.5 27.5 L44.7 40.2 L6 58 L23.8 19.3Z', '#f0c040'),
     p('M47 17 L57.5 27.5 L44.7 40.2 L6 58Z', '#b88418'),
@@ -63,7 +63,7 @@ export const RELICS_A_ART: Record<string, string> = {
     hl('M27 22 L18 41', 2.2),
   ].join('')),
 
-  // 피의 약병 — 가늘고 긴 유리병, 붉은 피
+  // 작은 생명수 — 가늘고 긴 유리병, 붉은 피
   blood_vial: C([
     o('M23 12 L41 12 L41 50 Q41 61 32 61 Q23 61 23 50Z', '#ece0e4'),
     p('M26 24 L38 24 L38 50 Q38 58 32 58 Q26 58 26 50Z', '#d81830'), p('M33 24 L38 24 L38 50 Q38 58 32 58 Q36 50 33 24Z', '#8a0c1c'),
@@ -72,14 +72,14 @@ export const RELICS_A_ART: Record<string, string> = {
     hl('M28.5 28 L28.5 48', 2.4),
   ].join('')),
 
-  // 매끈한 돌 — 반들반들한 청회색 조약돌
+  // 강가 조약돌 — 반들반들한 청회색 조약돌
   oddly_smooth_stone: C([
     o('M6 38 Q4 22 25 15 Q46 10 57 25 Q63 40 51 50 Q37 59 20 55 Q7 51 6 38Z', '#7aa0b4'),
     p('M6 40 Q20 50 37 48 Q53 46 61 33 Q61 44 51 50 Q37 59 20 55 Q7 51 6 40Z', '#4a6a80'),
     el(26, 26, 11, 4.6, '#c8e0ec'), el(23, 25, 4.6, 2, '#ffffff'),
   ].join('')),
 
-  // 뼈에 붙은 고기 — 굵은 닭다리
+  // 말린 육포 — 굵은 닭다리
   meat_on_the_bone: C([
     st('M34 34 L50 50', K, 13), oc(53, 47, 6, '#f4ecdc'), oc(47, 54, 6, '#f4ecdc'), st('M34 34 L50 50', '#f4ecdc', 8.4),
     o('M9 30 Q4 11 22 5 Q41 1 47 18 Q51 31 40 39 Q30 47 19 44 Q10 40 9 30Z', '#c05a28'),

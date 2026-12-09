@@ -21,7 +21,7 @@ const blade = (x: number, y: number, deg: number, len: number, w: number, f: str
     + p(`M${n1(x + nx)} ${n1(y + ny)} L${n1(tx)} ${n1(ty)} L${n1(x)} ${n1(y)}Z`, edge);
 };
 
-// 턱벌레 프레임: 아가리 높이(ry), 턱집게가 오므라드는 정도(dx)
+// 바위턱 유충 프레임: 아가리 높이(ry), 턱집게가 오므라드는 정도(dx)
 const jawMouth = (ry: number, dx: number) => {
   const cx = 24, cy = 30, rx = 8.5;
   const edge = (x: number, s: number) => cy + s * ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
@@ -41,14 +41,14 @@ const jawMouth = (ry: number, dx: number) => {
   ];
 };
 
-// 광신자 촛불(보라 의식불)
+// 검은 신도 촛불(보라 의식불)
 const cultFlame = (tx: number, h: number) => [
   ci(10, 6, 5, '#d060ff22'),
   flame(10, 10, tx, h, 2.2, '#c050f0'),
   flame(10, 10, (tx + 10) / 2, h * 0.6, 1.2, '#ffd8ff'),
 ];
 
-// 버섯괴수 포자: 프레임마다 위로 떠오른다
+// 포자등 괴수 포자: 프레임마다 위로 떠오른다
 const spores = (k: number) => {
   const base: [number, number][] = [[10, 10], [22, 4], [44, 5], [55, 12], [33, 2], [6, 20], [59, 22]];
   return base.map(([x, y], i) => {
@@ -92,7 +92,7 @@ const spiderLegs = (lift: number) => {
   return out;
 };
 
-// 광폭 그렘린 팔과 발톱
+// 광폭 임프 팔과 발톱
 const fArm = (side: number, hx: number, hy: number) => {
   const sx = side < 0 ? 24 : 40;
   return [
@@ -105,7 +105,7 @@ const fArm = (side: number, hx: number, hy: number) => {
   ];
 };
 
-// 그렘린 두목 콧김
+// 임프 두목 콧김
 const snort = (k: number) => {
   const t = [1, 2, 3, 0][k];
   if (!t) return [];
@@ -113,7 +113,7 @@ const snort = (k: number) => {
   return [ci(28.5 - t * 2.6, 25.6 + t * 0.4, 0.8 + t * 0.6, `#f0e6e6${a}`), ci(35.5 + t * 2.6, 25.6 + t * 0.4, 0.8 + t * 0.6, `#f0e6e6${a}`)];
 };
 
-// 파수병 떠 있는 돌주먹
+// 감시 석상 떠 있는 돌주먹
 const stoneFist = (side: number, dy: number) => {
   const m = (x: number) => (side < 0 ? x : 64 - x);
   return [
@@ -126,7 +126,7 @@ const stoneFist = (side: number, dy: number) => {
   ];
 };
 
-// 헥사고스트 영혼불 여섯 개
+// 여섯 촛불 망령 영혼불 여섯 개
 const HEX = Array.from({ length: 6 }, (_, i) => {
   const a = ((-90 + i * 60) * Math.PI) / 180;
   return [32 + Math.cos(a) * 22, 33 + Math.sin(a) * 22] as [number, number];
@@ -143,7 +143,7 @@ const hexFlames = (k: number) => HEX.flatMap(([x, y], i) => {
   ];
 });
 
-// 청 노예상 사슬 + 족쇄
+// 푸른 포획꾼 사슬 + 족쇄
 const chain = (x1: number, y1: number) => {
   const x0 = 46, y0 = 40, cx = (x0 + x1) / 2 + 2, cy = Math.max(y0, y1) + 6;
   const out: string[] = [];
@@ -158,7 +158,7 @@ const chain = (x1: number, y1: number) => {
   return out;
 };
 
-// 방패 그렘린 머리(방패 뒤에서 빼꼼)
+// 방패 임프 머리(방패 뒤에서 빼꼼)
 const peek = (dy: number, px: number, blink: boolean) => {
   const y = 19 + dy;
   return [
@@ -183,7 +183,7 @@ const plank = (cx: number, cy: number, r: number, x0: number, x1: number, f: str
   return p(`M${pts.join(' L')}Z`, f);
 };
 
-// 태스크마스터 채찍 꼬리와 독 방울
+// 채찍 감독관 채찍 꼬리와 독 방울
 const scourge = (w: number, k: number) => {
   const ends: [number, number][] = [[61, 30 + w], [60, 40 + w * 1.4], [53, 48 + w]];
   return ends.flatMap(([x, y], i) => {
@@ -206,7 +206,7 @@ const hourglass = (k: number) => {
   ];
 };
 
-// 스타빙의 서 단검 (len이 프레임마다 들락날락)
+// 칼날 마도서 단검 (len이 프레임마다 들락날락)
 const STABS: [number, number, number][] = [[22, 9.5, -105], [37, 8.6, -72], [50, 22, -12], [51, 40, 18], [12, 26, 195], [13, 45, 160], [36, 55.4, 95]];
 const stabs = (k: number) => STABS.flatMap(([x, y, a], i) => {
   const len = [9, 11, 7][(k + i) % 3];
@@ -456,7 +456,7 @@ const cwGear = (cx: number, cy: number, rIn: number, rOut: number, n: number, ro
 export const ENEMY_ART_DATA: Record<string, string> = {
   // ── Ch1 Easy ──
 
-  // 턱벌레 — 굴에서 솟구친 분홍 마디 몸, 노란 세 눈이 박힌 등딱지 머리, 뼈 턱집게. 아가리가 딱딱 씹는다
+  // 바위턱 유충 — 굴에서 솟구친 분홍 마디 몸, 노란 세 눈이 박힌 등딱지 머리, 뼈 턱집게. 아가리가 딱딱 씹는다
   jaw_worm: C([
     // burrow
     el(49, 58, 14, 4.5, '#3e2c20'), el(49, 57.5, 10, 2.6, '#1e140e'),
@@ -480,7 +480,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     F([jawMouth(6.5, 0), jawMouth(4.5, 1.2), jawMouth(1.6, 3), jawMouth(4.5, 1.2)]),
   ].join('')),
 
-  // 광신자 — 뾰족 두건과 하나뿐인 눈을 그린 뼈 가면, 두 팔을 치켜든 의식 자세(보라 촛불·굽은 단검), 발밑 의식진. 촛불이 일렁이고 가면 눈과 가슴 문양이 맥동한다
+  // 검은 신도 — 뾰족 두건과 하나뿐인 눈을 그린 뼈 가면, 두 팔을 치켜든 의식 자세(보라 촛불·굽은 단검), 발밑 의식진. 촛불이 일렁이고 가면 눈과 가슴 문양이 맥동한다
   cultist: C([
     // ritual circle
     el(32, 57, 24, 5, '#b040e022'),
@@ -525,7 +525,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     p('M14 40 L15.5 42 L14 44 L12.5 42Z', '#c060f0'), p('M50 40 L51.5 42 L50 44 L48.5 42Z', '#c060f0'),
   ].join('')),
 
-  // 버섯괴수 — 흰 점박이 빨간 갓을 쓴 땅딸막한 괴수, 갓 그늘 속 성난 눈과 이빨 웃음, 주먹 쥔 팔, 발치의 새끼 버섯. 포자가 피어오르고 가끔 눈을 깜빡인다
+  // 포자등 괴수 — 흰 점박이 빨간 갓을 쓴 땅딸막한 괴수, 갓 그늘 속 성난 눈과 이빨 웃음, 주먹 쥔 팔, 발치의 새끼 버섯. 포자가 피어오르고 가끔 눈을 깜빡인다
   fungi_beast: C([
     // baby shrooms
     rc(8.6, 54, 2.4, 5, '#e8d8b8'), p('M5 55 Q10 49 15 55Z', '#c0342a'), ci(9, 53, 0.8, '#f4ead0'),
@@ -680,7 +680,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     ]),
   ].join('')),
 
-  // 광폭 그렘린 — 주황 꼬마 그렘린의 발작: 입이 얼굴 반을 차지하게 비명, 짝짝이로 돌아간 눈, 박쥐 귀, 머리 위 핏대와 김. 두 팔을 마구 휘두르고 김이 뿜어진다
+  // 광폭 임프 — 주황 꼬마 임프의 발작: 입이 얼굴 반을 차지하게 비명, 짝짝이로 돌아간 눈, 박쥐 귀, 머리 위 핏대와 김. 두 팔을 마구 휘두르고 김이 뿜어진다
   frenzy_gremlin: C([
     // feet + legs (crouched)
     p('M22 50 Q18 56 14 58 L24 59 L27 52Z', '#b8541a'), p('M42 50 Q46 56 50 58 L40 59 L37 52Z', '#b8541a'),
@@ -785,7 +785,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
 
   // ── Ch1 Elite ──
 
-  // 그렘린 두목 — 어깨가 머리보다 높은 자줏빛 거구, 굽은 뿔, 아래로 튀어나온 엄니와 코뚜레, 징 박힌 가죽끈, 어깨에 멘 가시 몽둥이. 콧김을 뿜고 눈이 이글거린다
+  // 임프 두목 — 어깨가 머리보다 높은 자줏빛 거구, 굽은 뿔, 아래로 튀어나온 엄니와 코뚜레, 징 박힌 가죽끈, 어깨에 멘 가시 몽둥이. 콧김을 뿜고 눈이 이글거린다
   gremlin_nob: C([
     // club over right shoulder
     p('M40 40 L44.5 42 L61 13 Q60.5 4 52.5 5.5 Q49 10 50 14Z', '#7a4a28'),
@@ -831,7 +831,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     p('M26 30 L24.8 23.6 L28.4 29Z', '#f0e6cc'), p('M38 30 L39.2 23.6 L35.6 29Z', '#f0e6cc'),
   ].join('')),
 
-  // 파수병 — 사암을 깎은 기둥 몸, 가로 홈 속 붉은 외눈, 이끼와 금, 빛나는 룬, 양옆에 떠 있는 돌주먹. 돌주먹이 엇갈려 떠오르고 외눈이 맥동한다
+  // 감시 석상 — 사암을 깎은 기둥 몸, 가로 홈 속 붉은 외눈, 이끼와 금, 빛나는 룬, 양옆에 떠 있는 돌주먹. 돌주먹이 엇갈려 떠오르고 외눈이 맥동한다
   sentinel: C([
     // plinth
     rc(17, 51, 30, 4, '#a8916c'), rc(19, 55, 26, 5, '#8a7454'), rc(19, 55, 26, 1, '#6a5638'),
@@ -915,7 +915,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
 
   // ── Ch1 Boss ──
 
-  // 헥사고스트 — 육각으로 이어진 여섯 개의 푸른 영혼불(불마다 작은 눈), 가운데 잿빛 망령의 텅 빈 눈과 벌어진 입. 영혼불이 차례로 일렁이며 돈다
+  // 여섯 촛불 망령 — 육각으로 이어진 여섯 개의 푸른 영혼불(불마다 작은 눈), 가운데 잿빛 망령의 텅 빈 눈과 벌어진 입. 영혼불이 차례로 일렁이며 돈다
   hexaghost: C([
     // hexagon link
     st(`M${HEX.map(([x, y]) => `${n1(x)} ${n1(y)}`).join(' L')}Z`, '#6a9aff55', 1.2),
@@ -937,7 +937,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
 
   // ── Ch2 ──
 
-  // 청 노예상 — 끝이 꺾인 푸른 두건, 복면 위로 가늘게 뜬 눈, 마른 체구, 갈고리 낫과 휘두르는 쇠사슬 족쇄. 족쇄가 시계추처럼 흔들린다
+  // 푸른 포획꾼 — 끝이 꺾인 푸른 두건, 복면 위로 가늘게 뜬 눈, 마른 체구, 갈고리 낫과 휘두르는 쇠사슬 족쇄. 족쇄가 시계추처럼 흔들린다
   blue_slaver: C([
     // cloak
     p('M16 59 Q19 38 24 29 L40 29 Q45 38 48 59 L41 56 L33 60 L25 56Z', '#1e3a62'),
@@ -968,7 +968,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     F([chain(53, 52), chain(57, 47), chain(53, 52), chain(48, 55)]),
   ].join('')),
 
-  // 홍 노예상 — 대머리에 검은 상투, 처진 콧수염과 금니 비웃음, 금귀걸이, 붉은 가죽조끼의 떡 벌어진 어깨, 머리 위로 휘감은 채찍과 밧줄 올가미. 채찍을 휘둘러 딱 소리를 낸다
+  // 붉은 포획꾼 — 대머리에 검은 상투, 처진 콧수염과 금니 비웃음, 금귀걸이, 붉은 가죽조끼의 떡 벌어진 어깨, 머리 위로 휘감은 채찍과 밧줄 올가미. 채찍을 휘둘러 딱 소리를 낸다
   red_slaver: C([
     // torso (bare arms, red vest)
     p('M10 59 Q9 38 21 32 L43 32 Q55 38 54 59Z', '#c88a5a'),
@@ -1008,7 +1008,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     ]),
   ].join('')),
 
-  // 방패 그렘린 — 화살 박힌 둥근 판자 방패가 몸을 다 가리고, 위로 큰 노란 눈과 긴 귀의 연보라 머리만 빼꼼. 두리번거리다 움찔 숨고 깜빡인다
+  // 방패 임프 — 화살 박힌 둥근 판자 방패가 몸을 다 가리고, 위로 큰 노란 눈과 긴 귀의 연보라 머리만 빼꼼. 두리번거리다 움찔 숨고 깜빡인다
   shield_gremlin: C([
     // feet poking out
     el(21, 59.5, 4.5, 2.2, '#8a7aaa'), el(41, 59.5, 4.5, 2.2, '#8a7aaa'),
@@ -1032,7 +1032,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     ci(45, 27.6, 2, '#9a8ab8'), ci(47.4, 30.2, 1.9, '#9a8ab8'), st('M44 26.6 L45.6 27.4 M46.6 29.2 L48 30', '#6a5a88', 0.6),
   ].join('')),
 
-  // 태스크마스터 — 검은 가죽 복면에 노란 눈, 불룩한 배를 덮은 가죽 앞치마, 가시 어깨받이, 독 바늘이 달린 세 갈래 채찍, 다른 손엔 모래시계. 채찍 끝에서 독이 떨어지고 모래가 흘러내린다
+  // 채찍 감독관 — 검은 가죽 복면에 노란 눈, 불룩한 배를 덮은 가죽 앞치마, 가시 어깨받이, 독 바늘이 달린 세 갈래 채찍, 다른 손엔 모래시계. 채찍 끝에서 독이 떨어지고 모래가 흘러내린다
   taskmaster: C([
     // body
     p('M10 59 Q8 36 20 30 L44 30 Q56 36 54 59Z', '#7a5236'),
@@ -1068,7 +1068,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     ]),
   ].join('')),
 
-  // 스타빙의 서 — 금장식이 박힌 짙은 초록 가죽 마도서, 표지 한가운데 핏발 선 노란 눈, 표지를 뚫고 사방으로 튀어나온 단검들, 늘어진 책갈피. 단검이 번갈아 찌르고 눈이 굴러간다
+  // 칼날 마도서 — 금장식이 박힌 짙은 초록 가죽 마도서, 표지 한가운데 핏발 선 노란 눈, 표지를 뚫고 사방으로 튀어나온 단검들, 늘어진 책갈피. 단검이 번갈아 찌르고 눈이 굴러간다
   book_of_stabbing: C([
     // bookmark ribbons
     st('M30 55 Q29 59 31 62', '#a8242a', 1.6), st('M34 55 Q36 58 35 62', '#d0a030', 1.4),
@@ -1161,7 +1161,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     st('M6.5 40 L6.5 52 M9.5 39 L9.5 52 M12 38 L12 52 M14.5 39 L14.5 52 M17.5 40 L17.5 52', '#d4af37', 0.8),
   ].join('')),
 
-  // 약탈자 — 빨간 복면과 갈색 두건, 금화가 비어져 나온 큰 자루를 멘 채 단검을 거꾸로 쥔 자세. 눈이 이리저리 굴러가고 자루에서 금화가 떨어진다
+  // 소매치기 — 빨간 복면과 갈색 두건, 금화가 비어져 나온 큰 자루를 멘 채 단검을 거꾸로 쥔 자세. 눈이 이리저리 굴러가고 자루에서 금화가 떨어진다
   looter: C([
     // loot sack over shoulder (back)
     ci(48, 22, 12, '#9a7a44'), ci(46, 20, 10, '#b8965a'),
@@ -1251,7 +1251,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
     ], 2000),
   ].join('')),
 
-  // 백부장 — 가로로 솟은 빨간 볏 투구, 볼가리개 사이 굳은 얼굴, 독수리 문양 큰 방패와 단검, 띠 갑옷과 붉은 망토. 볏과 망토가 바람에 흔들리고 검이 번쩍인다
+  // 군단 방패병 — 가로로 솟은 빨간 볏 투구, 볼가리개 사이 굳은 얼굴, 독수리 문양 큰 방패와 단검, 띠 갑옷과 붉은 망토. 볏과 망토가 바람에 흔들리고 검이 번쩍인다
   centurion: C([
     // cape (flutters)
     F([
@@ -1446,7 +1446,7 @@ export const ENEMY_ART_DATA: Record<string, string> = {
 
   // ── Ch2 Elite ──
 
-  // 꿈틀거리는 덩어리 — 울퉁불퉁한 살덩이에 크기가 제각각인 노란 눈 여섯, 뼈 가시, 이빨 난 아가리, 사방으로 뻗은 촉수. 촉수가 꿈틀대고 눈이 번갈아 깜빡인다
+  // 들끓는 살덩이 — 울퉁불퉁한 살덩이에 크기가 제각각인 노란 눈 여섯, 뼈 가시, 이빨 난 아가리, 사방으로 뻗은 촉수. 촉수가 꿈틀대고 눈이 번갈아 깜빡인다
   writhing_mass: C([
     // 촉수가 꿈틀댄다
     F([

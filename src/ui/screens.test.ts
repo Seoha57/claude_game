@@ -306,13 +306,13 @@ describe('유물 시너지가 고르는 순간에 보인다', () => {
   it('짝 힌트: 받침에 따라 와·과, 영어는 어순을 바꾼다', async () => {
     const { synergyHintEl } = await import('./synergy-hint');
     const i18n = await import('../i18n');
-    // 바즈라(받침 없음) → 와, 닻(받침) → 과
-    expect(synergyHintEl('fury_banner', [])!.textContent).toContain('바즈라와 시너지');
-    expect(synergyHintEl('dragon_scale', [])!.textContent).toContain('닻과 시너지');
+    // 무쇠 팔찌(받침 없음) → 와, 방벽 말뚝(받침) → 과
+    expect(synergyHintEl('fury_banner', [])!.textContent).toContain('무쇠 팔찌와 시너지');
+    expect(synergyHintEl('dragon_scale', [])!.textContent).toContain('방벽 말뚝과 시너지');
     expect(synergyHintEl('fury_banner', ['vajra'])!.textContent).toContain('시너지 완성');
     i18n.setLang('en');
     try {
-      expect(synergyHintEl('fury_banner', [])!.textContent).toContain('Synergy with Vajra');
+      expect(synergyHintEl('fury_banner', [])!.textContent).toContain('Synergy with Iron Bracer');
     } finally {
       i18n.setLang('ko');
     }

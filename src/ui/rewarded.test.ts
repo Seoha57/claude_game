@@ -42,7 +42,7 @@ describe('한 번 더 버티기', () => {
     expect(ad.shown).toBe(1);
     expect(run.endless!.revived).toBe(true);
     expect(run.endless!.wave).toBe(7);
-    // 절반에서 다시 시작한다(전투 시작 유물이 조금 더 채울 수 있다 — 피의 약병 등)
+    // 절반에서 다시 시작한다(전투 시작 유물이 조금 더 채울 수 있다 — 작은 생명수 등)
     expect(run.player.hp).toBeGreaterThanOrEqual(Math.ceil(run.player.maxHp / 2));
     expect(run.player.hp).toBeLessThan(run.player.maxHp);
     expect(getScreen()).toBe('combat');

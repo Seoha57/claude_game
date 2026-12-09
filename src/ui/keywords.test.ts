@@ -21,7 +21,7 @@ describe('색 낱말의 뜻', () => {
 
   it('영어 설명도 찾고, 뜻에 한글이 없다', () => {
     setLang('en');
-    const all = 'Vulnerable Weak Poison Burn Freeze Frail Strength Dexterity Regen Thorns Ritual Metallicize Exhaust Innate Retain Ethereal Bulwark';
+    const all = 'Vulnerable Weak Poison Burn Freeze Frail Strength Dexterity Regen Thorns Ritual Plating Exhaust Innate Retain Ethereal Bulwark';
     const terms = keywordsIn(all);
     expect(terms).toHaveLength(17);
     for (const k of terms) expect(k.meaning, k.name).not.toMatch(/[가-힣]/);

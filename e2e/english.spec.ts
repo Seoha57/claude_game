@@ -20,7 +20,7 @@ test('영어 모드에서 카드·유물이 영어로 보인다', async ({ page 
 
   // 유물 이름 (2026-12-03부터 지도 머리는 "Relics N" 버튼 → 목록 팝업)
   await page.locator('.relic-summary-btn').click();
-  await expect(page.locator('.relic-list-overlay').getByText('Burning Blood', { exact: true })).toBeVisible();
+  await expect(page.locator('.relic-list-overlay').getByText('Warrior’s Bandage', { exact: true })).toBeVisible();
   await expect(page.locator('.relic-list-overlay').getByText('Retribution Mail', { exact: true })).toBeVisible();
   await page.locator('.relic-list-overlay .rl-close').click();
 

@@ -561,12 +561,12 @@ export function playCard(
     log(() => `${t('일심')} → ${t('힘')} +1`);
   }
 
-  // 공격 카드 사용 시 attackCount 증가 (per-card, 검혼/펜촉/탄창 데미지 공용)
+  // 공격 카드 사용 시 attackCount 증가 (per-card, 검혼/열 번째 매듭/탄창 데미지 공용)
   if (def.type === 'attack') {
     state.flags.attackCount = (state.flags.attackCount ?? 0) + 1;
     const ac = state.flags.attackCount;
     if (run?.player.relics.includes('gwihon_charm') && ac % 5 === 0) log(() => t('검혼 발동!'));
-    if (run?.player.relics.includes('pen_nib') && ac % 10 === 0) log(() => `${t('펜촉')} → ${t('데미지 2배!')}`);
+    if (run?.player.relics.includes('pen_nib') && ac % 10 === 0) log(() => `${t('열 번째 매듭')} → ${t('데미지 2배!')}`);
     // 사슬 고리: 이번 턴 세 번째 공격 카드에 방어도 +6
     state.flags.attacksThisTurn = (state.flags.attacksThisTurn ?? 0) + 1;
     if (run?.player.relics.includes('chain_link') && state.flags.attacksThisTurn === 3) {
@@ -684,7 +684,7 @@ export function modifyAttackAmount(state: CombatState, base: number, attackCount
   if (run.player.relics.includes('gwihon_charm') && ac % 5 === 0) {
     amount += 6;
   }
-  // 펜촉: 10번째 공격마다 2배 (검혼/탄창 보너스도 같이 2배가 됨)
+  // 열 번째 매듭: 10번째 공격마다 2배 (검혼/탄창 보너스도 같이 2배가 됨)
   if (run.player.relics.includes('pen_nib') && ac % 10 === 0) {
     amount *= 2;
   }

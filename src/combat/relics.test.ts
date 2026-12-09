@@ -15,7 +15,7 @@ function fight(cls: Parameters<typeof startNewRun>[2], enemies = ['jaw_worm']): 
 }
 
 describe('매 턴 회복 유물', () => {
-  it('불타는 피(검사)는 턴마다 2 회복한다', () => {
+  it('전사의 붕대(검사)는 턴마다 2 회복한다', () => {
     const s = fight('swordmaster');
     s.player.hp = s.player.maxHp - 10;
     const before = s.player.hp;
@@ -105,7 +105,7 @@ describe('혈술의 핵 (혈술사 시그니처)', () => {
   });
 });
 
-describe('구슬 주머니 (총잡이 시작 유물)', () => {
+describe('모래 주머니 (총잡이 시작 유물)', () => {
   it('매 턴 적에게 취약을 걸어 끊기지 않게 한다', () => {
     const s = fight('gunner');
     expect(getStatus(s.enemies[0].statuses, 'vulnerable')).toBeGreaterThan(0);
@@ -177,7 +177,7 @@ describe('새 유물 (2026-11-10)', () => {
     s.player.hp = s.player.maxHp - 10;
     const before = s.player.hp;
     beginPlayerTurn(s);
-    expect(s.player.hp - before, '불타는 피 2 + 영원한 불꽃 2').toBe(4);
+    expect(s.player.hp - before, '전사의 붕대 2 + 영원한 불꽃 2').toBe(4);
   });
 
   it('전투 나팔은 공격 5장마다 힘 +1', () => {
@@ -538,7 +538,7 @@ describe('새 시너지·이벤트 (2026-11-30)', () => {
     localStorage.setItem('dod_stats', JSON.stringify({ version: 1, totalRuns: 3, totalWins: 3, totalTrueWins: 0, totalLosses: 0, perCharacter: {} }));
     startNewRun(1, 0, 'swordmaster');
     const run = getRun();
-    run.player.relics.push('vajra'); // 짝: 격노의 깃발. 검사의 불타는 피도 뼈에 붙은 고기와 짝이다.
+    run.player.relics.push('vajra'); // 짝: 격노의 깃발. 검사의 전사의 붕대도 말린 육포와 짝이다.
     const before = getActiveSynergies(run.player.relics).length;
     const gains = applyEventEffects(run, [{ kind: 'add_synergy_relic' }]);
     expect(['fury_banner', 'meat_on_the_bone']).toContain(gains.relicId);

@@ -45,7 +45,7 @@ export const RELICS_B_ART: Record<string, string> = {
     p('M37 9 L24 33 L28 33 L39 9Z', '#fffbd0'),
   ].join('')),
 
-  // 챔피언 벨트 — 큰 금 버클, 붉은 띠
+  // 투기장 허리띠 — 큰 금 버클, 붉은 띠
   champion_belt: C([
     o('M2 22 L16 21 L16 43 L2 42Z', '#a01c22', 3), o('M62 22 L48 21 L48 43 L62 42Z', '#a01c22', 3),
     rc(2, 37, 14, 4, '#6a1014'), rc(48, 37, 14, 4, '#6a1014'),

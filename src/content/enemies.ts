@@ -14,7 +14,7 @@ import { logLine } from '../combat/log';
  * 하나로 승패가 결정되는 절벽이었다.
  *
  * 가시 3 유지 + 각성 +2로 두면 같은 조건에서 36%. 챕터 1 다른 보스들
- * (헥사고스트 26%, 광폭한 도살자 75%) 사이에 들어온다.
+ * (여섯 촛불 망령 26%, 광폭한 도살자 75%) 사이에 들어온다.
  */
 export const GOLEM_THORNS_CAP = 3;
 
@@ -43,13 +43,13 @@ function hitPlayer(state: CombatState, self: Enemy): void {
 /** 화약 고블린 폭발 데미지 (도화선 3턴 뒤) */
 // 시계탑 파수꾼 (10주차 챕터 2 보스). 종소리 = BASE + STEP × 턴(3턴 16, 6턴 22 …), 울릴 때마다 힘 +BELL_STR.
 // 런 전체 사망 수로 같은 챕터 보스들에 맞췄다 (killer-sim 11직업 × 500판, A0, 시드 9600000 — 카르낙 141·거울 여왕 126·
-// 시로코 57·수집가 16, 평균 85):
+// 시로코 57·수장고 군주 16, 평균 85):
 //   처음(HP 236, 손 16, 힘 없음) 4 (1000판에서도 4) — 종 데미지만 턴 따라 늘고 힘이 없어 오래 끌수록 오히려 약했다
 //   종마다 힘 2·절반 힘 3 → 10 · 3/4, HP 250 → 26 · 4/4, HP 260, 손 18 → 55
 //   5/5, HP 275, 손 18 → 91 ← 채택 · 4/6, HP 285, 손 20 → 103 · 6/6, HP 270 → 126
 // 톱니 걸림(한 턴 카드 4장이면 그 턴 종 절반·힘 없음)을 넣고 다시 (같은 시드, 동료 평균 85): 걸림 없이 93 → 4장 48 · 5장 73 ·
 //   4장+HP 300 60 · 4장+힘 6, HP 290 74 · 4장+힘 7, HP 290 93 ← 채택. 봇은 걸림을 노리지 않고 낼 수 있는 만큼 낸다.
-//   처음 보는 시드 10200000(1000판): A0 99 (거울 여왕 237·카르낙 218·시로코 130·수집가 42), A5 173 (평균 245) — 시로코와 수집가 사이.
+//   처음 보는 시드 10200000(1000판): A0 99 (거울 여왕 237·카르낙 218·시로코 130·수장고 군주 42), A5 173 (평균 245) — 시로코와 수장고 군주 사이.
 const CLOCKWORK_HP: [number, number] = [290, 302];
 const CLOCKWORK_WIND_BLOCK = 20;
 const CLOCKWORK_HAND_HIT = 18;
@@ -100,7 +100,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Easy ──
   jaw_worm: {
     id: 'jaw_worm',
-    name: '턱벌레',
+    name: '바위턱 유충',
     hpRange: [40, 44],
     decideIntent(state, self, turn) {
       const low = self.hp < self.maxHp * 0.5;
@@ -129,7 +129,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   cultist: {
     id: 'cultist',
-    name: '광신자',
+    name: '검은 신도',
     hpRange: [48, 54],
     decideIntent(_state, _self, turn) {
       if (turn === 0) return { kind: 'buff', label: '의식 +3' };
@@ -148,7 +148,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Medium ──
   fungi_beast: {
     id: 'fungi_beast',
-    name: '버섯괴수',
+    name: '포자등 괴수',
     hpRange: [28, 34],
     decideIntent(_state, _self, turn) {
       const i = turn % 3;
@@ -165,7 +165,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Elite ──
   gremlin_nob: {
     id: 'gremlin_nob',
-    name: '그렘린 두목',
+    name: '임프 두목',
     hpRange: [82, 86],
     decideIntent(_state, _self, turn) {
       if (turn === 0) return { kind: 'buff', label: '격노: 힘 +2' };
@@ -184,7 +184,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Mid-act tougher ──
   sentinel: {
     id: 'sentinel',
-    name: '파수병',
+    name: '감시 석상',
     hpRange: [38, 42],
     decideIntent(state, self) {
       const low = self.hp < self.maxHp * 0.5;
@@ -210,7 +210,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Boss ──
   hexaghost: {
     id: 'hexaghost',
-    name: '헥사고스트',
+    name: '여섯 촛불 망령',
     hpRange: [200, 212],
     isBoss: true,
     onHalfHp(_state, self) {
@@ -312,7 +312,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Chapter 2 enemies ──
   blue_slaver: {
     id: 'blue_slaver',
-    name: '청 노예상',
+    name: '푸른 포획꾼',
     hpRange: [46, 52],
     decideIntent(state, self) {
       const low = self.hp < self.maxHp * 0.4;
@@ -333,7 +333,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   red_slaver: {
     id: 'red_slaver',
-    name: '홍 노예상',
+    name: '붉은 포획꾼',
     hpRange: [46, 52],
     decideIntent(state, self) {
       const low = self.hp < self.maxHp * 0.4;
@@ -355,7 +355,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   shield_gremlin: {
     id: 'shield_gremlin',
-    name: '방패 그렘린',
+    name: '방패 임프',
     hpRange: [42, 48],
     decideIntent(_state, _self, turn) {
       const i = turn % 3;
@@ -372,7 +372,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Chapter 2 elites ──
   taskmaster: {
     id: 'taskmaster',
-    name: '태스크마스터',
+    name: '채찍 감독관',
     hpRange: [68, 76],
     decideIntent(_state, _self, turn) {
       if (turn % 3 === 0) return { kind: 'debuff', label: '중독 +6' };
@@ -387,7 +387,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   book_of_stabbing: {
     id: 'book_of_stabbing',
-    name: '스타빙의 서',
+    name: '칼날 마도서',
     hpRange: [66, 72],
     decideIntent(_state, _self, turn) {
       const hits = 2 + Math.min(turn, 4);
@@ -406,7 +406,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Chapter 3 normal ──
   looter: {
     id: 'looter',
-    name: '약탈자',
+    name: '소매치기',
     hpRange: [44, 48],
     decideIntent(_state, _self, turn) {
       const i = turn % 4;
@@ -442,7 +442,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   centurion: {
     id: 'centurion',
-    name: '백부장',
+    name: '군단 방패병',
     hpRange: [76, 82],
     decideIntent(state, self) {
       const low = self.hp < self.maxHp * 0.4;
@@ -467,7 +467,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Chapter 3 elite ──
   writhing_mass: {
     id: 'writhing_mass',
-    name: '꿈틀거리는 덩어리',
+    name: '들끓는 살덩이',
     hpRange: [160, 168],
     decideIntent(_state, _self, turn) {
       if (turn === 0) return { kind: 'buff', label: '가시 +5' };
@@ -489,7 +489,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Chapter 2 boss ──
   the_collector: {
     id: 'the_collector',
-    name: '수집가',
+    name: '수장고 군주',
     hpRange: [250, 265],
     isBoss: true,
     onHalfHp(state, self) {
@@ -820,7 +820,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   },
   frenzy_gremlin: {
     id: 'frenzy_gremlin',
-    name: '광폭 그렘린',
+    name: '광폭 임프',
     hpRange: [62, 70],
     decideIntent(_state, _self, turn) {
       if (turn === 0) return { kind: 'buff', label: '분노: 힘 +2' };
@@ -1612,7 +1612,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   },
   // 챕터 2 엘리트: 금속화로 시작해 매 턴 방어도가 쌓인다. 빨리 깎아야 한다.
   // 처음 값(HP 108~116, 금속화 4, 16·10)은 A10 3000판에서 1번 죽였다 — 같은 챕터
-  // 엘리트(태스크마스터 46, 스타빙의 서 43)에 한참 못 미쳐 올렸다.
+  // 엘리트(채찍 감독관 46, 칼날 마도서 43)에 한참 못 미쳐 올렸다.
   iron_warden: {
     id: 'iron_warden',
     name: '강철 간수',
@@ -1635,12 +1635,12 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // 챕터 2 보스: 가시와 방어로 버티다가, 반피에 거울이 깨지면 디버프를 털고 힘을 얻는다.
   // 1:1로 잰 값 (챕터 2쯤 덱 = 시작 덱 + 카드 8장·최대 HP +15, 10직업 × 200판):
   //               A0 승률  A10 승률
-  //   수집가        67.4%    23.2%
+  //   수장고 군주        67.4%    23.2%
   //   시로코        27.1%     5.5%
   //   거울 여왕     13.5%     1.1%   ← 카르낙(11.5 / 1.5%)과 같은 어려운 쪽
   //   카르낙        11.5%     1.5%
-  // 같은 방법으로 강철 간수(올린 뒤) 98.9 / 91.3% — 태스크마스터(100 / 100)와
-  // 스타빙의 서(94.2 / 47.3) 사이.
+  // 같은 방법으로 강철 간수(올린 뒤) 98.9 / 91.3% — 채찍 감독관(100 / 100)와
+  // 칼날 마도서(94.2 / 47.3) 사이.
   mirror_queen: {
     id: 'mirror_queen',
     name: '거울 여왕',
@@ -1700,12 +1700,12 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── 2026-11-30 추가 보스: 챕터마다 4종이 되게. 거울 여왕 일로 가시는 뺐다 ──
   // 같은 챕터 보스와 1:1로 맞췄다 (10직업 × 150판, 챕터에 맞춘 덱·HP, A0 / A10 승률).
   // 처음 값은 셋 다 한참 쉬웠다 (고블린 왕 86.7%, 나머지는 동료 보스의 3~10배).
-  //   챕터 1 (+카드 4·HP 5)    헥사고스트 29.9/4.2  도살자 58.7/19.7  골렘 51.9/18.9
+  //   챕터 1 (+카드 4·HP 5)    여섯 촛불 망령 29.9/4.2  도살자 58.7/19.7  골렘 51.9/18.9
   //                           고블린 왕 — 아래처럼 런 전체로 다시 맞췄다
   //   고블린 왕은 처음에 도살자(58.7)에 맞췄더니 본편 A0 평균이 51.9 → 54.3%로 올랐다.
   //   새 보스는 보스 뽑기의 1/4을 차지하므로 한 보스가 아니라 챕터 평균에 맞춰야 한다.
   //   1:1에서 챕터 평균(46.8%)에 맞춰도 53.8%여서, 런 전체 사망 수로 맞췄다
-  //   (3000판, A0): 헥사고스트 158 · 도살자 49 · 골렘 127 (평균 111) → 고블린 왕 108.
+  //   (3000판, A0): 여섯 촛불 망령 158 · 도살자 49 · 골렘 127 (평균 111) → 고블린 왕 108.
   //   1:1 덱(시작 덱 + 4장)이 실제 런의 챕터 1 덱과 달라서 1:1만으로는 모자랐다.
   //   챕터 3 (+카드 30·HP 60)  공허의 심장 11.5/3.1  사도 10.5/2.0  군주 7.8/3.3
   //                           역병 의사 11.7/1.5 (그때 HP 340~355)
