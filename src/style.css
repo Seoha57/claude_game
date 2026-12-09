@@ -4908,6 +4908,15 @@ button.relic-summary-btn {
 .feedback-btns button { flex: 1; min-width: 120px; }
 .feedback-send { background: var(--accent); color: #1a1416; font-weight: bold; }
 .feedback-msg { font-size: 12px; color: var(--good); min-height: 1em; }
+.feedback-msg.bad { color: var(--bad); }
+.admin-fb-msg { white-space: pre-wrap; word-break: break-word; font-size: 13px; margin: 4px 0; }
+.feedback-send:disabled { opacity: .6; }
+.feedback-alt { display: flex; gap: 8px; justify-content: center; }
+.feedback-alt button { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 12px; padding: 6px 10px; }
+.feedback-done { text-align: center; align-items: center; margin: auto 0; }
+.feedback-done h2 { margin: 0; color: var(--accent); font-size: 20px; }
+.feedback-done-icon { font-size: 40px; line-height: 1; margin-top: 8px; }
+.feedback-done .feedback-ok { min-width: 140px; margin-top: 4px; }
 .feedback-msg:empty { display: none; }
 .feedback-addr { font-size: 11px; color: var(--muted); text-align: center; }
 .settings-feedback-btn { margin-top: 6px; width: 100%; }

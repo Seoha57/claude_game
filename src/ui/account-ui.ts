@@ -9,9 +9,9 @@ import { t } from '../i18n';
 import { playSfx } from '../audio';
 import {
   cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount, checkNicknameAvailable,
-  isAdminAccount, adminListNicknames, adminResetNickname, adminListErrors,
+  isAdminAccount, adminListNicknames, adminResetNickname, adminListErrors, adminListFeedback,
 } from '../account';
-import type { NicknameError, AdminProfile, AdminErrorDay } from '../account';
+import type { NicknameError, AdminProfile, AdminErrorDay, AdminFeedback } from '../account';
 import type { Screen } from '../types';
 
 let returnTo: Screen = 'title';
@@ -320,7 +320,7 @@ export function renderAccount(): HTMLElement {
     wrapper.appendChild(box);
   }
 
-  if (isAdminAccount(acc)) { wrapper.appendChild(adminPanel()); wrapper.appendChild(adminErrorPanel()); }
+  if (isAdminAccount(acc)) { wrapper.appendChild(adminFeedbackPanel()); wrapper.appendChild(adminPanel()); wrapper.appendChild(adminErrorPanel()); }
 
   wrapper.appendChild(el('button', {
     class: 'account-link-btn danger',
@@ -336,6 +336,45 @@ export function renderAccount(): HTMLElement {
   // 닉네임을 정하기 전에는 돌아가지 않는다 — 정하거나 로그아웃한다 (2026-12-07 테스터: 게스트로 시작하고 닉네임 없이 넘어갔다)
   if (acc.nickname) wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
   return wrapper;
+}
+
+// 의견함 (관리자 계정에만, 2026-12-10) — 게임 안 "의견·버그 보내기"로 온 글(src/ui/feedback.ts), 최근 30일 새것부터
+let fbOpen = false;
+let fbItems: AdminFeedback[] | 'loading' | null = null;
+let fbMsg = '';
+const FB_DAYS = 30;
+
+function adminFeedbackPanel(): HTMLElement {
+  const box = el('div', { class: 'account-col account-admin' });
+  box.appendChild(el('button', {
+    class: 'account-btn',
+    onClick: () => {
+      fbOpen = !fbOpen; fbMsg = '';
+      if (!fbOpen) { rerender(); return; }
+      fbItems = 'loading'; rerender();
+      void adminListFeedback(FB_DAYS).then((r) => {
+        if (Array.isArray(r)) fbItems = r;
+        else { fbItems = null; fbMsg = r.error === 'forbidden' ? t('관리자 계정이 아닙니다.') : t('네트워크 오류 — 연결을 확인해 주세요.'); }
+        rerender();
+      });
+    },
+  }, fbOpen ? t('의견함 닫기') : t('의견함')));
+  if (!fbOpen) return box;
+  if (fbMsg) box.appendChild(el('div', { class: 'account-msg' }, fbMsg));
+  if (fbItems === 'loading') { box.appendChild(el('div', { class: 'account-note' }, t('잠시만요...'))); return box; }
+  if (!fbItems) return box;
+  box.appendChild(el('div', { class: 'account-note' },
+    t('최근 {d}일 · 의견 {n}개').replace('{d}', String(FB_DAYS)).replace('{n}', String(fbItems.length))));
+  if (!fbItems.length) { box.appendChild(el('div', { class: 'account-note' }, t('의견이 없습니다.'))); return box; }
+  for (const f of fbItems) {
+    const row = el('div', { class: 'admin-err-row admin-fb-row' },
+      el('div', { class: 'admin-err-meta' }, `${new Date(f.at).toLocaleString()} · ${f.lang}${f.native ? ' · app' : ''}${f.dev ? ' · DEV' : ''}`),
+      el('div', { class: 'admin-fb-msg' }, f.message),
+    );
+    if (f.info) row.appendChild(el('pre', {}, f.info));
+    box.appendChild(row);
+  }
+  return box;
 }
 
 // 오류 기록 칸 (관리자 계정에만, 2026-12-04) — 게임이 보낸 오류(src/error-report.ts)를 최근 7일치 묶어서

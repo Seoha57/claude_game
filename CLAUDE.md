@@ -50,7 +50,7 @@
 
 ## 의견·오류 기록
 
-- 제목 메뉴·설정의 "의견·버그 보내기"(src/ui/feedback.ts)는 메일 앱을 열어 ksh1994kr@gmail.com으로 버전·기기·화면·런·최근 오류를 채운다.
+- 제목 메뉴·설정의 "의견·버그 보내기"(src/ui/feedback.ts)는 글과 버전·기기·화면·런·최근 오류를 /api/feedback으로 바로 보내고 "전달되었습니다" 창을 띄운다(functions/_lib/feedback.ts, KV 글마다 키 `feedback:YYYY-MM-DD:…`, 90일, 계정·IP 없음, 서버 하루 300건). 읽기는 관리자 계정으로 계정 화면 → "의견함". 개발 서버에서 온 글도 DEV 표시로 받고, localhost·자동 점검에서는 보내지 않고 창만 띄운다. 답장을 원하는 사람용으로 "메일로 보내기"(ksh1994kr@gmail.com)·"내용 복사"가 아래에 남아 있다.
 - 잡히지 않은 오류는 src/error-report.ts가 /api/errors로 보내 날짜별로 묶어 둔다(functions/_lib/errors.ts, KV `errors:YYYY-MM-DD`, 30일). 계정·IP는 적지 않는다. 같은 오류는 기기마다 하루 한 번·하루 다섯 개, 서버는 하루 1000건까지. 모아 보기는 관리자 계정으로 계정 화면 → "오류 기록".
 - localhost·개발 서버·자동 점검(`navigator.webdriver`)에서는 보내지 않는다. 오류 기록에 새 칸을 넣으면 개인정보처리방침(public/privacy.html)과 play-store/README.md 데이터 보안 답도 고친다.
 

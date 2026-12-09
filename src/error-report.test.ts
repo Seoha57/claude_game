@@ -86,4 +86,42 @@ describe('의견 메일', () => {
     const { renderSettings } = await import('./ui/settings-ui');
     expect(renderSettings().querySelector('.settings-feedback-btn')).toBeTruthy();
   });
+
+  it('보내기 → 의견함으로 바로 보내고 "전달되었습니다" 창, 확인으로 닫는다 (2026-12-10)', async () => {
+    const { openFeedback, setFeedbackForceSend } = await import('./ui/feedback');
+    const calls: { url: string; body: any }[] = [];
+    const realFetch = globalThis.fetch;
+    let ok = false;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ ok }), { status: ok ? 200 : 503 });
+    }) as typeof fetch;
+    setFeedbackForceSend(true);
+    try {
+      openFeedback();
+      const ov = () => document.querySelector('.feedback-overlay');
+      const send = ov()!.querySelector('.feedback-send') as HTMLButtonElement;
+      send.click(); // 빈 글
+      expect(ov()!.querySelector('.feedback-msg')?.textContent).toContain('적어 주세요');
+      expect(calls).toHaveLength(0);
+      (ov()!.querySelector('textarea') as HTMLTextAreaElement).value = '보스에서 멈춰요';
+      send.click(); // 서버 실패 — 글은 남고 다시 보낼 수 있다
+      await new Promise((r) => setTimeout(r, 0));
+      expect(ov()!.querySelector('.feedback-msg')?.textContent).toContain('보내지 못했어요');
+      expect(send.disabled).toBe(false);
+      ok = true;
+      send.click();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(calls).toHaveLength(2);
+      expect(calls[1].url).toBe('/api/feedback');
+      expect(calls[1].body.message).toBe('보스에서 멈춰요');
+      expect(calls[1].body.info).toMatch(/버전/);
+      expect(ov()?.textContent).toContain('의견이 전달되었습니다');
+      (ov()!.querySelector('.feedback-ok') as HTMLButtonElement).click();
+      expect(ov()).toBeNull();
+    } finally {
+      setFeedbackForceSend(false);
+      globalThis.fetch = realFetch;
+    }
+  });
 });

@@ -187,6 +187,19 @@ export async function adminListErrors(days = 7): Promise<AdminErrorDay[] | { err
   }
 }
 
+export interface AdminFeedback { id: string; at: number; message: string; info: string; lang: string; native: boolean; dev: boolean }
+
+/** 의견함 (functions/api/admin/feedback.ts) — 새것부터 */
+export async function adminListFeedback(days = 30): Promise<AdminFeedback[] | { error: string }> {
+  try {
+    const res = await authedFetch(`/api/admin/feedback?days=${days}`);
+    const body = await res.json() as { items?: AdminFeedback[]; error?: string };
+    return res.ok && body.items ? body.items : { error: body.error ?? 'network' };
+  } catch {
+    return { error: 'network' };
+  }
+}
+
 export async function adminResetNickname(uid: string, block: boolean): Promise<{ nickname: string; renamed: number } | { error: string }> {
   try {
     const res = await authedFetch('/api/admin/nicknames', { method: 'POST', body: JSON.stringify({ uid, block }) });
