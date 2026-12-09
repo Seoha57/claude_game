@@ -10,16 +10,25 @@ const PLUSPLUS_ENERGY_BONUS = 1;
 const BLOCK_LIKE_STATUSES = new Set<string>(['on_exhaust_block', 'drone_shield']);
 const DAMAGE_LIKE_STATUSES = new Set<string>(['drone_basic', 'drone_heavy', 'drone_aoe']);
 
-export function applyPlusPlus(def: CardDef): CardDef {
+/**
+ * ++ 강화. 숫자를 일괄로 올리고, 올릴 숫자가 없는 카드(비율·배수·비용만 있는 카드)는
+ * 직업 파일의 ++ 표(override)로 정한다 — 안 그러면 ++가 +와 똑같다 (plusplus.test.ts가 본다).
+ */
+export function applyPlusPlus(def: CardDef, override?: Partial<CardDef>): CardDef {
   // 저주(사용 불가, cost -1)는 효과가 없어(턴 끝 약화 등은 저주 처리 쪽) 설명 숫자만 올라가 있었다
   if (def.cost < 0) return def;
-  const effects = def.effects.map(bumpEffect);
   const name = def.name.endsWith('++') ? def.name : def.name.endsWith('+') ? def.name + '+' : def.name + '++';
+  if (override) return { ...def, ...override, name };
+  const effects = def.effects.map(bumpEffect);
   return { ...def, effects, name, description: bumpNumbersForPlusPlus(def.description) };
 }
 
 function bumpEffect(e: Effect): Effect {
     if (e.kind === 'damage' || e.kind === 'damage_all') {
+      return { ...e, amount: e.amount + PLUSPLUS_DAMAGE_BONUS };
+    }
+    // 흡혈 데미지는 예전엔 안 올라 흡혈귀 5장이 ++에서 그대로였다 (2026-12-09)
+    if (e.kind === 'lifesteal' || e.kind === 'lifesteal_all') {
       return { ...e, amount: e.amount + PLUSPLUS_DAMAGE_BONUS };
     }
     if (e.kind === 'damage_dice' || e.kind === 'damage_all_dice') {
@@ -67,7 +76,7 @@ function bumpEffect(e: Effect): Effect {
 }
 
 function bumpNumbersForPlusPlus(desc: string): string {
-  const damageRe = /(\d+)( 데미지)/g;
+  const damageRe = /(\d+)( (?:흡혈 )?데미지)/g;
   const healRe = /(\d+)( 회복)/g;
   const blockRe = /(?<!턴 종료 시 )(방어도 \+)(\d+)(?!N)/g; // "방어도 +2N"(혈술의 핵)은 배율이라 빼고
   const metallicizeRe = /(턴 종료 시 방어도 \+)(\d+)/g; // 금속화 — 상태라 +1

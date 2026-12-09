@@ -499,13 +499,18 @@ const BLOOD_MAGE_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   v_blood_verdict:   { name: '피의 단죄+',     description: 'HP -4. 18 흡혈 데미지. 이번 턴 3번째 이후 카드면 +12 데미지.', effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'lifesteal', amount: 18 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 12 }] }] },
 };
 
+// ++ 표 — 피의 방벽은 배율(잃은 HP의 N배)이라 1만 올려도 50%가 뛰어서, ++는 비용을 0으로 (2026-12-09).
+const BLOOD_MAGE_PLUSPLUS_MAP: Record<string, Partial<CardDef>> = {
+  v_blood_shield: { cost: 0 },
+};
+
 export function bloodMageGetEffectiveDef(card: CardInstance): CardDef {
   const base = BLOOD_MAGE_CARD_DEFS[card.defId];
   if (!base) return { id: card.defId, name: '???', type: 'skill', rarity: 'common', cost: 0, target: 'none', description: '삭제된 카드', effects: [] };
   if (!card.upgraded) return base;
   const up = BLOOD_MAGE_UPGRADE_MAP[card.defId];
   const plusDef = up ? { ...base, ...up } : base;
-  if ((card.upgraded ?? 0) >= 2) return applyPlusPlus(plusDef);
+  if ((card.upgraded ?? 0) >= 2) return applyPlusPlus(plusDef, BLOOD_MAGE_PLUSPLUS_MAP[card.defId]);
   return plusDef;
 }
 

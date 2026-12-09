@@ -145,8 +145,9 @@ describe('방패기사 — 카드 정의', () => {
     expect(counter.description).toContain('9 데미지');
     expect(counter.effects[0]).toEqual({ kind: 'apply_self', status: 'counter_stance', amount: 9 });
     const wall = getEffectiveDef({ uid: 'c', defId: 'k_bulwark', upgraded: 2 });
-    expect(wall.description).toBe('견고 +25.');
-    expect(wall.effects[0]).toEqual({ kind: 'apply_self', status: 'bulwark', amount: 25 });
+    // 견고는 %라 그대로, 탑 방패와 합치면 이미 상한이라 ++는 방어도를 얹는다
+    expect(wall.description).toBe('견고 +25. 방어도 +6.');
+    expect(wall.effects).toEqual([{ kind: 'apply_self', status: 'bulwark', amount: 25 }, { kind: 'block', amount: 6 }]);
   });
 
   it('영어 모드에서 카드(강화 셋 다)·유물·상태 설명에 한글이 없다', () => {
