@@ -187,7 +187,7 @@ export const FIGHTER_CARD_DEFS: Record<string, CardDef> = {
   },
   f_snap_shot: {
     id: 'f_snap_shot',
-    name: '목 꺾기',
+    name: '목 풀기',
     type: 'skill',
     rarity: 'uncommon',
     cost: 0,
@@ -472,7 +472,7 @@ const FIGHTER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   f_focus:         { name: '집중 방어+',                     description: '방어도 +9. 무작위 카드 1장 소멸.',      effects: [{ kind: 'block', amount: 9 }, { kind: 'exhaust_random_hand' }] },
   f_needle_throw:  { name: '독 바르기+',                description: '7 데미지. 중독 +7.',                    effects: [{ kind: 'damage', amount: 7 }, { kind: 'apply_enemy', status: 'poison', amount: 7 }] },
   f_lion_roar:     { name: '파멸의 일격+',                   description: '15 데미지. 취약 +2. 약화 +2.',          effects: [{ kind: 'damage', amount: 15 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
-  f_snap_shot:     { name: '목 꺾기+',                  description: 'HP -2. 에너지 +3.',                     effects: [{ kind: 'lose_hp', amount: 2 }, { kind: 'energy', amount: 3 }] },
+  f_snap_shot:     { name: '목 풀기+',                  description: 'HP -2. 에너지 +3.',                     effects: [{ kind: 'lose_hp', amount: 2 }, { kind: 'energy', amount: 3 }] },
   f_slide_grab:    { name: '철벽 태세+',            description: '방어도 +13.',                           effects: [{ kind: 'block', amount: 13 }] },
   f_hadouken:      { name: '투기 각성+',                   description: '힘 +3.',                                effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }] },
   f_mount:         { name: '활력 순환+',                   description: '재생 +8.',                              effects: [{ kind: 'apply_self', status: 'regen', amount: 8 }] },

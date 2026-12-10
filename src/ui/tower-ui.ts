@@ -4,6 +4,7 @@ import { el } from './dom';
 import { CHARACTER_SVG, CHAR_NAMES, artEl, ic } from './art';
 import { RELIC_SVG } from './art-relics';
 import { relicDef } from '../content/relics';
+import { rarityTag } from './rarity';
 import { openDeckOverlay } from './deck-overlay';
 import { setScreen, hasSave, startTowerRun, makeCard } from '../state';
 import { towerEnemyHpMult, towerBossEncounter } from '../run/rules';
@@ -275,6 +276,7 @@ export function renderGrowthPanel(deckId: string, level: number, onDone: () => v
       const b = el('button', { class: 'growth-relic', onClick: () => take({ kind: 'relic', id }) });
       const def = relicDef(id);
       b.innerHTML = `<span class="tower-relic">${RELIC_SVG[id] ?? ic('gem')}</span> <b>${def.name}</b><span class="growth-relic-desc">${def.description}</span>`;
+      b.querySelector('b')?.after(rarityTag(def.rarity));
       rr.appendChild(b);
     }
     box.appendChild(rr); box.appendChild(back());

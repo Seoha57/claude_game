@@ -11,6 +11,8 @@ export interface NeowBlessing {
   title: string;
   emoji: string;
   description: string;
+  /** 주는 유물의 희귀도가 하나로 정해져 있으면 카드에 이름표로 보인다 */
+  relicRarity?: 'boss';
   tone: NeowTone;
   // Apply to player (which is mutated in-place). rng for randomized picks.
   apply: (player: Player, rng: () => number) => void;
@@ -98,6 +100,7 @@ export const NEOW_BLESSINGS: NeowBlessing[] = [
     get title() { return t('사악한 거래'); },
     emoji: '💀',
     get description() { return t('강력한 보스 유물 1개. (대가: 최대 HP -10)'); },
+    relicRarity: 'boss',
     tone: 'risky',
     apply: (p, rng) => {
       const owned = new Set(p.relics);

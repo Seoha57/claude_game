@@ -1417,6 +1417,7 @@ const EN: Record<string, string> = {
   '독 바르기': 'Coat in Venom',
   '파멸의 일격': 'Ruinous Blow',
   '목 꺾기': 'Neck Snap',
+  '목 풀기': 'Loosen Up',
   '철벽 태세': 'Fortress Stance',
   '투기 각성': 'Battle Aura',
   '활력 순환': 'Vital Flow',

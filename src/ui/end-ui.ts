@@ -6,6 +6,7 @@ import { recordRelics } from '../codex';
 import { enemyName } from '../content/enemies';
 import { relicDef } from '../content/relics';
 import { synergyHintEl, announceNewSynergies } from './synergy-hint';
+import { rarityTag } from './rarity';
 import { getEffectiveDef } from '../content/cards';
 import { isCurseLike } from './deck-overlay';
 import type { RunState } from '../types';
@@ -105,7 +106,7 @@ export function renderChapterClear(): HTMLElement {
         },
         (() => { const d = el('div', { class: 'brc-icon' }); d.innerHTML = RELIC_SVG[relic.id] ?? ic('gem'); return d; })(),
         el('div', { class: 'brc-body' },
-          el('div', { style: { fontWeight: 'bold', marginBottom: '8px' } }, relic.name),
+          el('div', { style: { fontWeight: 'bold', marginBottom: '8px' } }, relic.name, rarityTag(relic.rarity)),
           el('div', { style: { fontSize: '12px', color: 'var(--muted)', lineHeight: '1.5' } }, relic.description),
           ...(isOwned ? [] : [synergyHintEl(relic.id, run.player.relics)].filter((x): x is HTMLElement => !!x)),
           isOwned

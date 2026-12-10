@@ -1050,7 +1050,8 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     hpRange: [50, 58],
     decideIntent(_state, _self, turn) {
       const i = turn % 4;
-      if (i === 0) return { kind: 'attack_block', damage: 0, block: 8, label: '방어 8 + 가시 +2' };
+      // 공격 없이 방어도·가시만 — 예전엔 attack_block에 데미지 0이라 예고에 칼 아이콘과 0이 떴다 (2026-12-11)
+      if (i === 0) return { kind: 'block', block: 8, label: '방어 8 + 가시 +2' };
       if (i === 1) return attack(11, 1);
       if (i === 2) return { kind: 'block', block: 10, label: '방어 10' };
       return { kind: 'attack', damage: 7, hits: 1, label: '7 + 약화' };
