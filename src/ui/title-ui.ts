@@ -21,7 +21,7 @@ import { openFramePicker } from './frame-picker';
 import { ic } from './art';
 import { cardBackUrl } from './art-cardback';
 import { t, getLang } from '../i18n';
-import { TITLES, getSelectedTitle, setSelectedTitle, getEarnedCount } from '../titles';
+import { visibleTitles, getSelectedTitle, setSelectedTitle, getEarnedCount } from '../titles';
 import { playSfx } from '../audio';
 import { checkAttendance } from '../daily-attendance';
 import { openFeedback } from './feedback';
@@ -366,7 +366,7 @@ export function renderTitle(): HTMLElement {
       style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '6px' },
     });
     titleBox.appendChild(el('span', { style: { color: 'var(--muted)', fontSize: '12px' } },
-      `${t('칭호')} ${getEarnedCount()}/${TITLES.length}`));
+      `${t('칭호')} ${getEarnedCount()}/${visibleTitles().length}`));
     const titleSelect = document.createElement('select');
     titleSelect.className = 'frame-select';
     const noneOpt = document.createElement('option');
@@ -374,7 +374,7 @@ export function renderTitle(): HTMLElement {
     noneOpt.textContent = t('칭호 없음');
     noneOpt.selected = selectedTitle === null;
     titleSelect.appendChild(noneOpt);
-    for (const ti of TITLES) {
+    for (const ti of visibleTitles()) {
       const earned = ti.check();
       const opt = document.createElement('option');
       opt.value = ti.id;

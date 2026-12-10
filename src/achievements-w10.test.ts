@@ -29,12 +29,26 @@ describe('새 적·유물 업적', () => {
   it('그 적·유물이 나오기 전 주차에는 업적 화면·전체 수에서 빠진다', () => {
     const relicStage = RELEASES.findIndex((r) => r.relics?.includes('phoenix_ash'));
     const enemyStage = RELEASES.findIndex((r) => r.enemies?.includes('powder_goblin'));
+    const three = ['moon_hunter', 'defuse', 'phoenix_rise'];
     setReleaseOverride(relicStage - 1);
-    expect(releasedAchievements().length).toBe(ACHIEVEMENTS.length - 3);
+    expect(three.filter((id) => isAchievementReleased(id))).toEqual([]);
     setReleaseOverride(relicStage);
     expect(isAchievementReleased('phoenix_rise')).toBe(true);
     expect(isAchievementReleased('defuse')).toBe(false);
     setReleaseOverride(enemyStage);
+    expect(three.every((id) => isAchievementReleased(id))).toBe(true);
+    setReleaseOverride('all');
+    expect(releasedAchievements().length).toBe(ACHIEVEMENTS.length);
+  });
+
+  // 2026-12-11: 1주차에 안 나온 직업 클리어·"12 캐릭터 모두"·A10·시련의 탑 업적이 보였다
+  it('안 나온 직업·등반·모드에 묶인 업적은 그 주차 전에는 빠진다', () => {
+    setReleaseOverride(0);
+    const shown = new Set(releasedAchievements().map((a) => a.id));
+    expect(['sword_clear', 'fight_clear', 'priest_clear', 'asc5'].every((id) => shown.has(id))).toBe(true);
+    expect(['gun_clear', 'knight_clear', 'bard_clear', 'all_classes_win', 'all_classes_true', 'asc10', 'tower_1'].some((id) => shown.has(id))).toBe(false);
+    const last = RELEASES.length - 1;
+    setReleaseOverride(last);
     expect(releasedAchievements().length).toBe(ACHIEVEMENTS.length);
   });
 

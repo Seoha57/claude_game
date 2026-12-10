@@ -3,7 +3,8 @@ import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
 import { t } from './i18n';
 import { releasedSynergies } from './content/relics';
-import { releasedScheduledEnemies, isEnemyReleased, isRelicReleased } from './release';
+import { releasedScheduledEnemies, isEnemyReleased, isRelicReleased, isClassReleased, isModeReleased, releasedMaxAscension } from './release';
+import type { GameMode } from './mode-unlocks';
 
 export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight', 'bard'];
 
@@ -360,7 +361,17 @@ export function checkVictoryFoes(enemyIds: string[], opts: { goblinBlasts: numbe
 }
 
 /** 출시 일정으로 아직 할 수 없는 업적인가 — 업적 화면은 그 주차까지 숨긴다. */
-const SCHEDULED_ACHIEVEMENTS: Record<string, { enemy?: string; relic?: string }> = {
+/** 직업이 다 나왔나 — "모든 직업" 업적·칭호·프레임은 그때부터 보인다 (2026-12-11: 1주차에 "12 캐릭터"·안 나온 직업 칭호가 보였다) */
+export function allClassesReleased(): boolean { return ALL_CLASSES.every((c) => isClassReleased(c)); }
+
+const SCHEDULED_ACHIEVEMENTS: Record<string, { enemy?: string; relic?: string; cls?: CharacterClass; allClasses?: boolean; asc?: number; mode?: GameMode }> = {
+  all_classes_win: { allClasses: true }, all_classes_true: { allClasses: true },
+  sword_clear: { cls: 'swordmaster' }, gun_clear: { cls: 'gunner' }, fight_clear: { cls: 'fighter' }, mage_clear: { cls: 'magician' },
+  priest_clear: { cls: 'priest' }, thief_clear: { cls: 'thief' }, summoner_clear: { cls: 'summoner' }, engineer_clear: { cls: 'engineer' },
+  gambler_clear: { cls: 'gambler' }, blood_mage_clear: { cls: 'blood_mage' }, knight_clear: { cls: 'knight' }, bard_clear: { cls: 'bard' },
+  asc5: { asc: 5 }, asc10: { asc: 10 },
+  tower_1: { mode: 'tower' }, tower_5: { mode: 'tower' }, tower_10: { mode: 'tower' }, tower_20: { mode: 'tower' },
+  tower_grow: { mode: 'tower' }, tower_full: { mode: 'tower' },
   moon_hunter: { enemy: 'blood_moon_hunter' },
   defuse: { enemy: 'powder_goblin' },
   phoenix_rise: { relic: 'phoenix_ash' },
@@ -372,6 +383,10 @@ export function isAchievementReleased(id: string): boolean {
   if (!s) return true;
   if (s.enemy && !isEnemyReleased(s.enemy)) return false;
   if (s.relic && !isRelicReleased(s.relic)) return false;
+  if (s.cls && !isClassReleased(s.cls)) return false;
+  if (s.allClasses && !allClassesReleased()) return false;
+  if (s.asc !== undefined && releasedMaxAscension() < s.asc) return false;
+  if (s.mode && !isModeReleased(s.mode)) return false;
   return true;
 }
 

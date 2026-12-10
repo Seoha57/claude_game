@@ -5,11 +5,12 @@ import { rarityLabel, rarityTag } from './rarity';
 import { getRun, setScreen } from '../state';
 import type { EventEffect, EventChoice } from '../content/events';
 import { applyEventEffects, canPickEventChoice, eventFor, type EventGains } from '../run/rules';
-import { cardDef, getEffectiveDef } from '../content/cards';
+import { getEffectiveDef } from '../content/cards';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
 import { EVENT_SVG, ic } from './art';
+import { cardFace } from './card-face';
 
 // 이벤트 해결 상태를 모듈 레벨에 보존. 선택 도중 외부 render()
 // (예: 백그라운드 sync) 가 발생해도 선택지가 다시 떠서 효과가
@@ -125,21 +126,21 @@ export function renderEvent(): HTMLElement {
  */
 function renderGains(g: EventGains): HTMLElement | null {
   const rows: HTMLElement[] = [];
+  // 얻은 카드·강화된 카드는 카드 모양으로 (2026-12-11 — 이름과 설명 글만 줄줄이 나왔다)
+  const faces: HTMLElement[] = [];
   for (const u of g.upgraded) {
     const before = getEffectiveDef({ uid: '', defId: u.defId, upgraded: u.level - 1 });
     const after = getEffectiveDef({ uid: '', defId: u.defId, upgraded: u.level });
     const row = el('div', { class: 'event-gain upgrade' });
     row.innerHTML = `${ic('star')} `;
-    row.append(el('b', {}, `${before.name} → ${after.name}`), el('span', { class: 'eg-desc' }, after.description));
+    row.append(el('b', {}, `${before.name} → ${after.name}`));
     rows.push(row);
+    faces.push(cardFace({ uid: '', defId: u.defId, upgraded: u.level }));
   }
-  for (const id of g.cardIds) {
-    const def = cardDef(id);
-    const row = el('div', { class: 'event-gain card' });
-    row.innerHTML = `${ic('card')} `;
-    row.append(el('b', {}, def.name), el('span', { class: 'eg-desc' }, def.description));
-    rows.push(row);
-  }
+  // 얻은 카드는 글 줄 없이 카드만. 예전 줄은 class가 'event-gain card'라 .card(140×190) 모양을 입고
+  // 이름만 든 빈 카드 상자처럼 보였다.
+  for (const id of g.cardIds) faces.push(cardFace({ uid: '', defId: id }));
+  if (faces.length) rows.push(el('div', { class: 'event-gain-cards' }, ...faces));
   if (g.relicId) {
     const def = relicDef(g.relicId);
     const row = el('div', { class: 'event-gain relic' });

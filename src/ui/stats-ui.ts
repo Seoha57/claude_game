@@ -1,3 +1,4 @@
+import { isClassReleased } from '../release';
 import { el } from './dom';
 import { setScreen } from '../state';
 import { loadStats, resetStats } from '../stats';
@@ -23,7 +24,10 @@ const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   bard:        { name: '음유시인' },
 };
 
-const ALL_CLASSES = Object.keys(CHAR_INFO) as CharacterClass[];
+// 안 나온 직업은 빼다 — 해 본 기록이 있으면(개발 서버 등) 보여 준다 (2026-12-11)
+const ALL_CLASSES_RAW = Object.keys(CHAR_INFO) as CharacterClass[];
+const shownClasses = (stats: ReturnType<typeof loadStats>) =>
+  ALL_CLASSES_RAW.filter((c) => isClassReleased(c) || (stats.perCharacter[c]?.runs ?? 0) > 0);
 
 export function renderStats(): HTMLElement {
   const wrapper = el('div', { class: 'stats-screen' });
@@ -86,7 +90,7 @@ export function renderStats(): HTMLElement {
     // ── 6. Per character detail (collapsible) ──
     wrapper.appendChild(sectionTitle(t('캐릭터별 상세')));
     const charGrid = el('div', { class: 'stats-char-grid' });
-    for (const cls of ALL_CLASSES) {
+    for (const cls of shownClasses(stats)) {
       const cs = stats.perCharacter[cls];
       const info = CHAR_INFO[cls];
       const ended = cs.wins + cs.trueWins + cs.losses;
@@ -182,7 +186,7 @@ function renderTimeline(history: RunHistoryEntry[]): HTMLElement {
 function renderWinRateBars(stats: ReturnType<typeof loadStats>): HTMLElement {
   const container = el('div', { class: 'stats-bars' });
 
-  const sorted = ALL_CLASSES
+  const sorted = shownClasses(stats)
     .map((cls) => {
       const cs = stats.perCharacter[cls];
       const ended = cs.wins + cs.trueWins + cs.losses;

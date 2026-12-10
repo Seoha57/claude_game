@@ -5105,3 +5105,16 @@ button.relic-summary-btn {
 .exit-confirm-buttons { display: flex; gap: 10px; }
 .exit-confirm-buttons button { flex: 1; padding: 10px 0; }
 .exit-confirm-buttons .exit-quit { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+
+/* 고른 카드(공격 카드를 누르고 대상을 고르는 중)는 프레임과 상관없이 금색 테두리로 보인다 (2026-12-11).
+ * 프레임 규칙(.card.frame-* — 테두리 !important, 그림자)이 .card.selected보다 뒤에 있어서 화려한 프레임을 쓰면
+ * 카드가 20px 떠오르기만 하고 빛이 안 보였다 — "갑자기 튀어오른다"는 말을 들었다. */
+.hand-cards .card.selected {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent) !important;
+}
+
+/* 이벤트에서 얻은·강화된 카드 (src/ui/card-face.ts) — 누를 수 없으니 떠오르지 않는다 */
+.event-gain-cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+.card.card-face { cursor: default; }
+.card.card-face:hover { transform: none !important; box-shadow: none; }

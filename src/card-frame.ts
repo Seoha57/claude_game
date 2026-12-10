@@ -1,11 +1,11 @@
 import { t } from './i18n';
-import { releasedAchievements, ALL_CLASSES } from './achievements';
+import { releasedAchievements, ALL_CLASSES, allClassesReleased } from './achievements';
 import { loadStats } from './stats';
 import { getAllDailyResults } from './daily';
 import { getAttendance } from './daily-attendance';
 import { CARD_DEFS } from './content/cards';
 import { RELIC_LIST } from './content/relics';
-import { isRelicReleased, isCardReleased } from './release';
+import { isRelicReleased, isCardReleased, isModeReleased, releasedMaxAscension } from './release';
 
 const STORAGE_KEY = 'dod_card_frame';
 
@@ -19,6 +19,8 @@ export interface FrameDef {
   emoji: string;
   unlockLabel: string;
   check: () => boolean;
+  /** 아직 안 나온 모드·등반·직업에 묶인 프레임은 고르기 화면에서 뺀다 */
+  released?: () => boolean;
   /** 해금까지 [지금, 목표] — 프레임 고르기 화면에 "12/15"로 보인다. 둘 중 하나뿐인 조건은 없음. */
   progress?: () => [number, number];
 }
@@ -79,33 +81,38 @@ export const FRAMES: FrameDef[] = [
     check: () => achCount() >= N.diamondAch, progress: () => [achCount(), N.diamondAch] },
   { id: 'ruby', get name() { return t('루비'); }, emoji: '🔴', get unlockLabel() { return t('진엔딩 달성'); },
     check: () => (loadStats().totalTrueWins ?? 0) >= 1 },
-  { id: 'sapphire', get name() { return t('사파이어'); }, emoji: '🔵', get unlockLabel() { return tn('무한 웨이브 {n}', N.sapphireWave); },
+  { id: 'sapphire', released: () => isModeReleased('endless'), get name() { return t('사파이어'); }, emoji: '🔵', get unlockLabel() { return tn('무한 웨이브 {n}', N.sapphireWave); },
     check: () => readEndless() >= N.sapphireWave, progress: () => [readEndless(), N.sapphireWave] },
-  { id: 'dawn', get name() { return t('여명'); }, emoji: '🌅', get unlockLabel() { return tn('오늘의 도전 {n}번 클리어', N.dawnDaily); },
+  { id: 'dawn', released: () => isModeReleased('daily'), get name() { return t('여명'); }, emoji: '🌅', get unlockLabel() { return tn('오늘의 도전 {n}번 클리어', N.dawnDaily); },
     check: () => dailyClears() >= N.dawnDaily, progress: () => [dailyClears(), N.dawnDaily] },
-  { id: 'emerald', get name() { return t('에메랄드'); }, emoji: '🟢', get unlockLabel() { return tn('{n}직업 모두 클리어', ALL_CLASSES.length); },
+  { id: 'emerald', released: allClassesReleased, get name() { return t('에메랄드'); }, emoji: '🟢', get unlockLabel() { return tn('{n}직업 모두 클리어', ALL_CLASSES.length); },
     check: () => hasAch('all_classes_win'), progress: () => [classCount('perCharClear'), ALL_CLASSES.length] },
   { id: 'amethyst', get name() { return t('자수정'); }, emoji: '🟣', get unlockLabel() { return t('등반 A5 클리어'); },
     check: () => hasAch('asc5') },
   { id: 'obsidian', get name() { return t('흑요석'); }, emoji: '⚫', get unlockLabel() { return tn('업적 {n}개', N.obsidianAch); },
     check: () => achCount() >= N.obsidianAch, progress: () => [achCount(), N.obsidianAch] },
-  { id: 'crimson', get name() { return t('진홍'); }, emoji: '🩸', get unlockLabel() { return t('등반 A7 클리어'); },
+  { id: 'crimson', released: () => releasedMaxAscension() >= 7, get name() { return t('진홍'); }, emoji: '🩸', get unlockLabel() { return t('등반 A7 클리어'); },
     check: () => bestAsc() >= N.crimsonAsc },
-  { id: 'abyss', get name() { return t('심연'); }, emoji: '🐙', get unlockLabel() { return tn('무한 웨이브 {n}', N.abyssWave); },
+  { id: 'abyss', released: () => isModeReleased('endless'), get name() { return t('심연'); }, emoji: '🐙', get unlockLabel() { return tn('무한 웨이브 {n}', N.abyssWave); },
     check: () => readEndless() >= N.abyssWave, progress: () => [readEndless(), N.abyssWave] },
-  { id: 'spire', get name() { return t('첨탑'); }, emoji: '🗼', get unlockLabel() { return tn('시련의 탑 {n}단계', N.spireLevel); },
+  { id: 'spire', released: () => isModeReleased('tower'), get name() { return t('첨탑'); }, emoji: '🗼', get unlockLabel() { return tn('시련의 탑 {n}단계', N.spireLevel); },
     check: () => readTower() >= N.spireLevel, progress: () => [Math.min(readTower(), N.spireLevel), N.spireLevel] },
-  { id: 'zenith', get name() { return t('정점'); }, emoji: '🌅', get unlockLabel() { return tn('시련의 탑 {n}단계', N.zenithLevel); },
+  { id: 'zenith', released: () => isModeReleased('tower'), get name() { return t('정점'); }, emoji: '🌅', get unlockLabel() { return tn('시련의 탑 {n}단계', N.zenithLevel); },
     check: () => readTower() >= N.zenithLevel, progress: () => [Math.min(readTower(), N.zenithLevel), N.zenithLevel] },
-  { id: 'celestial', get name() { return t('천상'); }, emoji: '✨', get unlockLabel() { return t('등반 A10 클리어'); },
+  { id: 'celestial', released: () => releasedMaxAscension() >= 10, get name() { return t('천상'); }, emoji: '✨', get unlockLabel() { return t('등반 A10 클리어'); },
     check: () => hasAch('asc10') },
-  { id: 'crown', get name() { return t('왕관'); }, emoji: '👑', get unlockLabel() { return tn('{n}직업 모두 진엔딩', ALL_CLASSES.length); },
+  { id: 'crown', released: allClassesReleased, get name() { return t('왕관'); }, emoji: '👑', get unlockLabel() { return tn('{n}직업 모두 진엔딩', ALL_CLASSES.length); },
     check: () => hasAch('all_classes_true'), progress: () => [classCount('perCharTrue'), ALL_CLASSES.length] },
   { id: 'prism', get name() { return t('프리즘'); }, emoji: '🌈', get unlockLabel() { return t('카드·유물 도감 완성'); },
     check: () => { const [a, b] = codexFull(); return a >= b; }, progress: codexFull },
   { id: 'mythic', get name() { return t('신화'); }, emoji: '🪽', get unlockLabel() { return t('업적 모두 달성'); },
     check: () => achCount() >= releasedAchievements().length, progress: () => [Math.min(achCount(), releasedAchievements().length), releasedAchievements().length] },
 ];
+
+/** 지금 보여 줄 프레임 — 안 나온 모드·등반·직업에 묶인 것은 뺀다 */
+export function visibleFrames(): FrameDef[] {
+  return FRAMES.filter((f) => !f.released || f.released());
+}
 
 export function getCardFrame(): CardFrame {
   try {

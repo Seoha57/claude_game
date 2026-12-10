@@ -3,13 +3,14 @@
 // 2026-12-01: 프레임이 17개로 늘어 드롭다운으로는 고르기 힘들고, 어렵게 얻는 프레임은 뒷면 그림이
 // 다 다른데 글자로만 보였다. 뒷면을 격자로 보여 주고, 잠긴 프레임은 조건과 진행도(12/15)를 단다.
 import { el, isTouchOnly } from './dom';
-import { FRAMES, getCardFrame, setCardFrame, type CardFrame } from '../card-frame';
+import { visibleFrames, getCardFrame, setCardFrame, type CardFrame } from '../card-frame';
 import { cardBackUrl } from './art-cardback';
 import { t } from '../i18n';
 
 export function openFramePicker(onPick: (f: CardFrame) => void): void {
   const current = getCardFrame();
-  const unlockedCount = FRAMES.filter((f) => f.check()).length;
+  const frames = visibleFrames();
+  const unlockedCount = frames.filter((f) => f.check()).length;
   const close = () => { overlay.remove(); window.removeEventListener('keydown', onKey); };
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
 
@@ -19,14 +20,14 @@ export function openFramePicker(onPick: (f: CardFrame) => void): void {
   });
   const panel = el('div', { class: 'frame-picker' });
   const header = el('div', { class: 'frame-picker-header' });
-  header.appendChild(el('h2', {}, `${t('카드 프레임')} ${unlockedCount}/${FRAMES.length}`));
+  header.appendChild(el('h2', {}, `${t('카드 프레임')} ${unlockedCount}/${frames.length}`));
   header.appendChild(el('button', { class: 'frame-picker-close', onClick: close }, isTouchOnly() ? t('닫기') : `${t('닫기')} (Esc)`));
   panel.appendChild(header);
   panel.appendChild(el('div', { class: 'frame-picker-hint' },
     t('카드 프레임을 고르세요. 어렵게 얻는 프레임은 뒷면 그림, 카드 무늬, 드로우 효과가 다릅니다.')));
 
   const grid = el('div', { class: 'frame-picker-grid' });
-  for (const f of FRAMES) {
+  for (const f of frames) {
     const unlocked = f.check();
     const tile = el('button', {
       class: `frame-tile${unlocked ? '' : ' locked'}${f.id === current ? ' current' : ''}`,

@@ -1,7 +1,8 @@
 import { el } from './dom';
 import { setScreen } from '../state';
 import { releasedAchievements, ALL_CLASSES, getUnlockedSet, resetAchievements, reconcileAchievements, getCharClearStatus, getAchievementTitle, ACHIEVEMENT_TITLES } from '../achievements';
-import { TITLES, getSelectedTitle, getEarnedCount } from '../titles';
+import { isClassReleased } from '../release';
+import { visibleTitles, getSelectedTitle, getEarnedCount } from '../titles';
 import type { AchievementDef } from '../achievements';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, ACHIEVEMENT_SVG, TITLE_SVG, artEl, ic } from './art';
@@ -81,7 +82,7 @@ export function renderAchievements(): HTMLElement {
     }
     wrapper.appendChild(titleRow);
     wrapper.appendChild(el('div', { style: { color: 'var(--muted)', fontSize: '12px', textAlign: 'center' } },
-      `${t('칭호 수집')} ${getEarnedCount()} / ${TITLES.length} · ${t('제목 화면에서 변경')}`));
+      `${t('칭호 수집')} ${getEarnedCount()} / ${visibleTitles().length} · ${t('제목 화면에서 변경')}`));
     if (nextTitle) {
       const nextIdx = ACHIEVEMENT_TITLES.indexOf(nextTitle);
       const nextRow = el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' } });
@@ -102,14 +103,16 @@ export function renderAchievements(): HTMLElement {
       // 캐릭터 카테고리 위에 캐릭별 클리어/진엔딩 현황 칩
       if (cat === 'character') {
         const status = getCharClearStatus();
-        const clearCount = (Object.values(status.clear) as boolean[]).filter(Boolean).length;
-        const trueCount = (Object.values(status.trueClear) as boolean[]).filter(Boolean).length;
+        // 안 나온 직업은 칩도 숫자도 빼다 (2026-12-11)
+        const shown = ALL_CLASSES.filter((c) => isClassReleased(c));
+        const clearCount = shown.filter((c) => status.clear[c]).length;
+        const trueCount = shown.filter((c) => status.trueClear[c]).length;
         wrapper.appendChild(
           el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '6px' } },
-            `${t('클리어')} ${clearCount}/${ALL_CLASSES.length} · ${t('진엔딩')} ${trueCount}/${ALL_CLASSES.length}`),
+            `${t('클리어')} ${clearCount}/${shown.length} · ${t('진엔딩')} ${trueCount}/${shown.length}`),
         );
         const chips = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' } });
-        for (const c of Object.keys(CHAR_LABEL) as (keyof typeof CHAR_LABEL)[]) {
+        for (const c of shown) {
           const cleared = status.clear[c];
           const trueCleared = status.trueClear[c];
           const chip = el('div', {

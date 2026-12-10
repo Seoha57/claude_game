@@ -2,7 +2,8 @@
 // 획득 여부는 기존 기록(업적/도감/전적/등반)에서 파생하므로 저장은 "선택한 칭호" 하나뿐이다.
 
 import { t } from './i18n';
-import { totalEnemies, isUnlocked } from './achievements';
+import { totalEnemies, isUnlocked, allClassesReleased } from './achievements';
+import { isClassReleased, isModeReleased, releasedMaxAscension } from './release';
 import { getMastery } from './stats';
 import type { CharacterClass } from './types';
 
@@ -10,6 +11,8 @@ const STORAGE_KEY = 'dod_title';
 
 export interface TitleDef {
   id: string;
+  /** 아직 안 나온 직업·모드·등반에 묶인 칭호는 목록에서 뺀다 */
+  released?: () => boolean;
   name: string;
   emoji: string;
   condition: string;
@@ -77,6 +80,7 @@ const CLASS_TITLE_DEFS: TitleDef[] = CLASS_TITLES.map((c) => ({
   get name() { return c.name; },
   emoji: c.emoji,
   get condition() { return `${c.charName} ${t('숙련도')} Lv.3`; },
+  released: () => isClassReleased(c.cls),
   check: () => {
     try { return getMastery(c.cls).level >= 3; } catch { return false; }
   },
@@ -93,11 +97,11 @@ export const TITLES: TitleDef[] = [
     check: () => readCodex().enemies >= totalEnemies() || isUnlocked('enemies_all') },
   { id: 'collector',  get name() { return t('이거 다 내 거야'); },       emoji: '💎', get condition() { return t('카드·유물 93종'); },  check: () => { const c = readCodex(); return c.cards + c.relics >= 93; } },
   { id: 'ace',        get name() { return t('나보다 잘하는 놈 있나?'); },       emoji: '🥇', get condition() { return t('숙련도 Lv.5 달성'); }, check: () => masteryLevels().some((l) => l >= 5) },
-  { id: 'allrounder', get name() { return t('뭘 줘도 한다'); },  emoji: '🎭', get condition() { return t('전 캐릭터 Lv.3'); },  check: () => masteryLevels().every((l) => l >= 3) },
+  { id: 'allrounder', get name() { return t('뭘 줘도 한다'); },  emoji: '🎭', get condition() { return t('전 캐릭터 Lv.3'); },  released: allClassesReleased, check: () => masteryLevels().every((l) => l >= 3) },
   { id: 'truth',      get name() { return t('끝을 봤다'); }, emoji: '✨', get condition() { return t('진엔딩 달성'); },     check: () => readTrueWins() >= 1 },
   { id: 'climber',    get name() { return t('더 높이'); },       emoji: '🧗', get condition() { return t('등반 A5 해금'); },    check: () => readAscension() >= 5 },
-  { id: 'unbroken',   get name() { return t('아직 안 끝났어'); },         emoji: '🛡️', get condition() { return t('등반 A10 해금'); },   check: () => readAscension() >= 10 },
-  { id: 'endless',    get name() { return t('끝이 없잖아'); },    emoji: '♾️', get condition() { return t('무한 웨이브 20'); },  check: () => readEndlessBest() >= 20 },
+  { id: 'unbroken',   get name() { return t('아직 안 끝났어'); },         emoji: '🛡️', get condition() { return t('등반 A10 해금'); },   released: () => releasedMaxAscension() >= 10, check: () => readAscension() >= 10 },
+  { id: 'endless',    get name() { return t('끝이 없잖아'); },    emoji: '♾️', get condition() { return t('무한 웨이브 20'); },  released: () => isModeReleased('endless'), check: () => readEndlessBest() >= 20 },
   ...CLASS_TITLE_DEFS,
 ];
 
@@ -105,8 +109,13 @@ export function isTitleEarned(id: string): boolean {
   return TITLES.find((x) => x.id === id)?.check() ?? false;
 }
 
+/** 지금 보여 줄 칭호 — 안 나온 직업·모드·등반에 묶인 것은 뺀다 */
+export function visibleTitles(): TitleDef[] {
+  return TITLES.filter((x) => !x.released || x.released());
+}
+
 export function getEarnedCount(): number {
-  return TITLES.filter((x) => x.check()).length;
+  return visibleTitles().filter((x) => x.check()).length;
 }
 
 /** 장착한 칭호. 미선택이거나 아직 못 얻었으면 null. */
