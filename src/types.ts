@@ -90,6 +90,7 @@ export type Effect =
   // ── 방패기사: 지금 방어도를 데미지로 ──
   | { kind: 'damage_from_block'; percent: number; consume?: boolean } // 방어도의 N%만큼 공격. consume이면 방어도를 모두 잃는다
   | { kind: 'damage_all_from_block'; percent: number }                // 방어도의 N%만큼 모든 적 공격
+  | { kind: 'apply_self_from_block'; status: StatusKey; percent: number } // 방어도의 N%만큼 상태 (방패기사 요새화)
   | { kind: 'block_multiply'; factor: number }                        // 방어도 × factor
   // ── 음유시인 ──
   | { kind: 'melody_advance'; amount: number }                        // 선율을 N음 진행 (솔을 넘으면 화음)

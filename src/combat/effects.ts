@@ -393,6 +393,11 @@ export function applyEffect(
       applyEffect(state, { kind: 'damage_all', amount }, source, targetEnemy, log);
       return;
     }
+    case 'apply_self_from_block': {
+      const amount = Math.floor((player.block * effect.percent) / 100);
+      if (amount > 0) applyEffect(state, { kind: 'apply_self', status: effect.status, amount }, source, targetEnemy, log);
+      return;
+    }
     case 'block_multiply': {
       const gain = player.block * (effect.factor - 1);
       if (gain <= 0) return;

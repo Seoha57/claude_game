@@ -55,8 +55,10 @@ function blockDamageNow(card: CardInstance, state: CombatState): number | null {
   let dmg: number | null = null;
   for (const e of def.effects) {
     if (e.kind === 'block') block += e.amount;
-    if (e.kind === 'damage_from_block' || e.kind === 'damage_all_from_block') dmg = Math.floor((block * e.percent) / 100);
+    if (e.kind === 'damage_from_block' || e.kind === 'damage_all_from_block') dmg = (dmg ?? 0) + Math.floor((block * e.percent) / 100);
   }
+  // 무거운 휘두르기처럼 고정 데미지가 같이 있으면 그것까지 (방어도가 없어도 낼 만하다)
+  if (dmg !== null) for (const e of def.effects) if (e.kind === 'damage') dmg += e.amount;
   return dmg;
 }
 
@@ -94,6 +96,8 @@ function scoreCard(card: CardInstance, state: CombatState): number {
     if (consumes && incomingDamage(state) > 0) score -= 40;
   }
   if (def.effects.some((e) => e.kind === 'block_multiply')) score += state.player.block >= 10 ? 20 : -30;
+  // 요새화: 방어도를 쌓은 뒤에 (방어도 15면 금속화 3)
+  if (def.effects.some((e) => e.kind === 'apply_self_from_block')) score += state.player.block >= 15 ? 30 : -40;
   // 음유시인: 선율을 잇는 음을 먼저, 화음을 완성하는 음은 더 먼저 (사람은 도→미→솔 순서로 낸다).
   // 순서가 아닌 음은 선율을 끊지 않지만 이을 수 있었던 자리를 버리니 조금 미룬다.
   const melody = melodyOutcome(state, def.note);

@@ -29,10 +29,15 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
     description: '방어도 +8.',
     effects: [{ kind: 'block', amount: 8 }],
   },
+  // 2026-12-10 검사 카드와 겹치던 다섯 장을 바꿨다 (반격 베기·버티기·무거운 휘두르기·요새화·기사의 긍지).
+  // 전에는 십자 베기·월광 방어·강타·철벽의 검·검의 정수와 숫자만 다른 같은 카드였다. 방어도를 쌓아 두면 강해지는 쪽으로.
+  // 첫 안(반격 5+가시2·버티기 문턱 12·휘두르기 8+50%·요새화 1코 25%·긍지 방어 6+문턱 15)은 knight 2000판, 시드 8800000에서
+  //   A0 52.8→58.2%, A5 32.4→37.3%, A10 9.3→11.5% — 너무 셌다(1위). 문턱 20·요새화 2코 20%·휘두르기 6·긍지 방어 4로 낮췄다.
+  // 검증(처음 보는 시드 8900000, 바꾸기 전과 나란히): A0 53.7→53.6%, A5 31.1→30.7%, A10 9.7→8.9% (열두 직업 평균 54.4·33.4·9.9).
   k_counter_slash: {
     id: 'k_counter_slash', name: '반격 베기', type: 'attack', rarity: 'common', cost: 1, target: 'enemy',
-    description: '6 데미지. 방어도 +4.',
-    effects: [{ kind: 'damage', amount: 6 }, { kind: 'block', amount: 4 }],
+    description: '5 데미지. 가시 +2.',
+    effects: [{ kind: 'damage', amount: 5 }, { kind: 'apply_self', status: 'thorns', amount: 2 }],
   },
   k_rampart_slam: {
     id: 'k_rampart_slam', name: '성벽 찍기', type: 'attack', rarity: 'common', cost: 1, target: 'all_enemies',
@@ -41,8 +46,11 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
   },
   k_brace: {
     id: 'k_brace', name: '버티기', type: 'skill', rarity: 'common', cost: 1, target: 'self',
-    description: '방어도 +6. 1장 드로우.',
-    effects: [{ kind: 'block', amount: 6 }, { kind: 'draw', amount: 1 }],
+    description: '방어도 +5. 방어도가 20 이상이면 2장 드로우.',
+    effects: [
+      { kind: 'block', amount: 5 },
+      { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'draw', amount: 2 }] },
+    ],
   },
   k_pommel: {
     id: 'k_pommel', name: '자루 치기', type: 'attack', rarity: 'common', cost: 0, target: 'enemy',
@@ -74,8 +82,8 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
   },
   k_heavy_swing: {
     id: 'k_heavy_swing', name: '무거운 휘두르기', type: 'attack', rarity: 'common', cost: 2, target: 'enemy',
-    description: '15 데미지. 방어도 +6.',
-    effects: [{ kind: 'damage', amount: 15 }, { kind: 'block', amount: 6 }],
+    description: '방어도 +6. 6 데미지. 방어도의 50%만큼 데미지.',
+    effects: [{ kind: 'block', amount: 6 }, { kind: 'damage', amount: 6 }, { kind: 'damage_from_block', percent: 50 }],
   },
   k_parry: {
     id: 'k_parry', name: '받아넘기기', type: 'skill', rarity: 'common', cost: 0, target: 'self',
@@ -100,9 +108,10 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
     effects: [{ kind: 'apply_self', status: 'bulwark', amount: 25 }],
   },
   k_fortify: {
-    id: 'k_fortify', name: '요새화', type: 'power', rarity: 'uncommon', cost: 2, target: 'self',
-    description: '금속화 +3.',
-    effects: [{ kind: 'apply_self', status: 'metallicize', amount: 3 }],
+    id: 'k_fortify', name: '요새화', type: 'skill', rarity: 'uncommon', cost: 2, target: 'self',
+    description: '방어도의 20%만큼 금속화. 소멸.',
+    effects: [{ kind: 'apply_self_from_block', status: 'metallicize', percent: 20 }],
+    exhaust: true,
   },
   k_crushing_shield: {
     id: 'k_crushing_shield', name: '짓누르는 방패', type: 'attack', rarity: 'uncommon', cost: 2, target: 'enemy',
@@ -162,8 +171,11 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
   },
   k_iron_resolve: {
     id: 'k_iron_resolve', name: '기사의 긍지', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self',
-    description: '힘 +2.',
-    effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }],
+    description: '방어도 +4. 방어도가 20 이상이면 힘 +2.',
+    effects: [
+      { kind: 'block', amount: 4 },
+      { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'apply_self', status: 'strength', amount: 2 }] },
+    ],
   },
   // 11주차 (2026-12-09) — 방어도를 쌓아 두면(견고) 공짜가 된다. 짓누르는 방패·심판의 일격으로 다 쓸지, 들고 있을지.
   k_immovable: {
@@ -228,20 +240,20 @@ const KNIGHT_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   k_guard:           { name: '방패 들기+', description: '방어도 +8.', effects: [{ kind: 'block', amount: 8 }] },
   k_shield_bash:     { name: '방패 강타+', description: '방어도 +6. 방어도만큼 데미지.', effects: [{ kind: 'block', amount: 6 }, { kind: 'damage_from_block', percent: 100 }] },
   k_shield_wall:     { name: '방패벽+', description: '방어도 +11.', effects: [{ kind: 'block', amount: 11 }] },
-  k_counter_slash:   { name: '반격 베기+', description: '8 데미지. 방어도 +6.', effects: [{ kind: 'damage', amount: 8 }, { kind: 'block', amount: 6 }] },
+  k_counter_slash:   { name: '반격 베기+', description: '7 데미지. 가시 +3.', effects: [{ kind: 'damage', amount: 7 }, { kind: 'apply_self', status: 'thorns', amount: 3 }] },
   k_rampart_slam:    { name: '성벽 찍기+', description: '모든 적에게 방어도의 75%만큼 데미지.', effects: [{ kind: 'damage_all_from_block', percent: 75 }] },
-  k_brace:           { name: '버티기+', description: '방어도 +9. 1장 드로우.', effects: [{ kind: 'block', amount: 9 }, { kind: 'draw', amount: 1 }] },
+  k_brace:           { name: '버티기+', description: '방어도 +8. 방어도가 20 이상이면 2장 드로우.', effects: [{ kind: 'block', amount: 8 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'draw', amount: 2 }] }] },
   k_pommel:          { name: '자루 치기+', description: '6 데미지. 약화 +2.', effects: [{ kind: 'damage', amount: 6 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
   k_spiked_guard:    { name: '가시 방패+', description: '방어도 +7. 가시 +3.', effects: [{ kind: 'block', amount: 7 }, { kind: 'apply_self', status: 'thorns', amount: 3 }] },
   k_spear_thrust:    { name: '창 찌르기+', description: '12 데미지.', effects: [{ kind: 'damage', amount: 12 }] },
   k_shield_toss:     { name: '방패 던지기+', description: '방어도의 75%만큼 데미지. 취약 +2.', effects: [{ kind: 'damage_from_block', percent: 75 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }] },
   k_rally:           { name: '집결+', description: '방어도 +10. 직전이 공격이면 에너지 +1.', effects: [{ kind: 'block', amount: 10 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'energy', amount: 1 }] }] },
-  k_heavy_swing:     { name: '무거운 휘두르기+', description: '20 데미지. 방어도 +8.', effects: [{ kind: 'damage', amount: 20 }, { kind: 'block', amount: 8 }] },
+  k_heavy_swing:     { name: '무거운 휘두르기+', description: '방어도 +8. 9 데미지. 방어도의 50%만큼 데미지.', effects: [{ kind: 'block', amount: 8 }, { kind: 'damage', amount: 9 }, { kind: 'damage_from_block', percent: 50 }] },
   k_parry:           { name: '받아넘기기+', description: '방어도 +5. 1장 드로우.', effects: [{ kind: 'block', amount: 5 }, { kind: 'draw', amount: 1 }] },
   k_banner_cut:      { name: '깃발 베기+', description: '모든 적에게 7 데미지. 방어도 +5.', effects: [{ kind: 'damage_all', amount: 7 }, { kind: 'block', amount: 5 }] },
   k_entrench:        { name: '참호+', cost: 1 },
   k_bulwark:         { name: '굳건한 방벽+', cost: 0 },
-  k_fortify:         { name: '요새화+', description: '금속화 +4.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }] },
+  k_fortify:         { name: '요새화+', description: '방어도의 30%만큼 금속화. 소멸.', effects: [{ kind: 'apply_self_from_block', status: 'metallicize', percent: 30 }] },
   k_crushing_shield: { name: '짓누르는 방패+', cost: 1 },
   k_retaliate:       { name: '보복의 맹세+', description: '가시 +5.', effects: [{ kind: 'apply_self', status: 'thorns', amount: 5 }] },
   k_oath:            { name: '기사의 서약+', description: '민첩 +3.', effects: [{ kind: 'apply_self', status: 'dexterity', amount: 3 }] },
@@ -252,7 +264,7 @@ const KNIGHT_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   k_vengeful_blow:   { name: '앙갚음+', description: '10 데미지. 방어도가 15 이상이면 +10 데미지.', effects: [{ kind: 'damage', amount: 10 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 15 }, then: [{ kind: 'damage', amount: 10 }] }] },
   k_whirl_shield:    { name: '방패 회전+', cost: 1 },
   k_second_wind:     { name: '숨 고르기+', description: '방어도 +8. 2장 드로우.', effects: [{ kind: 'block', amount: 8 }, { kind: 'draw', amount: 2 }] },
-  k_iron_resolve:    { name: '기사의 긍지+', description: '힘 +3.', effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }] },
+  k_iron_resolve:    { name: '기사의 긍지+', description: '방어도 +7. 방어도가 20 이상이면 힘 +3.', effects: [{ kind: 'block', amount: 7 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'apply_self', status: 'strength', amount: 3 }] }] },
   k_radiant_aegis:   { name: '빛나는 방패+', description: '턴 종료 시 방어도의 45%만큼 모든 적에게 데미지.', effects: [{ kind: 'apply_self', status: 'radiant_shield', amount: 45 }] },
   k_counter_stance:  { name: '반격 태세+', description: '방어도를 얻는 카드를 낼 때마다 무작위 적에게 6 데미지.', effects: [{ kind: 'apply_self', status: 'counter_stance', amount: 6 }] },
   k_impenetrable:    { name: '난공불락+', description: '방어도 +40. 소멸.', effects: [{ kind: 'block', amount: 40 }] },
@@ -274,6 +286,11 @@ const KNIGHT_PLUSPLUS_MAP: Record<string, Partial<CardDef>> = {
   k_crushing_shield: { description: '방어도의 250%만큼 데미지. 방어도를 모두 잃는다.', effects: [{ kind: 'damage_from_block', percent: 250, consume: true }] },
   k_whirl_shield:    { description: '모든 적에게 방어도의 125%만큼 데미지.', effects: [{ kind: 'damage_all_from_block', percent: 125 }] },
   k_radiant_aegis:   { description: '턴 종료 시 방어도의 55%만큼 모든 적에게 데미지.', effects: [{ kind: 'apply_self', status: 'radiant_shield', amount: 55 }] },
+  k_fortify:         { description: '방어도의 40%만큼 금속화. 소멸.', effects: [{ kind: 'apply_self_from_block', status: 'metallicize', percent: 40 }] },
+  // 조건(방어도 N 이상)이 붙은 카드는 일괄 ++가 문턱 숫자까지 올릴 수 있어 직접 적는다.
+  k_brace:           { description: '방어도 +11. 방어도가 20 이상이면 2장 드로우.', effects: [{ kind: 'block', amount: 11 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'draw', amount: 2 }] }] },
+  k_iron_resolve:    { description: '방어도 +10. 방어도가 20 이상이면 힘 +4.', effects: [{ kind: 'block', amount: 10 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'apply_self', status: 'strength', amount: 4 }] }] },
+  k_heavy_swing:     { description: '방어도 +11. 12 데미지. 방어도의 50%만큼 데미지.', effects: [{ kind: 'block', amount: 11 }, { kind: 'damage', amount: 12 }, { kind: 'damage_from_block', percent: 50 }] },
   k_judgement:       { description: '방어도의 350%만큼 데미지. 방어도를 모두 잃는다.', effects: [{ kind: 'damage_from_block', percent: 350, consume: true }] },
 };
 
