@@ -100,6 +100,9 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  /* 창이 낮으면(데스크톱 웹) 가운데 맞춤이 넘친 위쪽을 잘라 스크롤로도 못 올라갔다 — 제목이 반쯤 잘렸다 (2026-12-11).
+     safe는 넘칠 때만 위에 붙인다. 모르는 브라우저는 이 줄을 버리고 위의 center를 쓴다. */
+  justify-content: safe center;
   min-height: 100%;
   height: 100%;
   overflow-y: auto;
