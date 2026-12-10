@@ -726,6 +726,9 @@ function renderHand(state: CombatState): HTMLElement {
   hand.addEventListener('touchmove', () => { try { localStorage.setItem(HAND_SWIPED_KEY, '1'); } catch { /* noop */ } }, { passive: true, once: true });
   const inner = el('div', { class: 'hand-cards' });
   const newHandUids = new Set<string>();
+  // 턴 중에 뽑은 카드는 맨 왼쪽에 들어온다(combat/effects.ts drawCards) — 손패를 밀어 둔 채였으면 처음으로 되돌려 보이게
+  const drewToFront = !!state.flags.drawToFront && previousHandUids.size > 0 && state.player.hand.some((c) => !previousHandUids.has(c.uid));
+  if (drewToFront) savedHandScroll = 0;
   state.player.hand.forEach((c, i) => {
     const isFresh = !previousHandUids.has(c.uid);
     newHandUids.add(c.uid);
@@ -756,7 +759,15 @@ function renderHand(state: CombatState): HTMLElement {
   hand.appendChild(inner);
   previousHandUids = newHandUids;
   // Restore on next frame so the layout is settled
-  requestAnimationFrame(() => { hand.scrollLeft = savedHandScroll; maybeNudgeHand(hand, state); });
+  // 뽑아서 왼쪽으로 갈 땐 맨 앞으로. 새 카드가 들어오는 애니메이션 동안 휴대폰 손패의 카드 맞춤 스크롤
+  // (scroll-snap)이 위치를 다시 옮겨서(375px에서 0 → 98) 들어오는 동안만 맞춤을 끈다
+  if (drewToFront) hand.style.scrollSnapType = 'none';
+  requestAnimationFrame(() => {
+    if (drewToFront) savedHandScroll = 0;
+    hand.scrollLeft = savedHandScroll;
+    maybeNudgeHand(hand, state);
+  });
+  if (drewToFront) setTimeout(() => { hand.scrollLeft = 0; hand.style.scrollSnapType = ''; }, 700 + count * 55);
   return hand;
 }
 

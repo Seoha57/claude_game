@@ -474,7 +474,8 @@ export function drawCards(state: CombatState, n: number): void {
       p.discard = [];
     }
     const c = p.draw.pop();
-    if (c) { p.hand.push(c); drawn++; }
+    // 턴 중 드로우는 맨 왼쪽에 — 여러 장이면 마지막에 뽑은 게 가장 왼쪽 (나머지는 한 칸씩 오른쪽으로)
+    if (c) { if (state.flags.drawToFront) p.hand.unshift(c); else p.hand.push(c); drawn++; }
   }
   if (drawn > 0) playSfx('card_draw');
 }

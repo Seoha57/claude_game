@@ -135,6 +135,7 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
 export function beginPlayerTurn(state: CombatState): void {
   state.turn += 1;
   state.phase = 'player';
+  state.flags.drawToFront = false; // 턴 시작 드로우는 손패 오른쪽으로 (아래 끝에서 다시 켠다)
   // 전투 로그의 적 턴 강조가 이 줄에서 끝난다(combat-ui.ts). 이 줄을 아무도 안 남겨서,
   // 적 턴 뒤 내 턴에 낸 카드까지 적 행동처럼 빨갛게 강조됐다. 첫 턴은 앞에 적 턴이 없다.
   if (state.turn > 1) state.log.push(logLine(() => `── ${t('플레이어 턴')} ──`));
@@ -298,6 +299,9 @@ export function beginPlayerTurn(state: CombatState): void {
   if (run?.player.relics.includes('hourglass')) drawCards(state, 1);
   if (run?.player.relics.includes('eternal_hourglass')) drawCards(state, 2);
   if (run?.player.relics.includes('void_crown')) drawCards(state, 1);
+  // 여기부터 턴 중 드로우(카드·물약·유물)는 손패 맨 왼쪽에 들어간다 (2026-12-10 테스터: 오른쪽 끝에 붙으면
+  // 휴대폰에서 밀어야 보였다. 이미 아는 카드 사이에서 새로 뽑은 걸 바로 찾게)
+  state.flags.drawToFront = true;
 }
 
 export function fireDrones(state: CombatState): void {
