@@ -1,6 +1,7 @@
 // 유물 줄 — 유물 그림 칩(누르면 설명)과 켜진 시너지 꼬리표. 전투 위쪽과 지도 머리에 같이 쓴다.
 // 지도는 2026-12-03까지 "유물: 이름, 이름" 글자에 title만 달려 있어 휴대폰에서는 효과·시너지를 볼 길이 없었다.
 import { el } from './dom';
+import { rarityLabel } from './rarity';
 import { t } from '../i18n';
 import { getActiveSynergies, relicDef, relicName } from '../content/relics';
 import { recordSynergies } from '../codex';
@@ -16,7 +17,8 @@ export function renderRelicBar(relics: string[]): HTMLElement {
     if (!def) continue;
     const synFor = activeSynergies.filter((s) => s.relics.includes(id));
     const synText = synFor.map((s) => `${s.name}: ${s.description}`).join('\n');
-    const tooltip = synText ? `${def.name}\n${def.description}\n${synText}` : `${def.name}\n${def.description}`;
+    const head = `${def.name} · ${rarityLabel(def.rarity)}`;
+    const tooltip = synText ? `${head}\n${def.description}\n${synText}` : `${head}\n${def.description}`;
     const hasSynergy = synFor.length > 0;
     const chip = el('div', {
       class: `relic-chip${hasSynergy ? ' synergy-active' : ''}`,

@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { rarityTag } from './rarity';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
 import { kwDesc } from './keywords';
@@ -235,7 +236,7 @@ function renderRelicItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild
       },
     },
     (() => { const ri = el('div', { style: { width: '32px', height: '32px' } }); const rs = RELIC_SVG[item.id!]; ri.innerHTML = rs || ic('gem'); return ri; })(),
-    el('div', { style: { fontWeight: 'bold' } }, def.name),
+    el('div', { style: { fontWeight: 'bold' } }, def.name, rarityTag(def.rarity)),
     el('div', { style: { fontSize: '12px', color: 'var(--muted)', textAlign: 'center' } }, kwDesc(def.description)),
     ...(item.sold ? [] : [synergyHintEl(def.id, run.player.relics)].filter((x): x is HTMLElement => !!x)),
     item.sold

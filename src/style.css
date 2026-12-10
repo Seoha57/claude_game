@@ -1503,19 +1503,68 @@ button:disabled {
 .card.skill  .card-name { border-left: 3px solid #5090c0; padding-left: 6px; }
 .card.power  .card-name { border-left: 3px solid #a060a0; padding-left: 6px; }
 
-/* Rarity top stripe */
-.card::before {
-  content: '';
+/* 희귀도 이름표 (2026-12-10) — 카드 위쪽 가운데에 매달린 "커먼·언커먼·레어".
+   전에는 맨 위 3px 색 띠뿐이라 플레이어들이 희귀도가 있는 줄 몰랐다(플레이 의견). 시작 카드·저주는 이름표 없음.
+   글자는 언어마다 src/ui/rarity.ts applyRarityLabels()가 CSS 변수로 넣는다. 이름은 이름표만큼 아래로 내린다. */
+.card.rarity-common,
+.card.rarity-uncommon,
+.card.rarity-rare { padding-top: 11px; }
+.card.rarity-common::before,
+.card.rarity-uncommon::before,
+.card.rarity-rare::before {
   position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 3px;
-  border-radius: 6px 6px 0 0;
-  background: transparent;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 11px;
+  line-height: 11px;
+  padding: 0 7px;
+  border-radius: 0 0 6px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
 }
-.card.rarity-common::before   { background: #888; }
-.card.rarity-uncommon::before { background: #5599dd; }
-.card.rarity-rare::before     { background: #d4aa44; }
-.card.rarity-starter::before  { background: #555; }
+.card.rarity-common::before   { content: var(--rarity-common, '커먼');   background: #7d7d7d; color: #1c1c1c; }
+.card.rarity-uncommon::before { content: var(--rarity-uncommon, '언커먼'); background: #5aa2ea; color: #0b1a2c; }
+.card.rarity-rare::before {
+  content: var(--rarity-rare, '레어');
+  background: linear-gradient(100deg, #c99a35 0%, #ffe39a 45%, #d4aa44 60%, #c99a35 100%);
+  background-size: 220% 100%;
+  color: #3a2600;
+  box-shadow: 0 0 6px rgba(255, 210, 110, 0.65);
+  animation: rarity-shine 3.2s linear infinite;
+}
+/* 휴대폰: 비용 원이 카드 안쪽 왼쪽 위(4~30px)라 이름표를 작게, 조금 오른쪽으로 — 영어 "Common"이 원에 겹쳤다 */
+@media (max-width: 600px) {
+  .card.rarity-common::before,
+  .card.rarity-uncommon::before,
+  .card.rarity-rare::before { font-size: 8px; padding: 0 5px; letter-spacing: 0; left: calc(50% + 8px); }
+}
+@keyframes rarity-shine { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .card.rarity-rare::before { animation: none; } }
+
+/* 유물 이름 옆 희귀도 이름표 */
+.rarity-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  vertical-align: middle;
+  white-space: nowrap;
+  color: #1c1c1c;
+  background: #7d7d7d;
+}
+.rarity-tag.rt-uncommon { background: #5aa2ea; color: #0b1a2c; }
+.rarity-tag.rt-rare     { background: linear-gradient(100deg, #c99a35, #ffe39a 50%, #d4aa44); color: #3a2600; }
+.rarity-tag.rt-elite    { background: #ff6cb6; color: #2c0b1c; }
+.rarity-tag.rt-boss     { background: #ff8c42; color: #2c1200; }
+.rarity-tag.rt-starter  { background: #555; color: #ddd; }
 
 /* Upgraded cards — gold glow + star badge (keep type border color) */
 .card.upgraded {
@@ -1801,9 +1850,9 @@ button:disabled {
   border-color: #6a3a8a !important;
   background: linear-gradient(135deg, #1a1020 0%, #2a1530 100%);
 }
-.card.curse::before {
-  background: linear-gradient(90deg, #8040b0, #5020a0) !important;
-}
+/* 저주는 희귀도 이름표 없음 (보상으로 고르는 카드가 아니다) */
+.card.curse::before { content: none !important; }
+.card.curse { padding-top: 8px; box-shadow: inset 0 3px 0 #6a30a0; }
 .card.curse .card-name {
   color: #c090e0;
 }

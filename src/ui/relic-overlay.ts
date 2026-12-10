@@ -4,6 +4,7 @@
 //   - 켜진 시너지: 이름, 짝 유물, 효과
 //   - 유물마다: 그림, 이름, 설명, 이 유물이 들어가는 시너지(켜짐 / 짝을 얻으면 켜짐)
 import { el } from './dom';
+import { rarityTag } from './rarity';
 import { t } from '../i18n';
 import { getActiveSynergies, relicDef, relicName, synergyHintsFor } from '../content/relics';
 import { recordSynergies } from '../codex';
@@ -62,7 +63,7 @@ export function openRelicOverlay(relics: string[]): void {
     const hints = synergyHintsFor(id, relics);
     const on = hints.some((h) => h.complete);
     const body = el('div', { class: 'rl-body' },
-      el('div', { class: 'rl-name' }, def.name),
+      el('div', { class: 'rl-name' }, el('span', {}, def.name), rarityTag(def.rarity)),
       el('div', { class: 'rl-desc' }, def.description),
       ...hints.map((h) => {
         const line = el('div', { class: `rl-hint${h.complete ? ' on' : ''}` });

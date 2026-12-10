@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { applyRarityLabels } from './rarity';
 import { openFeedback } from './feedback';
 import { setScreen } from '../state';
 import { getMuted, setMuted, getVolume, setVolume, playSfx, getBgmMuted, setBgmMuted, getBgmVolume, setBgmVolume } from '../audio';
@@ -130,8 +131,8 @@ export function renderSettings(): HTMLElement {
     wrapper.appendChild(sectionLabel(t('언어')));
     const langRow = el('div', { class: 'audio-row' });
     const curLang = getLang();
-    langRow.appendChild(langBtn('한국어', curLang === 'ko', () => { setLang('ko'); render(); }));
-    langRow.appendChild(langBtn('English', curLang === 'en', () => { setLang('en'); render(); }));
+    langRow.appendChild(langBtn('한국어', curLang === 'ko', () => { setLang('ko'); applyRarityLabels(); render(); }));
+    langRow.appendChild(langBtn('English', curLang === 'en', () => { setLang('en'); applyRarityLabels(); render(); }));
     wrapper.appendChild(langRow);
 
     // ── 의견 (ui/feedback.ts) ──

@@ -1,7 +1,7 @@
 import { el, holdTaps } from './dom';
 import { announceNewSynergies } from './synergy-hint';
 import { t } from '../i18n';
-import { rarityLabel } from './codex-ui';
+import { rarityLabel, rarityTag } from './rarity';
 import { getRun, setScreen } from '../state';
 import type { EventEffect, EventChoice } from '../content/events';
 import { applyEventEffects, canPickEventChoice, eventFor, type EventGains } from '../run/rules';
@@ -144,7 +144,7 @@ function renderGains(g: EventGains): HTMLElement | null {
     const def = relicDef(g.relicId);
     const row = el('div', { class: 'event-gain relic' });
     row.innerHTML = `${ic('gem')} `;
-    row.append(el('b', {}, def.name), el('span', { class: 'eg-desc' }, def.description));
+    row.append(el('b', {}, def.name), rarityTag(def.rarity), el('span', { class: 'eg-desc' }, def.description));
     rows.push(row);
   }
   return rows.length ? el('div', { class: 'event-gains' }, ...rows) : null;

@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { rarityTag } from './rarity';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
 import { adsAvailable, showRewarded } from '../ads';
@@ -132,7 +133,7 @@ export function renderReward(): HTMLElement {
             onClick: () => { takeRelic(); holdTaps(); rerender(); },
             disabled: (reward as any)._relicTaken ? true : undefined,
           },
-          `${t('유물 획득')}: ${def.name} — ${def.description}`,
+          `${t('유물 획득')}: ${def.name}`, rarityTag(def.rarity), ` — ${def.description}`,
         );
         return hint ? el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' } }, btn, hint) : btn;
       })()

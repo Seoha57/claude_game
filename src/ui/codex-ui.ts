@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { rarityLabel, RARITY_COLOR } from './rarity';
 import { cardArt } from './art-cards';
 import { setScreen } from '../state';
 import { CARD_DEFS, cardDef } from '../content/cards';
@@ -19,16 +20,6 @@ type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'p
 type RarityFilter = 'all' | 'starter' | 'common' | 'uncommon' | 'rare' | 'boss';
 type ChapterFilter = 'all' | 1 | 2 | 3 | 4;
 
-const RARITY_LABEL: Record<string, string> = {
-  starter: '시작', common: '커먼', uncommon: '언커먼', rare: '레어', elite: '엘리트', boss: '보스',
-};
-/** 희귀도 이름 (번역됨). 이벤트 보상 표시도 같이 쓴다. */
-export function rarityLabel(rarity: string): string {
-  return t(RARITY_LABEL[rarity] ?? rarity);
-}
-const RARITY_COLOR: Record<string, string> = {
-  starter: '#888', common: '#888', uncommon: '#5599dd', rare: '#d4aa44', elite: '#ff55aa', boss: '#ff8030',
-};
 
 /**
  * 도감 칸은 휴대폰에서 92px로 좁아(이름 칸은 비용 원 자리를 빼면 47px) 영어의 긴 한 단어 이름
@@ -475,7 +466,7 @@ function renderRelicSlot(def: RelicDef, isSeen: boolean): HTMLElement {
       (() => { const d = el('div', { class: 'codex-relic-name' }); d.innerHTML = unlocked ? '???' : ic('lock'); return d; })(),
       el('div', { class: 'codex-relic-desc' }, unlocked ? t('미발견') : lockText),
       el('div', { class: 'codex-relic-rarity', style: { color: rarityColor } },
-        t(RARITY_LABEL[def.rarity] ?? def.rarity)),
+        rarityLabel(def.rarity)),
     );
   }
   const synInfo = releasedSynergies().filter((s) => s.relics.includes(def.id)).map(localizeSynergy)
@@ -491,7 +482,7 @@ function renderRelicSlot(def: RelicDef, isSeen: boolean): HTMLElement {
     (() => { const d = el('div', { class: 'codex-relic-name' }); d.innerHTML = unlocked ? def.name : `${ic('lock')} ???`; return d; })(),
     (() => { const d = el('div', { class: 'codex-relic-desc', style: { whiteSpace: 'pre-line' } }); d.innerHTML = desc; return d; })(),
     el('div', { class: 'codex-relic-rarity', style: { color: rarityColor } },
-      t(RARITY_LABEL[def.rarity] ?? def.rarity)),
+      rarityLabel(def.rarity)),
   );
 }
 

@@ -1,4 +1,5 @@
 import './style.css';
+import { applyRarityLabels } from './ui/rarity';
 import { installErrorReporting, setErrorContext } from './error-report';
 // 오류 자동 수집은 가장 먼저 — 시작 중에 난 오류도 잡는다 (error-report.ts)
 installErrorReporting();
@@ -30,6 +31,7 @@ setErrorContext(() => {
 });
 setAchievementNotifier(showAchievementToast);
 applyToDOM();
+applyRarityLabels();
 // 개발 서버(release.ts isDevChannel)는 전부 열려 있고 리더보드에 안 올라간다 — 운영과 헷갈리지 않게 구석에 표시
 if (isDevChannel()) {
   const badge = document.createElement('div');
