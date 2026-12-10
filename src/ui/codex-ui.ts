@@ -39,6 +39,8 @@ const RARITY_COLOR: Record<string, string> = {
 function fitCardNames(root: HTMLElement): void {
   requestAnimationFrame(() => {
     const range = document.createRange();
+    // 글자 크기를 잴 수 없는 곳(테스트의 jsdom)에선 건너뛴다 — 안 그러면 처리 안 된 오류로 CI 유닛 테스트가 실패한다
+    if (typeof range.getBoundingClientRect !== 'function') return;
     for (const n of root.querySelectorAll<HTMLElement>('.card .card-name')) {
       n.style.fontSize = ''; n.style.hyphens = ''; n.style.removeProperty('-webkit-hyphens');
       const cs = getComputedStyle(n);
