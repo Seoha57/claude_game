@@ -2413,7 +2413,8 @@ button:disabled {
   pointer-events: none;
   border-radius: inherit;
 }
-.codex-card-slot.locked .card-desc,
+/* 잠금 안내 글("첫 승리 시 해제")만 — 본 적 있는 잠긴 카드는 진짜 설명이라 키우면 휴대폰 92px 카드 아래로 넘쳤다 (2026-12-10) */
+.codex-card-slot.unseen.locked .card-desc,
 .codex-relic-slot.locked .codex-relic-desc {
   color: var(--accent);
   font-size: 11px;
@@ -4605,7 +4606,11 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .account-link-btn.danger { color: var(--bad); }
 .account-back { margin-top: 10px; background: transparent; }
 .title-account-btn { position: absolute; top: 12px; right: 12px; background: transparent; border: 1px solid var(--border); color: var(--fg); font-size: 12px; padding: 6px 10px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 5; }
-.title-account-guest { color: var(--muted); font-size: 10px; margin-left: 2px; }
+.title-account-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.title-account-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 휴대폰: 왼쪽 ☰ 버튼(오른쪽 끝 ~94px)까지는 비어 있다. 46vw로는 "Hero_12345" 같은 보통 닉네임도 잘렸다 */
+@media (max-width: 600px) { .title-account-btn { max-width: min(60vw, calc(100vw - 120px)); } }
+.title-account-guest { color: var(--muted); font-size: 10px; line-height: 1.1; }
 .lb-submit { display: flex; flex-direction: column; align-items: center; margin-bottom: 8px; }
 .lb-submit-note { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 .lb-submit-nick { color: var(--accent); font-weight: bold; }

@@ -79,7 +79,9 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   'event_new', 'combat_new_foes', 'combat_boss_new', 'daily_new',
   // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
   // 지도 유물 목록 팝업(#app 밖 body에 붙는다). 팝업이 다음 화면에 남지 않게 맨 끝에 둔다.
-  'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics'];
+  'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics',
+  // 2026-12-10: 의견 창(글을 적은 상태)·보낸 뒤 감사 창, 제목에서 뒤로 가기 → 종료 확인 창, 도감을 내린 채 위에 붙은 "← 제목으로"
+  'feedback', 'feedback_done', 'exit_confirm', 'codex_scrolled'];
 
 const slug = (s) => s.replace(/[^A-Za-z0-9]/g, '');
 
@@ -121,7 +123,8 @@ async function gotoAndInspect(screen) {
   const state = await import('/src/state.ts');
   const combat = await import('/src/combat/combat.ts');
   const i18n = await import('/src/i18n.ts');
-  document.querySelectorAll('body > .relic-list-overlay').forEach((e) => e.remove());
+  const lang0 = i18n.getLang();
+  document.querySelectorAll('body > .relic-list-overlay, body > .exit-confirm-overlay').forEach((e) => e.remove());
   // daily_new가 바꿔 둔 시계·출시 시각을 되돌린다
   if (window.__RealDate) { window.Date = window.__RealDate; delete window.__RealDate; }
   localStorage.removeItem('dod_launch_at');
@@ -208,7 +211,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
+  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));
@@ -225,6 +228,16 @@ async function gotoAndInspect(screen) {
   if (screen === 'combat_potion') await tap('.potion-slot.filled', 0); // 화염 물약 — 적에게
   if (screen === 'combat_potion_self') await tap('.potion-slot.filled', 1); // 체력 물약 — 나에게
   if (screen === 'map_relics') await tap('.relic-summary-btn');
+  if (screen.startsWith('feedback')) {
+    (await import('/src/ui/feedback.ts')).openFeedback();
+    const ta = document.querySelector('.feedback-text');
+    if (ta) ta.value = lang0 === 'en' ? 'Cards stop working at the act 3 boss after I drink a potion' : '3챕터 보스에서 물약을 마신 뒤 카드가 안 나가요';
+    // 자동 점검(navigator.webdriver)에서는 보내지 않고 감사 창만 뜬다
+    if (screen === 'feedback_done') await tap('.feedback-send');
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  if (screen === 'exit_confirm') { (await import('/src/ui/back-nav.ts')).handleBack(); await new Promise((r) => setTimeout(r, 200)); }
+  if (screen === 'codex_scrolled') { const c = document.querySelector('.codex-screen'); if (c) c.scrollTop = 1500; await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'leaderboard_tower') { document.querySelectorAll('.lb-tab')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
   document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast').forEach((e) => e.remove());
   // 들어오는 애니메이션(손패 card-draw-in 등)은 끝난 자리로 넘긴다. 화면 없이 도는 WebKit은 그리지 않는 동안
@@ -243,7 +256,7 @@ async function gotoAndInspect(screen) {
   const inScrollerX = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const st = getComputedStyle(p); if (/(auto|scroll)/.test(st.overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
   if (document.documentElement.scrollWidth > vw + 1) add(`옆으로 스크롤: ${document.documentElement.scrollWidth}px > ${vw}px`);
 
-  for (const el of document.querySelectorAll('#app *, body > .relic-list-overlay *')) {
+  for (const el of document.querySelectorAll('#app *, body > .relic-list-overlay *, body > .exit-confirm-overlay *')) {
     if (el.closest('svg')) continue;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || !visible(el)) continue;
@@ -261,7 +274,7 @@ async function gotoAndInspect(screen) {
     }
   }
   // 누를 것의 가운데를 다른 요소가 덮고 있나. 옆으로 넘기는 손패가 카드 더미 밑으로 들어가는 건 정상.
-  const tappable = '#app button, #app .hand-cards .card, #app [data-enemy-uid], #app .map-node.accessible, #app .potion-slot, #app .event-choices > *, #app .reward-cards .card, #app .shop-item, .relic-list-overlay button';
+  const tappable = '#app button, #app .hand-cards .card, #app [data-enemy-uid], #app .map-node.accessible, #app .potion-slot, #app .event-choices > *, #app .reward-cards .card, #app .shop-item, .relic-list-overlay button, .exit-confirm-overlay button';
   for (const el of document.querySelectorAll(tappable)) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || !visible(el) || el.disabled) continue;
@@ -272,6 +285,7 @@ async function gotoAndInspect(screen) {
     if (el.closest('.hand-cards') && hit.closest('.deck-pile')) continue;
     // 모달이 덮는 건 정상: 유물 목록 팝업은 지도 전체를, 물약 창은 물약을 쓰거나 취소할 때까지 손패를 덮는다
     if (hit.closest('.relic-list-overlay') && !el.closest('.relic-list-overlay')) continue;
+    if (hit.closest('.exit-confirm-overlay') && !el.closest('.exit-confirm-overlay')) continue;
     if (hit.closest('.potion-panel') && el.closest('.hand-cards')) continue;
     add(`가림: ${label(el)} ← ${label(hit)}`);
   }

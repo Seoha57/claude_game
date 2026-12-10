@@ -12,7 +12,7 @@ import type { CardDef, RelicDef, EnemyDef } from '../types';
 import { isCardUnlocked, isRelicUnlocked, cardUnlockReq, relicUnlockReq, reqLabel } from '../unlocks';
 import { kwDesc } from './keywords';
 import { ic } from './art';
-import { t } from '../i18n';
+import { t, getLang } from '../i18n';
 
 type Tab = 'cards' | 'relics' | 'enemies' | 'synergies';
 type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight';
@@ -30,6 +30,43 @@ const RARITY_COLOR: Record<string, string> = {
   starter: '#888', common: '#888', uncommon: '#5599dd', rare: '#d4aa44', elite: '#ff55aa', boss: '#ff8030',
 };
 
+/**
+ * 도감 칸은 휴대폰에서 92px로 좁아(이름 칸은 비용 원 자리를 빼면 47px) 영어의 긴 한 단어 이름
+ * (Flamethrower·Exsanguinate·Retribution)이 카드 테두리까지 밀려났다 (2026-12-10 휴대폰 점검).
+ * 넘치는 이름만 글자를 줄여 맞추고(9px까지), 그래도 넘치면 하이픈으로 끊는다.
+ * 화면에 붙은 뒤에야 잴 수 있어 다음 그림 차례에 한다.
+ */
+function fitCardNames(root: HTMLElement): void {
+  requestAnimationFrame(() => {
+    const range = document.createRange();
+    for (const n of root.querySelectorAll<HTMLElement>('.card .card-name')) {
+      n.style.fontSize = ''; n.style.hyphens = ''; n.style.removeProperty('-webkit-hyphens');
+      const cs = getComputedStyle(n);
+      const room = n.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (room <= 0) continue;
+      // 가장 긴 한 단어가 칸보다 넓을 때만 — 여러 단어는 줄을 바꿔 들어간다
+      const words = (n.textContent ?? '').split(/\s+/).filter(Boolean);
+      const probe = document.createElement('span');
+      probe.style.whiteSpace = 'nowrap';
+      n.appendChild(probe);
+      let widest = 0;
+      for (const w of words) { probe.textContent = w; range.selectNodeContents(probe); widest = Math.max(widest, range.getBoundingClientRect().width); }
+      probe.remove();
+      if (widest <= room + 0.5) continue;
+      const size = parseFloat(cs.fontSize);
+      const fit = Math.floor(size * (room / widest) * 10) / 10;
+      n.style.fontSize = `${Math.max(9, fit)}px`;
+      if (fit < 9) {
+        // 그래도 넘치면 음절에서 하이픈으로 끊는다(Flame-thrower — 안드로이드·iOS는 사전이 있다).
+        // 아무 데서나 끊으면 "Flamethr / ower"가 돼서 그건 하지 않는다 — 사전이 없으면 칸 여백으로 조금 넘친다
+        n.lang = getLang();
+        n.style.hyphens = 'auto';
+        n.style.setProperty('-webkit-hyphens', 'auto'); // iOS Safari
+      }
+    }
+  });
+}
+
 export function renderCodex(): HTMLElement {
   const wrapper = el('div', { class: 'codex-screen' });
   let tab: Tab = 'cards';
@@ -41,6 +78,7 @@ export function renderCodex(): HTMLElement {
   const rebuild = () => {
     wrapper.innerHTML = '';
     appendContent();
+    fitCardNames(wrapper);
   };
 
   const appendContent = () => {
@@ -374,6 +412,7 @@ export function renderCodex(): HTMLElement {
   };
 
   appendContent();
+  fitCardNames(wrapper);
   return wrapper;
 }
 

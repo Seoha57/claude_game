@@ -324,7 +324,8 @@ export function renderTitle(): HTMLElement {
     // 계정 (2026-12-02) — 닉네임(없으면 "로그인"·"닉네임 정하기"). 누르면 계정 화면.
     const acc = cachedAccount();
     const accBtn = el('button', { class: 'title-account-btn', onClick: () => { playSfx('click'); openAccount('title'); } });
-    accBtn.innerHTML = `${ic('mask')} ${acc?.nickname ?? (acc ? t('닉네임 정하기') : t('로그인'))}${acc?.kind === 'anonymous' ? ` <span class="title-account-guest">${t('게스트')}</span>` : ''}`;
+    // "게스트"는 닉네임 아래 줄에 — 한 줄에 붙이면 휴대폰에서 "Hero_1…"로 잘리고 게스트 표시가 사라졌다 (2026-12-10 휴대폰 점검)
+    accBtn.innerHTML = `<span class="title-account-name">${ic('mask')} ${acc?.nickname ?? (acc ? t('닉네임 정하기') : t('로그인'))}</span>${acc?.kind === 'anonymous' ? `<span class="title-account-guest">${t('게스트')}</span>` : ''}`;
     wrapper.appendChild(accBtn);
 
     const row2 = el('div', { style: { display: 'flex', gap: '8px', marginTop: '6px', justifyContent: 'center', flexWrap: 'wrap' } });
