@@ -10,7 +10,7 @@
 import { startNewRun, getRun, getRunOrNull, makeCard } from '../state';
 import { POTION_DEFS } from '../content/potions';
 import { startCombat, endPlayerTurn } from '../combat/combat';
-import { playCard } from '../combat/effects';
+import { playCard, melodyOutcome } from '../combat/effects';
 import { getEffectiveDef } from '../content/cards';
 import { cardPools, usePotion } from '../run/rules';
 import {
@@ -68,6 +68,9 @@ function blockDamageNow(card: CardInstance, state: CombatState): number | null {
 export const SIM_KNOBS = {
   /** 영구 데미지 증가(scaling) 카드에 더하는 점수 — 사람처럼 키우는 카드를 먼저 내는 봇을 흉내 낸다 */
   scalingFirst: 0,
+  /** 음유시인: 선율을 잇는 카드·화음을 완성하는 카드에 더하는 점수 */
+  melodyFirst: 18,
+  chordFirst: 28,
 };
 
 function scoreCard(card: CardInstance, state: CombatState): number {
@@ -91,6 +94,13 @@ function scoreCard(card: CardInstance, state: CombatState): number {
     if (consumes && incomingDamage(state) > 0) score -= 40;
   }
   if (def.effects.some((e) => e.kind === 'block_multiply')) score += state.player.block >= 10 ? 20 : -30;
+  // 음유시인: 선율을 잇는 음을 먼저, 화음을 완성하는 음은 더 먼저 (사람은 도→미→솔 순서로 낸다).
+  // 순서가 아닌 음은 선율을 끊지 않지만 이을 수 있었던 자리를 버리니 조금 미룬다.
+  const melody = melodyOutcome(state, def.note);
+  if (melody.chord) score += SIM_KNOBS.chordFirst;
+  else if (melody.inMelody) score += SIM_KNOBS.melodyFirst;
+  else if (def.note) score -= 6;
+  if (def.effects.some((e) => e.kind === 'melody_advance' || e.kind === 'complete_chord')) score += 10;
   return score;
 }
 
@@ -322,5 +332,5 @@ export function reportClass(cls: CharacterClass, runs: number, ascension = 0, bo
 
 export const ALL_CLASSES: CharacterClass[] = [
   'swordmaster', 'gunner', 'fighter', 'magician', 'priest',
-  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight',
+  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight', 'bard',
 ];

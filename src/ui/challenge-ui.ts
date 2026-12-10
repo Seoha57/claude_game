@@ -21,6 +21,7 @@ const CHARACTERS: { id: CharacterClass; name: string }[] = [
   { id: 'gambler', name: '갬블러' },
   { id: 'blood_mage', name: '혈술사' },
   { id: 'knight', name: '방패기사' },
+  { id: 'bard', name: '음유시인' },
 ];
 
 export function renderChallenge(): HTMLElement {

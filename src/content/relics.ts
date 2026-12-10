@@ -162,6 +162,19 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
     description: '전투 시작 시 견고 +50 (턴이 넘어가도 방어도의 50%가 남는다).',
     rarity: 'starter',
   },
+  // 음유시인 (2026-12-10). 수치는 combat/effects.ts OLD_LUTE_DAMAGE·fireChord
+  old_lute: {
+    id: 'old_lute',
+    name: '낡은 류트',
+    description: '화음을 완성할 때마다 HP 4 회복, 모든 적에게 4 데미지.',
+    rarity: 'starter',
+  },
+  tuning_fork: {
+    id: 'tuning_fork',
+    name: '조율 소리굽쇠',
+    description: '화음을 완성하면 에너지 +1 (턴마다 한 번).',
+    rarity: 'starter',
+  },
 
   // ── Common ──
   frozen_dart: {

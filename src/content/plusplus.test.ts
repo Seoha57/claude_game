@@ -16,7 +16,9 @@ const sumDeep = (o: unknown): number =>
 
 // 숫자 합으로는 같아 보이지 않지만 맞는 것: 다단("9 데미지 2회" — 효과는 타마다 올라간다), 발사 횟수(기본 1이 효과에 안 적힘),
 // 주사위 배수 표기(빙결 +🎲 → 2 × 🎲), 손으로 쓴 ++ 정의(세공 주사위).
-const OK = new Set(['f_hundred_fists', 'm_chain_lightning', 't_yasakani', 't_blade_flurry', 'n_sync_fire', 'b_frost_bet', 'b_loaded_dice']);
+// 음유시인 "화음이면 한 번 더"(고음·합창·종지·대합창)는 설명에 숫자가 한 번만 적히고 효과에는 두 번 들어 있다.
+const OK = new Set(['f_hundred_fists', 'm_chain_lightning', 't_yasakani', 't_blade_flurry', 'n_sync_fire', 'b_frost_bet', 'b_loaded_dice',
+  'r_high_note', 'r_chorus', 'r_cadence', 'r_grand_chorus']);
 
 describe('++ 강화', () => {
   it('설명에서 오른 숫자만큼 효과도 오른다', () => {

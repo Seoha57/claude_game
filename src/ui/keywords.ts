@@ -29,6 +29,8 @@ const KEYWORD_DEFS: Record<string, KeywordDef> = {
   '유지': { cls: 'retain', color: '#81ecec', en: 'Retain' },
   '영체': { cls: 'ethereal', color: '#dfe6e9', en: 'Ethereal' },
   '견고': { cls: 'bulwark', color: '#f5d76e', en: 'Bulwark' },
+  '선율': { cls: 'melody', color: '#ffd27a', en: 'Melody' },
+  '화음': { cls: 'chord', color: '#f8a5ff', en: 'Chord' },
 };
 
 // 색 낱말의 뜻 (2026-12-08). 색만 칠해 두고 뜻을 볼 곳이 없었다 — 웹은 낱말에 마우스를 올리면,
@@ -53,6 +55,8 @@ const KEYWORD_MEANING: Record<string, () => string> = {
   retain: () => t('턴을 끝내도 버려지지 않고 손패에 남는다.'),
   ethereal: () => t('턴이 끝날 때 손패에 있으면 소멸한다.'),
   bulwark: () => `${t('턴이 시작될 때 방어도가 0이 되지 않고 수치(%)만큼 남는다.')} (${t('최대')} ${BULWARK_MAX}%)`,
+  melody: () => t('음표 카드를 도→미→솔 순서로 내면 선율이 한 음씩 이어진다. 순서가 아닌 음은 선율을 끊지 않고, 턴이 넘어가도 이어진다.'),
+  chord: () => t('선율을 솔까지 이으면 화음이 완성되고, 선율은 다시 도부터 시작한다.'),
 };
 
 /** 전투에 붙는 상태 가운데 뜻을 적어 둔 것 — 도움말 목록·처음 본 상태 안내(status-intro.ts) 순서 */
@@ -152,4 +156,11 @@ export const STATUS_ICON: Record<StatusKey, string> = {
   counter_stance: ic('sword'),
   clock_gears: ic('gear'),
   gears_jammed: ic('gear'),
+  chord_damage: '♫',
+  chord_block: ic('shield'),
+  chord_draw: ic('card'),
+  chord_strength: ic('sword'),
+  rhythm: '♩',
+  melody_strike: '♪',
+  perfect_pitch: '𝄞',
 };

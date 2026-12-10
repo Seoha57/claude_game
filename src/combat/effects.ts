@@ -3,6 +3,7 @@ import type {
   CombatState,
   Effect,
   Enemy,
+  Note,
   Player,
 } from '../types';
 import { modifiedAttackDamage, modifiedBlockGain, applyStatus, getStatus, STATUS_INFO } from './statuses';
@@ -399,6 +400,113 @@ export function applyEffect(
       log(() => `${t('방어도')} +${gain}`);
       return;
     }
+    // ── 음유시인 ──
+    case 'melody_advance': {
+      for (let i = 0; i < effect.amount; i++) {
+        if (stepMelody(state, log)) fireChord(state, log);
+      }
+      return;
+    }
+    case 'complete_chord': {
+      for (let i = 0; i < 3; i++) {
+        if (stepMelody(state, log)) { fireChord(state, log); break; }
+      }
+      return;
+    }
+    case 'damage_per_chord': {
+      const amount = effect.base + effect.per * (state.flags.chords ?? 0);
+      applyEffect(state, { kind: 'damage', amount }, source, targetEnemy, log);
+      return;
+    }
+  }
+}
+
+// ── 음유시인: 선율과 화음 (2026-12-10) ─────────────────────────────
+// 음표 카드(도·미·솔·자유)를 도→미→솔 순서로 내면 선율이 한 음씩 나아가고, 솔에서 화음이 된다.
+// 순서가 아닌 음은 선율을 끊지도 잇지도 않는다(그대로). 음표 없는 카드도 그대로. 턴이 넘어가도 이어진다.
+export const MELODY_NOTES = ['do', 'mi', 'sol'] as const;
+/** 낡은 류트(음유시인 시작 유물): 화음마다 모든 적에게 */
+export const OLD_LUTE_DAMAGE = 4;
+/** 낡은 류트: 화음마다 회복 — 다른 직업 시작 유물 대부분이 "매 턴 HP 2 회복"이라 버티는 힘을 화음에 붙였다 */
+export const OLD_LUTE_HEAL = 4;
+
+export function nextNote(state: CombatState): (typeof MELODY_NOTES)[number] {
+  return MELODY_NOTES[state.flags.melody ?? 0];
+}
+
+/** 이 음표 카드를 지금 내면 선율을 잇나, 화음이 되나 — 전투 규칙과 화면 미리보기가 같이 쓴다 */
+export function melodyOutcome(state: CombatState, note: Note | undefined): { inMelody: boolean; chord: boolean } {
+  if (!note) return { inMelody: false, chord: false };
+  const ok = note === 'any' || note === nextNote(state) || getStatus(state.player.statuses, 'perfect_pitch') > 0;
+  return { inMelody: ok, chord: ok && (state.flags.melody ?? 0) === MELODY_NOTES.length - 1 };
+}
+
+/** 선율 한 음 진행. 이을 때 붙는 파워(박자 타기·마에스트로)가 터진다. 화음이 되면 true — 화음 효과는 부른 쪽이 fireChord로. */
+function stepMelody(state: CombatState, log: Log): boolean {
+  const p = state.player;
+  const m = (state.flags.melody ?? 0) + 1;
+  const chord = m >= MELODY_NOTES.length;
+  state.flags.melody = chord ? 0 : m;
+  const rhythm = getStatus(p.statuses, 'rhythm');
+  if (rhythm > 0) {
+    gainBlock(p, rhythm);
+    log(() => `${t('박자 타기')} → ${t('방어도')} +${rhythm}`);
+  }
+  const strike = getStatus(p.statuses, 'melody_strike');
+  if (strike > 0) {
+    const alive = state.enemies.filter((e) => e.hp > 0);
+    if (alive.length > 0) {
+      const tgt = alive[Math.floor(state.rng() * alive.length)];
+      const dmg = dealDamage(state, p, tgt, strike, false);
+      log(() => `${t('마에스트로')} → ${tTarget(enemyName(tgt.defId))} ${dmg} ${t('데미지')}`);
+    }
+  }
+  return chord;
+}
+
+function damageAllEnemies(state: CombatState, amount: number, label: () => string, log: Log): void {
+  for (const e of state.enemies) {
+    if (e.hp <= 0) continue;
+    const dmg = dealDamage(state, state.player, e, amount, false);
+    log(() => `${label()} → ${tTarget(enemyName(e.defId))} ${dmg} ${t('데미지')}`);
+  }
+}
+
+/** 화음 완성 — 유물(낡은 류트·조율 소리굽쇠)과 화음 파워(울림·화음 방벽·교향곡·앙코르) */
+export function fireChord(state: CombatState, log: Log): void {
+  const p = state.player;
+  state.flags.chords = (state.flags.chords ?? 0) + 1;
+  log(() => `♪ ${t('화음!')}`);
+  const run = getRunOrNull();
+  if (run?.player.relics.includes('old_lute')) {
+    damageAllEnemies(state, OLD_LUTE_DAMAGE, () => t('낡은 류트'), log);
+    const heal = Math.min(p.maxHp - p.hp, OLD_LUTE_HEAL);
+    if (heal > 0 && p.hp > 0) {
+      p.hp += heal;
+      log(() => `${t('낡은 류트')} → HP +${heal}`);
+    }
+  }
+  if (run?.player.relics.includes('tuning_fork') && !state.flags.tuningForkUsedThisTurn) {
+    state.flags.tuningForkUsedThisTurn = true;
+    p.energy += 1;
+    log(() => `${t('조율 소리굽쇠')} → ${t('에너지')} +1`);
+  }
+  const dmg = getStatus(p.statuses, 'chord_damage');
+  if (dmg > 0) damageAllEnemies(state, dmg, () => t('울림'), log);
+  const block = getStatus(p.statuses, 'chord_block');
+  if (block > 0) {
+    gainBlock(p, block);
+    log(() => `${t('화음 방벽')} → ${t('방어도')} +${block}`);
+  }
+  const str = getStatus(p.statuses, 'chord_strength');
+  if (str > 0) {
+    applyStatus(p, 'strength', str);
+    log(() => `${t('교향곡')} → ${t('힘')} +${str}`);
+  }
+  const draw = getStatus(p.statuses, 'chord_draw');
+  if (draw > 0) {
+    drawCards(state, draw);
+    log(() => `${t('앙코르')} → ${draw}${t('장 드로우')}`);
   }
 }
 
@@ -413,6 +521,10 @@ function evalCondition(state: CombatState, cond: import('../types').EffectCondit
       return state.flags.lastPlayedType === cond.type;
     case 'block_at_least':
       return state.player.block >= cond.n;
+    case 'in_melody':
+      return !!state.flags.inMelody;
+    case 'chord':
+      return !!state.flags.chordNow;
   }
 }
 
@@ -591,6 +703,12 @@ export function playCard(
     }
   }
 
+  // 음유시인: 이 카드가 선율을 잇나·화음을 완성하나. 효과 안의 조건(선율:·화음:)이 보고, 화음 효과는 카드 효과 뒤에 터진다.
+  const melody = melodyOutcome(state, def.note);
+  state.flags.inMelody = melody.inMelody;
+  state.flags.chordNow = melody.inMelody && stepMelody(state, log);
+  const chordFromCard = state.flags.chordNow;
+
   // 효과를 적용하기 전에 lastPlayedType는 "직전 카드 타입" (이 카드 적용 전 상태) 유지.
   // 콤보 조건 (after_type)이 정확히 평가되도록 함.
   for (const e of def.effects) {
@@ -598,6 +716,9 @@ export function playCard(
   }
   // 효과 적용 끝난 후에야 lastPlayedType을 이 카드 타입으로 갱신
   state.flags.lastPlayedType = def.type;
+  state.flags.inMelody = false;
+  state.flags.chordNow = false;
+  if (chordFromCard) fireChord(state, log);
 
   // 반격 태세(방패기사): 방어도를 얻는 카드를 낼 때마다 무작위 적에게 N (공격이 아니라 힘·약화가 안 걸린다)
   const counter = getStatus(p.statuses, 'counter_stance');

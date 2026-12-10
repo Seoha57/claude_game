@@ -12,6 +12,7 @@ import { CARD_ART_ENGINEER } from './card-art/engineer';
 import { CARD_ART_GAMBLER } from './card-art/gambler';
 import { CARD_ART_BLOOD_MAGE } from './card-art/blood_mage';
 import { CARD_ART_KNIGHT } from './card-art/knight';
+import { CARD_ART_BARD } from './card-art/bard';
 import { CARD_ART_SAMPLES } from './card-art/samples';
 import { EVENT_ART_0 } from './event-art/part-0';
 import { EVENT_ART_1 } from './event-art/part-1';
@@ -23,7 +24,7 @@ import { RELICS_B_ART } from './misc-art/relics-b';
 import { ACHIEVEMENTS_ART } from './misc-art/achievements';
 import { ENEMY_ART_DATA } from './enemy-art/data';
 
-export const cards: Record<string, string> = { ...CARD_ART_NEUTRAL, ...CARD_ART_GUNNER, ...CARD_ART_FIGHTER, ...CARD_ART_MAGICIAN, ...CARD_ART_PRIEST, ...CARD_ART_THIEF, ...CARD_ART_SUMMONER, ...CARD_ART_ENGINEER, ...CARD_ART_GAMBLER, ...CARD_ART_BLOOD_MAGE, ...CARD_ART_KNIGHT, ...CARD_ART_SAMPLES };
+export const cards: Record<string, string> = { ...CARD_ART_NEUTRAL, ...CARD_ART_GUNNER, ...CARD_ART_FIGHTER, ...CARD_ART_MAGICIAN, ...CARD_ART_PRIEST, ...CARD_ART_THIEF, ...CARD_ART_SUMMONER, ...CARD_ART_ENGINEER, ...CARD_ART_GAMBLER, ...CARD_ART_BLOOD_MAGE, ...CARD_ART_KNIGHT, ...CARD_ART_BARD, ...CARD_ART_SAMPLES };
 export const events: Record<string, string> = { ...EVENT_ART_0, ...EVENT_ART_1, ...EVENT_ART_2, ...EVENT_ART_3, ...EVENT_ART_4 };
 export const relics: Record<string, string> = { ...RELICS_A_ART, ...RELICS_B_ART };
 export const achievements: Record<string, string> = ACHIEVEMENTS_ART;

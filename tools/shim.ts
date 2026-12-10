@@ -33,5 +33,5 @@ export const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 export const CLASS_NAME: Record<string, string> = {
   swordmaster: '검사', gunner: '총잡이', fighter: '격투가', magician: '마법사', priest: '성직자',
-  thief: '도적', summoner: '정령술사', engineer: '공학자', gambler: '갬블러', blood_mage: '혈술사', knight: '방패기사',
+  thief: '도적', summoner: '정령술사', engineer: '공학자', gambler: '갬블러', blood_mage: '혈술사', knight: '방패기사', bard: '음유시인',
 };

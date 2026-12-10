@@ -18,6 +18,7 @@ const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   gambler:     { name: '갬블러' },
   blood_mage:  { name: '혈술사' },
   knight:      { name: '방패기사' },
+  bard:        { name: '음유시인' },
 };
 
 export function renderHistory(): HTMLElement {

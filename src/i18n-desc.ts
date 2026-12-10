@@ -7,6 +7,27 @@
 import { getLang } from './i18n';
 
 const FRAGMENTS: Record<string, string> = {
+  // 음유시인 (2026-12-10) — "선율:"은 이 카드가 선율을 이었을 때, "화음:"은 이 카드로 화음을 완성했을 때
+  '화음이면 한 번 더.': 'Chord: once more.',
+  '화음: 에너지 +{n}.': 'Chord: Gain {n} Energy.',
+  '화음: 힘 +{n}.': 'Chord: Gain {n} Strength.',
+  '선율: {n}장 드로우.': 'Melody: Draw {n}.',
+  '선율: 방어도 +{n}.': 'Melody: Gain {n} Block.',
+  '선율: 취약 +{n}.': 'Melody: Apply {n} Vulnerable.',
+  '선율: 에너지 +{n}.': 'Melody: Gain {n} Energy.',
+  '선율을 한 음 잇는다.': 'Advance the Melody by one note.',
+  '선율을 한 음 더 잇는다.': 'Advance the Melody by one more note.',
+  '선율을 솔까지 이어 화음을 완성한다.': 'Advance the Melody to Sol and complete a Chord.',
+  '이번 전투에 완성한 화음마다 +{n}.': '+{n} for each Chord completed this combat.',
+  '화음을 완성할 때마다 모든 적에게 {n} 데미지.': 'Whenever you complete a Chord, deal {n} damage to ALL enemies.',
+  '화음을 완성할 때마다 방어도 +{n}.': 'Whenever you complete a Chord, gain {n} Block.',
+  '화음을 완성할 때마다 {n}장 드로우.': 'Whenever you complete a Chord, draw {n}.',
+  '화음을 완성할 때마다 힘 +{n}.': 'Whenever you complete a Chord, gain {n} Strength.',
+  '선율을 이을 때마다 방어도 +{n}.': 'Whenever you continue the Melody, gain {n} Block.',
+  '선율을 이을 때마다 무작위 적에게 {n} 데미지.': 'Whenever you continue the Melody, deal {n} damage to a random enemy.',
+  '음표 카드는 어떤 음이든 선율을 잇는다.': 'Note cards continue the Melody with any note.',
+  '화음을 완성할 때마다 HP {n} 회복, 모든 적에게 {n} 데미지.': 'Whenever you complete a Chord, heal {n} HP and deal {n} damage to ALL enemies.',
+  '화음을 완성하면 에너지 +{n} (턴마다 한 번).': 'When you complete a Chord, gain {n} Energy (once per turn).',
   // 2026-11-30 공용 유물
   '전투 시작 시 물약 칸이 비어 있으면 무작위 물약 {n}개.': 'At combat start, gain {n} random potion if you have a free slot.',
   '전투 시작 시 카드 {n}장 드로우.': 'At combat start, draw {n}.',

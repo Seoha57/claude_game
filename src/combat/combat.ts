@@ -164,6 +164,7 @@ export function beginPlayerTurn(state: CombatState): void {
   state.flags.fighterProcThisTurn = false;
   state.flags.resonanceUsedThisTurn = false;
   state.flags.hemocoreUsedThisTurn = false;
+  state.flags.tuningForkUsedThisTurn = false;
   state.flags.attacksThisTurn = 0;
   clockworkTurnStart(state);
 

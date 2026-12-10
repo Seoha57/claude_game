@@ -224,7 +224,7 @@ describe('유물 시너지 도감·업적 (2026-11-30)', () => {
   it('업적 설명의 숫자가 정의와 맞는다', async () => {
     const { ACHIEVEMENTS, totalEnemies, totalSynergies } = await import('./achievements');
     const desc = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)!.description;
-    expect(desc('all_classes_win')).toContain('11 캐릭터');
+    expect(desc('all_classes_win')).toContain('12 캐릭터');
     expect(desc('enemies_all')).toContain(`${totalEnemies()}종`);
     expect(desc('synergy_all')).toContain(`${totalSynergies()}종`);
   });

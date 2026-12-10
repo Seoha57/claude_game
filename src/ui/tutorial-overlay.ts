@@ -102,6 +102,7 @@ export function showMiniTutorial(key: string, steps: TutorialStep[]): void {
 /** 직업 안내 (2026-12-08, 방패기사 견고). 직업 고유 규칙은 해 본 사람에게도 처음이라 hasPlayedBefore를 보지 않는다 —
  *  방패기사는 9주차에 열리니 이걸 처음 보는 사람은 대개 다른 직업으로 여러 판 해 본 사람이다. */
 export const KNIGHT_HINT_KEY = 'dod_tut_knight';
+export const BARD_HINT_KEY = 'dod_tut_bard';
 export function isClassHintDone(key: string): boolean {
   try { return localStorage.getItem(key) === '1'; } catch { return true; }
 }

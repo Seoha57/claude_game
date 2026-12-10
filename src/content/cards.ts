@@ -12,6 +12,7 @@ import { ENGINEER_CARD_DEFS, engineerGetEffectiveDef, canUpgradeEngineer } from 
 import { GAMBLER_CARD_DEFS, gamblerGetEffectiveDef, canUpgradeGambler } from './gambler-cards';
 import { BLOOD_MAGE_CARD_DEFS, bloodMageGetEffectiveDef, canUpgradeBloodMage } from './blood-mage-cards';
 import { KNIGHT_CARD_DEFS, knightGetEffectiveDef, canUpgradeKnight } from './knight-cards';
+import { BARD_CARD_DEFS, bardGetEffectiveDef, canUpgradeBard } from './bard-cards';
 export { GUNNER_COMMON_CARDS, GUNNER_UNCOMMON_CARDS, GUNNER_RARE_CARDS } from './gunner-cards';
 export { FIGHTER_COMMON_CARDS, FIGHTER_UNCOMMON_CARDS, FIGHTER_RARE_CARDS } from './fighter-cards';
 export { MAGICIAN_COMMON_CARDS, MAGICIAN_UNCOMMON_CARDS, MAGICIAN_RARE_CARDS } from './magician-cards';
@@ -22,6 +23,7 @@ export { ENGINEER_COMMON_CARDS, ENGINEER_UNCOMMON_CARDS, ENGINEER_RARE_CARDS } f
 export { GAMBLER_COMMON_CARDS, GAMBLER_UNCOMMON_CARDS, GAMBLER_RARE_CARDS } from './gambler-cards';
 export { BLOOD_MAGE_COMMON_CARDS, BLOOD_MAGE_UNCOMMON_CARDS, BLOOD_MAGE_RARE_CARDS } from './blood-mage-cards';
 export { KNIGHT_COMMON_CARDS, KNIGHT_UNCOMMON_CARDS, KNIGHT_RARE_CARDS } from './knight-cards';
+export { BARD_COMMON_CARDS, BARD_UNCOMMON_CARDS, BARD_RARE_CARDS } from './bard-cards';
 
 export const CARD_DEFS: Record<string, CardDef> = {
   // ── Curse ──
@@ -556,10 +558,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
 };
 
 // Merge all character cards into CARD_DEFS so getEffectiveDef works universally
-Object.assign(CARD_DEFS, GUNNER_CARD_DEFS, FIGHTER_CARD_DEFS, MAGICIAN_CARD_DEFS, PRIEST_CARD_DEFS, THIEF_CARD_DEFS, SUMMONER_CARD_DEFS, ENGINEER_CARD_DEFS, GAMBLER_CARD_DEFS, BLOOD_MAGE_CARD_DEFS, KNIGHT_CARD_DEFS);
+Object.assign(CARD_DEFS, GUNNER_CARD_DEFS, FIGHTER_CARD_DEFS, MAGICIAN_CARD_DEFS, PRIEST_CARD_DEFS, THIEF_CARD_DEFS, SUMMONER_CARD_DEFS, ENGINEER_CARD_DEFS, GAMBLER_CARD_DEFS, BLOOD_MAGE_CARD_DEFS, KNIGHT_CARD_DEFS, BARD_CARD_DEFS);
 
 export const CARD_LIST = Object.values(CARD_DEFS).filter(
-  (c) => !c.id.startsWith('g_') && !c.id.startsWith('f_') && !c.id.startsWith('m_') && !c.id.startsWith('p_') && !c.id.startsWith('t_') && !c.id.startsWith('s_') && !c.id.startsWith('n_') && !c.id.startsWith('b_') && !c.id.startsWith('v_') && !c.id.startsWith('k_'),
+  (c) => !c.id.startsWith('g_') && !c.id.startsWith('f_') && !c.id.startsWith('m_') && !c.id.startsWith('p_') && !c.id.startsWith('t_') && !c.id.startsWith('s_') && !c.id.startsWith('n_') && !c.id.startsWith('b_') && !c.id.startsWith('v_') && !c.id.startsWith('k_') && !c.id.startsWith('r_'),
 );
 export const COMMON_CARDS   = CARD_LIST.filter((c) => c.rarity === 'common');
 export const UNCOMMON_CARDS = CARD_LIST.filter((c) => c.rarity === 'uncommon');
@@ -642,6 +644,8 @@ export function getEffectiveDef(card: CardInstance): CardDef {
     def = bloodMageGetEffectiveDef(card);
   } else if (card.defId.startsWith('k_')) {
     def = knightGetEffectiveDef(card);
+  } else if (card.defId.startsWith('r_')) {
+    def = bardGetEffectiveDef(card);
   } else {
     const base = CARD_DEFS[card.defId];
     if (!card.upgraded) {
@@ -651,7 +655,7 @@ export function getEffectiveDef(card: CardInstance): CardDef {
       def = up ? { ...base, ...up } : base;
     }
   }
-  if ((card.upgraded ?? 0) >= 2 && !card.defId.startsWith('b_') && !card.defId.startsWith('v_') && !card.defId.startsWith('k_')) def = applyPlusPlus(def);
+  if ((card.upgraded ?? 0) >= 2 && !card.defId.startsWith('b_') && !card.defId.startsWith('v_') && !card.defId.startsWith('k_') && !card.defId.startsWith('r_')) def = applyPlusPlus(def);
   // 언어 적용은 여기 한 곳에서. UI 56곳이 전부 이 함수를 거친다.
   def = { ...def, name: tName(def.name), description: tDesc(def.description) };
   return applyScaling(card, def);
@@ -695,5 +699,6 @@ export function canUpgrade(card: CardInstance): boolean {
   if (card.defId.startsWith('b_')) return canUpgradeGambler(card);
   if (card.defId.startsWith('v_')) return canUpgradeBloodMage(card);
   if (card.defId.startsWith('k_')) return canUpgradeKnight(card);
+  if (card.defId.startsWith('r_')) return canUpgradeBard(card);
   return (card.upgraded ?? 0) < 2 && card.defId in UPGRADE_MAP;
 }

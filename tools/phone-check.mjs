@@ -75,6 +75,9 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   // 방패기사 (2026-12-08): 설명이 긴 카드(반격 태세·짓누르는 방패·집결·창 돌격·앙갚음)를 손에 쥐고 견고·방패 광휘·
   // 반격 태세가 붙은 전투, 기사로 고른 캐릭터 선택, 기사 카드 보상
   'character_select_knight', 'combat_knight', 'reward_knight',
+  // 음유시인 (2026-12-10): 영어가 긴 카드(대합창·절대 음감·기립 박수·전투 찬가·오스티나토)에 음표가 붙고 선율 칸(솔 차례)·
+  // 화음 파워가 붙은 전투, 음유시인으로 고른 캐릭터 선택, 음유시인 카드 보상
+  'character_select_bard', 'combat_bard', 'reward_bard',
   // 6~10주차 새 콘텐츠 (2026-12-09): 선택지 셋에 영어가 긴 새 이벤트(퇴역 병사), 점액 군주가 새끼 둘을 부른 전투
   'event_new', 'combat_new_foes', 'combat_boss_new', 'daily_new',
   // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
@@ -98,7 +101,7 @@ async function worker(engineName, devices, url) {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((l) => {
       localStorage.setItem('dod_lang', l);
-      for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_knight', 'dod_tut_rest', 'dod_tut_reward', 'dod_account_seen', 'dod_hand_swiped', 'dod_all_classes', 'dod_all_content', 'dod_map_pin_hint']) localStorage.setItem(k, '1');
+      for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_knight', 'dod_tut_bard', 'dod_tut_rest', 'dod_tut_reward', 'dod_account_seen', 'dod_hand_swiped', 'dod_all_classes', 'dod_all_content', 'dod_map_pin_hint']) localStorage.setItem(k, '1');
       localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
     }, lang);
     await page.goto(url, { waitUntil: 'load' });
@@ -106,7 +109,7 @@ async function worker(engineName, devices, url) {
     for (const screen of SCREENS) {
       const res = await page.evaluate(gotoAndInspect, screen).catch((e) => ({ error: String(e).slice(0, 160) }));
       await page.screenshot({ path: `${OUT}/${lang}-${slug(dev)}-${screen}.png`, fullPage: true }).catch(() => {});
-      if (['combat', 'combat_crowded', 'combat_knight'].includes(screen) && cfg.hasTouch) res.touch = await touchPlay(page);
+      if (['combat', 'combat_crowded', 'combat_knight', 'combat_bard'].includes(screen) && cfg.hasTouch) res.touch = await touchPlay(page);
       report.push({ engine: engineName, device: dev, lang, screen, ...res });
     }
     if (errors.length) report.push({ engine: engineName, device: dev, lang, pageErrors: [...new Set(errors)] });
@@ -128,9 +131,9 @@ async function gotoAndInspect(screen) {
   // daily_new가 바꿔 둔 시계·출시 시각을 되돌린다
   if (window.__RealDate) { window.Date = window.__RealDate; delete window.__RealDate; }
   localStorage.removeItem('dod_launch_at');
-  const knight = screen.endsWith('_knight');
-  if (knight) localStorage.setItem('dod_last_class', 'knight'); else localStorage.removeItem('dod_last_class');
-  state.startNewRun(1234, 0, knight ? 'knight' : 'swordmaster');
+  const cls = screen.endsWith('_knight') ? 'knight' : screen.endsWith('_bard') ? 'bard' : null;
+  if (cls) localStorage.setItem('dod_last_class', cls); else localStorage.removeItem('dod_last_class');
+  state.startNewRun(1234, 0, cls ?? 'swordmaster');
   const run = state.getRun();
   const stand = (kind) => { const n = run.map.find((m) => m.kind === kind) ?? run.map[1]; n.kind = kind; run.currentNodeId = n.id; run.floor = n.y; };
   if (screen === 'combat') state.setCombat(combat.startCombat(run.player, ['jaw_worm', 'cultist'], 7));
@@ -148,6 +151,15 @@ async function gotoAndInspect(screen) {
       .map((defId, i) => ({ uid: `kh${i}`, defId, upgraded: i % 2 }));
     cs.player.block = 24;
     Object.assign(cs.player.statuses, { bulwark: 50, radiant_shield: 30, counter_stance: 4, metallicize: 3, thorns: 3 });
+    state.setCombat(cs);
+  }
+  if (screen === 'combat_bard') {
+    const cs = combat.startCombat(run.player, ['cultist', 'jaw_worm', 'fungi_beast'], 7);
+    cs.player.hand = ['r_grand_chorus', 'r_perfect_pitch', 'r_ovation', 'r_battle_hymn', 'r_ostinato']
+      .map((defId, i) => ({ uid: `rh${i}`, defId, upgraded: i % 2 }));
+    cs.flags.melody = 2;
+    cs.flags.chords = 3;
+    Object.assign(cs.player.statuses, { chord_damage: 5, chord_block: 7, rhythm: 2, melody_strike: 4, strength: 2 });
     state.setCombat(cs);
   }
   if (screen === 'combat_new_foes') {
@@ -184,7 +196,7 @@ async function gotoAndInspect(screen) {
     for (let f = 1; f < 400 && rules.eventFor(run).id !== 'old_veteran'; f++) run.floor = f;
     run.player.gold = 99;
   }
-  if (screen === 'reward_knight') stand('reward');
+  if (screen === 'reward_knight' || screen === 'reward_bard') stand('reward');
   if (screen === 'reward_selected') stand('reward');
   if (screen === 'map_relics') {
     // 시너지 둘이 켜지고 하나는 짝을 기다리는 유물 여덟 개 — 목록이 화면보다 길다
@@ -211,7 +223,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
+  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));

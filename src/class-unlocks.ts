@@ -15,7 +15,7 @@ export const STARTER_CLASSES: readonly CharacterClass[] = ['swordmaster', 'fight
 
 /** 이만큼 런을 끝내면 열린다. 쉬운(★★) 직업부터 */
 export const CLASS_UNLOCK_RUNS: Partial<Record<CharacterClass, number>> = {
-  gunner: 1, engineer: 2, magician: 3, thief: 5, summoner: 7, gambler: 9, blood_mage: 12, knight: 14,
+  gunner: 1, engineer: 2, magician: 3, thief: 5, summoner: 7, gambler: 9, blood_mage: 12, knight: 14, bard: 16,
 };
 
 /** 자동 점검(봇·휴대폰 점검·e2e·스토어 그림)이 열 직업을 다 쓰려고 세운다 */

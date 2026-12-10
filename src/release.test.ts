@@ -91,7 +91,7 @@ describe('화면', () => {
     const { renderCharacterSelect } = await import('./ui/character-select-ui');
     const root = renderCharacterSelect(1, 0);
     const items = [...root.querySelectorAll('.cs-item')];
-    expect(items.length).toBe(11);
+    expect(items.length).toBe(12);
     // 나온 셋이 앞에
     expect(items.slice(0, 3).map((i) => i.getAttribute('data-class')).sort()).toEqual(['fighter', 'priest', 'swordmaster']);
     const gunner = root.querySelector('.cs-item[data-class="gunner"]')!;

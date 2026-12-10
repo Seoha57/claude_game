@@ -15,7 +15,7 @@ import { ic } from './art';
 import { t, getLang } from '../i18n';
 
 type Tab = 'cards' | 'relics' | 'enemies' | 'synergies';
-type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight';
+type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight' | 'bard';
 type RarityFilter = 'all' | 'starter' | 'common' | 'uncommon' | 'rare' | 'boss';
 type ChapterFilter = 'all' | 1 | 2 | 3 | 4;
 
@@ -193,6 +193,7 @@ export function renderCodex(): HTMLElement {
       { key: 'gambler', label: t('갬블러') },
       { key: 'blood_mage', label: t('혈술사') },
       { key: 'knight', label: t('방패기사') },
+      { key: 'bard', label: t('음유시인') },
     ];
     for (const f of filters) {
       filterRow.appendChild(el('button', {
@@ -233,8 +234,9 @@ export function renderCodex(): HTMLElement {
       if (cardFilter === 'gambler') return c.id.startsWith('b_');
       if (cardFilter === 'blood_mage') return c.id.startsWith('v_');
       if (cardFilter === 'knight') return c.id.startsWith('k_');
+      if (cardFilter === 'bard') return c.id.startsWith('r_');
       // 검사: 다른 직업 접두사가 없는 카드. 혈술사(v_)가 빠져 있어 혈술사 카드가 검사 칸에 섞였다.
-      return !/^[gfmptsnbvk]_/.test(c.id);
+      return !/^[gfmptsnbvkr]_/.test(c.id);
     });
 
     if (rarityFilter !== 'all') {

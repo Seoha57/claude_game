@@ -1,5 +1,5 @@
 import { el, holdTaps, isTouchOnly } from './dom';
-import { cardArt } from './art-cards';
+import { cardArt, noteLabel } from './art-cards';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
 import { getCombat, setScreen, rerender } from '../state';
 import { getEffectiveDef } from '../content/cards';
@@ -15,8 +15,8 @@ import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
 import { cardBackUrl, drawTrail, installFrameStyles } from './art-cardback';
 import { buildIntentDisplay } from '../combat/intent';
 import { endPlayerTurn } from '../combat/combat';
-import { playCard, modifyAttackAmount } from '../combat/effects';
-import type { CardInstance, CombatState, Enemy } from '../types';
+import { playCard, modifyAttackAmount, melodyOutcome, nextNote, MELODY_NOTES } from '../combat/effects';
+import type { CardInstance, CombatState, Enemy, Note } from '../types';
 import { POTION_DEFS } from '../content/potions';
 import { isCurseLike } from './deck-overlay';
 import { playSfx, getMuted, setMuted, getVolume, setVolume, getBgmMuted, setBgmMuted, getBgmVolume, setBgmVolume } from '../audio';
@@ -34,7 +34,7 @@ function playCost(baseCost: number): number {
   const run = getRunOrNull();
   return baseCost + (run?.dailyConfig?.costIncrease ?? 0);
 }
-import { isTutorialDone, showTutorialOverlay, showClassHint, isClassHintDone, KNIGHT_HINT_KEY } from './tutorial-overlay';
+import { isTutorialDone, showTutorialOverlay, showClassHint, isClassHintDone, KNIGHT_HINT_KEY, BARD_HINT_KEY } from './tutorial-overlay';
 import { logLine, logText } from '../combat/log';
 
 let selectedCardUid: string | null = null;
@@ -138,7 +138,10 @@ function computeCardDamageVsEnemy(card: CardInstance, state: CombatState, enemy:
       addDamage(eff.amount * (state.flags.attackCount ?? 0));
     } else if (eff.kind === 'damage_per_card_this_turn') {
       addDamage(eff.amount * ((state.flags.cardsPlayedThisTurn ?? 0) + 1));
-    } else if (eff.kind === 'conditional' && previewConditionMet(state, eff.condition)) {
+    } else if (eff.kind === 'damage_per_chord') {
+      // 이 카드로 화음이 되면 그 화음도 센다(화음은 카드 효과 뒤에 세지만 피날레는 솔이라 보통 앞서 끝난 화음만)
+      addDamage(eff.base + eff.per * (state.flags.chords ?? 0));
+    } else if (eff.kind === 'conditional' && previewConditionMet(state, eff.condition, def.note)) {
       for (const sub of eff.then) {
         if (sub.kind === 'damage') addDamage(sub.amount, sub.times ?? 1);
         else if (sub.kind === 'damage_all') addDamage(sub.amount);
@@ -152,8 +155,10 @@ function computeCardDamageVsEnemy(card: CardInstance, state: CombatState, enemy:
 
 // 미리보기용 콤보 조건 평가 — 이 카드를 내면 cardsPlayedThisTurn이 +1 되므로
 // 그 시점 기준으로 판단 (effects.ts의 실제 평가와 동일하게 맞춤).
-function previewConditionMet(state: CombatState, cond: any): boolean {
+function previewConditionMet(state: CombatState, cond: any, note?: Note): boolean {
   const playedAfter = (state.flags.cardsPlayedThisTurn ?? 0) + 1;
+  if (cond.kind === 'in_melody') return melodyOutcome(state, note).inMelody;
+  if (cond.kind === 'chord') return melodyOutcome(state, note).chord;
   if (cond.kind === 'nth_or_more') return playedAfter >= cond.n;
   if (cond.kind === 'first_this_turn') return playedAfter === 1;
   if (cond.kind === 'after_type') return state.flags.lastPlayedType === cond.type;
@@ -257,6 +262,10 @@ export function renderCombat(): HTMLElement {
   if (state.turn === 1 && run?.characterClass === 'knight' && isTutorialDone() && !isClassHintDone(KNIGHT_HINT_KEY)
     && getStatus(state.player.statuses, 'bulwark') > 0) {
     requestAnimationFrame(() => showKnightHint(state));
+  }
+  // 음유시인 첫 전투: 음표·선율·화음은 이 직업에만 있는 규칙이라 한 번 알려 준다.
+  if (state.turn === 1 && run?.characterClass === 'bard' && isTutorialDone() && !isClassHintDone(BARD_HINT_KEY)) {
+    requestAnimationFrame(() => showBardHint());
   }
   const ch = run?.chapter ?? 1;
   const screen = el(
@@ -512,6 +521,27 @@ function renderStatuses(s: Record<string, number | undefined>, ownerId = '_playe
   return row;
 }
 
+/**
+ * 음유시인 선율 표시: 도·미·솔 세 칸에 이어 온 음은 켜고 다음 음은 깜빡인다. 음표 카드가 덱에 있을 때만.
+ * 누르면 규칙과 이번 전투 화음 수.
+ */
+function renderMelodyBadge(state: CombatState): HTMLElement | null {
+  const run = getRunOrNull();
+  const hasNotes = run?.characterClass === 'bard'
+    || [...state.player.hand, ...state.player.draw, ...state.player.discard].some((c) => getEffectiveDef(c).note);
+  if (!hasNotes) return null;
+  const at = state.flags.melody ?? 0;
+  const chords = state.flags.chords ?? 0;
+  const badge = el('span', {
+    class: 'melody-badge',
+    'data-tooltip': `${t('선율')}: ${t('음표 카드를 도→미→솔 순서로 내면 선율이 한 음씩 이어진다. 순서가 아닌 음은 선율을 끊지 않고, 턴이 넘어가도 이어진다.')}\n${t('다음 음')}: ${noteLabel(nextNote(state))} · ${t('화음')} ${chords}`,
+  });
+  MELODY_NOTES.forEach((n, i) => {
+    badge.appendChild(el('span', { class: `melody-note note-${n} ${i < at ? 'done' : i === at ? 'next' : ''}` }, noteLabel(n)));
+  });
+  return badge;
+}
+
 function renderMid(state: CombatState): HTMLElement {
   const p = state.player;
   const energy = el('div', { class: 'energy-orb' }, `${p.energy}`);
@@ -548,11 +578,13 @@ function renderMid(state: CombatState): HTMLElement {
       })()
     : null;
 
+  const melodyBadge = renderMelodyBadge(state);
   const playerStats = el(
     'div',
     { class: 'player-stats' },
     energy,
     ...(diceBadge ? [diceBadge] : []),
+    ...(melodyBadge ? [melodyBadge] : []),
     hpBar,
     blockBadge,
     incomingBadge,
@@ -834,10 +866,13 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
   const upLevel = c.upgraded ?? 0;
   const upgraded = upLevel >= 1;
   const upgradedPlus = upLevel >= 2;
+  // 음유시인: 지금 내면 선율을 잇는 카드는 빛나고, 화음을 완성하는 카드는 더 밝게
+  const melody = inPlayerPhase && !curse ? melodyOutcome(state, def.note) : { inMelody: false, chord: false };
+  const melodyCls = melody.chord ? 'note-chord' : melody.inMelody ? 'note-next' : '';
   return el(
     'div',
     {
-      class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${canPlay ? '' : 'disabled'} ${noEnergy ? 'no-energy' : ''} ${selected ? 'selected' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''} frame-${getCardFrame()}`,
+      class: `card ${def.type} rarity-${def.rarity} ${melodyCls} ${curse ? 'curse' : ''} ${canPlay ? '' : 'disabled'} ${noEnergy ? 'no-energy' : ''} ${selected ? 'selected' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''} frame-${getCardFrame()}`,
       'data-card-uid': c.uid,
       onMouseEnter: () => onCardHover(c.uid),
       onMouseLeave: () => onCardHover(null),
@@ -1294,6 +1329,30 @@ export function renderReviveOffer(run: RunState): HTMLElement {
 }
 
 /** 방패기사 첫 전투 안내 — 숫자는 지금 견고 값과 BULWARK_MAX에서 읽는다 (적은 견고를 갖지 않는다) */
+function showBardHint(): void {
+  const noteCard = document.querySelector('.hand-cards .card .card-note') ? '.hand-cards .card .card-note' : '.hand-cards';
+  showClassHint(BARD_HINT_KEY, [
+    {
+      target: noteCard,
+      title: t('음표'),
+      text: t('음유시인 카드에는 음표(도·미·솔, ♪는 아무 음)가 붙어 있습니다.'),
+      position: 'top',
+    },
+    {
+      target: '.melody-badge',
+      title: t('선율'),
+      text: t('도→미→솔 순서로 내면 선율이 이어집니다. 다음에 낼 음은 여기서 깜빡이고, 이어지는 카드는 손패에서 빛납니다.'),
+      position: 'bottom',
+    },
+    {
+      target: '.melody-badge',
+      title: t('화음'),
+      text: t('솔까지 이으면 화음이 완성되어 HP를 회복하고 모든 적을 칩니다. 순서가 틀린 음은 선율을 끊지 않고, 턴이 넘어가도 이어집니다.'),
+      position: 'bottom',
+    },
+  ]);
+}
+
 function showKnightHint(state: CombatState): void {
   const chip = document.querySelector('.st-bulwark') ? '.st-bulwark' : '.player-hp-bar';
   const keep = Math.min(BULWARK_MAX, getStatus(state.player.statuses, 'bulwark'));

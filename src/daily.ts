@@ -90,7 +90,7 @@ function dailyConstraints(date: string): DailyConstraint[] {
 
 
 // 공학자·갬블러가 빠져 있었다 — 직업을 더할 때 여기를 잊었다(2026-12-09에 찾음). 출시 전이라 바로 넣는다.
-const CHARACTERS: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight'];
+const CHARACTERS: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight', 'bard'];
 
 /** 그날(UTC 0시) 나와 있던 직업만 — 모두에게 같은 직업이 나오게 출시 일정만 본다(release.ts) */
 function dailyPool(date: string): CharacterClass[] {

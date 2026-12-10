@@ -315,6 +315,15 @@ const BASE_HP: Record<CharacterClass, number> = {
   //  - 검증(처음 보는 시드 7600000, 직업당 2000판, 열한 직업 나란히): A0 52.6%(평균 52.2, 범위 51.0~54.6),
   //    A5 30.4%(31.8, 29.8~33.6), A10 9.6%(9.4, 8.2~10.8). 무한 던전 300런 28.0웨이브(평균 26.5, 범위 25.2~28.0).
   knight: 60,
+  // 음유시인(2026-12-10): 화음(도→미→솔)으로 싸우는 직업. 맞춤용 시드 1000, sim:class 1000판 A0:
+  //  - 첫 설계(HP 68, 낡은 류트 = 화음마다 모든 적 4)는 8.6%. 전투 하나는 강한데(쉬운 전투 잃은 HP 14.9, 방패기사 18.7)
+  //    런 내내 회복이 없었다 — 다른 직업 시작 유물 대부분이 "매 턴 HP 2 회복"이다. 그래서 류트에 화음마다 회복을 붙였다.
+  //  - 화음 회복 2: 27.7 · 3: 34.5 · 4: 40.6 · 5(HP 68): 45.9 / 회복 3·HP 74: 41.9 · HP 80: 47.5
+  //  - 류트 데미지를 올려도 비슷하다(회복 3·HP 74·데미지 7: 47.7, 회복 4·HP 72·데미지 6: 48.6) — 데미지는 4로 두었다
+  //  - 회복 4: HP 74 49.3 · 76 51.4 · 78 52.0 → 76. 사인은 챕터 3 보스(공허의 심장)가 가장 많다.
+  //  - 검증(처음 보는 시드 7700000, 직업당 2000판, 열두 직업 나란히): A0 51.6%(평균 53.9, 범위 51.3~55.8),
+  //    A5 31.9%(33.2, 31.4~35.7), A10 10.7%(9.2, 7.3~10.7).
+  bard: 76,
 };
 
 // 고단계 직업 보정 — A0은 0, A5와 A10에 직업별 값을 두고 그 사이를 직선으로 잇는다.
@@ -367,6 +376,8 @@ const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
   swordmaster: [4, 12], gunner: [3, 8], fighter: [4, 8], magician: [3, 7], priest: [-2, -8],
   thief: [-3, -7], summoner: [-3, -11], engineer: [3, 5], gambler: [-1, -2], blood_mage: [-5, -14],
   knight: [-1, -1],
+  // 음유시인(HP 76): 보정 0이면 A5 29.2 / A10 4.5. [2,8] 30.5/6.9 · [3,12] 31.5/7.5 · [1,16] 29.5/8.6 · [3,18] —/9.1 · [3,20] —/10.1
+  bard: [3, 18],
 };
 
 function ascHpAdj(characterClass: CharacterClass, l: number): number {
@@ -392,6 +403,7 @@ export const STARTING_RELICS: Record<CharacterClass, string> = {
   gambler: 'lucky_coin',
   blood_mage: 'blood_chalice',
   knight: 'knight_crest',
+  bard: 'old_lute',
 };
 
 /** 시그니처 유물 — 캐릭터 정체성을 강화하는 두 번째 시작 유물. */
@@ -407,6 +419,7 @@ export const SIGNATURE_RELICS: Record<CharacterClass, string> = {
   gambler: 'gamblers_instinct',
   blood_mage: 'hemomancy_core',
   knight: 'tower_shield',
+  bard: 'tuning_fork',
 };
 
 /** 이 직업의 시작 덱 10장. 화면의 미리보기도 이걸 봐야 한다. */
@@ -422,6 +435,7 @@ export function starterDeck(characterClass: CharacterClass): CardInstance[] {
     case 'gambler': return makeGamblerStarterDeck();
     case 'blood_mage': return makeBloodMageStarterDeck();
     case 'knight': return makeKnightStarterDeck();
+    case 'bard': return makeBardStarterDeck();
     default: return makeStarterDeck();
   }
 }
@@ -650,6 +664,15 @@ function makeBloodMageStarterDeck(): CardInstance[] {
   return deck;
 }
 
+/** 음유시인: 도(현 튕기기) 4 · 미(허밍) 4 · 솔(고음) 2 — 도→미→솔로 이으면 화음 */
+function makeBardStarterDeck(): CardInstance[] {
+  const deck: CardInstance[] = [];
+  for (let i = 0; i < 4; i++) deck.push(makeCard('r_strum'));
+  for (let i = 0; i < 4; i++) deck.push(makeCard('r_hum'));
+  for (let i = 0; i < 2; i++) deck.push(makeCard('r_high_note'));
+  return deck;
+}
+
 function makeKnightStarterDeck(): CardInstance[] {
   const deck: CardInstance[] = [];
   for (let i = 0; i < 4; i++) deck.push(makeCard('k_strike'));
@@ -705,7 +728,7 @@ export function startNextChapter(): void {
  */
 export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
   swordmaster: 10, gunner: 30, fighter: 25, magician: 30, priest: 0,
-  thief: 35, summoner: 0, engineer: 10, gambler: 0, blood_mage: 0, knight: 0,
+  thief: 35, summoner: 0, engineer: 10, gambler: 0, blood_mage: 0, knight: 0, bard: 0,
 };
 
 /**
@@ -716,7 +739,7 @@ export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
  */
 export const TOWER_ENTRY_HP: Record<CharacterClass, number> = {
   swordmaster: 20, gunner: 20, fighter: 25, magician: 20, priest: 5,
-  thief: 50, summoner: 5, engineer: 10, gambler: 0, blood_mage: 0, knight: 5,
+  thief: 50, summoner: 5, engineer: 10, gambler: 0, blood_mage: 0, knight: 5, bard: 0,
 };
 
 /** 무한 던전 시작: 직업별 최대 HP를 얹고 만피로 웨이브 0에 선다. 화면(state.startEndless)과 시뮬이 같이 쓴다. */

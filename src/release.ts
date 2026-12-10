@@ -63,6 +63,8 @@ export const RELEASES: ReleaseStep[] = [
   ] },
   // 12주차(2026-12-09 추가): 오늘의 도전 새 제약 다섯 — 시작 골드·유물·물약, 적 금속화, 매 전투 재생.
   { dailyRules: ['gold_rush', 'treasure_hunt', 'alchemist', 'iron_legion', 'second_wind'] },
+  // 다음 주(2026-12-10 추가): 12번째 직업 음유시인 — 일정이 비어 매주 열리는 흐름이 끊기던 자리.
+  { classes: ['bard'] },
 ];
 
 export const ALL_CONTENT_KEY = 'dod_all_content';

@@ -188,6 +188,18 @@ export const CHARACTERS: CharacterInfo[] = [
     textColor: '#9cc4ec',
     get playstyle() { return t('방어 반격형'); },
   },
+  {
+    id: 'bard',
+    get name() { return t('음유시인'); },
+    get subname() { return t('선율·화음·합창·앙코르'); },
+    get description() { return t('카드마다 음표(도·미·솔)가 붙어 있다. 도→미→솔 순서로 내면 선율이 이어지고, 솔까지 이으면 화음이 터진다.'); },
+    emoji: '🎻',
+    difficulty: 3,
+    get diffLabel() { return t('손패의 순서를 짜는 퍼즐, 화음이 터지면 한 번에 몰아친다'); },
+    color: '#b0619c',
+    textColor: '#f0a8dc',
+    get playstyle() { return t('순서 콤보형'); },
+  },
 ];
 
 const CARD_TYPE_ICON: Record<string, string> = { attack: ic('sword'), skill: ic('shield'), power: ic('star') };

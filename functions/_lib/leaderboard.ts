@@ -18,7 +18,7 @@
 /** 서버가 받는 직업 id. src/sim/simulator.ts의 ALL_CLASSES와 같아야 한다 (유닛 테스트가 본다). */
 export const LB_CLASSES = [
   'swordmaster', 'gunner', 'fighter', 'magician', 'priest',
-  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight',
+  'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight', 'bard',
 ] as const;
 
 export const MAX_WAVE = 500;

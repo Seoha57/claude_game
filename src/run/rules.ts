@@ -20,6 +20,7 @@ import {
   GAMBLER_COMMON_CARDS, GAMBLER_UNCOMMON_CARDS, GAMBLER_RARE_CARDS,
   BLOOD_MAGE_COMMON_CARDS, BLOOD_MAGE_UNCOMMON_CARDS, BLOOD_MAGE_RARE_CARDS,
   KNIGHT_COMMON_CARDS, KNIGHT_UNCOMMON_CARDS, KNIGHT_RARE_CARDS,
+  BARD_COMMON_CARDS, BARD_UNCOMMON_CARDS, BARD_RARE_CARDS,
   canUpgrade, getEffectiveDef,
 } from '../content/cards';
 import { pickableRelics, ELITE_RELICS, BOSS_RELICS, getActiveSynergies, synergyHintsFor } from '../content/relics';
@@ -64,6 +65,7 @@ const CLASS_POOLS: Record<string, CardDef[][]> = {
   gambler:    [GAMBLER_COMMON_CARDS,    GAMBLER_UNCOMMON_CARDS,    GAMBLER_RARE_CARDS],
   blood_mage: [BLOOD_MAGE_COMMON_CARDS, BLOOD_MAGE_UNCOMMON_CARDS, BLOOD_MAGE_RARE_CARDS],
   knight:     [KNIGHT_COMMON_CARDS,     KNIGHT_UNCOMMON_CARDS,     KNIGHT_RARE_CARDS],
+  bard:       [BARD_COMMON_CARDS,       BARD_UNCOMMON_CARDS,       BARD_RARE_CARDS],
 };
 
 function filterUnlocked(pool: CardDef[], ignoreLocks: boolean): CardDef[] {

@@ -24,7 +24,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, '.playthrough');
 const PORT = 5176;
 const URL = `http://127.0.0.1:${PORT}/`;
-const ALL = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight'];
+const ALL = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight', 'bard'];
 const args = process.argv.slice(2);
 const lang = args.includes('--lang') ? args[args.indexOf('--lang') + 1] : 'ko';
 const RANDOM = args.includes('--random');
@@ -75,7 +75,7 @@ async function botRun(browser, cls) {
   page.on('dialog', (d) => d.accept());
   await page.addInitScript(({ l, tower }) => {
     localStorage.setItem('dod_lang', l);
-    for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_knight', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_hand_swiped', 'dod_all_classes', 'dod_all_content', 'dod_map_pin_hint']) localStorage.setItem(k, '1');
+    for (const k of ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_knight', 'dod_tut_bard', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_hand_swiped', 'dod_all_classes', 'dod_all_content', 'dod_map_pin_hint']) localStorage.setItem(k, '1');
     localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
     // 무한 던전·시련의 탑은 A3을 깨야 열린다 (src/mode-unlocks.ts) — 봇은 A0로 돌므로 열어 둔다
     if (!localStorage.getItem('dod_stats')) localStorage.setItem('dod_stats', JSON.stringify({ version: 1, perCharacter: { gunner: { bestAscension: 3 } } }));

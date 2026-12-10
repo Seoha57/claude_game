@@ -34,13 +34,26 @@ export type StatusKey =
   | 'radiant_shield'   // 방패 광휘: 턴 종료 시 방어도의 N%만큼 모든 적에게 데미지
   | 'counter_stance'  // 반격 태세: 방어도를 얻는 카드를 낼 때마다 무작위 적에게 N 데미지
   | 'clock_gears'     // 시계탑 파수꾼: 이번 턴 카드를 N장 더 내면 톱니가 걸린다
-  | 'gears_jammed';   // 시계탑 파수꾼: 톱니가 걸렸다 — 이번 턴 종소리 데미지 절반, 힘 없음
+  | 'gears_jammed'    // 시계탑 파수꾼: 톱니가 걸렸다 — 이번 턴 종소리 데미지 절반, 힘 없음
+  // 음유시인 (2026-12-10) — 선율(도→미→솔)을 이을 때·화음을 완성할 때 터지는 파워
+  | 'chord_damage'    // 울림: 화음을 완성할 때마다 모든 적에게 N 데미지
+  | 'chord_block'     // 화음 방벽: 화음을 완성할 때마다 방어도 N
+  | 'chord_draw'      // 앙코르: 화음을 완성할 때마다 카드 N장
+  | 'chord_strength'  // 교향곡: 화음을 완성할 때마다 힘 N
+  | 'rhythm'          // 박자 타기: 선율을 이을 때마다 방어도 N
+  | 'melody_strike'   // 마에스트로: 선율을 이을 때마다 무작위 적에게 N 데미지
+  | 'perfect_pitch';  // 절대 음감: 음이 틀려도 선율이 이어진다
+
+/** 음유시인 카드의 음표. 도→미→솔 순서로 내면 선율이 이어지고 솔에서 화음이 된다. any는 어느 자리든 잇는다. */
+export type Note = 'do' | 'mi' | 'sol' | 'any';
 
 export type EffectCondition =
   | { kind: 'nth_or_more'; n: number }           // 이번 턴 N번째 이상의 카드일 때 (cardsPlayedThisTurn >= n)
   | { kind: 'first_this_turn' }                  // 이번 턴 첫 카드 (cardsPlayedThisTurn === 1)
   | { kind: 'after_type'; type: CardType }       // 직전 카드 타입이 일치 (lastPlayedType === type, this card 제외)
-  | { kind: 'block_at_least'; n: number };       // 지금 방어도가 N 이상 (방패기사)
+  | { kind: 'block_at_least'; n: number }        // 지금 방어도가 N 이상 (방패기사)
+  | { kind: 'in_melody' }                         // 이 카드가 선율을 이었다 (음유시인)
+  | { kind: 'chord' };                            // 이 카드가 화음을 완성했다 (음유시인)
 
 export type Effect =
   | { kind: 'damage'; amount: number; times?: number }
@@ -77,7 +90,11 @@ export type Effect =
   // ── 방패기사: 지금 방어도를 데미지로 ──
   | { kind: 'damage_from_block'; percent: number; consume?: boolean } // 방어도의 N%만큼 공격. consume이면 방어도를 모두 잃는다
   | { kind: 'damage_all_from_block'; percent: number }                // 방어도의 N%만큼 모든 적 공격
-  | { kind: 'block_multiply'; factor: number };                       // 방어도 × factor
+  | { kind: 'block_multiply'; factor: number }                        // 방어도 × factor
+  // ── 음유시인 ──
+  | { kind: 'melody_advance'; amount: number }                        // 선율을 N음 진행 (솔을 넘으면 화음)
+  | { kind: 'complete_chord' }                                        // 선율을 솔까지 이어 화음을 완성
+  | { kind: 'damage_per_chord'; base: number; per: number };          // base + 이번 전투 화음 수 × per 데미지
 
 export interface CardDef {
   id: string;
@@ -92,6 +109,7 @@ export interface CardDef {
   ethereal?: boolean; // exhausts at end of turn if not played
   innate?: boolean;   // always in opening hand
   retain?: boolean;   // stays in hand at end of turn (not discarded)
+  note?: Note;        // 음유시인: 도·미·솔·자유 (content/bard-cards.ts)
   // Permanent damage scaling — applied to the same CardInstance across combats
   scaling?: {
     kind: 'on_play' | 'on_kill';
@@ -199,6 +217,15 @@ export interface CombatState {
     diceReroll?: boolean;             // 갬블러: 주사위 1이면 리롤
     diceMinimum?: number;             // 갬블러: 주사위 최솟값
     hemocoreUsedThisTurn?: boolean;   // 혈술의 핵: 턴당 1회 방어도+드로우
+    /** 음유시인: 선율이 몇 음까지 왔나 (0=다음 도, 1=미, 2=솔). 턴이 넘어가도 이어진다 */
+    melody?: number;
+    /** 음유시인: 이번 전투에 완성한 화음 수 */
+    chords?: number;
+    /** 음유시인: 지금 내는 카드가 선율을 이었나·화음을 완성했나 (조건부 효과가 본다) */
+    inMelody?: boolean;
+    chordNow?: boolean;
+    /** 조율 소리굽쇠: 이번 턴에 화음 에너지를 받았나 */
+    tuningForkUsedThisTurn?: boolean;
     /** 화면 연출용: 이번 전투에 플레이어 방어도가 막아 낸 피해 누계 (ui/combat-fx.ts가 앞뒤 차이로 읽는다) */
     playerBlockAbsorbed?: number;
   };
@@ -217,7 +244,7 @@ export interface MapNode {
 
 export type Screen = 'title' | 'character_select' | 'map' | 'combat' | 'reward' | 'rest' | 'shop' | 'chapter_clear' | 'win' | 'lose' | 'event' | 'true_ending_choice' | 'true_win' | 'stats' | 'help' | 'codex' | 'achievements' | 'neow_blessing' | 'sync' | 'daily' | 'history' | 'endless_wave_clear' | 'endless_result' | 'leaderboard' | 'settings' | 'challenge' | 'tower' | 'account';
 
-export type CharacterClass = 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight';
+export type CharacterClass = 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight' | 'bard';
 
 export interface RewardChoice {
   cards: string[]; // card def ids

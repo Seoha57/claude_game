@@ -185,6 +185,49 @@ export const STATUS_INFO: Record<StatusKey, StatusInfo> = {
     get description() { return t('이번 턴 종소리 데미지 절반, 힘을 얻지 못한다'); },
     buff: false,
   },
+  // 음유시인 (2026-12-10)
+  chord_damage: {
+    key: 'chord_damage',
+    get name() { return t('울림'); },
+    get description() { return t('화음을 완성할 때마다 모든 적에게 N 데미지'); },
+    buff: true,
+  },
+  chord_block: {
+    key: 'chord_block',
+    get name() { return t('화음 방벽'); },
+    get description() { return t('화음을 완성할 때마다 방어도 +N'); },
+    buff: true,
+  },
+  chord_draw: {
+    key: 'chord_draw',
+    get name() { return t('앙코르'); },
+    get description() { return t('화음을 완성할 때마다 N장 드로우'); },
+    buff: true,
+  },
+  chord_strength: {
+    key: 'chord_strength',
+    get name() { return t('교향곡'); },
+    get description() { return t('화음을 완성할 때마다 힘 +N'); },
+    buff: true,
+  },
+  rhythm: {
+    key: 'rhythm',
+    get name() { return t('박자 타기'); },
+    get description() { return t('선율을 이을 때마다 방어도 +N'); },
+    buff: true,
+  },
+  melody_strike: {
+    key: 'melody_strike',
+    get name() { return t('마에스트로'); },
+    get description() { return t('선율을 이을 때마다 무작위 적에게 N 데미지'); },
+    buff: true,
+  },
+  perfect_pitch: {
+    key: 'perfect_pitch',
+    get name() { return t('절대 음감'); },
+    get description() { return t('음표 카드는 어떤 음이든 선율을 잇는다'); },
+    buff: true,
+  },
 };
 
 /** 견고는 아무리 쌓아도 이만큼만 남긴다. 100%면 방어도가 끝없이 쌓여 버티기만 하는 덱이 된다. */
@@ -319,7 +362,15 @@ export function getStatusTooltip(key: StatusKey, value: number): string {
       return `${name}: ${info.description.replace('N', String(Math.min(value, BULWARK_MAX)))} (${t('최대')} ${BULWARK_MAX}%)`;
     case 'radiant_shield':
     case 'counter_stance':
+    case 'chord_damage':
+    case 'chord_block':
+    case 'chord_draw':
+    case 'chord_strength':
+    case 'rhythm':
+    case 'melody_strike':
       return `${name}: ${info.description.replace('N', String(value))} (${t('영구')})`;
+    case 'perfect_pitch':
+      return `${name}: ${info.description} (${t('영구')})`;
     default:
       return `${name}: ${info.description}`;
   }

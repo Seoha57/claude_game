@@ -5,7 +5,7 @@ import { t } from './i18n';
 import { releasedSynergies } from './content/relics';
 import { releasedScheduledEnemies, isEnemyReleased, isRelicReleased } from './release';
 
-export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight'];
+export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight', 'bard'];
 
 /**
  * 출시 때부터 있던 적 수. content/enemies를 여기서 불러오면 순환 import(achievements →
@@ -53,6 +53,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'gambler_clear', get title() { return t('갬블러 클리어'); }, get description() { return t('갬블러로 일반 엔딩 달성.'); }, emoji: '🎲', category: 'character' },
   { id: 'blood_mage_clear', get title() { return t('혈술사 클리어'); }, get description() { return t('혈술사로 일반 엔딩 달성.'); }, emoji: '🩸', category: 'character' },
   { id: 'knight_clear', get title() { return t('방패기사 클리어'); }, get description() { return t('방패기사로 일반 엔딩 달성.'); }, emoji: '🛡️', category: 'character' },
+  { id: 'bard_clear', get title() { return t('음유시인 클리어'); }, get description() { return t('음유시인으로 일반 엔딩 달성.'); }, emoji: '🎻', category: 'character' },
 
   // ── Difficulty ──
   { id: 'asc5',  get title() { return t('등반자'); },  get description() { return t('등반 A5 이상에서 일반 엔딩 달성.'); },  emoji: '⛰', category: 'difficulty' },
@@ -319,6 +320,7 @@ function charClearId(cls: CharacterClass): string {
     case 'gambler': return 'gambler_clear';
     case 'blood_mage': return 'blood_mage_clear';
     case 'knight': return 'knight_clear';
+    case 'bard': return 'bard_clear';
   }
 }
 
