@@ -99,4 +99,12 @@ export const PATCH_NOTES: PatchNote[] = [
       { kind: 'card', cls: 'priest', id: 'p_doom_guardian', before: '방어도 +12. 가시 +3.', dir: 'change' },
     ],
   },
+  {
+    // 시뮬 봇이 HP를 잃는 카드를 HP가 바닥이어도 내던 것을 고치자, 그런 카드가 많은 격투가가 다른 직업보다
+    // A0·A5 승률이 10%p쯤 높게 나왔다(예전엔 봇이 스스로 깎아 먹어 낮게 재졌다). state.ts ASC_HP_ADJ 위 주석.
+    id: '2026-12-11-fighter',
+    balance: [
+      { kind: 'class', id: 'fighter', before: '', beforeHp: 76, dir: 'down' },
+    ],
+  },
 ];

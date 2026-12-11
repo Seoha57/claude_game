@@ -306,7 +306,7 @@ function bgmTrackForScreen(s: Screen): BgmTrack | null {
 
 /** 직업별 기본 최대 HP. 화면도 이 표를 봐야 한다 — 따로 적어두면 어긋난다. */
 const BASE_HP: Record<CharacterClass, number> = {
-  swordmaster: 76, gunner: 65, fighter: 76, magician: 72, priest: 83,
+  swordmaster: 76, gunner: 65, fighter: 69, magician: 72, priest: 83,
   thief: 69, summoner: 58, engineer: 54, gambler: 59, blood_mage: 59,
   // 방패기사(2026-12-08): 견고(방어도 절반이 남음)로 버티는 직업이라 HP를 낮게 잡았다.
   //  - 70에서 시작 덱 그대로 A0 62.9% (sim:class 1000판, 다른 직업 평균 52.5%). 견고 비율별 A0: 0% 44.3, 30% 55.2,
@@ -388,10 +388,11 @@ const BASE_HP: Record<CharacterClass, number> = {
 //         정령술사 -5.0/-1.7/+0.5, 마법사 -4.3/-1.5/+0.2, 총잡이 -3.6/-1.4/-0.1 (나머지 ±2 안)
 //   카드: 정령술사 +12.0/+9.4/+3.7, 갬블러 +7.1/+7.9/+3.9, 마법사 +2.3/+3.6/+1.6, 도적 +2.9/+4.2/+2.1, 공학자 +2.4/+3.1/+1.1
 // 같은 방법(80%)으로 기본 HP 공학자 -10, 혈술사 -9, 갬블러 -8, 정령술사 -6, 도적 -3, 마법사 +2.
-// 출시된 격투가(+8~10%p, 봇만)는 플레이어가 하고 있는 직업이라 손대지 않았다.
+// 출시된 격투가(+8.1/+10.0/+5.2, 봇만 — HP를 잃는 카드가 많아 예전 봇이 스스로 깎아 먹던 직업)도 같은 방법으로
+// 기본 HP 76→69, 보정 [7,14]→[4,11]. 플레이어가 하고 있는 직업이라 패치 노트(content/patch-notes.ts)로 알린다.
 // [A5에서의 보정, A10에서의 보정]
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
-  swordmaster: [6, 17], gunner: [3, 9], fighter: [7, 14], magician: [2, 6], priest: [-1, -10],
+  swordmaster: [6, 17], gunner: [3, 9], fighter: [4, 11], magician: [2, 6], priest: [-1, -10],
   thief: [-6, -11], summoner: [-6, -14], engineer: [1, 5], gambler: [-1, -1], blood_mage: [-6, -14],
   knight: [0, 1],
   // 음유시인(HP 76): 보정 0이면 A5 29.2 / A10 4.5. [2,8] 30.5/6.9 · [3,12] 31.5/7.5 · [1,16] 29.5/8.6 · [3,18] —/9.1 · [3,20] —/10.1
