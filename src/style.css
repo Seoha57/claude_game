@@ -1099,7 +1099,10 @@ button:disabled {
   .combat-top { min-height: 0; overflow-y: auto; align-items: safe center; }
   .combat-mid { flex-wrap: wrap; gap: 8px 14px; }
   .player-stats { flex-wrap: wrap; min-width: 0; row-gap: 6px; }
-  .relic-bar { flex: 1 1 200px; min-width: 160px; }
+  /* 유물 칸이 먼저 줄어 그 안에서 여러 줄로 접히고, 그래도 안 맞을 때만 줄을 넘긴다. 예전엔 이 규칙이 안쪽 .relic-bar에
+     걸려 있어 줄 나누기에 안 먹혔고(막대의 자식은 .relic-bar-wrapper), 유물이 한 줄로 다 펴진 폭을 차지해 1300~1450px
+     창에서 턴 종료가 둘째 줄로 내려가 아래 막대가 두 배로 늘어났다 (2026-12-11 사용자). */
+  .relic-bar-wrapper { flex: 1 1 160px; min-width: 160px; }
   .pile-counts { flex-wrap: wrap; flex-shrink: 0; }
   .end-turn-btn { flex-shrink: 0; margin-left: auto; }
 }
