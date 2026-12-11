@@ -20,7 +20,9 @@ const sumDeep = (o: unknown): number =>
 const OK = new Set(['f_hundred_fists', 'm_chain_lightning', 't_yasakani', 't_blade_flurry', 'n_sync_fire', 'b_frost_bet', 'b_loaded_dice',
   'r_high_note', 'r_chorus', 'r_cadence', 'r_grand_chorus',
   // 2026-12-11 "2회 더"·"세 번"·"한 번 더" — 같은 숫자가 효과에 여러 번 들어 있다
-  'infinite_cut', 'g_airstrike', 'f_flame_kick']);
+  'infinite_cut', 'g_airstrike', 'f_flame_kick',
+  // 한 번 더 / 문턱이 내려가는 ++ (2026-12-11)
+  'm_quasar', 'b_roulette', 'k_judgement']);
 
 describe('++ 강화', () => {
   it('설명에서 오른 숫자만큼 효과도 오른다', () => {

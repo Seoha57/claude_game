@@ -165,9 +165,10 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
     effects: [{ kind: 'damage_all_from_block', percent: 100 }],
   },
   k_second_wind: {
-    id: 'k_second_wind', name: '숨 고르기', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self',
-    description: '방어도 +5. 2장 드로우.',
-    effects: [{ kind: 'block', amount: 5 }, { kind: 'draw', amount: 2 }],
+    id: 'k_second_wind', name: '숨 고르기', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self', exhaust: true,
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 방어도 +5. 2장 드로우.)
+    description: '재생 +3. 2장 드로우. 소멸.',
+    effects: [{ kind: 'apply_self', status: 'regen', amount: 3 }, { kind: 'draw', amount: 2 }],
   },
   k_iron_resolve: {
     id: 'k_iron_resolve', name: '기사의 긍지', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self',
@@ -207,9 +208,10 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
     exhaust: true,
   },
   k_judgement: {
-    id: 'k_judgement', name: '심판의 일격', type: 'attack', rarity: 'rare', cost: 3, target: 'enemy',
-    description: '방어도의 3배만큼 데미지. 방어도를 모두 잃는다.',
-    effects: [{ kind: 'damage_from_block', percent: 300, consume: true }],
+    id: 'k_judgement', name: '심판의 일격', type: 'attack', rarity: 'rare', cost: 2, target: 'enemy',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 방어도의 3배만큼 데미지. 방어도를 모두 잃는다.)
+    description: '방어도만큼 데미지. 방어도가 20 이상이면 한 번 더.',
+    effects: [{ kind: 'damage_from_block', percent: 100 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'damage_from_block', percent: 100 }] }],
   },
   k_bastion: {
     id: 'k_bastion', name: '철옹성', type: 'power', rarity: 'rare', cost: 2, target: 'self',
@@ -263,12 +265,12 @@ const KNIGHT_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   k_steadfast:       { name: '굳건함+', description: '방어도 +11. 금속화 +2.', effects: [{ kind: 'block', amount: 11 }, { kind: 'apply_self', status: 'metallicize', amount: 2 }] },
   k_vengeful_blow:   { name: '앙갚음+', description: '10 데미지. 방어도가 15 이상이면 +10 데미지.', effects: [{ kind: 'damage', amount: 10 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 15 }, then: [{ kind: 'damage', amount: 10 }] }] },
   k_whirl_shield:    { name: '방패 회전+', cost: 1 },
-  k_second_wind:     { name: '숨 고르기+', description: '방어도 +8. 2장 드로우.', effects: [{ kind: 'block', amount: 8 }, { kind: 'draw', amount: 2 }] },
+  k_second_wind: { name: '숨 고르기+', description: '재생 +4. 2장 드로우. 소멸.', effects: [{ kind: 'apply_self', status: 'regen', amount: 4 }, { kind: 'draw', amount: 2 }] },
   k_iron_resolve:    { name: '기사의 긍지+', description: '방어도 +7. 방어도가 20 이상이면 힘 +3.', effects: [{ kind: 'block', amount: 7 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'apply_self', status: 'strength', amount: 3 }] }] },
   k_radiant_aegis:   { name: '빛나는 방패+', description: '턴 종료 시 방어도의 45%만큼 모든 적에게 데미지.', effects: [{ kind: 'apply_self', status: 'radiant_shield', amount: 45 }] },
   k_counter_stance:  { name: '반격 태세+', description: '방어도를 얻는 카드를 낼 때마다 무작위 적에게 6 데미지.', effects: [{ kind: 'apply_self', status: 'counter_stance', amount: 6 }] },
   k_impenetrable:    { name: '난공불락+', description: '방어도 +40. 소멸.', effects: [{ kind: 'block', amount: 40 }] },
-  k_judgement:       { name: '심판의 일격+', cost: 2 },
+  k_judgement: { name: '심판의 일격+', description: '방어도만큼 데미지. 방어도가 15 이상이면 한 번 더.', effects: [{ kind: 'damage_from_block', percent: 100 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 15 }, then: [{ kind: 'damage_from_block', percent: 100 }] }] },
   k_bastion:         { name: '철옹성+', cost: 1 },
   k_holy_lance:      { name: '성스러운 창+', description: '28 데미지. 방어도 +12.', effects: [{ kind: 'damage', amount: 28 }, { kind: 'block', amount: 12 }] },
   k_valor:           { name: '용맹+', description: '에너지 +2. 방어도 +10. 소멸.', effects: [{ kind: 'energy', amount: 2 }, { kind: 'block', amount: 10 }] },
@@ -291,7 +293,7 @@ const KNIGHT_PLUSPLUS_MAP: Record<string, Partial<CardDef>> = {
   k_brace:           { description: '방어도 +11. 방어도가 20 이상이면 2장 드로우.', effects: [{ kind: 'block', amount: 11 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'draw', amount: 2 }] }] },
   k_iron_resolve:    { description: '방어도 +10. 방어도가 20 이상이면 힘 +4.', effects: [{ kind: 'block', amount: 10 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 20 }, then: [{ kind: 'apply_self', status: 'strength', amount: 4 }] }] },
   k_heavy_swing:     { description: '방어도 +11. 12 데미지. 방어도의 50%만큼 데미지.', effects: [{ kind: 'block', amount: 11 }, { kind: 'damage', amount: 12 }, { kind: 'damage_from_block', percent: 50 }] },
-  k_judgement:       { description: '방어도의 350%만큼 데미지. 방어도를 모두 잃는다.', effects: [{ kind: 'damage_from_block', percent: 350, consume: true }] },
+  k_judgement: { cost: 1, description: '방어도만큼 데미지. 방어도가 15 이상이면 한 번 더.', effects: [{ kind: 'damage_from_block', percent: 100 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 15 }, then: [{ kind: 'damage_from_block', percent: 100 }] }] },
 };
 
 export function knightGetEffectiveDef(card: CardInstance): CardDef {

@@ -265,14 +265,10 @@ export const BLOOD_MAGE_CARD_DEFS: Record<string, CardDef> = {
     effects: [{ kind: 'lifesteal', amount: 7 }, { kind: 'draw', amount: 1 }],
   },
   v_marrow_tap: {
-    id: 'v_marrow_tap',
-    name: '골수 추출',
-    type: 'skill',
-    rarity: 'uncommon',
-    cost: 0,
-    target: 'self',
-    description: 'HP -5. 3장 드로우.',
-    effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'draw', amount: 3 }],
+    id: 'v_marrow_tap', name: '골수 추출', type: 'skill', rarity: 'uncommon', cost: 0, target: 'self',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: HP -5. 3장 드로우.)
+    description: 'HP -3. 힘 +1. 1장 드로우.',
+    effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'apply_self', status: 'strength', amount: 1 }, { kind: 'draw', amount: 1 }],
   },
   v_clot: {
     id: 'v_clot',
@@ -326,14 +322,10 @@ export const BLOOD_MAGE_CARD_DEFS: Record<string, CardDef> = {
 
   // ── Rare ──
   v_blood_nova: {
-    id: 'v_blood_nova',
-    name: '피의 폭발',
-    type: 'attack',
-    rarity: 'rare',
-    cost: 3,
-    target: 'all_enemies',
-    description: 'HP -8. 모든 적에게 30 데미지.',
-    effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'damage_all', amount: 30 }],
+    id: 'v_blood_nova', name: '피의 폭발', type: 'attack', rarity: 'rare', cost: 3, target: 'all_enemies',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: HP -8. 모든 적에게 30 데미지.)
+    description: 'HP -6. 모든 적에게 18 데미지. 모든 적에게 취약 +2.',
+    effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'damage_all', amount: 18 }, { kind: 'apply_all', status: 'vulnerable', amount: 2 }],
   },
   v_immortal_coil: {
     id: 'v_immortal_coil',
@@ -413,17 +405,10 @@ export const BLOOD_MAGE_CARD_DEFS: Record<string, CardDef> = {
     exhaust: true,
   },
   v_blood_ward: {
-    id: 'v_blood_ward',
-    name: '혈벽',
-    type: 'skill',
-    rarity: 'rare',
-    cost: 2,
-    target: 'self',
-    description: 'HP -3. 방어도 +20.',
-    effects: [
-      { kind: 'lose_hp', amount: 3 },
-      { kind: 'block', amount: 20 },
-    ],
+    id: 'v_blood_ward', name: '혈벽', type: 'skill', rarity: 'rare', cost: 2, target: 'self',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: HP -3. 방어도 +20.)
+    description: 'HP -3. 방어도 +14. 가시 +3.',
+    effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'block', amount: 14 }, { kind: 'apply_self', status: 'thorns', amount: 3 }],
   },
   v_thorn_of_blood: {
     id: 'v_thorn_of_blood',
@@ -482,18 +467,18 @@ const BLOOD_MAGE_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   v_siphon_life:     { name: '생명력 착취+',   description: '7 흡혈 데미지. 재생 +4.',             effects: [{ kind: 'lifesteal', amount: 7 }, { kind: 'apply_self', status: 'regen', amount: 4 }] },
   v_blood_rage:      { name: '피의 광기+',     description: 'HP를 잃는 카드 사용 시 힘 +1. 코스트 감소.', effects: [{ kind: 'apply_self', status: 'blood_power', amount: 1 }], cost: 0 },
   v_red_tide:        { name: '핏빛 조류+',     description: '10 흡혈 데미지. 1장 드로우.',          effects: [{ kind: 'lifesteal', amount: 10 }, { kind: 'draw', amount: 1 }] },
-  v_marrow_tap:      { name: '골수 추출+',     description: 'HP -4. 3장 드로우.',                  effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'draw', amount: 3 }] },
+  v_marrow_tap: { name: '골수 추출+', description: 'HP -3. 힘 +1. 2장 드로우.', effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'apply_self', status: 'strength', amount: 1 }, { kind: 'draw', amount: 2 }] },
   v_clot:            { name: '혈전+',          description: '방어도 +13. 금속화 +3.',              effects: [{ kind: 'block', amount: 13 }, { kind: 'apply_self', status: 'metallicize', amount: 3 }] },
   v_scarlet_dance:   { name: '선홍의 춤+',     description: 'HP -2. 5 데미지를 세 번.',            effects: [{ kind: 'lose_hp', amount: 2 }, { kind: 'damage', amount: 5, times: 3 }] },
   v_essence_drain:   { name: '정수 흡수+',     description: '모든 적에게 11 흡혈 데미지.',          effects: [{ kind: 'lifesteal_all', amount: 11 }] },
-  v_blood_nova:      { name: '피의 폭발+',     description: 'HP -8. 모든 적에게 38 데미지.',       effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'damage_all', amount: 38 }] },
+  v_blood_nova: { name: '피의 폭발+', description: 'HP -6. 모든 적에게 24 데미지. 모든 적에게 취약 +3.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'damage_all', amount: 24 }, { kind: 'apply_all', status: 'vulnerable', amount: 3 }] },
   v_immortal_coil:   { name: '불멸의 코일+',   description: '재생 +7.',                            effects: [{ kind: 'apply_self', status: 'regen', amount: 7 }] },
   v_crimson_pact:    { name: '핏빛 계약+',     description: '의식 +3. 재생 +3. 선천.',             effects: [{ kind: 'apply_self', status: 'ritual', amount: 3 }, { kind: 'apply_self', status: 'regen', amount: 3 }] },
   v_exorcism:        { name: '피의 정화+',     description: 'HP -6. 26 데미지. 취약 +2.',          effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'damage', amount: 26 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }] },
   v_transfuse:       { name: '전혈 수혈+',     description: '20 회복. 소멸.',                      effects: [{ kind: 'heal', amount: 20 }] },
   v_hemomancer:      { name: '혈법+',          description: 'HP를 잃는 카드 사용 시 방어도 +2N, 힘 +2.', effects: [{ kind: 'apply_self', status: 'blood_armor', amount: 2 }, { kind: 'apply_self', status: 'blood_power', amount: 2 }] },
   v_last_drop:       { name: '마지막 한 방울+', description: 'HP -4. 30 데미지. 힘 +2. 소멸.',     effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'damage', amount: 30 }, { kind: 'apply_self', status: 'strength', amount: 2 }] },
-  v_blood_ward: { name: '혈벽+', description: 'HP -3. 방어도 +26.', effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'block', amount: 26 }] },
+  v_blood_ward: { name: '혈벽+', description: 'HP -3. 방어도 +18. 가시 +4.', effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'block', amount: 18 }, { kind: 'apply_self', status: 'thorns', amount: 4 }] },
   v_thorn_of_blood: { name: '피가시+', description: '가시 +7. 재생 +3. 선천.', effects: [{ kind: 'apply_self', status: 'thorns', amount: 7 }, { kind: 'apply_self', status: 'regen', amount: 3 }] },
   v_open_veins:      { name: '혈맥 개방+',     description: 'HP -3. 에너지 +1. 3장 드로우. 소멸.', effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'energy', amount: 1 }, { kind: 'draw', amount: 3 }] },
   v_blood_verdict:   { name: '피의 단죄+',     description: 'HP -4. 18 흡혈 데미지. 이번 턴 3번째 이후 카드면 +12 데미지.', effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'lifesteal', amount: 18 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 12 }] }] },

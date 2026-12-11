@@ -78,8 +78,9 @@ export const BARD_CARD_DEFS: Record<string, CardDef> = {
   },
   r_staccato: {
     id: 'r_staccato', name: '스타카토', type: 'attack', rarity: 'common', cost: 1, target: 'enemy', note: 'sol',
-    description: '3 데미지 3회.',
-    effects: [{ kind: 'damage', amount: 3, times: 3 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 3 데미지 3회.)
+    description: '3 데미지 3회. 선율: 1장 드로우.',
+    effects: [{ kind: 'damage', amount: 3, times: 3 }, { kind: 'conditional', condition: { kind: 'in_melody' }, then: [{ kind: 'draw', amount: 1 }] }],
   },
   r_rest_note: {
     id: 'r_rest_note', name: '쉼표', type: 'skill', rarity: 'common', cost: 1, target: 'self',
@@ -130,8 +131,11 @@ export const BARD_CARD_DEFS: Record<string, CardDef> = {
   },
   r_ostinato: {
     id: 'r_ostinato', name: '오스티나토', type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy', note: 'do',
-    description: '5 데미지. 이번 전투에 완성한 화음마다 +3.',
-    effects: [{ kind: 'damage_per_chord', base: 5, per: 3 }],
+    // 처음엔 6 데미지였는데 직업 안 짝 비교에서 +7.5%p로 튀어 4로 (2026-12-11)
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 5 데미지. 이번 전투에 완성한 화음마다 +3.)
+    description: '4 데미지. 사용할 때마다 영구 데미지 +2.',
+    effects: [{ kind: 'damage', amount: 4 }],
+    scaling: { kind: 'on_play', amount: 2 },
   },
   r_serenade: {
     id: 'r_serenade', name: '세레나데', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self', note: 'mi',
@@ -144,14 +148,16 @@ export const BARD_CARD_DEFS: Record<string, CardDef> = {
     effects: [B(5), chord({ kind: 'apply_self', status: 'strength', amount: 1 })],
   },
   r_cadence: {
-    id: 'r_cadence', name: '종지', type: 'attack', rarity: 'uncommon', cost: 2, target: 'all_enemies', note: 'sol',
-    description: '모든 적에게 8 데미지. 화음이면 한 번 더.',
-    effects: [{ kind: 'damage_all', amount: 8 }, chord({ kind: 'damage_all', amount: 8 })],
+    id: 'r_cadence', name: '종지', type: 'attack', rarity: 'uncommon', cost: 2, target: 'all_enemies', note: 'sol', exhaust: true,
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 모든 적에게 8 데미지. 화음이면 한 번 더.)
+    description: '모든 적에게 8 데미지. 선율을 솔까지 이어 화음을 완성한다. 소멸.',
+    effects: [{ kind: 'damage_all', amount: 8 }, { kind: 'complete_chord' }],
   },
   r_arpeggio: {
     id: 'r_arpeggio', name: '아르페지오', type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy', note: 'any',
-    description: '4 데미지 2회.',
-    effects: [{ kind: 'damage', amount: 4, times: 2 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 4 데미지 2회.)
+    description: '4 데미지 2회. 선율을 한 음 더 잇는다.',
+    effects: [{ kind: 'damage', amount: 4, times: 2 }, { kind: 'melody_advance', amount: 1 }],
   },
   r_tempo_up: {
     id: 'r_tempo_up', name: '템포 업', type: 'skill', rarity: 'uncommon', cost: 0, target: 'self', note: 'do', exhaust: true,
@@ -160,8 +166,9 @@ export const BARD_CARD_DEFS: Record<string, CardDef> = {
   },
   r_echo: {
     id: 'r_echo', name: '메아리', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self', note: 'mi',
-    description: '2장 드로우.',
-    effects: [{ kind: 'draw', amount: 2 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 2장 드로우.)
+    description: '1장 드로우. 선율: 에너지 +1.',
+    effects: [{ kind: 'draw', amount: 1 }, { kind: 'conditional', condition: { kind: 'in_melody' }, then: [{ kind: 'energy', amount: 1 }] }],
   },
 
   // ── Rare ──
@@ -182,13 +189,16 @@ export const BARD_CARD_DEFS: Record<string, CardDef> = {
   },
   r_grand_chorus: {
     id: 'r_grand_chorus', name: '대합창', type: 'attack', rarity: 'rare', cost: 2, target: 'all_enemies', note: 'any',
-    description: '모든 적에게 9 데미지. 화음이면 한 번 더.',
-    effects: [{ kind: 'damage_all', amount: 9 }, chord({ kind: 'damage_all', amount: 9 })],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 모든 적에게 9 데미지. 화음이면 한 번 더.)
+    description: '모든 적에게 10 데미지. 화음: 모든 적에게 취약 +2.',
+    effects: [{ kind: 'damage_all', amount: 10 }, { kind: 'conditional', condition: { kind: 'chord' }, then: [{ kind: 'apply_all', status: 'vulnerable', amount: 2 }] }],
   },
   r_muse: {
-    id: 'r_muse', name: '뮤즈의 입맞춤', type: 'skill', rarity: 'rare', cost: 1, target: 'self', note: 'any', exhaust: true,
-    description: '에너지 +2. 소멸.',
-    effects: [{ kind: 'energy', amount: 2 }],
+    id: 'r_muse', name: '뮤즈의 입맞춤', type: 'skill', rarity: 'rare', cost: 0, target: 'self', note: 'any', exhaust: true,
+    // 처음엔 0코 에너지 +1·화음이면 +2였는데 +9.7%p로 튀어 화음일 때만 에너지로 (2026-12-11)
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 에너지 +2. 소멸.)
+    description: '1장 드로우. 화음: 에너지 +2. 소멸.',
+    effects: [{ kind: 'draw', amount: 1 }, { kind: 'conditional', condition: { kind: 'chord' }, then: [{ kind: 'energy', amount: 2 }] }],
   },
   r_ovation: {
     id: 'r_ovation', name: '기립 박수', type: 'skill', rarity: 'rare', cost: 1, target: 'self', exhaust: true,
@@ -216,7 +226,7 @@ const BARD_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   r_chorus:        { name: '합창+', description: '모든 적에게 7 데미지. 화음이면 한 번 더.', effects: [{ kind: 'damage_all', amount: 7 }, chord({ kind: 'damage_all', amount: 7 })] },
   r_tune_up:       { name: '조율+', cost: 0 },
   r_verse:         { name: '1절+', description: '방어도 +9. 선율: 에너지 +1.', effects: [B(9), melody({ kind: 'energy', amount: 1 })] },
-  r_staccato:      { name: '스타카토+', description: '4 데미지 3회.', effects: [{ kind: 'damage', amount: 4, times: 3 }] },
+  r_staccato: { name: '스타카토+', description: '4 데미지 3회. 선율: 1장 드로우.', effects: [{ kind: 'damage', amount: 4, times: 3 }, { kind: 'conditional', condition: { kind: 'in_melody' }, then: [{ kind: 'draw', amount: 1 }] }] },
   r_rest_note:     { name: '쉼표+', description: '방어도 +8. 선율을 한 음 잇는다.', effects: [B(8), { kind: 'melody_advance', amount: 1 }] },
   r_jig:           { name: '지그+', description: '9 데미지. 선율: 방어도 +4.', effects: [D(9), melody(B(4))] },
   r_resonance:     { name: '울림+', description: '화음을 완성할 때마다 모든 적에게 7 데미지.', effects: [{ kind: 'apply_self', status: 'chord_damage', amount: 7 }] },
@@ -226,18 +236,18 @@ const BARD_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   r_power_chord:   { name: '파워 코드+', description: '17 데미지. 화음: 에너지 +1.', effects: [D(17), chord({ kind: 'energy', amount: 1 })] },
   r_duet:          { name: '이중창+', description: '방어도 +8. 선율을 한 음 더 잇는다.', effects: [B(8), { kind: 'melody_advance', amount: 1 }] },
   r_dissonance:    { name: '불협화음+', description: '10 데미지. 취약 +2.', effects: [D(10), { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }] },
-  r_ostinato:      { name: '오스티나토+', description: '7 데미지. 이번 전투에 완성한 화음마다 +4.', effects: [{ kind: 'damage_per_chord', base: 7, per: 4 }] },
+  r_ostinato: { name: '오스티나토+', description: '6 데미지. 사용할 때마다 영구 데미지 +2.', effects: [{ kind: 'damage', amount: 6 }], scaling: { kind: 'on_play', amount: 2 } },
   r_serenade:      { name: '세레나데+', description: '방어도 +9. 선율: 1장 드로우.', effects: [B(9), melody({ kind: 'draw', amount: 1 })] },
   r_battle_hymn:   { name: '전투 찬가+', description: '방어도 +8. 화음: 힘 +1.', effects: [B(8), chord({ kind: 'apply_self', status: 'strength', amount: 1 })] },
-  r_cadence:       { name: '종지+', description: '모든 적에게 11 데미지. 화음이면 한 번 더.', effects: [{ kind: 'damage_all', amount: 11 }, chord({ kind: 'damage_all', amount: 11 })] },
-  r_arpeggio:      { name: '아르페지오+', description: '6 데미지 2회.', effects: [{ kind: 'damage', amount: 6, times: 2 }] },
+  r_cadence: { name: '종지+', description: '모든 적에게 11 데미지. 선율을 솔까지 이어 화음을 완성한다. 소멸.', effects: [{ kind: 'damage_all', amount: 11 }, { kind: 'complete_chord' }] },
+  r_arpeggio: { name: '아르페지오+', description: '6 데미지 2회. 선율을 한 음 더 잇는다.', effects: [{ kind: 'damage', amount: 6, times: 2 }, { kind: 'melody_advance', amount: 1 }] },
   r_tempo_up:      { name: '템포 업+', description: '에너지 +1. 1장 드로우. 소멸.', effects: [{ kind: 'energy', amount: 1 }, { kind: 'draw', amount: 1 }] },
-  r_echo:          { name: '메아리+', cost: 0 },
+  r_echo: { name: '메아리+', description: '2장 드로우. 선율: 에너지 +1.', effects: [{ kind: 'draw', amount: 2 }, { kind: 'conditional', condition: { kind: 'in_melody' }, then: [{ kind: 'energy', amount: 1 }] }] },
   r_symphony:      { name: '교향곡+', cost: 1 },
   r_perfect_pitch: { name: '절대 음감+', cost: 2 },
   r_finale:        { name: '피날레+', description: '26 데미지. 이번 전투에 완성한 화음마다 +6.', effects: [{ kind: 'damage_per_chord', base: 26, per: 6 }] },
-  r_grand_chorus:  { name: '대합창+', description: '모든 적에게 12 데미지. 화음이면 한 번 더.', effects: [{ kind: 'damage_all', amount: 12 }, chord({ kind: 'damage_all', amount: 12 })] },
-  r_muse:          { name: '뮤즈의 입맞춤+', cost: 0 },
+  r_grand_chorus: { name: '대합창+', description: '모든 적에게 13 데미지. 화음: 모든 적에게 취약 +2.', effects: [{ kind: 'damage_all', amount: 13 }, { kind: 'conditional', condition: { kind: 'chord' }, then: [{ kind: 'apply_all', status: 'vulnerable', amount: 2 }] }] },
+  r_muse: { name: '뮤즈의 입맞춤+', description: '2장 드로우. 화음: 에너지 +2. 소멸.', effects: [{ kind: 'draw', amount: 2 }, { kind: 'conditional', condition: { kind: 'chord' }, then: [{ kind: 'energy', amount: 2 }] }] },
   r_ovation:       { name: '기립 박수+', cost: 0 },
   r_maestro:       { name: '마에스트로+', description: '선율을 이을 때마다 무작위 적에게 6 데미지.', effects: [{ kind: 'apply_self', status: 'melody_strike', amount: 6 }] },
 };
@@ -256,7 +266,7 @@ const BARD_PLUSPLUS_MAP: Record<string, Partial<CardDef>> = {
   r_chorus:        { description: '모든 적에게 9 데미지. 화음이면 한 번 더.', effects: [{ kind: 'damage_all', amount: 9 }, chord({ kind: 'damage_all', amount: 9 })] },
   r_tune_up:       { cost: 0, description: '3장 드로우.', effects: [{ kind: 'draw', amount: 3 }] },
   r_verse:         { description: '방어도 +12. 선율: 에너지 +1.', effects: [B(12), melody({ kind: 'energy', amount: 1 })] },
-  r_staccato:      { description: '5 데미지 3회.', effects: [{ kind: 'damage', amount: 5, times: 3 }] },
+  r_staccato: { description: '5 데미지 3회. 선율: 1장 드로우.', effects: [{ kind: 'damage', amount: 5, times: 3 }, { kind: 'conditional', condition: { kind: 'in_melody' }, then: [{ kind: 'draw', amount: 1 }] }] },
   r_rest_note:     { description: '방어도 +11. 선율을 한 음 잇는다.', effects: [B(11), { kind: 'melody_advance', amount: 1 }] },
   r_jig:           { description: '12 데미지. 선율: 방어도 +5.', effects: [D(12), melody(B(5))] },
   r_resonance:     { description: '화음을 완성할 때마다 모든 적에게 10 데미지.', effects: [{ kind: 'apply_self', status: 'chord_damage', amount: 10 }] },
@@ -266,18 +276,18 @@ const BARD_PLUSPLUS_MAP: Record<string, Partial<CardDef>> = {
   r_power_chord:   { description: '21 데미지. 화음: 에너지 +1.', effects: [D(21), chord({ kind: 'energy', amount: 1 })] },
   r_duet:          { description: '방어도 +11. 선율을 한 음 더 잇는다.', effects: [B(11), { kind: 'melody_advance', amount: 1 }] },
   r_dissonance:    { description: '13 데미지. 취약 +3.', effects: [D(13), { kind: 'apply_enemy', status: 'vulnerable', amount: 3 }] },
-  r_ostinato:      { description: '9 데미지. 이번 전투에 완성한 화음마다 +5.', effects: [{ kind: 'damage_per_chord', base: 9, per: 5 }] },
+  r_ostinato: { description: '9 데미지. 사용할 때마다 영구 데미지 +2.', effects: [{ kind: 'damage', amount: 9 }], scaling: { kind: 'on_play', amount: 2 } },
   r_serenade:      { description: '방어도 +12. 선율: 1장 드로우.', effects: [B(12), melody({ kind: 'draw', amount: 1 })] },
   r_battle_hymn:   { description: '방어도 +11. 화음: 힘 +2.', effects: [B(11), chord({ kind: 'apply_self', status: 'strength', amount: 2 })] },
-  r_cadence:       { description: '모든 적에게 14 데미지. 화음이면 한 번 더.', effects: [{ kind: 'damage_all', amount: 14 }, chord({ kind: 'damage_all', amount: 14 })] },
-  r_arpeggio:      { description: '8 데미지 2회.', effects: [{ kind: 'damage', amount: 8, times: 2 }] },
+  r_cadence: { description: '모든 적에게 14 데미지. 선율을 솔까지 이어 화음을 완성한다. 소멸.', effects: [{ kind: 'damage_all', amount: 14 }, { kind: 'complete_chord' }] },
+  r_arpeggio: { description: '8 데미지 2회. 선율을 한 음 더 잇는다.', effects: [{ kind: 'damage', amount: 8, times: 2 }, { kind: 'melody_advance', amount: 1 }] },
   r_tempo_up:      { description: '에너지 +2. 소멸.', effects: [{ kind: 'energy', amount: 2 }] },
-  r_echo:          { cost: 0, description: '3장 드로우.', effects: [{ kind: 'draw', amount: 3 }] },
+  r_echo: { cost: 0, description: '2장 드로우. 선율: 에너지 +1.', effects: [{ kind: 'draw', amount: 2 }, { kind: 'conditional', condition: { kind: 'in_melody' }, then: [{ kind: 'energy', amount: 1 }] }] },
   r_symphony:      { cost: 1, description: '힘 +1. 화음을 완성할 때마다 힘 +1.', effects: [{ kind: 'apply_self', status: 'strength', amount: 1 }, { kind: 'apply_self', status: 'chord_strength', amount: 1 }] },
   r_perfect_pitch: { cost: 1 },
   r_finale:        { description: '32 데미지. 이번 전투에 완성한 화음마다 +7.', effects: [{ kind: 'damage_per_chord', base: 32, per: 7 }] },
-  r_grand_chorus:  { description: '모든 적에게 15 데미지. 화음이면 한 번 더.', effects: [{ kind: 'damage_all', amount: 15 }, chord({ kind: 'damage_all', amount: 15 })] },
-  r_muse:          { cost: 0, description: '에너지 +2. 1장 드로우. 소멸.', effects: [{ kind: 'energy', amount: 2 }, { kind: 'draw', amount: 1 }] },
+  r_grand_chorus: { description: '모든 적에게 16 데미지. 화음: 모든 적에게 취약 +3.', effects: [{ kind: 'damage_all', amount: 16 }, { kind: 'conditional', condition: { kind: 'chord' }, then: [{ kind: 'apply_all', status: 'vulnerable', amount: 3 }] }] },
+  r_muse: { description: '2장 드로우. 화음: 에너지 +3. 소멸.', effects: [{ kind: 'draw', amount: 2 }, { kind: 'conditional', condition: { kind: 'chord' }, then: [{ kind: 'energy', amount: 3 }] }] },
   r_ovation:       { cost: 0, description: '선율을 솔까지 이어 화음을 완성한다. 1장 드로우. 소멸.', effects: [{ kind: 'complete_chord' }, { kind: 'draw', amount: 1 }] },
   r_maestro:       { description: '선율을 이을 때마다 무작위 적에게 8 데미지.', effects: [{ kind: 'apply_self', status: 'melody_strike', amount: 8 }] },
 };

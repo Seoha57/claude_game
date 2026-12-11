@@ -105,7 +105,7 @@ export const CHARACTERS: CharacterInfo[] = [
     get description() { return t('다양한 원소 마법으로 광역 전투에 강하다.'); },
     emoji: '🔮',
     difficulty: 3,
-    get diffLabel() { return t('낮은 체력, 카드 순서와 콤보 관리 필요'); },
+    get diffLabel() { return t('카드 순서와 콤보 관리 필요'); }, // 2026-12-11: 시작 HP 70으로 중간이 되어 "낮은 체력"을 뺐다
     color: '#a060e0',
     get playstyle() { return t('광역 마법형'); },
   },

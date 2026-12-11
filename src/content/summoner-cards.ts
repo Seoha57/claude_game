@@ -129,18 +129,16 @@ export const SUMMONER_CARD_DEFS: Record<string, CardDef> = {
     effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }, { kind: 'draw', amount: 1 }],
   },
   s_dimension_gate: {
-    id: 's_dimension_gate',
-    name: '차원문',
-    type: 'skill', rarity: 'uncommon', cost: 1, target: 'self',
-    description: '방어도 +11. 1장 드로우.',
-    effects: [{ kind: 'block', amount: 11 }, { kind: 'draw', amount: 1 }],
+    id: 's_dimension_gate', name: '차원문', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 방어도 +11. 1장 드로우.)
+    description: '방어도 +8. 직전이 공격이면 에너지 +1.',
+    effects: [{ kind: 'block', amount: 8 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'energy', amount: 1 }] }],
   },
   s_soul_harvest: {
-    id: 's_soul_harvest',
-    name: '영혼 수확',
-    type: 'attack', rarity: 'uncommon', cost: 2, target: 'enemy',
-    description: '14 데미지. 중독 +4.',
-    effects: [{ kind: 'damage', amount: 14 }, { kind: 'apply_enemy', status: 'poison', amount: 4 }],
+    id: 's_soul_harvest', name: '영혼 수확', type: 'attack', rarity: 'uncommon', cost: 2, target: 'enemy',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 14 데미지. 중독 +4.)
+    description: '10 흡혈 데미지. 중독 +3.',
+    effects: [{ kind: 'lifesteal', amount: 10 }, { kind: 'apply_enemy', status: 'poison', amount: 3 }],
   },
   s_contract_renewal: {
     id: 's_contract_renewal',
@@ -335,8 +333,8 @@ export const SUMMONER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   s_summon_thunder:    { name: '번개 정령 소환+',   description: '가시 +3.',                               effects: [{ kind: 'apply_self', status: 'thorns', amount: 3 }] },
   s_soul_storm:        { name: '영혼 폭풍+',        description: '모든 적에게 11 데미지. 약화 +2.',        effects: [{ kind: 'damage_all', amount: 11 }, { kind: 'apply_all', status: 'weak', amount: 2 }] },
   s_spirit_link:       { name: '정령 결속+',        description: '힘 +3. 1장 드로우.',                     effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }, { kind: 'draw', amount: 1 }] },
-  s_dimension_gate:    { name: '차원문+',           description: '방어도 +14. 1장 드로우.',                effects: [{ kind: 'block', amount: 14 }, { kind: 'draw', amount: 1 }] },
-  s_soul_harvest:      { name: '영혼 수확+',        description: '18 데미지. 중독 +6.',                    effects: [{ kind: 'damage', amount: 18 }, { kind: 'apply_enemy', status: 'poison', amount: 6 }] },
+  s_dimension_gate: { name: '차원문+', description: '방어도 +11. 직전이 공격이면 에너지 +1.', effects: [{ kind: 'block', amount: 11 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'energy', amount: 1 }] }] },
+  s_soul_harvest: { name: '영혼 수확+', description: '14 흡혈 데미지. 중독 +4.', effects: [{ kind: 'lifesteal', amount: 14 }, { kind: 'apply_enemy', status: 'poison', amount: 4 }] },
   s_contract_renewal:  { name: '계약 갱신+',        description: '3장 드로우. 무작위 카드 1장 소멸.',       effects: [{ kind: 'draw', amount: 3 }, { kind: 'exhaust_random_hand' }] },
   s_life_convert:      { name: '생명 전환+',        description: 'HP -3. 4장 드로우.',                     effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'draw', amount: 4 }] },
   s_frost_spirit:      { name: '빙결 정령 소환+',   description: '10 데미지. 빙결 +2. 소멸.',              effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'freeze', amount: 2 }] },

@@ -306,8 +306,8 @@ function bgmTrackForScreen(s: Screen): BgmTrack | null {
 
 /** 직업별 기본 최대 HP. 화면도 이 표를 봐야 한다 — 따로 적어두면 어긋난다. */
 const BASE_HP: Record<CharacterClass, number> = {
-  swordmaster: 76, gunner: 65, fighter: 76, magician: 69, priest: 83,
-  thief: 70, summoner: 65, engineer: 64, gambler: 66, blood_mage: 77,
+  swordmaster: 76, gunner: 65, fighter: 76, magician: 70, priest: 83,
+  thief: 72, summoner: 64, engineer: 64, gambler: 67, blood_mage: 68,
   // 방패기사(2026-12-08): 견고(방어도 절반이 남음)로 버티는 직업이라 HP를 낮게 잡았다.
   //  - 70에서 시작 덱 그대로 A0 62.9% (sim:class 1000판, 다른 직업 평균 52.5%). 견고 비율별 A0: 0% 44.3, 30% 55.2,
   //    40% 58.5, 50% 62.9 — "턴이 넘어가도 절반이 남는다"는 알기 쉬운 정체성이라 50%는 두고 HP로 맞췄다.
@@ -323,7 +323,7 @@ const BASE_HP: Record<CharacterClass, number> = {
   //  - 회복 4: HP 74 49.3 · 76 51.4 · 78 52.0 → 76. 사인은 챕터 3 보스(공허의 심장)가 가장 많다.
   //  - 검증(처음 보는 시드 7700000, 직업당 2000판, 열두 직업 나란히): A0 51.6%(평균 53.9, 범위 51.3~55.8),
   //    A5 31.9%(33.2, 31.4~35.7), A10 10.7%(9.2, 7.3~10.7).
-  bard: 75,
+  bard: 65,
 };
 
 // 고단계 직업 보정 — A0은 0, A5와 A10에 직업별 값을 두고 그 사이를 직선으로 잇는다.
@@ -377,13 +377,17 @@ const BASE_HP: Record<CharacterClass, number> = {
 //    환산해 80%만: 기본 HP 검사·마법사 +5, 성직자·공학자 +3, 갬블러 +2, 방패기사·혈술사 +1, 격투가·음유시인 -1,
 //    도적·총잡이 -2, 정령술사 -5. A5·A10 보정은 기본 HP로 남는 차이만.
 //  - 전후 수치는 tools/level-sim.ts 머리 주석.
+// 2026-12-11 오후: 아직 안 나온 일곱 직업의 숫자만 다른 카드 26장을 다른 효과로 바꾼 뒤 다시 맞춤. 음유시인·혈술사가
+// +10%p 올랐는데, 바뀐 카드가 세서가 아니라 예전 카드가 시뮬 봇에게 함정이었기 때문이다(직업당 1500판 짝 비교, A5:
+// 골수 추출 -12.5, 스타카토 -4.8, 종지 -4.0, 오스티나토 -3.1%p — 집으면 오히려 졌다). 같은 방법(80%)으로
+// 기본 HP 음유시인 -10, 혈술사 -9, 도적 +2, 마법사·갬블러 +1, 정령술사 -1.
 // [A5에서의 보정, A10에서의 보정]
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
-  swordmaster: [6, 17], gunner: [3, 9], fighter: [7, 14], magician: [5, 11], priest: [-1, -10],
-  thief: [-6, -10], summoner: [-4, -13], engineer: [4, 10], gambler: [1, 0], blood_mage: [-4, -15],
-  knight: [0, 0],
+  swordmaster: [6, 17], gunner: [3, 9], fighter: [7, 14], magician: [6, 11], priest: [-1, -10],
+  thief: [-5, -10], summoner: [-4, -12], engineer: [4, 10], gambler: [1, 0], blood_mage: [-4, -13],
+  knight: [0, 1],
   // 음유시인(HP 76): 보정 0이면 A5 29.2 / A10 4.5. [2,8] 30.5/6.9 · [3,12] 31.5/7.5 · [1,16] 29.5/8.6 · [3,18] —/9.1 · [3,20] —/10.1
-  bard: [2, 19],
+  bard: [1, 17],
 };
 
 function ascHpAdj(characterClass: CharacterClass, l: number): number {

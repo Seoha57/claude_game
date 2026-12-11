@@ -965,7 +965,7 @@ const EN: Record<string, string> = {
   '직관적인 공격 스타일, 입문용으로 추천': 'Straightforward attack style, recommended for beginners',
   '디버프와 콤보 시너지 활용이 핵심': 'Leveraging debuffs and combo synergies is key',
   '높은 체력과 힘 버프로 안정적인 플레이': 'Stable play with high HP and Strength buffs',
-  '낮은 체력, 카드 순서와 콤보 관리 필요': 'Low HP, requires careful card order and combo management',
+  '카드 순서와 콤보 관리 필요': 'Requires careful card order and combo management',
   '회복이 풍부해 실수를 만회하기 쉬움': 'Abundant healing makes mistakes forgiving',
   '중독·민첩 콤보를 굴려야 생존': 'Must leverage poison + dexterity combos to survive',
   '초반이 약하고 파워 카드가 쌓여야 강해짐': 'Slow start, gets strong once power cards stack up',

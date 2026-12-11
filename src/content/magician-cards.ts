@@ -224,14 +224,10 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
     effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }],
   },
   m_goblin_charge: {
-    id: 'm_goblin_charge',
-    name: '소환: 돌격 정령',
-    type: 'power',
-    rarity: 'uncommon',
-    cost: 1,
-    target: 'self',
-    description: '턴 종료 시 방어도 +3.',
-    effects: [{ kind: 'apply_self', status: 'metallicize', amount: 3 }],
+    id: 'm_goblin_charge', name: '소환: 돌격 정령', type: 'power', rarity: 'uncommon', cost: 1, target: 'self',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 턴 종료 시 방어도 +3.)
+    description: '가시 +4.',
+    effects: [{ kind: 'apply_self', status: 'thorns', amount: 4 }],
   },
   m_ouroboros: {
     id: 'm_ouroboros',
@@ -282,14 +278,10 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
     retain: true,
   },
   m_quasar: {
-    id: 'm_quasar',
-    name: '성간 폭발',
-    type: 'attack',
-    rarity: 'rare',
-    cost: 2,
-    target: 'all_enemies',
-    description: '모든 적에게 21 데미지.',
-    effects: [{ kind: 'damage_all', amount: 21 }],
+    id: 'm_quasar', name: '성간 폭발', type: 'attack', rarity: 'rare', cost: 2, target: 'all_enemies',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 모든 적에게 21 데미지.)
+    description: '모든 적에게 12 데미지. 이번 턴 3번째 이상 카드면 한 번 더.',
+    effects: [{ kind: 'damage_all', amount: 12 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage_all', amount: 12 }] }],
   },
   m_fusion: {
     id: 'm_fusion',
@@ -355,15 +347,10 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
 
   // ── 풀 확장 (마법사) ──────────────────────────────────────
   m_frost_bolt: {
-    id: 'm_frost_bolt',
-    name: '냉기 화살',
-    // 빙결(적 행동 한 번 건너뛰기)을 1코스트에 매번 거는 커먼이 A5 시뮬에서 +16.9%p — 같은 직업 레어보다 셌다 (2026-12-11)
-    type: 'attack', rarity: 'common', cost: 2, target: 'enemy', exhaust: true,
-    description: '6 데미지. 빙결 +1. 소멸.',
-    effects: [
-      { kind: 'damage', amount: 6 },
-      { kind: 'apply_enemy', status: 'freeze', amount: 1 },
-    ],
+    id: 'm_frost_bolt', name: '냉기 화살', type: 'attack', rarity: 'common', cost: 2, target: 'enemy', exhaust: true,
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 6 데미지. 빙결 +1. 소멸.)
+    description: '10 데미지. 이번 턴 첫 카드면 빙결 +1. 소멸.',
+    effects: [{ kind: 'damage', amount: 10 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'freeze', amount: 1 }] }],
   },
   m_mana_charge: {
     id: 'm_mana_charge',
@@ -487,7 +474,7 @@ const MAGICIAN_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   m_showtime:       { name: '무대 위로+',                     description: 'HP -2. 에너지 +3.',                      effects: [{ kind: 'lose_hp', amount: 2 }, { kind: 'energy', amount: 3 }] },
   m_rose_bind:      { name: '장미 덩굴+',                  description: '방어도 +13.',                            effects: [{ kind: 'block', amount: 13 }] },
   m_mirror:         { name: '분신술+',                 description: '힘 +3.',                                 effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }] },
-  m_goblin_charge:  { name: '소환: 돌격 정령+',   description: '턴 종료 시 방어도 +4.',                  effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }] },
+  m_goblin_charge: { name: '소환: 돌격 정령+', description: '가시 +6.', effects: [{ kind: 'apply_self', status: 'thorns', amount: 6 }] },
   m_ouroboros:      { name: '자기 재생+',                description: '15 데미지. 처치 시 영구 데미지 +6. 소멸.', effects: [{ kind: 'damage', amount: 15 }], scaling: { kind: 'on_kill', amount: 6 } },
   m_doll_forest:    { name: '인형의 숲+',                 description: '카드 소멸 시 에너지 +1, 카드 1장 드로우.', effects: [{ kind: 'apply_self', status: 'on_exhaust_energy', amount: 1 }, { kind: 'apply_self', status: 'on_exhaust_draw', amount: 1 }] },
   m_astral_storm:   { name: '별빛 폭풍+',              description: '42 데미지. 약화 +2.',                    effects: [{ kind: 'damage', amount: 42 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
@@ -499,11 +486,11 @@ const MAGICIAN_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
                        effects: [{ kind: 'damage', amount: 5, times: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 2 }, then: [{ kind: 'damage', amount: 5, times: 2 }] }] },
   m_arcane_burst:   { name: '비전 폭주+',  description: '데미지 = 5 × 이번 턴 사용한 카드 수. 소멸.',
                        effects: [{ kind: 'damage_per_card_this_turn', amount: 5 }] },
-  m_quasar:         { name: '성간 폭발+',          description: '모든 적에게 28 데미지.',                 effects: [{ kind: 'damage_all', amount: 28 }] },
+  m_quasar: { name: '성간 폭발+', description: '모든 적에게 16 데미지. 이번 턴 3번째 이상 카드면 한 번 더.', effects: [{ kind: 'damage_all', amount: 16 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage_all', amount: 16 }] }] },
   m_fusion:         { name: '원소 융합+',              description: '턴 시작 시 힘 +3. 선천.',                effects: [{ kind: 'apply_self', status: 'ritual', amount: 3 }] },
   m_marionette:     { name: '인형 조종+',                 description: '모든 적에게 14 데미지. 사용할 때마다 영구 데미지 +4.', effects: [{ kind: 'damage_all', amount: 14 }], scaling: { kind: 'on_play', amount: 4 } },
   // 풀 확장
-  m_frost_bolt:     { name: '냉기 화살+',   description: '8 데미지. 빙결 +2. 소멸.',                     effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_enemy', status: 'freeze', amount: 2 }] },
+  m_frost_bolt: { name: '냉기 화살+', description: '14 데미지. 이번 턴 첫 카드면 빙결 +1. 소멸.', effects: [{ kind: 'damage', amount: 14 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'freeze', amount: 1 }] }] },
   m_mana_charge:    { name: '마나 충전+',   description: '에너지 +1. 2장 드로우. 소멸.',           effects: [{ kind: 'energy', amount: 1 }, { kind: 'draw', amount: 2 }] },
   m_fire_burst:     { name: '불꽃 폭발+',   description: '모든 적에게 12 데미지. 화상 +4.',         effects: [{ kind: 'damage_all', amount: 12 }, { kind: 'apply_all', status: 'burn', amount: 4 }] },
   m_energy_circuit: { name: '에너지 회로+', description: '턴 종료 시 방어도 +5.',                   effects: [{ kind: 'apply_self', status: 'metallicize', amount: 5 }] },

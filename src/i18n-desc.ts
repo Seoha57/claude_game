@@ -203,6 +203,14 @@ const FRAGMENTS: Record<string, string> = {
   '전투 시작 시 가시 +{n}, 금속화 +{n}.': 'At combat start, gain {n} Thorns and {n} Plating.',
   // 숫자만 다르던 카드 짝 정리 (2026-12-11)
   '직전이 공격이면 한 번 더.': 'If the previous card was an Attack, do it again.',
+  // 아직 안 나온 직업의 숫자만 다르던 카드 정리 (2026-12-11)
+  '이번 턴 {n}번째 이상 카드면 한 번 더.': 'If this is card {n} or later this turn, do it again.',
+  '이번 턴 {n}번째 이상 카드면 에너지 +{n}.': 'If this is card {n} or later this turn, gain {n} Energy.',
+  '이번 턴 첫 카드면 빙결 +{n}.': 'If this is your first card this turn, apply {n} Freeze.',
+  '이번 턴 첫 카드면 중독 +{n}.': 'If this is your first card this turn, apply {n} Poison.',
+  '직전이 공격이면 모든 적에게 중독 +{n}.': 'If the previous card was an Attack, apply {n} Poison to ALL enemies.',
+  '방어도가 {n} 이상이면 한 번 더.': 'If you have {n} or more Block, do it again.',
+  '화음: 모든 적에게 취약 +{n}.': 'Chord: Apply {n} Vulnerable to ALL enemies.',
   '직전이 공격이면 힘 +{n}.': 'If the previous card was an Attack, gain {n} Strength.',
   '이번 턴 {n}번째 이상 카드면 {n} 데미지 더.': 'If this is card {n} or later this turn, deal {n} more damage.',
   '이번 턴 {n}번째 이상 카드면 {n}회 더.': 'If this is card {n} or later this turn, hit {n} more times.',

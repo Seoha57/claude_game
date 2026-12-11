@@ -141,14 +141,10 @@ export const GAMBLER_CARD_DEFS: Record<string, CardDef> = {
   },
 
   b_quick_bet: {
-    id: 'b_quick_bet',
-    name: '속공 베팅',
-    type: 'attack',
-    rarity: 'common',
-    cost: 0,
-    target: 'enemy',
-    description: '1 × 🎲 데미지 2회.',
-    effects: [{ kind: 'damage_dice', base: 1, times: 2 }],
+    id: 'b_quick_bet', name: '속공 베팅', type: 'attack', rarity: 'common', cost: 0, target: 'enemy',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 1 × 🎲 데미지 2회.)
+    description: '1 × 🎲 데미지. 1장 드로우.',
+    effects: [{ kind: 'damage_dice', base: 1 }, { kind: 'draw', amount: 1 }],
   },
   b_feint: {
     id: 'b_feint',
@@ -315,14 +311,10 @@ export const GAMBLER_CARD_DEFS: Record<string, CardDef> = {
   },
 
   b_roulette: {
-    id: 'b_roulette',
-    name: '룰렛',
-    type: 'attack',
-    rarity: 'uncommon',
-    cost: 2,
-    target: 'all_enemies',
-    description: '모든 적에게 4 × 🎲 데미지.',
-    effects: [{ kind: 'damage_all_dice', base: 4 }],
+    id: 'b_roulette', name: '룰렛', type: 'attack', rarity: 'uncommon', cost: 2, target: 'all_enemies',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 모든 적에게 4 × 🎲 데미지.)
+    description: '모든 적에게 3 × 🎲 데미지. 이번 턴 3번째 이상 카드면 한 번 더.',
+    effects: [{ kind: 'damage_all_dice', base: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage_all_dice', base: 3 }] }],
   },
   b_hedge_bet: {
     id: 'b_hedge_bet',
@@ -378,17 +370,10 @@ export const GAMBLER_CARD_DEFS: Record<string, CardDef> = {
   // 외상 베팅의 "다음 턴 1"을 뒤에 내면 덮어쓴다(고정은 마지막 것만 남는다).
   // 처음 2×🎲·외상 베팅 8×🎲에서 갬블러 51.9%(둘을 빼면 53.8·54.1) (SIM_STAGE 12, 2000판, A0, 시드 9800000). 미끼 4×만 54.3 아닌 52.8, 둘 다(4×·11×) 54.3%.
   b_bait_hand: {
-    id: 'b_bait_hand',
-    name: '미끼 패',
-    type: 'attack',
-    rarity: 'uncommon',
-    cost: 1,
-    target: 'enemy',
-    description: '4 × 🎲 데미지. 다음 턴 🎲 → 3.',
-    effects: [
-      { kind: 'damage_dice', base: 4 },
-      { kind: 'fix_dice', value: 3 },
-    ],
+    id: 'b_bait_hand', name: '미끼 패', type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 4 × 🎲 데미지. 다음 턴 🎲 → 3.)
+    description: '3 × 🎲 데미지. 이번 턴 3번째 이상 카드면 에너지 +1.',
+    effects: [{ kind: 'damage_dice', base: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'energy', amount: 1 }] }],
   },
 
   // ── Rare ──
@@ -537,7 +522,7 @@ const GAMBLER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   b_hustle:       { name: '허슬+',            description: '3 × 🎲 데미지. 약화 +2.',                                  effects: [{ kind: 'damage_dice', base: 3 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
   b_card_trick:   { name: '카드 트릭+',       description: '4 × 🎲 방어도. 무작위 카드 1장 소멸.',                      effects: [{ kind: 'block_dice', base: 4 }, { kind: 'exhaust_random_hand' }] },
   b_snake_eyes:   { name: '스네이크 아이즈+', description: '4 × 🎲 데미지. 이번 턴 첫 카드면 +4 × 🎲.',               effects: [{ kind: 'damage_dice', base: 4 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage_dice', base: 4 }] }] },
-  b_quick_bet:    { name: '속공 베팅+',       description: '2 × 🎲 데미지 2회.',                                       effects: [{ kind: 'damage_dice', base: 2, times: 2 }] },
+  b_quick_bet: { name: '속공 베팅+', description: '2 × 🎲 데미지. 1장 드로우.', effects: [{ kind: 'damage_dice', base: 2 }, { kind: 'draw', amount: 1 }] },
   b_feint:        { name: '페인트+',          description: '4 × 🎲 방어도. 약화 +2.',                                  effects: [{ kind: 'block_dice', base: 4 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
   b_risky_play:   { name: '위험한 한 수+',    description: 'HP -2. 6 × 🎲 데미지.',                                    effects: [{ kind: 'lose_hp', amount: 2 }, { kind: 'damage_dice', base: 6 }] },
   b_card_shark:   { name: '카드 샤크+',       description: '4장 드로우. 소멸.',                                        effects: [{ kind: 'draw', amount: 4 }] },
@@ -552,7 +537,7 @@ const GAMBLER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   b_card_count:   { name: '카드 카운팅+',     description: '3 × 🎲 재생. 소멸.',                                             effects: [{ kind: 'apply_self_dice', status: 'regen', base: 3 }] },
   b_poison_bet:   { name: '독배 내기+',       description: '4 × 🎲 데미지. 3 × 🎲 중독.',                              effects: [{ kind: 'damage_dice', base: 4 }, { kind: 'apply_enemy_dice', status: 'poison', base: 3 }] },
   b_follow_up:    { name: '후속 베팅+',       description: '4 × 🎲 데미지. 직전이 공격이면 +4 × 🎲.',                  effects: [{ kind: 'damage_dice', base: 4 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage_dice', base: 4 }] }] },
-  b_roulette:     { name: '룰렛+',            description: '모든 적에게 5 × 🎲 데미지.',                                effects: [{ kind: 'damage_all_dice', base: 5 }] },
+  b_roulette: { name: '룰렛+', description: '모든 적에게 4 × 🎲 데미지. 이번 턴 3번째 이상 카드면 한 번 더.', effects: [{ kind: 'damage_all_dice', base: 4 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage_all_dice', base: 4 }] }] },
   b_hedge_bet:    { name: '헤지 베팅+',       description: '3 × 🎲 방어도. 3 × 🎲 재생.',                              effects: [{ kind: 'block_dice', base: 3 }, { kind: 'apply_self_dice', status: 'regen', base: 3 }] },
   b_double_or_nothing: { name: '더블 오어 낫씽+', description: '8 × 🎲 데미지. 소멸.',                                  effects: [{ kind: 'damage_dice', base: 8 }] },
   b_lifeline:     { name: '라이프라인+',       description: '4 × 🎲 회복. 3 × 🎲 방어도.',                            effects: [{ kind: 'heal_dice', base: 4 }, { kind: 'block_dice', base: 3 }] },
@@ -566,7 +551,7 @@ const GAMBLER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   b_house_edge: { name: '하우스 엣지+', description: '4 × 🎲 방어도. 다음 턴 🎲 → 5.', effects: [{ kind: 'block_dice', base: 4 }, { kind: 'fix_dice', value: 5 }] },
   b_tilted_table: { name: '기울어진 판+', description: '🎲 최솟값 4. 카드 1장 드로우.', effects: [{ kind: 'set_dice_minimum', value: 4 }, { kind: 'draw', amount: 1 }] },
   b_big_score: { name: '한탕+', description: '에너지 +2. 카드 2장 드로우. 소멸.', effects: [{ kind: 'energy', amount: 2 }, { kind: 'draw', amount: 2 }] },
-  b_bait_hand:    { name: '미끼 패+',         description: '5 × 🎲 데미지. 다음 턴 🎲 → 3.',                            effects: [{ kind: 'damage_dice', base: 5 }, { kind: 'fix_dice', value: 3 }] },
+  b_bait_hand: { name: '미끼 패+', description: '4 × 🎲 데미지. 이번 턴 3번째 이상 카드면 에너지 +1.', effects: [{ kind: 'damage_dice', base: 4 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'energy', amount: 1 }] }] },
   b_credit_bet:   { name: '외상 베팅+',       description: '14 × 🎲 데미지. 다음 턴 🎲 → 1.',                           effects: [{ kind: 'damage_dice', base: 14 }, { kind: 'fix_dice', value: 1 }] },
 };
 
