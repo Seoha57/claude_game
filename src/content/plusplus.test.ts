@@ -22,7 +22,9 @@ const OK = new Set(['f_hundred_fists', 'm_chain_lightning', 't_yasakani', 't_bla
   // 2026-12-11 "2회 더"·"세 번"·"한 번 더" — 같은 숫자가 효과에 여러 번 들어 있다
   'infinite_cut', 'g_airstrike', 'f_flame_kick',
   // 한 번 더 / 문턱이 내려가는 ++ (2026-12-11)
-  'm_quasar', 'b_roulette', 'k_judgement']);
+  'm_quasar', 'b_roulette', 'k_judgement',
+  // 직업 간 같은 글 정리 (2026-12-11) — 같은 숫자가 효과에 두 번(한 번 더·2회 전체 공격), 드론 발사 횟수
+  't_silvermoon', 's_void_explosion', 'n_shrapnel', 'n_drone_fury', 'n_precise']);
 
 describe('++ 강화', () => {
   it('설명에서 오른 숫자만큼 효과도 오른다', () => {
