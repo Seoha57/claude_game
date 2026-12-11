@@ -6,6 +6,7 @@ installErrorReporting();
 import { migrateStorage } from './migrate-storage';
 migrateStorage();
 import { setRenderer } from './state';
+import { initSwUpdate, maybeReloadForUpdate } from './sw-update';
 import { render } from './ui/router';
 import { setAchievementNotifier, reconcileAchievements } from './achievements';
 import { showAchievementToast } from './ui/achievement-toast';
@@ -39,7 +40,7 @@ if (isDevChannel()) {
   badge.textContent = 'DEV';
   document.body.appendChild(badge);
 }
-setRenderer(render);
+setRenderer(() => { render(); maybeReloadForUpdate(); });
 reconcileAchievements();
 render();
 // 첫 화면을 그린 뒤에 무거운 그림과 동기화(파이어베이스)를 받는다. 예전엔 앱 코드·파이어베이스(와 그때의 광고 스크립트)를
@@ -114,14 +115,8 @@ window.addEventListener('dod:sync-applied', () => {
   try { render(); } catch { /* ignore */ }
 });
 
-// SW가 업데이트되면 새 코드를 로드하기 위해 페이지 리로드 (무한 루프 방지)
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (sessionStorage.getItem('sw_reloaded')) return;
-    sessionStorage.setItem('sw_reloaded', '1');
-    window.location.reload();
-  });
-}
+// 새 버전이 오면 안전한 화면에서 새로 고친다 (sw-update.ts)
+initSwUpdate();
 
 /** 첫 화면이 그려진 다음(두 번의 그리기 뒤) 조금 쉬었다가 부른다. */
 function afterFirstPaint(fn: () => void, wait = 300): void {
