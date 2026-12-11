@@ -113,7 +113,7 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
     name: '서리 화살',
     type: 'attack',
     rarity: 'common',
-    cost: 1,
+    cost: 2,
     target: 'enemy',
     description: '5 데미지. 빙결 +1. 소멸.',
     effects: [
@@ -129,8 +129,9 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'common',
     cost: 0,
     target: 'self',
-    description: '힘 +2.',
-    effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }],
+    description: '힘 +1. 소멸.',
+    exhaust: true,
+    effects: [{ kind: 'apply_self', status: 'strength', amount: 1 }],
   },
   m_no_entry: {
     id: 'm_no_entry',
@@ -356,8 +357,9 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
   m_frost_bolt: {
     id: 'm_frost_bolt',
     name: '냉기 화살',
-    type: 'attack', rarity: 'common', cost: 1, target: 'enemy',
-    description: '6 데미지. 빙결 +1.',
+    // 빙결(적 행동 한 번 건너뛰기)을 1코스트에 매번 거는 커먼이 A5 시뮬에서 +16.9%p — 같은 직업 레어보다 셌다 (2026-12-11)
+    type: 'attack', rarity: 'common', cost: 2, target: 'enemy', exhaust: true,
+    description: '6 데미지. 빙결 +1. 소멸.',
     effects: [
       { kind: 'damage', amount: 6 },
       { kind: 'apply_enemy', status: 'freeze', amount: 1 },
@@ -477,7 +479,7 @@ const MAGICIAN_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   m_petal:          { name: '꽃잎 폭발+',                     description: '모든 적에게 7 데미지. 취약 +1.',         effects: [{ kind: 'damage_all', amount: 7 }, { kind: 'apply_all', status: 'vulnerable', amount: 1 }] },
   m_pluto:          { name: '성간의 힘+',                     description: '7 데미지. 방어도 +7.',                   effects: [{ kind: 'damage', amount: 7 }, { kind: 'block', amount: 7 }] },
   m_frost:          { name: '서리 화살+',              description: '7 데미지. 빙결 +2. 소멸.',               effects: [{ kind: 'damage', amount: 7 }, { kind: 'apply_enemy', status: 'freeze', amount: 2 }] },
-  m_disenchant:     { name: '마력 해제+',                 description: '힘 +4.',                                 effects: [{ kind: 'apply_self', status: 'strength', amount: 4 }] },
+  m_disenchant:     { name: '마력 해제+',                 description: '힘 +2. 소멸.',                                 effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }] },
   m_no_entry:       { name: '접근 금지!+',                 description: '방어도 +9. 무작위 카드 1장 소멸.',       effects: [{ kind: 'block', amount: 9 }, { kind: 'exhaust_random_hand' }] },
   m_summon_horus:   { name: '소환: 수호 골렘+',     description: '2장 드로우. 무작위 카드 1장 소멸.',      effects: [{ kind: 'draw', amount: 2 }, { kind: 'exhaust_random_hand' }] },
   m_blossom:        { name: '가시 회전+',              description: '15 데미지. 취약 +2. 약화 +2.',           effects: [{ kind: 'damage', amount: 15 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
@@ -501,7 +503,7 @@ const MAGICIAN_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   m_fusion:         { name: '원소 융합+',              description: '턴 시작 시 힘 +3. 선천.',                effects: [{ kind: 'apply_self', status: 'ritual', amount: 3 }] },
   m_marionette:     { name: '인형 조종+',                 description: '모든 적에게 14 데미지. 사용할 때마다 영구 데미지 +4.', effects: [{ kind: 'damage_all', amount: 14 }], scaling: { kind: 'on_play', amount: 4 } },
   // 풀 확장
-  m_frost_bolt:     { name: '냉기 화살+',   description: '8 데미지. 빙결 +2.',                     effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_enemy', status: 'freeze', amount: 2 }] },
+  m_frost_bolt:     { name: '냉기 화살+',   description: '8 데미지. 빙결 +2. 소멸.',                     effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_enemy', status: 'freeze', amount: 2 }] },
   m_mana_charge:    { name: '마나 충전+',   description: '에너지 +1. 2장 드로우. 소멸.',           effects: [{ kind: 'energy', amount: 1 }, { kind: 'draw', amount: 2 }] },
   m_fire_burst:     { name: '불꽃 폭발+',   description: '모든 적에게 12 데미지. 화상 +4.',         effects: [{ kind: 'damage_all', amount: 12 }, { kind: 'apply_all', status: 'burn', amount: 4 }] },
   m_energy_circuit: { name: '에너지 회로+', description: '턴 종료 시 방어도 +5.',                   effects: [{ kind: 'apply_self', status: 'metallicize', amount: 5 }] },

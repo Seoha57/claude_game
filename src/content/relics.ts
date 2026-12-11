@@ -26,7 +26,9 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
     id: 'bag_of_marbles',
     name: '모래 주머니',
     description: '매 턴 시작 시 모든 적에게 취약 +1.',
-    rarity: 'common',
+    // 총잡이 시작 유물이자 보상 유물. 커먼인데 다른 직업이 주우면 커먼 중 혼자 +16%p였다 (2026-12-11) — 레어로.
+    // 보상에서 아예 빼 보니(시작 유물로만) 취약을 걸 수단이 적은 성직자가 A5 -7.5%p로 무너졌다.
+    rarity: 'rare',
   },
   pen_nib: {
     id: 'pen_nib',
@@ -192,7 +194,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   holy_charm: {
     id: 'holy_charm',
     name: '신성한 부적',
-    description: '전투 시작 시 카드 1장 추가로 드로우.',
+    description: '전투 시작 시 카드 2장 추가로 드로우.',
     rarity: 'common',
   },
 
@@ -211,13 +213,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   sturdy_boots: {
     id: 'sturdy_boots',
     name: '견고한 장화',
-    description: '전투 시작 시 방어도 +8.',
+    description: '전투 시작 시 방어도 +5. HP가 절반 이하면 대신 방어도 +15.',
     rarity: 'common',
   },
   kinetic_belt: {
     id: 'kinetic_belt',
     name: '운동 벨트',
-    description: '전투 시작 시 민첩 +2.',
+    description: '전투 시작 시 민첩 +1, 카드 1장 드로우.',
     rarity: 'common',
   },
 
@@ -231,13 +233,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   herb_pouch: {
     id: 'herb_pouch',
     name: '약초 주머니',
-    description: '전투 종료 시 추가로 5 회복.',
+    description: '전투 종료 시 추가로 3 회복, 최대 HP +1.',
     rarity: 'uncommon',
   },
   fury_banner: {
     id: 'fury_banner',
     name: '격노의 깃발',
-    description: '전투 시작 시 힘 +3.',
+    description: '전투 시작 시 힘 +1. HP가 절반 이하면 대신 힘 +3.',
     rarity: 'uncommon',
   },
   soul_lantern: {
@@ -255,13 +257,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   golden_chip: {
     id: 'golden_chip',
     name: '황금 칩',
-    description: '전투 시작 시 방어도 +12.',
+    description: '전투 시작 시 방어도 +12, 민첩 +1.',
     rarity: 'uncommon',
   },
   storm_banner: {
     id: 'storm_banner',
     name: '폭풍의 깃발',
-    description: '매 턴 시작 시 방어도 +4.',
+    description: '매 턴 시작 시 방어도 +2.',
     rarity: 'uncommon',
   },
 
@@ -275,13 +277,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   demon_seal: {
     id: 'demon_seal',
     name: '악마의 인장',
-    description: '매 턴 시작 시 힘 +1.',
+    description: '짝수 턴 시작 시 힘 +1.',
     rarity: 'rare',
   },
   eternal_hourglass: {
     id: 'eternal_hourglass',
     name: '영원한 모래시계',
-    description: '매 턴 시작 시 카드 2장 추가로 드로우.',
+    description: '짝수 턴 시작 시 카드 2장 추가로 드로우, 에너지 +1.',
     rarity: 'rare',
   },
   storm_core: {
@@ -322,7 +324,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   incendiary_round: {
     id: 'incendiary_round',
     name: '소이탄',
-    description: '전투 시작 시 모든 적에게 화상 +3.',
+    description: '매 턴 시작 시 모든 적에게 화상 +2.',
     rarity: 'elite',
     forClass: 'gunner',
   },
@@ -343,21 +345,21 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   blessed_water: {
     id: 'blessed_water',
     name: '축복의 성수',
-    description: '전투 시작 시 재생 +4, 금속화 +3.',
+    description: '전투 시작 시 재생 +3, 금속화 +2.',
     rarity: 'elite',
     forClass: 'priest',
   },
   lethal_poison: {
     id: 'lethal_poison',
     name: '치명적 독',
-    description: '전투 시작 시 모든 적에게 중독 +5.',
+    description: '전투 시작 시 모든 적에게 중독 +8.',
     rarity: 'elite',
     forClass: 'thief',
   },
   soul_crystal: {
     id: 'soul_crystal',
     name: '영혼 수정',
-    description: '전투 시작 시 카드 1장 드로우, 방어도 +6.',
+    description: '전투 시작 시 에너지 +1, 방어도 +10.',
     rarity: 'elite',
     forClass: 'summoner',
   },
@@ -386,13 +388,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   iron_will: {
     id: 'iron_will',
     name: '강철 의지',
-    description: '전투 시작 시 힘 +4.',
+    description: '전투 시작 시 힘 +1. 엘리트·보스 전투면 대신 힘 +4.',
     rarity: 'boss',
   },
   dragon_scale: {
     id: 'dragon_scale',
     name: '용의 비늘',
-    description: '전투 시작 시 방어도 +20.',
+    description: '전투 시작 시 방어도 +20, 금속화 +2.',
     rarity: 'boss',
   },
   warriors_heart: {
@@ -410,13 +412,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   adrenaline_surge: {
     id: 'adrenaline_surge',
     name: '아드레날린',
-    description: '전투 시작 시 에너지 +1, 카드 1장 드로우.',
+    description: '전투 시작 시 에너지 +2, 카드 1장 드로우.',
     rarity: 'boss',
   },
   thorn_mail: {
     id: 'thorn_mail',
     name: '보복의 갑주',
-    description: '전투 시작 시 가시 +4.',
+    description: '전투 시작 시 가시 +3, 금속화 +3.',
     rarity: 'rare',
   },
   frost_core: {
@@ -440,7 +442,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   titan_heart: {
     id: 'titan_heart',
     name: '거인의 심장',
-    description: '전투 시작 시 힘 +4. 최대 HP -15.',
+    description: '전투 시작 시 힘 +1. 최대 HP +6.',
     rarity: 'boss',
   },
   eternal_flame: {
@@ -452,7 +454,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   void_crown: {
     id: 'void_crown',
     name: '공허의 왕관',
-    description: '매 턴 시작 시 카드 1장 추가로 드로우. 최대 HP -10.',
+    description: '매 턴 시작 시 카드 1장 추가로 드로우. 전투 시작 시 에너지 +1.',
     rarity: 'boss',
   },
   berserk_mask: {
@@ -470,7 +472,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   ember_stone: {
     id: 'ember_stone',
     name: '불씨 돌',
-    description: '전투 시작 시 모든 적에게 화상 +3.',
+    description: '전투 시작 시 모든 적에게 화상 +4.',
     rarity: 'uncommon',
   },
   // ── 2026-11-30 추가: 공용 유물 8개 ──

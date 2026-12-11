@@ -123,7 +123,9 @@ describe('전투 시작 에너지 유물 (2026-12-08 고침)', () => {
   it('행운의 주사위·아드레날린의 에너지가 첫 턴에 남는다 — 전에는 첫 턴 에너지 채우기가 지웠다', () => {
     const base = fight([]).player.energy;
     expect(fight(['lucky_die']).player.energy).toBe(base + 1);
-    expect(fight(['adrenaline_surge']).player.energy).toBe(base + 1);
+    expect(fight(['adrenaline_surge']).player.energy).toBe(base + 2);
+    expect(fight(['soul_crystal']).player.energy).toBe(base + 1);
+    expect(fight(['void_crown']).player.energy).toBe(base + 1);
     expect(fight(['hourglass', 'eternal_hourglass']).player.energy).toBe(base + 1);
   });
 });

@@ -1983,6 +1983,7 @@ const EN: Record<string, string> = {
   '다음 레벨까지': 'To next level',
   '숙련 점수 얻는 법': 'How to earn mastery',
   '새 업데이트': 'New update',
+  '밸런스 조정': 'Balance changes',
   '의견·버그 보내기': 'Send feedback / bug',
   '의견': 'Feedback',
   '불편했던 점, 버그, 바라는 점을 적어 주세요. 아래 정보가 같이 들어갑니다.': "Tell us what bugged you, what broke, or what you'd like. The info below is included.",

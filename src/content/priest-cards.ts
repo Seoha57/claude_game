@@ -136,12 +136,10 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
   p_dragon_punch: {
     id: 'p_dragon_punch',
     name: '성광 연타',
-    type: 'attack',
-    rarity: 'uncommon',
-    cost: 2,
-    target: 'enemy',
-    description: '6 데미지 3회.',
-    effects: [{ kind: 'damage', amount: 6, times: 3 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 6 데미지 3회. 2코)
+    type: 'attack', rarity: 'uncommon', cost: 2, target: 'enemy',
+    description: '5 데미지 3회. 4 회복.',
+    effects: [{ kind: 'damage', amount: 5, times: 3 }, { kind: 'heal', amount: 4 }],
   },
   p_holy_water: {
     id: 'p_holy_water',
@@ -159,28 +157,18 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
   p_punishment: {
     id: 'p_punishment',
     name: '징벌',
-    type: 'attack',
-    rarity: 'uncommon',
-    cost: 2,
-    target: 'enemy',
-    description: '18 데미지. 약화 +2.',
-    effects: [
-      { kind: 'damage', amount: 18 },
-      { kind: 'apply_enemy', status: 'weak', amount: 2 },
-    ],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 18 데미지. 약화 +2. 2코)
+    type: 'attack', rarity: 'uncommon', cost: 2, target: 'enemy',
+    description: '14 데미지. 약화 +2. 방어도 +6.',
+    effects: [{ kind: 'damage', amount: 14 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }, { kind: 'block', amount: 6 }],
   },
   p_doom_guardian: {
     id: 'p_doom_guardian',
     name: '성벽의 수호자',
-    type: 'skill',
-    rarity: 'uncommon',
-    cost: 1,
-    target: 'self',
-    description: '방어도 +12. 가시 +3.',
-    effects: [
-      { kind: 'block', amount: 12 },
-      { kind: 'apply_self', status: 'thorns', amount: 3 },
-    ],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 방어도 +12. 가시 +3. 1코)
+    type: 'power', rarity: 'uncommon', cost: 1, target: 'self',
+    description: '턴 종료 시 방어도 +3. 가시 +2.',
+    effects: [{ kind: 'apply_self', status: 'metallicize', amount: 3 }, { kind: 'apply_self', status: 'thorns', amount: 2 }],
   },
   p_victory_spear: {
     id: 'p_victory_spear',
@@ -415,12 +403,10 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
   p_smite: {
     id: 'p_smite',
     name: '응징',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 7 데미지. 취약 +1. 1코)
     type: 'attack', rarity: 'common', cost: 1, target: 'enemy',
-    description: '7 데미지. 취약 +1.',
-    effects: [
-      { kind: 'damage', amount: 7 },
-      { kind: 'apply_enemy', status: 'vulnerable', amount: 1 },
-    ],
+    description: '7 데미지. 3 회복.',
+    effects: [{ kind: 'damage', amount: 7 }, { kind: 'heal', amount: 3 }],
   },
   p_sanctuary: {
     id: 'p_sanctuary',
@@ -493,10 +479,10 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_holy_chant:        { name: '축복의 노래+',            description: '힘 +3. 1장 드로우.',                     effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }, { kind: 'draw', amount: 1 }] },
   p_rage_grip:         { name: '분노의 손아귀+',   description: 'HP -3. 13 데미지.',                      effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'damage', amount: 13 }] },
   p_second_upper:      { name: '이중 올려치기+',     description: '10 데미지. 약화 +2.',                    effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
-  p_dragon_punch:      { name: '성광 연타+',          description: '7 데미지 3회.',                          effects: [{ kind: 'damage', amount: 7, times: 3 }] },
+  p_dragon_punch: { name: '성광 연타+', description: '6 데미지 3회. 6 회복.', effects: [{ kind: 'damage', amount: 6, times: 3 }, { kind: 'heal', amount: 6 }] },
   p_holy_water:        { name: '성수+',            description: '12 회복. 방어도 +10.',                   effects: [{ kind: 'heal', amount: 12 }, { kind: 'block', amount: 10 }] },
-  p_punishment:        { name: '징벌+',            description: '24 데미지. 약화 +3.',                    effects: [{ kind: 'damage', amount: 24 }, { kind: 'apply_enemy', status: 'weak', amount: 3 }] },
-  p_doom_guardian:     { name: '성벽의 수호자+',      description: '방어도 +16. 가시 +5.',                   effects: [{ kind: 'block', amount: 16 }, { kind: 'apply_self', status: 'thorns', amount: 5 }] },
+  p_punishment: { name: '징벌+', description: '18 데미지. 약화 +3. 방어도 +8.', effects: [{ kind: 'damage', amount: 18 }, { kind: 'apply_enemy', status: 'weak', amount: 3 }, { kind: 'block', amount: 8 }] },
+  p_doom_guardian: { name: '성벽의 수호자+', description: '턴 종료 시 방어도 +4. 가시 +3.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }, { kind: 'apply_self', status: 'thorns', amount: 3 }] },
   p_victory_spear:     { name: '승리의 창+',       description: '30 데미지. 사용할 때마다 영구 데미지 +3.', effects: [{ kind: 'damage', amount: 30 }], scaling: { kind: 'on_play', amount: 3 } },
   p_holy_charge:       { name: '신성 충전+',       description: '에너지 +1. 2장 드로우.',                 effects: [{ kind: 'energy', amount: 1 }, { kind: 'draw', amount: 2 }] },
   p_holy_sanctuary:    { name: '신성 결계+',   description: '모든 적에게 약화 +3. 재생 +5.',          effects: [{ kind: 'apply_all', status: 'weak', amount: 3 }, { kind: 'apply_self', status: 'regen', amount: 5 }] },
@@ -522,7 +508,7 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_radiance:          { name: '광휘+',          description: '모든 적에게 빙결 +2. 2장 드로우.',         effects: [{ kind: 'apply_all', status: 'freeze', amount: 2 }, { kind: 'draw', amount: 2 }] },
   p_wrath_of_god:      { name: '신의 진노+',     description: '모든 적에게 32 데미지. 소멸.',            effects: [{ kind: 'damage_all', amount: 32 }] },
   p_prayer:            { name: '기도+',          description: '12 회복. 1장 드로우.',                    effects: [{ kind: 'heal', amount: 12 }, { kind: 'draw', amount: 1 }] },
-  p_smite:             { name: '응징+',          description: '10 데미지. 취약 +2.',                     effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }] },
+  p_smite: { name: '응징+', description: '10 데미지. 4 회복.', effects: [{ kind: 'damage', amount: 10 }, { kind: 'heal', amount: 4 }] },
   p_sanctuary: { name: '성역+', description: '금속화 +5. 재생 +4. 선천.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 5 }, { kind: 'apply_self', status: 'regen', amount: 4 }] },
   p_martyrdom: { name: '순교+', description: 'HP -6. 모든 적에게 취약 +3, 약화 +3.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'apply_all', status: 'vulnerable', amount: 3 }, { kind: 'apply_all', status: 'weak', amount: 3 }] },
   // 11주차

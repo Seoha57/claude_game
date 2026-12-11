@@ -31,9 +31,9 @@ const veteranStats = () => ({
   perCharacter: { swordmaster: { runs: 40, wins: 20, trueWins: 5, losses: 20, bestAscension: 10 }, fighter: { runs: 30, wins: 10, losses: 20, bestAscension: 4 }, priest: { runs: 10, wins: 2, losses: 8, bestAscension: 1 } },
 });
 
-async function openAt(browser, { at, seen, stats, ascension }) {
+async function openAt(browser, { at, seen, stats, ascension, seenPatch = null }) {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(({ lang, launch, seen, stats, ascension }) => {
+  await ctx.addInitScript(({ lang, launch, seen, stats, ascension, seenPatch }) => {
     if (sessionStorage.getItem('__seeded')) return; // 새로 고침 때 다시 덮어쓰지 않는다
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
@@ -43,9 +43,10 @@ async function openAt(browser, { at, seen, stats, ascension }) {
     localStorage.setItem('dod_lang', lang);
     localStorage.setItem('dod_launch_at', launch);
     if (seen !== null) localStorage.setItem('dod_seen_stage', String(seen));
+    if (seenPatch) localStorage.setItem('dod_seen_patch', seenPatch);
     if (stats) localStorage.setItem('dod_stats', JSON.stringify(stats));
     if (ascension) localStorage.setItem('dod_ascension', String(ascension));
-  }, { lang: LANG, launch: LAUNCH, seen, stats, ascension });
+  }, { lang: LANG, launch: LAUNCH, seen, stats, ascension, seenPatch });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -106,11 +107,14 @@ async function main() {
       const art = await import('/src/ui/art.ts');
       const modes = await import('/src/mode-unlocks.ts');
       const names = Object.fromEntries(Object.keys(art.CHAR_NAMES).map((k) => [k, art.CHAR_NAMES[k]]));
+      const notes = (await import('/src/content/patch-notes.ts')).PATCH_NOTES;
       const modeNames = Object.fromEntries(['daily', 'challenge', 'tower', 'leaderboard', 'endless'].map((m) => [m, modes.modeName(m)]));
-      return { releases: r.RELEASES, names, modeNames };
+      return { releases: r.RELEASES, prelaunch: r.PRELAUNCH_STAGE, latestPatch: notes.length ? notes[notes.length - 1].id : null, names, modeNames };
     }, LANG);
     await probe.close();
-    const { releases, names, modeNames } = plan;
+    const { releases, prelaunch, latestPatch, names, modeNames } = plan;
+    // 출시 전에 미리 연 단계(PRELAUNCH_STAGE)가 있으면 출시 뒤 그 주차까지는 그 단계다
+    const eff = (s) => Math.max(prelaunch, s);
     const upTo = (s) => releases.slice(0, s + 1);
     const classesAt = (s) => upTo(s).flatMap((r) => r.classes ?? []);
     const modesAt = (s) => upTo(s).flatMap((r) => r.modes ?? []);
@@ -121,11 +125,12 @@ async function main() {
     // ── 고인물: 주차마다 ──
     for (let s = 0; s < releases.length; s++) {
       const at = launchMs + s * WEEK + HOUR;
+      const e = eff(s);
       const where = `${s + 1}주차`;
       console.log(`${where} (${new Date(at).toISOString().slice(0, 10)})`);
-      const { ctx, page, errors } = await openAt(browser, { at, seen: Math.max(0, s - 1), stats: veteranStats(), ascension: 10 });
+      const { ctx, page, errors } = await openAt(browser, { at, seen: Math.max(0, e - 1), stats: veteranStats(), ascension: 10 });
       const ti = await readTitle(page);
-      const expAsc = Math.min(10, ascAt(s));
+      const expAsc = Math.min(10, ascAt(e));
       if (ti.maxAsc !== expAsc) bad(where, `제목 등반 최고 A${ti.maxAsc}, 기대 A${expAsc}`);
       if (expAsc < 10) {
         if (!ti.soon) bad(where, '다음 등반 안내가 없다');
@@ -135,9 +140,9 @@ async function main() {
           if (date && !ti.soon.includes(date)) bad(where, `다음 등반 안내 "${ti.soon}"에 ${date}가 없다`);
         }
       } else if (ti.soon) bad(where, `A10까지 열렸는데 안내가 남았다: ${ti.soon}`);
-      if (!modesAt(s).includes('tower') !== ti.lockedModes.some((t) => t.includes(modeNames.tower))) bad(where, `시련의 탑 잠김 표시가 일정과 다르다 (${ti.lockedModes.join(', ')})`);
+      if (!modesAt(e).includes('tower') !== ti.lockedModes.some((t) => t.includes(modeNames.tower))) bad(where, `시련의 탑 잠김 표시가 일정과 다르다 (${ti.lockedModes.join(', ')})`);
       // 이번 주 알림
-      const step = s > 0 ? releases[s] : null;
+      const step = e > 0 ? releases[e] : null;
       if (!step) { if (ti.news) bad(where, `출시 주인데 알림이 떴다: ${ti.news}`); }
       else {
         if (!ti.news) bad(where, '새 업데이트 알림이 없다');
@@ -163,13 +168,13 @@ async function main() {
       await page.click('.title-screen button:has-text("' + (LANG === 'en' ? 'New Game' : '새 게임 시작') + '")');
       await page.waitForSelector('.character-select-screen');
       const cs = await readSelect(page);
-      const expCls = classesAt(s);
+      const expCls = classesAt(e);
       if ([...cs.released].sort().join() !== [...expCls].sort().join()) bad(where, `나온 직업 ${cs.released.join(',')} ≠ 일정 ${expCls.join(',')}`);
       if (cs.locked.length) bad(where, `고인물인데 잠긴 직업: ${cs.locked.join(',')}`);
       const expNew = expCls.filter((c) => !releases[0].classes.includes(c)); // 고인물은 시작 셋만 해 봤다
       if ([...cs.newBadges].sort().join() !== [...expNew].sort().join()) bad(where, `NEW ${cs.newBadges.join(',') || '없음'} ≠ 기대 ${expNew.join(',') || '없음'}`);
-      if (s + 1 < releases.length && releases[s + 1].classes?.length) {
-        const date = kstDate(launchMs + (s + 1) * WEEK);
+      if (e + 1 < releases.length && releases[e + 1].classes?.length) {
+        const date = kstDate(launchMs + (e + 1) * WEEK);
         if (date && !cs.unreleasedLabels.some((l) => l.includes(date))) bad(where, `안 나온 직업에 다음 주 날짜(${date})가 없다`);
       }
       if (cs.hscroll) bad(where, '캐릭터 선택이 옆으로 스크롤된다');
@@ -178,20 +183,21 @@ async function main() {
       await ctx.close();
     }
 
-    // ── 주차 경계: 2주차 1분 전은 아직 1주차 ──
+    // ── 주차 경계: 미리 연 단계 다음 주차 1분 전은 아직 그 단계 ──
     {
-      const where = '2주차 1분 전';
+      const b = prelaunch + 1;
+      const where = `${b + 1}주차 1분 전`;
       console.log(where);
-      const { ctx, page } = await openAt(browser, { at: launchMs + WEEK - 60_000, seen: 0, stats: veteranStats(), ascension: 10 });
+      const { ctx, page } = await openAt(browser, { at: launchMs + b * WEEK - 60_000, seen: prelaunch, seenPatch: latestPatch, stats: veteranStats(), ascension: 10 });
       const ti = await readTitle(page);
       if (ti.news) bad(where, `아직인데 알림이 떴다: ${ti.news}`);
-      if (ti.maxAsc !== ascAt(0)) bad(where, `등반 A${ti.maxAsc}, 기대 A${ascAt(0)}`);
+      if (ti.maxAsc !== ascAt(prelaunch)) bad(where, `등반 A${ti.maxAsc}, 기대 A${ascAt(prelaunch)}`);
       // 화면을 켜 둔 채 시각이 넘어가면, 제목에 다시 들어올 때 열린다
       await page.clock.fastForward(2 * 60_000);
       await page.click('.title-screen button:has-text("' + (LANG === 'en' ? 'New Game' : '새 게임 시작') + '")');
       await page.waitForSelector('.character-select-screen');
       const cs = await readSelect(page);
-      if (cs.released.length !== classesAt(1).length) bad(where, `켜 둔 채 넘어간 뒤 직업 ${cs.released.length}개, 기대 ${classesAt(1).length}`);
+      if (cs.released.length !== classesAt(b).length) bad(where, `켜 둔 채 넘어간 뒤 직업 ${cs.released.length}개, 기대 ${classesAt(b).length}`);
       await ctx.close();
     }
 

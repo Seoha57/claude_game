@@ -18,7 +18,9 @@ const sumDeep = (o: unknown): number =>
 // 주사위 배수 표기(빙결 +🎲 → 2 × 🎲), 손으로 쓴 ++ 정의(세공 주사위).
 // 음유시인 "화음이면 한 번 더"(고음·합창·종지·대합창)는 설명에 숫자가 한 번만 적히고 효과에는 두 번 들어 있다.
 const OK = new Set(['f_hundred_fists', 'm_chain_lightning', 't_yasakani', 't_blade_flurry', 'n_sync_fire', 'b_frost_bet', 'b_loaded_dice',
-  'r_high_note', 'r_chorus', 'r_cadence', 'r_grand_chorus']);
+  'r_high_note', 'r_chorus', 'r_cadence', 'r_grand_chorus',
+  // 2026-12-11 "2회 더"·"세 번"·"한 번 더" — 같은 숫자가 효과에 여러 번 들어 있다
+  'infinite_cut', 'g_airstrike', 'f_flame_kick']);
 
 describe('++ 강화', () => {
   it('설명에서 오른 숫자만큼 효과도 오른다', () => {

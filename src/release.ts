@@ -1,7 +1,7 @@
 // 주간 업데이트 일정 (2026-12-04) — 처음엔 직업 셋·등반 A0~A5로 출시하고, 매주 하나씩 연다.
 // 앱이 운영 사이트를 그대로 띄우므로(capacitor.config.ts) 날짜만 되면 웹·앱 모두 저절로 열린다. 배포할 필요 없다.
 //
-//   LAUNCH_AT   출시 시각. 비워 두면(null) 언제나 1주차(출시 내용) — 출시일이 정해지면 여기만 적는다.
+//   LAUNCH_AT   출시 시각. 비워 두면(null) 언제나 PRELAUNCH_STAGE 단계 — 출시일이 정해지면 여기만 적는다.
 //   RELEASES    주차마다 새로 여는 것. N주차는 LAUNCH_AT + 7×(N-1)일에 열린다.
 //
 // 모두 같은 단계다(테스터도 예외 없음): 리더보드·오늘의 도전을 공정하게. 진행 중인 런은 막지 않는다.
@@ -13,9 +13,14 @@
 import type { CharacterClass } from './types';
 import { t, getLang } from './i18n';
 import type { GameMode } from './mode-unlocks';
+import { PATCH_NOTES, type BalanceChange } from './content/patch-notes';
 
-/** 출시 시각 (ISO, 한국 시간이면 +09:00). null이면 출시 전 — 1주차 내용만. */
+/** 출시 시각 (ISO, 한국 시간이면 +09:00). null이면 출시 전 — PRELAUNCH_STAGE까지만. */
 export const LAUNCH_AT: string | null = null;
+
+/** 출시 시각을 정하기 전에 열어 둘 단계(0 = 1주차). 비공개 테스트를 월요일(12-07)부터 돌려서 2주차(총잡이·A6~A7)를
+ *  미리 열었다 (2026-12-11). 출시 시각을 정한 뒤에도 이 아래로는 내려가지 않는다 — LAUNCH_AT을 적을 때 이 값을 같이 본다. */
+export const PRELAUNCH_STAGE = 1;
 
 export interface ReleaseStep {
   classes?: CharacterClass[];
@@ -93,8 +98,8 @@ function launchMs(): number | null {
 /** 이 시각에 열려 있는 단계 (0 = 출시). 시계·덮어쓰기 없이 일정만 본다. */
 export function scheduledStage(now = Date.now()): number {
   const l = launchMs();
-  if (l === null || now < l) return 0;
-  return Math.min(RELEASES.length - 1, Math.floor((now - l) / WEEK_MS));
+  if (l === null || now < l) return PRELAUNCH_STAGE;
+  return Math.min(RELEASES.length - 1, Math.max(PRELAUNCH_STAGE, Math.floor((now - l) / WEEK_MS)));
 }
 
 /** 운영 사이트 주소 — 개발 서버(아래)와 가르는 기준 */
@@ -261,7 +266,12 @@ export interface UpdateNews {
   events: string[];
   cards: string[];
   dailyRules: string[];
+  /** 지난번에 본 뒤로 바뀐 카드·유물 숫자 (content/patch-notes.ts) */
+  balance: BalanceChange[];
 }
+
+/** 마지막으로 본 밸런스 조정 묶음 id (PATCH_NOTES[].id) */
+export const SEEN_PATCH_KEY = 'dod_seen_patch';
 
 function readSeen(): number | null {
   try {
@@ -276,9 +286,10 @@ export function pendingUpdateNews(now = Date.now()): UpdateNews | null {
   const cur = currentStage(now);
   const seen = readSeen();
   if (seen === null || !Number.isFinite(seen)) { markUpdateSeen(now); return null; }
-  if (cur <= seen) return null;
+  const balance = pendingBalance(seen, now);
+  if (cur <= seen && balance.length === 0) return null;
   const before = stepsUpTo(seen);
-  const added = RELEASES.slice(seen + 1, cur + 1);
+  const added = RELEASES.slice(seen + 1, Math.max(seen, cur) + 1);
   let prevAsc = 0;
   for (const r of before) if (r.maxAscension !== undefined) prevAsc = r.maxAscension;
   let newAsc = prevAsc;
@@ -292,10 +303,24 @@ export function pendingUpdateNews(now = Date.now()): UpdateNews | null {
     events: added.flatMap((r) => r.events ?? []),
     cards: added.flatMap((r) => r.cards ?? []),
     dailyRules: added.flatMap((r) => r.dailyRules ?? []),
+    balance,
   };
+}
+
+/** 아직 안 본 밸런스 조정. 지난번에 이미 나와 있던 직업의 카드·지금 나와 있는 유물만 — 처음 나온 직업은 바뀌기 전을 모른다 */
+function pendingBalance(seenStage: number, now: number): BalanceChange[] {
+  let lastSeen: string | null = null;
+  try { lastSeen = localStorage.getItem(SEEN_PATCH_KEY); } catch { /* ignore */ }
+  const from = lastSeen === null ? 0 : PATCH_NOTES.findIndex((p) => p.id === lastSeen) + 1;
+  return PATCH_NOTES.slice(from).flatMap((p) => p.balance).filter((c) =>
+    c.kind === 'class' ? stageOfClass(c.id as CharacterClass) <= seenStage
+      : c.kind === 'card' ? (c.cls ? stageOfClass(c.cls) <= seenStage : true) && isCardReleased(c.id, now) : isRelicReleased(c.id, now));
 }
 
 export function markUpdateSeen(now = Date.now()): void {
   if (allContent()) return;
-  try { localStorage.setItem(SEEN_STAGE_KEY, String(currentStage(now))); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(SEEN_STAGE_KEY, String(currentStage(now)));
+    if (PATCH_NOTES.length) localStorage.setItem(SEEN_PATCH_KEY, PATCH_NOTES[PATCH_NOTES.length - 1].id);
+  } catch { /* ignore */ }
 }

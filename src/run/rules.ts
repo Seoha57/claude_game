@@ -244,7 +244,8 @@ export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
   const heal = (n: number) => { p.hp = Math.min(p.maxHp, p.hp + n); };
 
   if (p.relics.includes('blood_vial')) heal(4);
-  if (p.relics.includes('herb_pouch')) heal(5);
+  // 약초 주머니: 작은 생명수(4 회복)와 숫자만 다르던 것 — 적게 회복하는 대신 최대 HP가 자란다 (2026-12-11)
+  if (p.relics.includes('herb_pouch')) { p.maxHp += 1; heal(3); }
   if (p.relics.includes('meat_on_the_bone') && p.hp / p.maxHp <= 0.5) heal(12);
   if (p.relics.includes('rich_seal')) p.gold += 8;
   if (p.relics.includes('trophy_necklace')) { heal(8); p.gold += 12; }
@@ -300,12 +301,8 @@ export function applyBossRelicOnPickup(run: RunState, id: string, addWound: () =
       addWound();
       break;
     case 'titan_heart':
-      p.maxHp = Math.max(1, p.maxHp - 15);
-      p.hp = Math.min(p.hp, p.maxHp);
-      break;
-    case 'void_crown':
-      p.maxHp = Math.max(1, p.maxHp - 10);
-      p.hp = Math.min(p.hp, p.maxHp);
+      p.maxHp += 6;
+      p.hp = Math.min(p.maxHp, p.hp + 6);
       break;
     case 'eternal_flame':
       addWound();

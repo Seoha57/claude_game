@@ -1,0 +1,102 @@
+// 밸런스 조정 알림 (2026-12-11) — 카드·유물 숫자를 바꾸면 말없이 바꾸지 않고, 다음에 제목 화면을 열 때
+// "새 업데이트" 카드에 바뀌기 전 → 지금을 보여 준다. 지금 설명은 정의(cardDef·relicDef)에서 읽고,
+// 바뀌기 전 설명만 여기 적는다(지나간 값이라 정의에 없다). 영어는 tDesc가 문장 조각 표로 옮긴다.
+//
+// 새 조정을 넣을 때: PATCH_NOTES 끝에 id(날짜)가 새로운 묶음을 더한다. 한 번 본 묶음은 다시 안 뜬다(dod_seen_patch).
+import type { CharacterClass } from '../types';
+
+export interface BalanceChange {
+  /** class = 직업 시작 HP (id는 직업, beforeHp에 바뀌기 전 기본 최대 HP) */
+  kind: 'card' | 'relic' | 'class';
+  id: string;
+  /** 카드면 그 직업 — 아직 안 나왔거나 이번에 처음 나온 직업의 카드는 알리지 않는다 */
+  cls?: CharacterClass;
+  /** 바뀌기 전 설명 (한국어 원문) */
+  before: string;
+  /** 카드 비용이 바뀌었으면 바뀌기 전 비용 (설명이 같아도 비용 차이가 보이게) */
+  beforeCost?: number;
+  /** 직업 시작 HP가 바뀌었으면 바뀌기 전 값 (등반 0 기준) */
+  beforeHp?: number;
+  /** up = 상향, down = 하향, change = 방식이 바뀜 */
+  dir: 'up' | 'down' | 'change';
+}
+
+export interface PatchNote {
+  id: string;
+  balance: BalanceChange[];
+}
+
+export const PATCH_NOTES: PatchNote[] = [
+  {
+    // 희귀도 정리: 같은 희귀도끼리 격차, 아래 희귀도가 위보다 센 역전, 숫자만 다른 짝(A·A′)을 시뮬(A5, 12직업)로 재서 고쳤다.
+    id: '2026-12-11',
+    balance: [
+      // 직업 시작 HP — 위 카드·유물 정리로 벌어진 직업 간 승률을 다시 맞췄다 (state.ts BASE_HP 주석)
+      { kind: 'class', id: 'swordmaster', before: '', beforeHp: 71, dir: 'up' },
+      { kind: 'class', id: 'fighter', before: '', beforeHp: 77, dir: 'down' },
+      { kind: 'class', id: 'priest', before: '', beforeHp: 80, dir: 'up' },
+      { kind: 'class', id: 'gunner', before: '', beforeHp: 67, dir: 'down' },
+      { kind: 'class', id: 'magician', before: '', beforeHp: 64, dir: 'up' },
+      { kind: 'class', id: 'engineer', before: '', beforeHp: 61, dir: 'up' },
+      { kind: 'class', id: 'gambler', before: '', beforeHp: 64, dir: 'up' },
+      { kind: 'class', id: 'thief', before: '', beforeHp: 72, dir: 'down' },
+      { kind: 'class', id: 'summoner', before: '', beforeHp: 70, dir: 'down' },
+      { kind: 'class', id: 'blood_mage', before: '', beforeHp: 76, dir: 'up' },
+      { kind: 'class', id: 'knight', before: '', beforeHp: 60, dir: 'up' },
+      { kind: 'class', id: 'bard', before: '', beforeHp: 76, dir: 'down' },
+      // 보스 유물 — 같은 보스 유물끼리 가산 승률이 -0.4 ~ +22.7%p로 벌어져 있었다
+      { kind: 'relic', id: 'iron_will', before: '전투 시작 시 힘 +4.', dir: 'change' },
+      { kind: 'relic', id: 'titan_heart', before: '전투 시작 시 힘 +4. 최대 HP -15.', dir: 'change' },
+      { kind: 'relic', id: 'void_crown', before: '매 턴 시작 시 카드 1장 추가로 드로우. 최대 HP -10.', dir: 'up' },
+      { kind: 'relic', id: 'adrenaline_surge', before: '전투 시작 시 에너지 +1, 카드 1장 드로우.', dir: 'up' },
+      { kind: 'relic', id: 'dragon_scale', before: '전투 시작 시 방어도 +20.', dir: 'up' },
+      // 엘리트
+      { kind: 'relic', id: 'incendiary_round', before: '전투 시작 시 모든 적에게 화상 +3.', dir: 'change' },
+      { kind: 'relic', id: 'soul_crystal', before: '전투 시작 시 카드 1장 드로우, 방어도 +6.', dir: 'up' },
+      { kind: 'relic', id: 'lethal_poison', before: '전투 시작 시 모든 적에게 중독 +5.', dir: 'up' },
+      { kind: 'relic', id: 'blessed_water', before: '전투 시작 시 재생 +4, 금속화 +3.', dir: 'down' },
+      // 레어
+      { kind: 'relic', id: 'demon_seal', before: '매 턴 시작 시 힘 +1.', dir: 'down' },
+      { kind: 'relic', id: 'eternal_hourglass', before: '매 턴 시작 시 카드 2장 추가로 드로우.', dir: 'change' },
+      { kind: 'relic', id: 'thorn_mail', before: '전투 시작 시 가시 +4.', dir: 'change' },
+      // 언커먼 — 격노의 깃발이 모든 보스 유물보다 셌다
+      { kind: 'relic', id: 'fury_banner', before: '전투 시작 시 힘 +3.', dir: 'down' },
+      { kind: 'relic', id: 'storm_banner', before: '매 턴 시작 시 방어도 +4.', dir: 'down' },
+      { kind: 'relic', id: 'ember_stone', before: '전투 시작 시 모든 적에게 화상 +3.', dir: 'up' },
+      { kind: 'relic', id: 'golden_chip', before: '전투 시작 시 방어도 +12.', dir: 'up' },
+      { kind: 'relic', id: 'herb_pouch', before: '전투 종료 시 추가로 5 회복.', dir: 'change' },
+      // 커먼
+      { kind: 'relic', id: 'holy_charm', before: '전투 시작 시 카드 1장 추가로 드로우.', dir: 'up' },
+      { kind: 'relic', id: 'kinetic_belt', before: '전투 시작 시 민첩 +2.', dir: 'change' },
+      { kind: 'relic', id: 'sturdy_boots', before: '전투 시작 시 방어도 +8.', dir: 'change' },
+      // 커먼 0코 "힘 +2"가 언커먼 1코 파워 "힘 +2"보다 좋았다
+      { kind: 'card', cls: 'swordmaster', id: 'flex', before: '힘 +2.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_booster', before: '힘 +2.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_ki_focus', before: '힘 +2.', dir: 'change' },
+      { kind: 'card', cls: 'magician', id: 'm_disenchant', before: '힘 +2.', dir: 'down' },
+      { kind: 'card', cls: 'engineer', id: 'n_overclock', before: '힘 +2.', dir: 'down' },
+      { kind: 'card', cls: 'gambler', id: 'b_ante_up', before: '힘 +2.', dir: 'down' },
+      // 0코스트 재생 +5(소멸 없음)가 직업 레어보다 셌다 (A5 +15~19%p)
+      { kind: 'card', cls: 'swordmaster', id: 'rage', before: '재생 +5.', dir: 'down' },
+      { kind: 'card', cls: 'fighter', id: 'f_mount', before: '재생 +5.', dir: 'down' },
+      { kind: 'card', cls: 'engineer', id: 'n_auto_repair', before: '재생 +5.', dir: 'down' },
+      { kind: 'card', cls: 'gambler', id: 'b_card_count', before: '2 × 🎲 재생.', dir: 'down' },
+      // 1코스트에 빙결(적 행동 한 번 건너뛰기)을 거는 커먼 (+15~17%p)
+      { kind: 'card', cls: 'gunner', id: 'g_armor', before: '5 데미지. 빙결 +1. 소멸.', beforeCost: 1, dir: 'down' },
+      { kind: 'card', cls: 'magician', id: 'm_frost', before: '5 데미지. 빙결 +1. 소멸.', beforeCost: 1, dir: 'down' },
+      { kind: 'card', cls: 'magician', id: 'm_frost_bolt', before: '6 데미지. 빙결 +1.', beforeCost: 1, dir: 'down' },
+      // 같은 직업 안에서 숫자만 다르던 짝 — 위 희귀도 쪽을 다른 효과로
+      { kind: 'card', cls: 'swordmaster', id: 'immolate', before: '모든 적에게 21 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'swordmaster', id: 'infinite_cut', before: '5 데미지 3회.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_g14', before: '8 데미지. 취약 +2.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_airstrike', before: '모든 적에게 18 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_mech_drop', before: '26 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_golden_thunder', before: '32 데미지. 취약 +2.', beforeCost: 3, dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_flame_kick', before: '모든 적에게 21 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_smite', before: '7 데미지. 취약 +1.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_dragon_punch', before: '6 데미지 3회.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_punishment', before: '18 데미지. 약화 +2.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_doom_guardian', before: '방어도 +12. 가시 +3.', dir: 'change' },
+    ],
+  },
+];

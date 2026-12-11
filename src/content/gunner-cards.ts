@@ -118,12 +118,10 @@ export const GUNNER_CARD_DEFS: Record<string, CardDef> = {
   g_booster: {
     id: 'g_booster',
     name: '전투 집중',
-    type: 'skill',
-    rarity: 'common',
-    cost: 0,
-    target: 'self',
-    description: '힘 +2.',
-    effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 힘 +2. 0코 — 언커먼 파워 "힘 +2"보다 좋았다)
+    type: 'skill', rarity: 'common', cost: 0, target: 'self', exhaust: true,
+    description: '모든 적에게 취약 +1. 1장 드로우. 소멸.',
+    effects: [{ kind: 'apply_all', status: 'vulnerable', amount: 1 }, { kind: 'draw', amount: 1 }],
   },
   g_reposit: {
     id: 'g_reposit',
@@ -157,7 +155,7 @@ export const GUNNER_CARD_DEFS: Record<string, CardDef> = {
     name: '냉각탄',
     type: 'attack',
     rarity: 'common',
-    cost: 1,
+    cost: 2,
     target: 'enemy',
     description: '5 데미지. 빙결 +1. 소멸.',
     effects: [
@@ -224,15 +222,10 @@ export const GUNNER_CARD_DEFS: Record<string, CardDef> = {
   g_g14: {
     id: 'g_g14',
     name: '파열 수류탄',
-    type: 'attack',
-    rarity: 'uncommon',
-    cost: 1,
-    target: 'enemy',
-    description: '8 데미지. 취약 +2.',
-    effects: [
-      { kind: 'damage', amount: 8 },
-      { kind: 'apply_enemy', status: 'vulnerable', amount: 2 },
-    ],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 8 데미지. 취약 +2. 1코)
+    type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
+    description: '8 데미지. 모든 적에게 취약 +2.',
+    effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_all', status: 'vulnerable', amount: 2 }],
   },
   g_reinforce: {
     id: 'g_reinforce',
@@ -294,12 +287,10 @@ export const GUNNER_CARD_DEFS: Record<string, CardDef> = {
   g_mech_drop: {
     id: 'g_mech_drop',
     name: '시한폭탄',
-    type: 'attack',
-    rarity: 'rare',
-    cost: 2,
-    target: 'enemy',
-    description: '26 데미지.',
-    effects: [{ kind: 'damage', amount: 26 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 26 데미지. 2코)
+    type: 'attack', rarity: 'rare', cost: 2, target: 'enemy',
+    description: '20 데미지. 이번 턴 첫 카드면 +12 데미지.',
+    effects: [{ kind: 'damage', amount: 20 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage', amount: 12 }] }],
   },
   g_arms_dealer: {
     id: 'g_arms_dealer',
@@ -317,12 +308,10 @@ export const GUNNER_CARD_DEFS: Record<string, CardDef> = {
   g_airstrike: {
     id: 'g_airstrike',
     name: '폭풍 사격',
-    type: 'attack',
-    rarity: 'rare',
-    cost: 2,
-    target: 'all_enemies',
-    description: '모든 적에게 18 데미지.',
-    effects: [{ kind: 'damage_all', amount: 18 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 모든 적에게 18 데미지. 2코)
+    type: 'attack', rarity: 'rare', cost: 2, target: 'all_enemies',
+    description: '모든 적에게 6 데미지를 세 번.',
+    effects: [{ kind: 'damage_all', amount: 6 }, { kind: 'damage_all', amount: 6 }, { kind: 'damage_all', amount: 6 }],
   },
 
   // ── 총잡이 콤보 시너지 ─────────────────────────────────────
@@ -477,7 +466,7 @@ const GUNNER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   g_burst_fire:     { name: '응징+',        description: '10 데미지. 2장 드로우.',           effects: [{ kind: 'damage', amount: 10 }, { kind: 'draw', amount: 2 }] },
   g_barrage:        { name: '공중사격+',             description: '5 데미지를 세 번.',                effects: [{ kind: 'damage', amount: 5, times: 3 }] },
   g_smoke:          { name: '연막 사격+', description: '모든 적에게 약화 +3.',            effects: [{ kind: 'apply_all', status: 'weak', amount: 3 }] },
-  g_booster:        { name: '전투 집중+',      description: '힘 +4.',                           effects: [{ kind: 'apply_self', status: 'strength', amount: 4 }] },
+  g_booster: { name: '전투 집중+', description: '모든 적에게 취약 +2. 1장 드로우. 소멸.', effects: [{ kind: 'apply_all', status: 'vulnerable', amount: 2 }, { kind: 'draw', amount: 1 }] },
   g_reposit:        { name: '엄폐+',           description: '방어도 +11. 1장 드로우.',          effects: [{ kind: 'block', amount: 11 }, { kind: 'draw', amount: 1 }] },
   g_ammo:           { name: '조준 사격+',        description: '2장 드로우. 무작위 카드 1장 소멸.',effects: [{ kind: 'draw', amount: 2 }, { kind: 'exhaust_random_hand' }] },
   g_armor:          { name: '냉각탄+',           description: '7 데미지. 빙결 +2. 소멸.',              effects: [{ kind: 'damage', amount: 7 }, { kind: 'apply_enemy', status: 'freeze', amount: 2 }] },
@@ -486,15 +475,15 @@ const GUNNER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   g_optical:        { name: '중저격총+',       description: 'HP -2. 에너지 +3.',                    effects: [{ kind: 'lose_hp', amount: 2 }, { kind: 'energy', amount: 3 }] },
   g_napalm:         { name: '화염방사기+',                description: '모든 적에게 12 데미지. 직전이 효과카드면 화상 +4.',
                       effects: [{ kind: 'damage_all', amount: 12 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'power' }, then: [{ kind: 'apply_all', status: 'burn', amount: 4 }] }] },
-  g_g14:            { name: '파열 수류탄+',           description: '11 데미지. 취약 +3.',                  effects: [{ kind: 'damage', amount: 11 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 3 }] },
+  g_g14: { name: '파열 수류탄+', description: '11 데미지. 모든 적에게 취약 +3.', effects: [{ kind: 'damage', amount: 11 }, { kind: 'apply_all', status: 'vulnerable', amount: 3 }] },
   g_reinforce:      { name: '대전차포+',               description: '힘 +3.',                               effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }] },
   g_sparrow:        { name: '장갑 코팅+',         description: '턴 종료 시 방어도 +4.',                effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }] },
   g_gods_hail:      { name: '강철의 비+',               description: '8 데미지. 사용할 때마다 영구 데미지 +3.', effects: [{ kind: 'damage', amount: 8 }], scaling: { kind: 'on_play', amount: 3 } },
   g_divergent:      { name: '탄약 회수+',            description: '카드 소멸 시 카드 2장 드로우.',         effects: [{ kind: 'apply_self', status: 'on_exhaust_draw', amount: 2 }] },
   g_overheat:       { name: '집중 제압+',       description: '42 데미지. 취약 +3. 유지.',            effects: [{ kind: 'damage', amount: 42 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 3 }] },
-  g_mech_drop:      { name: '시한폭탄+',           description: '34 데미지.',                           effects: [{ kind: 'damage', amount: 34 }] },
+  g_mech_drop: { name: '시한폭탄+', description: '26 데미지. 이번 턴 첫 카드면 +14 데미지.', effects: [{ kind: 'damage', amount: 26 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage', amount: 14 }] }] },
   g_arms_dealer:    { name: '결사 사격+',       description: 'HP -3. 30 데미지.',                    effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'damage', amount: 30 }] },
-  g_airstrike:      { name: '폭풍 사격+',   description: '모든 적에게 24 데미지.',               effects: [{ kind: 'damage_all', amount: 24 }] },
+  g_airstrike: { name: '폭풍 사격+', description: '모든 적에게 8 데미지를 세 번.', effects: [{ kind: 'damage_all', amount: 8 }, { kind: 'damage_all', amount: 8 }, { kind: 'damage_all', amount: 8 }] },
   // 콤보 시너지
   g_rapid_fire:     { name: '연사+',   description: '4 데미지 2회. 이번 턴 3번째 이후 카드면 +8 데미지 추가.',
                       effects: [{ kind: 'damage', amount: 4, times: 2 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 8 }] }] },

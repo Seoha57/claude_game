@@ -189,7 +189,7 @@ export function beginPlayerTurn(state: CombatState): void {
   // Per-turn relic effects
   const run = getRunOrNull();
   if (run) {
-    if (run.player.relics.includes('demon_seal')) applyStatus(p, 'strength', 1);
+    if (run.player.relics.includes('demon_seal') && state.turn % 2 === 0) applyStatus(p, 'strength', 1);
     if (run.player.relics.includes('mage_orb')) {
       const alive = state.enemies.filter((e) => e.hp > 0);
       if (alive.length > 0) {
@@ -228,7 +228,17 @@ export function beginPlayerTurn(state: CombatState): void {
         state.log.push(logLine(() => `${t('서리의 핵')} → ${enemyName(target.defId)} ${t('약화')} +1`));
       }
     }
-    if (run.player.relics.includes('storm_banner')) p.block += 4;
+    if (run.player.relics.includes('storm_banner')) p.block += 2;
+    // 시너지 폭풍의 눈(폭풍의 깃발 + 폭풍의 핵): 매 턴 모든 적에게 취약 +1
+    if (run.player.relics.includes('storm_banner') && run.player.relics.includes('storm_core')) {
+      for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'vulnerable', 1);
+    }
+    if (run.player.relics.includes('bag_of_marbles')) {
+      for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'vulnerable', 1);
+    }
+    if (run.player.relics.includes('incendiary_round')) {
+      for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'burn', 2);
+    }
     if (run.player.relics.includes('ember_charm')) {
       const alive = state.enemies.filter((e) => e.hp > 0);
       if (alive.length > 0) {
@@ -236,9 +246,6 @@ export function beginPlayerTurn(state: CombatState): void {
         applyStatus(tgt, 'burn', 2);
         state.log.push(logLine(() => `${t('불씨 부적')} → ${enemyName(tgt.defId)} ${t('화상')} +2`));
       }
-    }
-    if (run.player.relics.includes('bag_of_marbles')) {
-      for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'vulnerable', 1);
     }
     // 성배: 재생이 소모된 만큼 3까지 되돌린다
     if (run.player.relics.includes('holy_chalice')) {
@@ -298,7 +305,8 @@ export function beginPlayerTurn(state: CombatState): void {
     state.log.push(logLine(() => `${t('회중시계')} → ${t('카드')} +${POCKET_WATCH_DRAW}`));
   }
   if (run?.player.relics.includes('hourglass')) drawCards(state, 1);
-  if (run?.player.relics.includes('eternal_hourglass')) drawCards(state, 2);
+  // 영원한 모래시계: 시간의 모래시계(매 턴 1장)와 숫자만 다르던 것을 짝수 턴 몰아 받기로 (2026-12-11)
+  if (run?.player.relics.includes('eternal_hourglass') && state.turn % 2 === 0) { drawCards(state, 2); p.energy += 1; }
   if (run?.player.relics.includes('void_crown')) drawCards(state, 1);
   // 여기부터 턴 중 드로우(카드·물약·유물)는 손패 맨 왼쪽에 들어간다 (2026-12-10 테스터: 오른쪽 끝에 붙으면
   // 휴대폰에서 밀어야 보였다. 이미 아는 카드 사이에서 새로 뽑은 걸 바로 찾게)
@@ -568,24 +576,26 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
     for (const e of cs.enemies) applyStatus(e, 'weak', 1);
   }
   if (relics.includes('thick_hide')) applyStatus(cs.player, 'metallicize', 2);
-  if (relics.includes('holy_charm')) drawCards(cs, 1);
-  if (relics.includes('iron_will')) applyStatus(cs.player, 'strength', 4);
-  if (relics.includes('dragon_scale')) cs.player.block += 20;
+  if (relics.includes('holy_charm')) drawCards(cs, 2);
+  // 강철 의지: 무쇠 팔찌(힘 +1)를 키운 것뿐이던 보스 유물 — 큰 싸움에서만 크게 (2026-12-11)
+  if (relics.includes('iron_will')) applyStatus(cs.player, 'strength', isEliteOrBossFight() ? 4 : 1);
+  if (relics.includes('sturdy_boots')) cs.player.block += cs.player.hp * 2 <= cs.player.maxHp ? 15 : 5;
+  if (relics.includes('dragon_scale')) { cs.player.block += 20; applyStatus(cs.player, 'metallicize', 2); }
   if (relics.includes('adrenaline_surge')) {
-    cs.player.energy += 1;
+    cs.player.energy += 2;
     drawCards(cs, 1);
   }
   if (relics.includes('spiked_armor')) applyStatus(cs.player, 'thorns', 3);
-  if (relics.includes('thorn_mail')) applyStatus(cs.player, 'thorns', 4);
+  if (relics.includes('thorn_mail')) { applyStatus(cs.player, 'thorns', 3); applyStatus(cs.player, 'metallicize', 3); }
   if (relics.includes('spiked_shield')) { cs.player.block += 6; applyStatus(cs.player, 'thorns', 2); }
   if (relics.includes('ember_stone')) {
-    for (const e of cs.enemies) applyStatus(e, 'burn', 3);
+    for (const e of cs.enemies) applyStatus(e, 'burn', 4);
   }
-  if (relics.includes('titan_heart')) applyStatus(cs.player, 'strength', 4);
+  if (relics.includes('titan_heart')) applyStatus(cs.player, 'strength', 1);
   if (relics.includes('berserk_mask')) applyStatus(cs.player, 'strength', 3);
-  if (relics.includes('sturdy_boots')) cs.player.block += 8;
-  if (relics.includes('kinetic_belt')) applyStatus(cs.player, 'dexterity', 2);
-  if (relics.includes('fury_banner')) applyStatus(cs.player, 'strength', 3);
+  if (relics.includes('kinetic_belt')) { applyStatus(cs.player, 'dexterity', 1); drawCards(cs, 1); }
+  // 격노의 깃발: 언커먼인데 힘 +3이 보스 유물보다 셌다(+23.7%p). 힘 +2로도 +18 — 힘은 값이 커서 몰린 때만 크게 준다.
+  if (relics.includes('fury_banner')) applyStatus(cs.player, 'strength', cs.player.hp * 2 <= cs.player.maxHp ? 3 : 1);
   if (relics.includes('phoenix_feather')) applyStatus(cs.player, 'regen', 5);
   if (relics.includes('champion_belt')) {
     applyStatus(cs.player, 'strength', 1);
@@ -599,9 +609,6 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
   if (relics.includes('master_scabbard')) {
     applyStatus(cs.player, 'strength', 2); drawCards(cs, 1);
   }
-  if (relics.includes('incendiary_round')) {
-    for (const e of cs.enemies) applyStatus(e, 'burn', 3);
-  }
   if (relics.includes('iron_gauntlet')) {
     applyStatus(cs.player, 'thorns', 4); cs.player.block += 8;
   }
@@ -610,16 +617,18 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
     drawCards(cs, 1);
   }
   if (relics.includes('blessed_water')) {
-    applyStatus(cs.player, 'regen', 4); applyStatus(cs.player, 'metallicize', 3);
+    applyStatus(cs.player, 'regen', 3); applyStatus(cs.player, 'metallicize', 2);
   }
   if (relics.includes('lethal_poison')) {
-    for (const e of cs.enemies) applyStatus(e, 'poison', 5);
+    for (const e of cs.enemies) applyStatus(e, 'poison', 8);
   }
   if (relics.includes('soul_crystal')) {
-    drawCards(cs, 1); cs.player.block += 6;
+    cs.player.energy += 1; cs.player.block += 10;
   }
   if (relics.includes('lucky_die')) cs.player.energy += 1;
-  if (relics.includes('golden_chip')) cs.player.block += 12;
+  // 공허의 왕관: 드로우만으로는 보스 유물 중 꼴찌였다(-0.4 → 드로우 2·HP -6으로도 +6.8%p, 다른 보스 14~20)
+  if (relics.includes('void_crown')) cs.player.energy += 1;
+  if (relics.includes('golden_chip')) { cs.player.block += 12; applyStatus(cs.player, 'dexterity', 1); }
   if (relics.includes('gamblers_instinct')) {
     drawCards(cs, 1); applyStatus(cs.player, 'strength', 1);
   }
@@ -637,8 +646,7 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
     cs.log.push(logLine(() => `⚡ ${t('시너지')}: ${tName(SYNERGY_SETS.find((x) => x.id === syn.id)!.name)}`));
     switch (syn.id) {
       case 'eye_of_storm':
-        for (const e of cs.enemies) applyStatus(e, 'vulnerable', 1);
-        break;
+        break; // 설명대로 매 턴 시작 시 — beginPlayerTurn (2026-12-11: 전투 시작에 한 번만 걸리고 있었다)
       case 'time_beyond':
         cs.player.energy += 1;
         break;

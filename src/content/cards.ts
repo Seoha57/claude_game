@@ -228,12 +228,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
   flex: {
     id: 'flex',
     name: '전의 고양',
-    type: 'skill',
-    rarity: 'common',
-    cost: 0,
-    target: 'self',
-    description: '힘 +2.',
-    effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 힘 +2. 0코 — 언커먼 파워 "힘 +2"보다 좋았다)
+    type: 'skill', rarity: 'common', cost: 0, target: 'self', exhaust: true,
+    description: '1장 드로우. 이번 턴 첫 카드면 힘 +2. 소멸.',
+    effects: [{ kind: 'draw', amount: 1 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_self', status: 'strength', amount: 2 }] }],
   },
   true_grit: {
     id: 'true_grit',
@@ -332,8 +330,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
     rarity: 'uncommon',
     cost: 0,
     target: 'self',
-    description: '재생 +5.',
-    effects: [{ kind: 'apply_self', status: 'regen', amount: 5 }],
+    description: '재생 +4. 소멸.',
+    exhaust: true,
+    effects: [{ kind: 'apply_self', status: 'regen', amount: 4 }],
   },
   metallicize_card: {
     id: 'metallicize_card',
@@ -407,12 +406,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
   immolate: {
     id: 'immolate',
     name: '지옥의 화염',
-    type: 'attack',
-    rarity: 'rare',
-    cost: 2,
-    target: 'all_enemies',
-    description: '모든 적에게 21 데미지.',
-    effects: [{ kind: 'damage_all', amount: 21 }],
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 모든 적에게 21 데미지. 2코)
+    type: 'attack', rarity: 'rare', cost: 2, target: 'all_enemies', exhaust: true,
+    description: '모든 적에게 30 데미지. 소멸.',
+    effects: [{ kind: 'damage_all', amount: 30 }],
   },
   reaper: {
     id: 'reaper',
@@ -485,9 +482,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
   infinite_cut: {
     id: 'infinite_cut',
     name: '삼연참',
+    // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 5 데미지 3회. 2코)
     type: 'attack', rarity: 'uncommon', cost: 2, target: 'enemy',
-    description: '5 데미지 3회.',
-    effects: [{ kind: 'damage', amount: 5, times: 3 }],
+    description: '5 데미지 3회. 이번 턴 3번째 이상 카드면 2회 더.',
+    effects: [{ kind: 'damage', amount: 5, times: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 5, times: 2 }] }],
   },
   awakening: {
     id: 'awakening',
@@ -579,7 +577,7 @@ const UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   heavy_blade:      { name: '강타+',   description: '18 데미지.',                          effects: [{ kind: 'damage', amount: 18 }] },
   iron_wave:        { name: '십자 베기+',  description: '7 데미지. 방어도 +7. 직전이 공격이면 1장 드로우.', effects: [{ kind: 'damage', amount: 7 }, { kind: 'block', amount: 7 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'draw', amount: 1 }] }] },
   shrug_it_off:     { name: '월광 방어+',        description: '방어도 +11. 1장 드로우.',            effects: [{ kind: 'block', amount: 11 }, { kind: 'draw', amount: 1 }] },
-  flex:             { name: '전의 고양+',  description: '힘 +4.',                              effects: [{ kind: 'apply_self', status: 'strength', amount: 4 }] },
+  flex: { name: '전의 고양+', description: '1장 드로우. 이번 턴 첫 카드면 힘 +3. 소멸.', effects: [{ kind: 'draw', amount: 1 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_self', status: 'strength', amount: 3 }] }] },
   true_grit:        { name: '갈라치기+',          description: '방어도 +9. 무작위 카드 1장 소멸.',   effects: [{ kind: 'block', amount: 9 }, { kind: 'exhaust_random_hand' }] },
   warcry:           { name: '전술적 드로우+',          description: '2장 드로우. 무작위 카드 1장 소멸.', effects: [{ kind: 'draw', amount: 2 }, { kind: 'exhaust_random_hand' }] },
   dropkick:         { name: '돌진+',     description: '8 데미지. 직전이 방어카드면 에너지 +1.', effects: [{ kind: 'damage', amount: 8 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'energy', amount: 1 }] }] },
@@ -587,14 +585,14 @@ const UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   bloodletting:     { name: '기세+',        description: 'HP -2. 에너지 +3.',                  effects: [{ kind: 'lose_hp', amount: 2 }, { kind: 'energy', amount: 3 }] },
   ghostly_armor:    { name: '검무+',     description: '방어도 +13.',                         effects: [{ kind: 'block', amount: 13 }] },
   inflame:          { name: '검의 정수+',          description: '힘 +3.',                              effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }] },
-  rage:             { name: '재생의 숨결+',          description: '재생 +8.',                            effects: [{ kind: 'apply_self', status: 'regen', amount: 8 }] },
+  rage:             { name: '재생의 숨결+',          description: '재생 +6. 소멸.',                            effects: [{ kind: 'apply_self', status: 'regen', amount: 6 }] },
   metallicize_card: { name: '철벽의 검+',  description: '턴 종료 시 방어도 +4.',              effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }] },
   mugeukdo:         { name: '탐식의 검+',         description: '13 데미지. 처치 시 영구 데미지 +5.',  effects: [{ kind: 'damage', amount: 13 }], scaling: { kind: 'on_kill', amount: 5 } },
   chain_release:    { name: '속박 해방+',      description: '카드 소멸 시 힘 +2.',                  effects: [{ kind: 'apply_self', status: 'on_exhaust_str', amount: 2 }] },
   bludgeon:         { name: '폭풍의 검+',           description: '42 데미지. 약화 +2. 유지.',       effects: [{ kind: 'damage', amount: 42 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
   demon_form:       { name: '전투의 눈+',                   description: '턴 시작 시 힘 +3. 선천.',         effects: [{ kind: 'apply_self', status: 'ritual', amount: 3 }] },
   feed:             { name: '과잉 학살+',             description: 'HP -3. 28 데미지.',                effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'damage', amount: 28 }] },
-  immolate:         { name: '지옥의 화염+', description: '모든 적에게 28 데미지.',           effects: [{ kind: 'damage_all', amount: 28 }] },
+  immolate: { name: '지옥의 화염+', description: '모든 적에게 38 데미지. 소멸.', effects: [{ kind: 'damage_all', amount: 38 }] },
   reaper:           { name: '사신의 낫+',                      description: '모든 적에게 16 데미지. 12 회복.',  effects: [{ kind: 'damage_all', amount: 16 }, { kind: 'heal', amount: 12 }] },
   // 콤보 시너지
   chain_slash:      { name: '연계 베기+',     description: '7 데미지. 이번 턴 2번째 이후 카드면 +9 데미지.',
@@ -607,7 +605,7 @@ const UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   twin_slash:       { name: '이중 베기+',     description: '6 데미지 2회.',                       effects: [{ kind: 'damage', amount: 6, times: 2 }] },
   sword_phantom:    { name: '검의 환영+',     description: '9 데미지. 직전이 방어카드면 +7 데미지.',
                       effects: [{ kind: 'damage', amount: 9 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 7 }] }] },
-  infinite_cut:     { name: '삼연참+',        description: '6 데미지 3회.',                       effects: [{ kind: 'damage', amount: 6, times: 3 }] },
+  infinite_cut: { name: '삼연참+', description: '6 데미지 3회. 이번 턴 3번째 이상 카드면 2회 더.', effects: [{ kind: 'damage', amount: 6, times: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 6, times: 2 }] }] },
   awakening:        { name: '각성+',          description: '힘 +5. 소멸.',                        effects: [{ kind: 'apply_self', status: 'strength', amount: 5 }] },
   demon_one_slash:  { name: '멸검+',      description: '36 데미지. 처치 시 영구 데미지 +5. 소멸.',
                       effects: [{ kind: 'damage', amount: 36 }], scaling: { kind: 'on_kill', amount: 5 } },

@@ -1,3 +1,4 @@
+import { SYNERGY_SETS, getActiveSynergies } from '../content/relics';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { startNewRun, getRun, makeCard } from '../state';
 import { startCombat, beginPlayerTurn, endPlayerTurn } from './combat';
@@ -147,7 +148,8 @@ describe('새 유물 (2026-11-10)', () => {
 
   it('보복의 갑주는 전투 시작 시 가시를 준다', () => {
     const s = fightWith(['thorn_mail']);
-    expect(getStatus(s.player.statuses, 'thorns')).toBe(4);
+    expect(getStatus(s.player.statuses, 'thorns')).toBe(3);
+    expect(getStatus(s.player.statuses, 'metallicize')).toBe(3);
   });
 
   it('못 박힌 방패는 방어도와 가시를 같이 준다', () => {
@@ -158,7 +160,7 @@ describe('새 유물 (2026-11-10)', () => {
 
   it('불씨 돌은 모든 적에게 화상을 건다', () => {
     const s = fightWith(['ember_stone'], ['jaw_worm', 'jaw_worm']);
-    for (const e of s.enemies) expect(getStatus(e.statuses, 'burn')).toBe(3);
+    for (const e of s.enemies) expect(getStatus(e.statuses, 'burn')).toBe(4);
   });
 
   it('광전사의 가면은 전투 시작 시 힘을 준다', () => {
@@ -167,7 +169,7 @@ describe('새 유물 (2026-11-10)', () => {
   });
 
   it('전투 시작 방어도 유물이 1턴째에 살아 있다 (지워지던 버그)', () => {
-    for (const [relic, amount] of [['anchor', 10], ['dragon_scale', 20], ['sturdy_boots', 8], ['golden_chip', 12]] as const) {
+    for (const [relic, amount] of [['anchor', 10], ['dragon_scale', 20], ['sturdy_boots', 5], ['golden_chip', 12]] as const) {
       expect(fightWith([relic]).player.block, relic).toBe(amount);
     }
   });
@@ -515,8 +517,8 @@ describe('새 시너지·이벤트 (2026-11-30)', () => {
   it('최상위 포식자·들불: 모든 적에게 약화 +2 / 화상 +4', () => {
     const s = fightWith(['hunters_mark', 'war_drum', 'ember_charm', 'ember_stone'], ['jaw_worm', 'cultist']);
     for (const e of s.enemies) expect(getStatus(e.statuses, 'weak')).toBe(1 + 2); // 전쟁의 북 1 + 시너지 2
-    // 불씨 돌 3 + 시너지 4를 둘 다, 불씨 부적 2는 1턴 시작에 한 마리만
-    expect(s.enemies.reduce((n, e) => n + getStatus(e.statuses, 'burn'), 0)).toBe((3 + 4) * 2 + 2);
+    // 불씨 돌 4 + 시너지 4를 둘 다, 불씨 부적 2는 1턴 시작에 한 마리만
+    expect(s.enemies.reduce((n, e) => n + getStatus(e.statuses, 'burn'), 0)).toBe((4 + 4) * 2 + 2);
   });
 
   it('연금술의 대가: 물약 칸이 비어 있으면 하나 채운다', () => {
@@ -653,5 +655,33 @@ describe('새 보스 셋 (2026-11-30)', () => {
   it('챕터마다 보스가 4종 이상이다 (10주차에 챕터 2가 5종)', async () => {
     const e = await import('../content/enemies');
     for (const t of [e.BOSS_ENCOUNTERS, e.CH2_BOSS_ENCOUNTERS, e.CH3_BOSS_ENCOUNTERS, e.CH4_BOSS_ENCOUNTERS]) expect(t.length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('시너지는 설명대로 켜진다 (2026-12-11)', () => {
+  function fightWith(extra: string[], enemies = ['jaw_worm']): CombatState {
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push(...extra);
+    return startCombat(run.player, enemies, 1);
+  }
+
+  it('폭풍의 눈: 매 턴 시작 시 모든 적에게 취약 +1 — 전에는 전투 시작에 한 번뿐이었다', () => {
+    const s = fightWith(['storm_banner', 'storm_core'], ['jaw_worm', 'jaw_worm']);
+    for (const e of s.enemies) e.hp = e.maxHp = 999;
+    const before = s.enemies.map((e) => getStatus(e.statuses, 'vulnerable'));
+    beginPlayerTurn(s);
+    s.enemies.forEach((e, i) => expect(getStatus(e.statuses, 'vulnerable')).toBe(before[i] + 1));
+    const alone = fightWith(['storm_banner'], ['jaw_worm']);
+    beginPlayerTurn(alone);
+    expect(getStatus(alone.enemies[0].statuses, 'vulnerable')).toBe(0);
+  });
+
+  it('전투 시작 시너지는 두 유물을 다 가지면 켜져 로그에 남는다', () => {
+    for (const syn of SYNERGY_SETS.filter((x) => x.timing === 'combat_start')) {
+      const both = fightWith([...syn.relics]);
+      expect(both.log.some((l) => typeof l === 'object' && l !== null && 'ko' in l && String((l as { ko: string }).ko).includes(syn.name)), syn.id).toBe(true);
+      expect(getActiveSynergies([syn.relics[0]]).map((x) => x.id), syn.id).not.toContain(syn.id);
+    }
   });
 });

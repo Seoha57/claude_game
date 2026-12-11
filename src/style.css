@@ -160,6 +160,23 @@ button:disabled {
 .update-news-sub { font-size: 11px; color: var(--muted); }
 .update-news-sub:empty { display: none; }
 .update-news-ok { margin-top: 8px; padding: 6px 18px; font-size: 13px; }
+/* 밸런스 조정 (content/patch-notes.ts) — 접어 두고, 펼치면 바뀌기 전(흐리게·줄 긋기) → 지금 */
+.update-balance { margin-top: 4px; text-align: left; font-size: 12px; }
+.update-balance summary { cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; padding: 3px 0; list-style: none; }
+.update-balance summary::-webkit-details-marker { display: none; }
+.update-balance summary::after { content: '▸'; color: var(--accent); margin-left: auto; font-size: 14px; }
+.update-balance[open] summary::after { content: '▾'; }
+.update-balance[open] { max-height: 46vh; overflow-y: auto; }
+.update-balance-row { padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.update-balance-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.update-balance-dir { font-size: 11px; width: 12px; }
+.update-balance-row.up .update-balance-dir { color: var(--good); }
+.update-balance-row.down .update-balance-dir { color: var(--bad); }
+.update-balance-row.change .update-balance-dir { color: var(--accent); }
+.update-balance-before { color: var(--muted); text-decoration: line-through; margin: 2px 0 0 18px; }
+.update-balance-after { margin: 1px 0 0 18px; }
+.update-balance-after::before { content: '→ '; color: var(--muted); }
+.update-balance-cost { display: inline-block; min-width: 16px; margin-right: 4px; padding: 0 3px; border-radius: 8px; background: var(--accent); color: #1a1416; font-weight: bold; font-size: 11px; text-align: center; text-decoration: none; }
 .cs-new {
   display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 6px;
   font-size: 9px; font-weight: bold; letter-spacing: 0.5px; vertical-align: middle;

@@ -1,7 +1,7 @@
 // 주간 업데이트 일정 (release.ts) — 출시엔 직업 셋·A0~A5, 안 나온 건 실루엣·"?"로.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  RELEASES, LAUNCH_AT, scheduledStage, setReleaseOverride, isClassReleased, isModeReleased,
+  RELEASES, LAUNCH_AT, PRELAUNCH_STAGE, scheduledStage, setReleaseOverride, isClassReleased, isModeReleased,
   releasedMaxAscension, scheduledClasses, classReleaseLabel, ALL_CONTENT_KEY,
 } from './release';
 import { isClassUnlocked } from './class-unlocks';
@@ -22,13 +22,13 @@ describe('출시 일정', () => {
     expect(RELEASES.flatMap((r) => r.modes ?? []).sort()).toEqual(['challenge', 'daily', 'endless', 'leaderboard', 'tower']);
   });
 
-  it('출시일이 없거나 그 전이면 1주차, 그 뒤로 7일마다 한 단계', () => {
-    if (LAUNCH_AT === null) expect(scheduledStage(Date.UTC(2030, 0, 1))).toBe(0);
+  it('출시일이 없거나 그 전이면 PRELAUNCH_STAGE, 그 뒤로 7일마다 한 단계 (미리 연 단계 아래로는 안 내려간다)', () => {
+    if (LAUNCH_AT === null) expect(scheduledStage(Date.UTC(2030, 0, 1))).toBe(PRELAUNCH_STAGE);
     else {
       const l = Date.parse(LAUNCH_AT);
-      expect(scheduledStage(l - 1)).toBe(0);
-      expect(scheduledStage(l + 6.9 * 86_400_000)).toBe(0);
-      expect(scheduledStage(l + 7 * 86_400_000)).toBe(1);
+      expect(scheduledStage(l - 1)).toBe(PRELAUNCH_STAGE);
+      expect(scheduledStage(l + 6.9 * 86_400_000)).toBe(Math.max(PRELAUNCH_STAGE, 0));
+      expect(scheduledStage(l + 7 * 86_400_000)).toBe(Math.max(PRELAUNCH_STAGE, 1));
       expect(scheduledStage(l + 365 * 86_400_000)).toBe(RELEASES.length - 1);
     }
   });
@@ -152,9 +152,45 @@ describe('새 업데이트 알림', () => {
     expect(pendingUpdateNews()).toBeNull();
     expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('0');
     setReleaseOverride(1);
-    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [], events: [], cards: [], dailyRules: [] });
+    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [], events: [], cards: [], dailyRules: [], balance: [] });
     markUpdateSeen();
     expect(pendingUpdateNews()).toBeNull();
+  });
+
+  it('밸런스 조정: 안 본 묶음만 한 번, 지난번에 이미 있던 직업의 카드와 나와 있는 유물만', async () => {
+    const { pendingUpdateNews, markUpdateSeen, SEEN_STAGE_KEY, SEEN_PATCH_KEY } = await import('./release');
+    const { PATCH_NOTES } = await import('./content/patch-notes');
+    localStorage.setItem(SEEN_STAGE_KEY, '0');
+    setReleaseOverride(1);
+    const ids = pendingUpdateNews()!.balance.map((c) => c.id);
+    expect(ids).toContain('iron_will');
+    expect(ids).toContain('flex');            // 검사 — 1주차부터
+    expect(ids).not.toContain('g_booster');   // 총잡이 — 이번에 처음 나와서 바뀌기 전을 모른다
+    expect(ids).not.toContain('m_disenchant'); // 마법사 — 아직 안 나옴
+    markUpdateSeen();
+    expect(localStorage.getItem(SEEN_PATCH_KEY)).toBe(PATCH_NOTES[PATCH_NOTES.length - 1].id);
+    expect(pendingUpdateNews()).toBeNull();
+    // 주차는 그대로인데 조정만 있어도 알린다
+    localStorage.removeItem(SEEN_PATCH_KEY);
+    const n = pendingUpdateNews()!;
+    expect(n.classes).toEqual([]);
+    expect(n.balance.length).toBeGreaterThan(0);
+  });
+
+  it('밸런스 조정의 바뀌기 전 설명이 영어로 옮겨지고, 가리키는 카드·유물이 있다', async () => {
+    const { PATCH_NOTES } = await import('./content/patch-notes');
+    const { tDesc } = await import('./i18n-desc');
+    const { setLang } = await import('./i18n');
+    const { CARD_DEFS } = await import('./content/cards');
+    const { RELIC_DEFS } = await import('./content/relics');
+    setLang('en');
+    try {
+      for (const c of PATCH_NOTES.flatMap((p) => p.balance)) {
+        if (c.kind === 'class') { expect(c.beforeHp, c.id).toBeGreaterThan(0); continue; }
+        expect(c.kind === 'card' ? CARD_DEFS[c.id] : RELIC_DEFS[c.id], c.id).toBeTruthy();
+        expect(tDesc(c.before), c.id).not.toMatch(/[가-힣]/);
+      }
+    } finally { setLang('ko'); }
   });
 
   it('몇 주 만에 들어오면 그 사이 것을 모아서', async () => {

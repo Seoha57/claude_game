@@ -209,10 +209,19 @@ function doEvent(run: RunState): void {
   applyEventEffects(run, best.effects);
 }
 
-export function simulateRun(cls: CharacterClass, seed: number, ascension = 0): RunOutcome {
+/** 힘 재기용(tools/power-sim.ts): 런 시작에 카드·유물을 더 쥐여 준다. */
+export interface RunExtras { cards?: string[]; relics?: string[] }
+
+export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, extras?: RunExtras): RunOutcome {
   startNewRun(seed, ascension, cls);
   const run = getRun();
   takeNeowBlessing(run);
+  for (const id of extras?.cards ?? []) run.player.deck.push(makeCard(id));
+  for (const id of extras?.relics ?? []) {
+    if (run.player.relics.includes(id)) continue;
+    run.player.relics.push(id);
+    applyBossRelicOnPickup(run, id, () => run.player.deck.push(makeCard('wound')));
+  }
   let nodesCleared = 0;
   let killedBy: string[] = [];
 
@@ -319,14 +328,14 @@ function unlockEverythingForSim(): void {
 }
 
 /** seedBase를 바꾸면 처음 보는 시드로 잰다 — 맞춘 시드로 검증하면 결과가 부풀려진다. */
-export function reportRuns(cls: CharacterClass, runs: number, ascension = 0, seedBase = 1000): RunReport {
+export function reportRuns(cls: CharacterClass, runs: number, ascension = 0, seedBase = 1000, extras?: RunExtras): RunReport {
   unlockEverythingForSim();
   let wins = 0, timeouts = 0, pastCh1 = 0;
   let chapterSum = 0, nodeSum = 0, hpSum = 0, deckSum = 0, relicSum = 0;
   const killers = new Map<string, number>();
 
   for (let i = 0; i < runs; i++) {
-    const o = simulateRun(cls, seedBase + i * 7919, ascension);
+    const o = simulateRun(cls, seedBase + i * 7919, ascension, extras);
     if (o.result === 'won') { wins++; hpSum += o.hpLeftPct; }
     else {
       if (o.result === 'timeout') timeouts++;

@@ -1,6 +1,7 @@
 import { el } from './dom';
+import type { CharacterClass } from '../types';
 import { loadAppBuild, needsAppUpdate, dismissAppUpdate, openStore } from '../app-update';
-import { setScreen, hasSave, loadRun, getRunOrNull } from '../state';
+import { setScreen, hasSave, loadRun, getRunOrNull, startingHp } from '../state';
 import { getUnlockedMax } from '../ascension';
 import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased, pendingUpdateNews, markUpdateSeen, type UpdateNews } from '../release';
 import { isClassUnlocked, classLockText } from '../class-unlocks';
@@ -13,7 +14,12 @@ import { openAccount } from './account-ui';
 import type { GameMode } from '../mode-unlocks';
 import { contentProgress, type ContentPart } from '../unlocks';
 import { CARD_DEFS } from '../content/cards';
-import { RELIC_LIST, releasedSynergies } from '../content/relics';
+import { RELIC_LIST, releasedSynergies, relicDef } from '../content/relics';
+import { cardDef } from '../content/cards';
+import { rarityTag } from './rarity';
+import { kwDesc } from './keywords';
+import { tDesc } from '../i18n-desc';
+import type { BalanceChange } from '../content/patch-notes';
 import { RELIC_SVG } from './art-relics';
 import { isCurseLike } from './deck-overlay';
 import { FRAMES, getCardFrame } from '../card-frame';
@@ -110,8 +116,42 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
       el('span', { class: 'update-news-label' }, `${t('새 이벤트')} `, el('b', {}, String(news.events.length))),
       el('span', { class: 'update-news-sub' }, t('지도의 ? 칸'))));
   }
+  if (news.balance.length) card.appendChild(balanceNews(news.balance));
   card.appendChild(el('button', { class: 'update-news-ok', onClick: onClose }, t('확인')));
   return card;
+}
+
+/** 카드 비용이 바뀐 조정만 비용을 앞에 붙인다 */
+function costChip(cost: number | undefined): HTMLElement[] {
+  return cost === undefined ? [] : [el('span', { class: 'update-balance-cost' }, String(cost))];
+}
+
+/** 밸런스 조정 — 바뀌기 전(옛 설명) → 지금(정의에서 읽음). 길어서 접어 두고 상향·하향 수만 보인다. */
+function balanceNews(changes: BalanceChange[]): HTMLElement {
+  const ups = changes.filter((c) => c.dir === 'up').length;
+  const downs = changes.filter((c) => c.dir === 'down').length;
+  const others = changes.length - ups - downs;
+  const box = el('details', { class: 'update-balance' });
+  box.appendChild(el('summary', {},
+    el('span', { class: 'update-news-label' }, `${t('밸런스 조정')} `, el('b', {}, String(changes.length))),
+    el('span', { class: 'update-news-sub' }, [ups ? `▲ ${ups}` : '', downs ? `▼ ${downs}` : '', others ? `◆ ${others}` : ''].filter(Boolean).join(' · '))));
+  for (const c of changes) {
+    const mark = c.dir === 'up' ? '▲' : c.dir === 'down' ? '▼' : '◆';
+    if (c.kind === 'class') {
+      // 직업 시작 HP — 바뀌기 전 → 지금(state.ts에서 읽는다)
+      box.appendChild(el('div', { class: `update-balance-row ${c.dir}` },
+        el('div', { class: 'update-balance-name' }, el('span', { class: 'update-balance-dir' }, mark), el('b', {}, CHAR_NAMES[c.id] ?? c.id)),
+        el('div', { class: 'update-balance-before' }, `${t('최대 HP')} ${c.beforeHp}`),
+        el('div', { class: 'update-balance-after' }, `${t('최대 HP')} ${startingHp(c.id as CharacterClass, 0)}`)));
+      continue;
+    }
+    const def = c.kind === 'card' ? cardDef(c.id) : relicDef(c.id);
+    box.appendChild(el('div', { class: `update-balance-row ${c.dir}` },
+      el('div', { class: 'update-balance-name' }, el('span', { class: 'update-balance-dir' }, mark), el('b', {}, def.name), rarityTag(def.rarity)),
+      el('div', { class: 'update-balance-before' }, ...costChip(c.beforeCost), kwDesc(tDesc(c.before))),
+      el('div', { class: 'update-balance-after' }, ...costChip(c.beforeCost === undefined ? undefined : (def as { cost: number }).cost), kwDesc(def.description))));
+  }
+  return box;
 }
 
 // 고른 등반 단계는 화면 밖에 둔다 (2026-12-07). 전에는 renderTitle 안의 변수라, 고른 뒤 제목이 다시 그려지면
