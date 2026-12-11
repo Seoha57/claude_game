@@ -25,8 +25,8 @@ import {
 } from '../run/rules';
 import type { EndlessRewardId } from '../run/rules';
 import type { EventChoice, EventEffect } from '../content/events';
-import { simulateCombat } from './simulator';
-import type { CardInstance, CharacterClass, MapNode, RunState } from '../types';
+import { simulateCombat, hpLossOf } from './simulator';
+import type { CardDef, CardInstance, CharacterClass, MapNode, RunState } from '../types';
 
 const LAST_CHAPTER = 3;
 const RARITY_RANK: Record<string, number> = { common: 1, uncommon: 2, rare: 3 };
@@ -65,15 +65,21 @@ function chooseNode(run: RunState, options: MapNode[]): MapNode {
   return options.reduce((a, b) => (weight(a) >= weight(b) ? a : b));
 }
 
-/** 보상 카드 3장 중 하나. 등급이 높고 싼 쪽. */
+// HP를 잃을 때 이득을 주는 파워 (혈술사) — 이게 덱에 있으면 HP를 잃는 카드를 미루지 않는다
+const HP_LOSS_PAYOFF = new Set(['v_blood_rage', 'v_blood_shield', 'v_hemomancer']);
+
+/** 보상 카드 3장 중 하나. 등급이 높고 싼 쪽. HP를 잃는 카드(3 이상)는 한 등급 낮게 본다(2026-12-11 — 예전엔
+ *  등급만 봐서 HP를 깎는 레어를 늘 집었다). 덱에 HP 손실 보상 파워가 있으면 그대로. */
 function chooseCard(run: RunState, choices: string[]): string | null {
   const usable = choices
     .map((id) => CARD_DEFS[id])
     .filter((def) => def && canAddCard(run.player.deck, def.id));
   if (usable.length === 0) return null;
+  const payoff = run.player.deck.some((c) => HP_LOSS_PAYOFF.has(c.defId));
+  const rank = (d: CardDef) => (RARITY_RANK[d.rarity] ?? 0) - (!payoff && hpLossOf(d) >= 3 ? 1 : 0);
   return usable.reduce((a, b) => {
-    const ra = RARITY_RANK[a.rarity] ?? 0;
-    const rb = RARITY_RANK[b.rarity] ?? 0;
+    const ra = rank(a);
+    const rb = rank(b);
     if (ra !== rb) return ra > rb ? a : b;
     return a.cost <= b.cost ? a : b;
   }).id;

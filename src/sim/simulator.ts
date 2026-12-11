@@ -73,6 +73,8 @@ export const SIM_KNOBS = {
   /** 음유시인: 선율을 잇는 카드·화음을 완성하는 카드에 더하는 점수 */
   melodyFirst: 18,
   chordFirst: 28,
+  /** HP를 잃는 카드는 내고 나서(이번 턴 맞을 피해까지 빼고) 최대 HP의 이 비율 아래로 떨어지면 안 낸다 */
+  hpLossFloor: 0.25,
 };
 
 function scoreCard(card: CardInstance, state: CombatState): number {
@@ -105,7 +107,20 @@ function scoreCard(card: CardInstance, state: CombatState): number {
   else if (melody.inMelody) score += SIM_KNOBS.melodyFirst;
   else if (def.note) score -= 6;
   if (def.effects.some((e) => e.kind === 'melody_advance' || e.kind === 'complete_chord')) score += 10;
+  // HP를 잃는 카드 (2026-12-11). 예전 봇은 손에 들면 HP와 상관없이 다 냈다 — 혈술사 골수 추출(HP -5)이 직업 안 짝 비교에서
+  // -12.5%p, 과잉 학살류가 늘 낮게 나와 "함정 카드"로 재졌다. 사람은 HP가 넉넉할 때만 낸다:
+  // 이번 턴 맞을 피해까지 빼고 HP 25% 아래로 떨어지면 내지 않고(-1, playTurn이 거른다), 아니면 잃는 HP만큼 조금 미룬다.
+  const hpLoss = hpLossOf(def);
+  if (hpLoss > 0) {
+    const p = state.player;
+    if (p.hp - hpLoss - Math.max(0, unblocked) <= p.maxHp * SIM_KNOBS.hpLossFloor) return -1;
+    score -= hpLoss * (p.hp < p.maxHp * 0.5 ? 4 : 1);
+  }
   return score;
+}
+
+export function hpLossOf(def: { effects: readonly { kind: string; amount?: number }[] }): number {
+  return def.effects.reduce((s, e) => s + (e.kind === 'lose_hp' ? e.amount ?? 0 : 0), 0);
 }
 
 /** 가장 체력이 적은 생존 적 — 빨리 죽일수록 맞는 횟수가 준다. */
@@ -155,7 +170,7 @@ function playTurn(state: CombatState): void {
     const playable = state.player.hand
       .filter((c) => {
         const def = getEffectiveDef(c);
-        return !CURSE_IDS.has(def.id) && def.cost >= 0 && state.player.energy >= def.cost;
+        return !CURSE_IDS.has(def.id) && def.cost >= 0 && state.player.energy >= def.cost && scoreCard(c, state) >= 0;
       })
       .sort((a, b) => scoreCard(b, state) - scoreCard(a, state));
     if (playable.length === 0) return;
