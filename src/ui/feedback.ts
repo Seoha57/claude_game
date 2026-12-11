@@ -65,6 +65,18 @@ export async function sendFeedback(message: string, info: string): Promise<boole
   }
 }
 
+/** 메일 앱을 연다. location.href를 같은 mailto로 다시 바꾸면 앱(안드로이드 웹뷰)에서 두 번째부터 안 열리는 일이
+ *  있어(2026-12-11 테스터), 누를 때마다 새 링크를 만들어 누른다. */
+function openMail(url: string): void {
+  const a = document.createElement('a');
+  a.href = url;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 export function openFeedback(): void {
   document.querySelector('.feedback-overlay')?.remove();
   const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
@@ -109,7 +121,11 @@ export function openFeedback(): void {
   const alt = el('div', { class: 'feedback-alt' });
   alt.appendChild(el('button', {
     class: 'feedback-mail',
-    onClick: () => { location.href = feedbackMailto(text.value, info); },
+    onClick: () => {
+      const url = feedbackMailto(text.value, info);
+      openMail(url);
+      showMailOpened(url);
+    },
   }, t('메일로 보내기')));
   alt.appendChild(el('button', {
     class: 'feedback-copy',
@@ -123,6 +139,21 @@ export function openFeedback(): void {
   }, t('내용 복사')));
   box.appendChild(alt);
   box.appendChild(el('div', { class: 'feedback-addr' }, `${t('받는 곳')}: ${FEEDBACK_EMAIL}`));
+
+  // 메일 앱을 연 뒤 (2026-12-11 테스터: 메일 앱에서 돌아오면 버튼이 눌린 채로 다시 안 열렸고, 적은 글도 그대로였다).
+  // 창을 안내로 바꿔 글을 비우고, 메일이 안 열렸거나 다시 보내고 싶으면 "메일 다시 열기"로 같은 내용을 다시 연다.
+  const showMailOpened = (url: string) => {
+    box.innerHTML = '';
+    box.classList.add('feedback-done');
+    box.appendChild(el('div', { class: 'feedback-done-icon' }, '✉️'));
+    box.appendChild(el('h2', {}, t('메일 앱을 열었습니다')));
+    box.appendChild(el('div', { class: 'feedback-note' }, t('메일 앱에서 보내기를 누르면 전달됩니다. 소중한 의견 감사합니다!')));
+    const ok = el('button', { class: 'feedback-send feedback-ok', onClick: close }, t('확인')) as HTMLButtonElement;
+    box.appendChild(ok);
+    box.appendChild(el('div', { class: 'feedback-alt' },
+      el('button', { class: 'feedback-mail', onClick: () => openMail(url) }, t('메일 다시 열기'))));
+    ok.focus();
+  };
 
   // 보낸 뒤: 같은 창을 감사 인사로 바꾸고 "확인"으로 닫는다
   const showThanks = () => {
