@@ -679,8 +679,8 @@ const EN: Record<string, string> = {
   '캐릭터 선택': 'Select Character',
   '플레이할 직업을 선택하세요': 'Choose a class to play',
   '시작 유물': 'Starting Relic',
-  '시작 유물 1': 'Starting Relic 1',
-  '두 번째 시작 유물': 'Starting Relic 2',
+  '시작 유물 1': 'Relic 1',
+  '두 번째 시작 유물': 'Relic 2',
   '그만 보기': "Don't show again",
   '시작 덱 (10장)': 'Starting Deck (10 cards)',
 
