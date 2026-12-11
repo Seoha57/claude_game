@@ -35,4 +35,26 @@ describe('처음 본 상태이상 안내', () => {
     expect(text).toContain('Freeze');
     expect(text).not.toMatch(/[가-힣]/);
   });
+
+  it('네 번 띄우면 그만 띄운다, 넷째 상태부터는 본 것으로 적지 않는다', () => {
+    for (const k of ['vulnerable', 'weak', 'frail', 'poison']) noteStatusSeen(k);
+    vi.advanceTimersByTime(1);
+    expect(document.querySelectorAll('.status-intro-row').length).toBe(3);
+    expect(JSON.parse(localStorage.getItem('dod_seen_status')!)).not.toContain('poison');
+    for (const k of ['poison', 'burn', 'freeze']) { document.body.innerHTML = ''; noteStatusSeen(k); vi.advanceTimersByTime(1); expect(document.querySelector('.status-intro')).not.toBeNull(); }
+    document.body.innerHTML = '';
+    noteStatusSeen('strength');
+    vi.advanceTimersByTime(1);
+    expect(document.querySelector('.status-intro')).toBeNull();
+  });
+
+  it('"그만 보기"를 누르면 다시 띄우지 않는다', () => {
+    noteStatusSeen('vulnerable');
+    vi.advanceTimersByTime(1);
+    (document.querySelector('.status-intro-stop') as HTMLButtonElement).click();
+    vi.advanceTimersByTime(1000);
+    noteStatusSeen('weak');
+    vi.advanceTimersByTime(1);
+    expect(document.querySelector('.status-intro')).toBeNull();
+  });
 });

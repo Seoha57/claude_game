@@ -352,7 +352,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     // 그대로 보여주고 있었다. 전부 정의에서 읽는다.
     stats.appendChild(makeStatBox(ic('heart'), `${startingHp(ch.id, ascension)}`, 'HP'));
     const startRelic = relicDef(STARTING_RELICS[ch.id]);
-    const relicBox = makeStatBox(ic('gem'), startRelic.name, t('시작 유물'));
+    const relicBox = makeStatBox(ic('gem'), startRelic.name, t('시작 유물 1'));
     relicBox.setAttribute('data-tooltip', `${startRelic.name}\n${startRelic.description}`);
     stats.appendChild(relicBox);
     stats.appendChild(makeStatBox(ic('lightning'), '3', t('에너지')));
@@ -366,6 +366,9 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     const sigTitle = el('div', { class: 'cs-sig-title', style: { color: ch.textColor ?? ch.color } });
     const sigRelic = relicDef(SIGNATURE_RELICS[ch.id]);
     sigTitle.innerHTML = `${ic('star')} ${sigRelic.name}`;
+    // 2026-12-11 "시작 화면에서는 유물 하나 있는 것처럼 보이는데 시작하면 두 개" — 이 칸이 유물이라는 말이 없었다.
+    // 위 칸(시작 유물)과 이 칸, 둘 다 들고 시작한다고 적는다.
+    sig.appendChild(el('div', { class: 'cs-sig-kind' }, t('두 번째 시작 유물')));
     sig.appendChild(sigTitle);
     sig.appendChild(el('div', { class: 'cs-sig-desc' }, sigRelic.description));
     detail.appendChild(sig);
