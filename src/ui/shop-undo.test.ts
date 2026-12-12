@@ -62,4 +62,28 @@ describe('상점 되돌리기', () => {
     expect(undoBtns(root).length).toBe(1);
     expect(root.querySelector('.shop-undo')!.closest('.card')).toBeNull();
   });
+
+  it('되판 물약도 나가기 전까지 되돌린다 — 판 값만큼 다시 내고, 물약 칸이 차 있으면 못 한다 (2026-12-13)', async () => {
+    startNewRun(5514, 0, 'swordmaster');
+    const run = getRun();
+    run.player.gold = 100;
+    run.player.potions = ['strength_potion', 'strength_potion'];
+    const n = run.map.find((m) => m.kind === 'shop') ?? run.map[1];
+    n.kind = 'shop'; run.currentNodeId = n.id; run.floor = n.y;
+    const { renderShop } = await import('./shop-ui');
+    const root = renderShop();
+    const sellBtns = () => [...root.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent!.includes('→ +'));
+    sellBtns()[0].click();
+    sellBtns()[0].click();
+    expect(run.player.potions).toEqual([]);
+    const sold = run.player.gold;
+    const unsell = () => [...root.querySelectorAll<HTMLButtonElement>('.shop-potion-unsell')];
+    expect(unsell().length).toBe(2);
+    unsell()[0].click();
+    expect(run.player.potions).toEqual(['strength_potion']);
+    expect(run.player.gold).toBe(sold - 25);
+    run.player.potions.push('strength_potion', 'strength_potion'); // 칸이 다 찼다
+    root.replaceChildren(...renderShop().childNodes);
+    expect(unsell()[0].disabled).toBe(true);
+  });
 });

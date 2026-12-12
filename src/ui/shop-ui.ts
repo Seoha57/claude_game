@@ -23,6 +23,8 @@ let lastShopKey: string | null = null;
 // 산 것 되돌리기 (2026-12-09 테스터 제보: "상점에서 구매취소?") — 상점을 나가기 전까지 산 물건·카드 제거를
 // 되돌려 골드를 돌려받는다. 산 카드를 그 뒤 제거 서비스로 지웠거나 산 물약을 팔았으면 되돌릴 게 없으니 버튼을 안 띄운다.
 const undoers = new Map<ShopItem, { can: () => boolean; undo: () => void }>();
+// 되판 물약 — 산 것처럼 상점을 나가기 전까지 되돌린다(2026-12-13 제보: 물약 판매만 누르면 끝이었다).
+let soldPotions: string[] = [];
 
 function undoButton(item: ShopItem, rebuild: () => void): HTMLElement {
   const u = undoers.get(item);
@@ -64,6 +66,7 @@ export function renderShop(): HTMLElement {
     shopItems = buildShop();
     lastShopKey = shopKey;
     undoers.clear();
+    soldPotions = [];
     removalState = 'none';
   }
 
@@ -135,7 +138,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
   );
 
   // 포션 되팔기 — 보유 포션을 절반 이하 가격에 판매
-  if (run.player.potions.length > 0) {
+  if (run.player.potions.length > 0 || soldPotions.length > 0) {
     const sellRow = el('div', { style: { marginBottom: '20px', width: '90%', maxWidth: '480px' } });
     const sellLabel = el('div', { style: { color: 'var(--muted)', fontSize: '13px', marginBottom: '6px', textAlign: 'center' } });
     sellLabel.innerHTML = `${ic('gold')} ${t('물약 되팔기')} (${t('개당')} ${POTION_SELL_PRICE}${t('골드')})`;
@@ -154,6 +157,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
             if (i < 0) return;
             run.player.potions.splice(i, 1);
             run.player.gold += POTION_SELL_PRICE;
+            soldPotions.push(pid);
             playSfx('gold');
             rebuild();
           },
@@ -161,11 +165,33 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
       );
     });
     sellRow.appendChild(potRow);
+    // 되판 물약 되돌리기 — 판 값만큼 골드가 있고 물약 칸(3)이 비어 있어야 한다
+    if (soldPotions.length > 0) {
+      const undoRow = el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '6px' } });
+      soldPotions.forEach((pid, idx) => {
+        const pdef = POTION_DEFS[pid];
+        if (!pdef) return;
+        const ok = run.player.potions.length < 3 && run.player.gold >= POTION_SELL_PRICE;
+        undoRow.appendChild(el('button', {
+          class: 'shop-undo shop-potion-unsell',
+          disabled: ok ? undefined : true,
+          onClick: () => {
+            if (soldPotions[idx] !== pid || run.player.potions.length >= 3 || run.player.gold < POTION_SELL_PRICE) return;
+            soldPotions.splice(idx, 1);
+            run.player.potions.push(pid);
+            run.player.gold -= POTION_SELL_PRICE;
+            playSfx('potion');
+            rebuild();
+          },
+        }, `↶ ${pdef.name} (-${POTION_SELL_PRICE})`));
+      });
+      sellRow.appendChild(undoRow);
+    }
     wrapper.appendChild(sellRow);
   }
 
   wrapper.appendChild(
-    el('button', { onClick: () => { shopItems = null; undoers.clear(); setScreen('map'); } }, t('상점 나가기')),
+    el('button', { onClick: () => { shopItems = null; undoers.clear(); soldPotions = []; setScreen('map'); } }, t('상점 나가기')),
   );
 }
 
