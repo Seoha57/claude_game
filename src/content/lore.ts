@@ -229,7 +229,7 @@ export const CARD_FLAVOR: Record<string, string> = {
   p_gong_cham: '하늘을 가르는 두 번의 베기.',
   p_holy_chant: '성가가 힘을 북돋운다.',
   p_rage_grip: '분노로 적을 움켜쥔다.',
-  p_second_upper: '두 번째 어퍼가 진짜다.',
+  p_second_upper: '벌은 아래에서 솟구친다.',
   p_dragon_punch: '창룡이 솟구쳐 오른다.',
   p_holy_water: '성수가 몸과 영혼을 치유한다.',
   p_punishment: '죄에는 징벌이 따른다.',

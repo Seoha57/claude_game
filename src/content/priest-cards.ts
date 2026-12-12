@@ -120,7 +120,7 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
   },
   p_second_upper: {
     id: 'p_second_upper',
-    name: '이중 올려치기',
+    name: '징벌의 올려치기',
     type: 'attack',
     rarity: 'common',
     cost: 1,
@@ -478,7 +478,7 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_gong_cham:         { name: '빛의 연격+',          description: '8 데미지 2회.',                          effects: [{ kind: 'damage', amount: 8, times: 2 }] },
   p_holy_chant:        { name: '축복의 노래+',            description: '힘 +3. 1장 드로우.',                     effects: [{ kind: 'apply_self', status: 'strength', amount: 3 }, { kind: 'draw', amount: 1 }] },
   p_rage_grip:         { name: '분노의 손아귀+',   description: 'HP -3. 13 데미지.',                      effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'damage', amount: 13 }] },
-  p_second_upper:      { name: '이중 올려치기+',     description: '10 데미지. 약화 +2.',                    effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
+  p_second_upper:      { name: '징벌의 올려치기+',   description: '10 데미지. 약화 +2.',                    effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
   p_dragon_punch: { name: '성광 연타+', description: '6 데미지 3회. 6 회복.', effects: [{ kind: 'damage', amount: 6, times: 3 }, { kind: 'heal', amount: 6 }] },
   p_holy_water:        { name: '성수+',            description: '12 회복. 방어도 +10.',                   effects: [{ kind: 'heal', amount: 12 }, { kind: 'block', amount: 10 }] },
   p_punishment: { name: '징벌+', description: '18 데미지. 약화 +3. 방어도 +8.', effects: [{ kind: 'damage', amount: 18 }, { kind: 'apply_enemy', status: 'weak', amount: 3 }, { kind: 'block', amount: 8 }] },

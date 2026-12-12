@@ -138,7 +138,7 @@ export const CARD_FLAVOR_EN: Record<string, string> = {
   'p_gong_cham': 'Two cuts that split the sky.',
   'p_holy_chant': 'The hymn lifts your strength.',
   'p_rage_grip': 'Seize them with wrath.',
-  'p_second_upper': 'The second uppercut is the real one.',
+  'p_second_upper': 'Punishment rises from below.',
   'p_dragon_punch': 'The blue dragon surges upward.',
   'p_holy_water': 'Holy water heals body and soul.',
   'p_punishment': 'Sin is followed by punishment.',
