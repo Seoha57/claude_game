@@ -39,7 +39,8 @@ export interface IntentDisplay {
   fallbackLabel: string;     // for non-attack intents
 }
 
-export function buildIntentDisplay(intent: Intent, attacker: Combatant, defender: Combatant): IntentDisplay {
+/** projected: 적 턴 미리 보기(preview.ts)가 낸 한 대씩의 피해 — 주면 지금 상태 대신 이걸 그린다 */
+export function buildIntentDisplay(intent: Intent, attacker: Combatant, defender: Combatant, projected?: number[]): IntentDisplay {
   const out: IntentDisplay = {
     symbol: intentSymbol(intent),
     damageText: '',
@@ -56,10 +57,12 @@ export function buildIntentDisplay(intent: Intent, attacker: Combatant, defender
   }
 
   const baseDmg = intent.damage;
-  const modDmg = modifiedAttackDamage(baseDmg, attacker, defender);
-  const hits = intent.hits ?? 1;
+  const proj = projected && projected.length > 0 ? projected : null;
+  // 페이즈가 공격 도중에 바뀌면 한 대씩 다르다 — 가장 센 한 대를 보이고 합계는 정확히
+  const modDmg = proj ? Math.max(...proj) : modifiedAttackDamage(baseDmg, attacker, defender);
+  const hits = proj ? proj.length : intent.hits ?? 1;
   const totalRaw = baseDmg * hits;
-  const totalMod = modDmg * hits;
+  const totalMod = proj ? proj.reduce((a, b) => a + b, 0) : modDmg * hits;
 
   if (modDmg > baseDmg) out.modClass = 'boosted';
   else if (modDmg < baseDmg) out.modClass = 'reduced';

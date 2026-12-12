@@ -14,6 +14,7 @@ import { renderRelicBar } from './relic-bar';
 import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
 import { cardBackUrl, drawTrail, installFrameStyles } from './art-cardback';
 import { buildIntentDisplay } from '../combat/intent';
+import { previewEnemyTurn } from '../combat/preview';
 import { endPlayerTurn } from '../combat/combat';
 import { playCard, modifyAttackAmount, melodyOutcome, nextNote, MELODY_NOTES } from '../combat/effects';
 import type { CardInstance, CombatState, Enemy, Note } from '../types';
@@ -305,31 +306,25 @@ export function renderCombat(): HTMLElement {
 }
 
 /** 이번 턴에 받을 공격 피해 합계 — 적 예고를 하나씩 더하지 않아도 되게 (2026-12-01 편의 패치).
- *  예고 숫자와 같은 계산(modifiedAttackDamage)을 쓰고, 빙결로 행동을 못 하는 적은 뺀다. 방어도로 막고
- *  남는 피해도 같이 보인다. 가시·반사처럼 내가 받는 쪽이 아닌 건 세지 않는다. */
+ *  적 턴 미리 보기(combat/preview.ts)로 실제 순서대로 센다: 내 턴 끝 방어도·풀리는 취약·적 턴 중 페이즈 전환·빙결.
+ *  가시·반사처럼 내가 받는 쪽이 아닌 건 세지 않는다. */
 export function turnIncoming(state: CombatState): number {
-  let total = 0;
-  for (const e of state.enemies) {
-    if (e.hp <= 0 || getStatus(e.statuses, 'freeze') > 0) continue;
-    const it = e.intent;
-    if (!(it.kind === 'attack' || it.kind === 'attack_block' || it.kind === 'attack_buff') || it.damage === undefined) continue;
-    total += modifiedAttackDamage(it.damage, e as any, state.player as any) * (it.hits ?? 1);
-  }
-  return total;
+  return previewEnemyTurn(state).total;
 }
 
 function renderIncoming(state: CombatState): HTMLElement {
   if (state.phase !== 'player') return el('span');
-  const total = turnIncoming(state);
+  const pv = previewEnemyTurn(state);
+  const total = pv.total;
   if (total <= 0) return el('span');
-  const after = Math.max(0, total - state.player.block);
+  const after = pv.after;
   const badge = el('span', {
     class: `incoming-badge${after === 0 ? ' safe' : ''}`,
     'data-tooltip': `${t('이번 턴 받을 피해')}: ${total}\n${t('방어도로 막고 남는 피해')}: ${after}`,
   });
   badge.innerHTML = after === 0
     ? `${ic('sword')} ${total} ${ic('shield')}`
-    : state.player.block > 0 ? `${ic('sword')} ${total}<span class="incoming-after">→ ${after}</span>` : `${ic('sword')} ${total}`;
+    : pv.block > 0 ? `${ic('sword')} ${total}<span class="incoming-after">→ ${after}</span>` : `${ic('sword')} ${total}`;
   return badge;
 }
 
@@ -416,20 +411,22 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   );
 
   const intent = e.intent;
-  const display = buildIntentDisplay(intent, e, state.player);
+  const preview = state.phase === 'player' ? previewEnemyTurn(state) : null;
+  const ep = preview?.byEnemy.get(e);
+  const display = buildIntentDisplay(intent, e, state.player, ep?.hits);
+  // 이번 적 턴에 HP 절반을 넘어 강해진다 — 숫자는 이미 강해진 뒤로 셌다
+  if (ep?.phase) display.symbol = `⚡${display.symbol}`;
   const isAttack = intent.kind === 'attack' || intent.kind === 'attack_block' || intent.kind === 'attack_buff';
 
   // Perfect guard(✓): 이번 턴 모든 적의 공격을 방어도로 다 막을 때만. 방어도는 적들이 나눠 깎으므로
   // 이 적 하나만 보고 판단하면 안 된다 — 9·8 공격에 방어도 11이면 둘 다 ✓인데 6이 들어왔다
   // (2026-12-02 제보). 아래 받을 피해 배지(turnIncoming)와 같은 합계를 쓴다.
-  const perTickDmg = intent.damage !== undefined
-    ? modifiedAttackDamage(intent.damage, e as any, state.player as any)
-    : 0;
-  const totalIncoming = perTickDmg * (intent.hits ?? 1);
+  const totalIncoming = ep ? ep.hits.reduce((a, b) => a + b, 0)
+    : intent.damage !== undefined ? modifiedAttackDamage(intent.damage, e as any, state.player as any) * (intent.hits ?? 1) : 0;
   // 빙결된 적은 이번 턴 행동하지 않는다(combat.ts 적 턴). 예고는 지운 줄로 남겨 다음에 뭘 할지는 보이게 한다
   // (2026-12-02 제보: 빙결인데 머리 위에 데미지가 그대로 떠 있었다). 받을 피해 합계도 이미 뺀다.
   const frozen = getStatus(e.statuses, 'freeze') > 0;
-  const perfectGuard = !frozen && isAttack && totalIncoming > 0 && state.player.block >= turnIncoming(state);
+  const perfectGuard = !frozen && isAttack && totalIncoming > 0 && !!preview && preview.after === 0;
 
   const dangerHit = !frozen && isAttack && !perfectGuard && totalIncoming >= 20;
   const intentEl = el(
@@ -438,7 +435,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
       class: `intent ${intent.kind === 'block' ? 'block' : ''} ${
         intent.kind === 'buff' ? 'buff' : ''
       } ${intent.kind === 'debuff' ? 'debuff' : ''} ${perfectGuard ? 'perfect-guard' : ''} ${dangerHit ? 'danger-hit' : ''} ${frozen ? 'frozen' : ''}`,
-      'data-tooltip': frozen ? t('빙결: 이번 턴 행동하지 않습니다') : perfectGuard ? t('안전: 방어도로 모두 막힘') : dangerHit ? t('큰 한방 — 대비하세요') : '',
+      'data-tooltip': frozen ? t('빙결: 이번 턴 행동하지 않습니다') : ep?.phase ? t('이번 턴에 HP 절반 아래로 떨어져 강해진 뒤 행동합니다') : perfectGuard ? t('안전: 방어도로 모두 막힘') : dangerHit ? t('큰 한방 — 대비하세요') : '',
     },
     frozen ? el('span', { class: 'frozen-mark' }, `${t('빙결')} `) : el('span'),
     isAttack

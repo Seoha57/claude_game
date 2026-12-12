@@ -1,0 +1,99 @@
+// 적 턴 미리 보기 — 지금 턴을 끝내면 적들이 얼마나 칠까. 적 머리 위 예고 숫자, 받을 피해 배지, ✓(다 막음)가 쓴다.
+//
+// 예전에는 지금 상태 그대로 계산해서 실제와 어긋났다(2026-12-13 제보: 진보스전에서 예고보다 덜 맞기도,
+// 방어도가 예고보다 많은데 뚫리기도). 진보스 넷과 2,934턴을 돌려 본 어긋남은 셋이었다:
+//   · 내 턴 끝에 생기는 방어도(금속화·신성한 인장·절제의 부적)를 안 셌다 — 덜 맞음, 681턴
+//   · 내 취약 1은 내 턴 끝에 풀려 적이 칠 때는 없는데 1.5배로 셌다 — 덜 맞음, 73턴
+//   · 적 턴에 중독으로 보스가 HP 절반을 넘으면 행동 전에 강해진다(힘·내 취약) — 더 맞음, 27턴
+// 그래서 실제 순서(combat.ts endPlayerTurn)를 그대로 따라 사본으로 계산한다. 순서를 바꾸면 여기도 같이 바꾼다.
+// 고친 뒤 같은 측정(직업 여섯, 무작위로 카드를 내며 턴마다 미리 본 '막고 남는 피해'와 실제 잃은 HP 비교):
+// 진보스 2,934턴 어긋남 0, 전 챕터 보스·엘리트·일반 3,197턴 어긋남 0.
+import type { CombatState, Combatant, Enemy } from '../types';
+import { ENEMY_DEFS } from '../content/enemies';
+import { getRunOrNull } from '../state';
+import { modifiedAttackDamage, getStatus, applyStatus } from './statuses';
+import { TEMPERANCE_BLOCK } from './combat';
+
+export interface EnemyPreview {
+  /** 한 대씩 들어올 피해 (방어도로 막기 전). 공격이 아니거나 빙결이면 빈 배열 */
+  hits: number[];
+  /** 이번 적 턴에 HP 절반을 넘어 페이즈가 바뀐다 */
+  phase: boolean;
+}
+
+export interface EnemyTurnPreview {
+  byEnemy: Map<Enemy, EnemyPreview>;
+  /** 이번 적 턴 받을 피해 합계 (방어도로 막기 전) */
+  total: number;
+  /** 적이 칠 때 내 방어도 — 지금 방어도 + 내 턴 끝에 생기는 방어도 */
+  block: number;
+  /** 방어도로 막고 남는 피해 */
+  after: number;
+}
+
+type Stub = Combatant & { maxHp: number; phaseTriggered?: boolean; defId?: string };
+
+function stubOf<T extends Combatant>(c: T): T {
+  return { ...c, statuses: { ...c.statuses } };
+}
+
+/** 절반 HP를 넘었으면 사본에 페이즈 전환을 건다. onHalfHp는 모두 상태·방어도만 바꾼다(사본에 써도 안전) */
+function maybePhase(state: CombatState, e: Stub & Enemy, out: EnemyPreview): void {
+  if (e.hp <= 0 || e.phaseTriggered || e.hp > e.maxHp / 2) return;
+  const def = ENEMY_DEFS[e.defId];
+  if (!def?.onHalfHp) return;
+  e.phaseTriggered = true;
+  out.phase = true;
+  def.onHalfHp(state, e);
+}
+
+export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
+  const relics = getRunOrNull()?.player.relics ?? [];
+  const player = stubOf(state.player);
+
+  // ── 내 턴 끝 (endPlayerTurn 순서) ──
+  if (player.energy > 0 && relics.includes('temperance_charm')) player.block += player.energy * TEMPERANCE_BLOCK;
+  if (getStatus(player.statuses, 'regen') > 0 && relics.includes('holy_seal')) player.block += 2;
+  player.block += getStatus(player.statuses, 'metallicize');
+  for (const k of ['vulnerable', 'weak', 'frail'] as const) {
+    if (getStatus(player.statuses, k) > 0) applyStatus(player, k, -1);
+  }
+  const block = player.block;
+
+  // onHalfHp가 state.player에 거는 것(취약 등)이 사본에 가도록
+  const sim: CombatState = { ...state, player, enemies: state.enemies.map(stubOf) };
+  const byEnemy = new Map<Enemy, EnemyPreview>();
+  let mirror = relics.includes('mirror_shard') && !state.flags.mirrorShardUsed;
+  let total = 0;
+
+  state.enemies.forEach((real, i) => {
+    const e = sim.enemies[i] as Stub & Enemy;
+    const out: EnemyPreview = { hits: [], phase: false };
+    byEnemy.set(real, out);
+    if (e.hp <= 0) return;
+    e.block = 0;
+    const poison = getStatus(e.statuses, 'poison');
+    if (poison > 0) { e.hp = Math.max(0, e.hp - poison); maybePhase(sim, e, out); }
+    if (e.hp <= 0 || getStatus(e.statuses, 'freeze') > 0) return;
+    const it = e.intent;
+    const isAttack = it.kind === 'attack' || it.kind === 'attack_block' || it.kind === 'attack_buff';
+    if (!isAttack || it.damage === undefined) return;
+    for (let h = 0; h < (it.hits ?? 1); h++) {
+      if (e.hp <= 0) break; // 가시로 죽으면 남은 타격은 없다 (effects.ts dealDamage)
+      let dmg = modifiedAttackDamage(it.damage, e, player);
+      if (mirror && dmg > 0) { mirror = false; dmg = 0; }
+      out.hits.push(dmg);
+      total += dmg;
+      const thorns = getStatus(player.statuses, 'thorns');
+      if (thorns > 0) {
+        const ab = Math.min(e.block, thorns);
+        e.block -= ab;
+        e.hp = Math.max(0, e.hp - (thorns - ab)); // 가시로는 페이즈를 안 본다 — dealDamage가 맞는 쪽(나)만 본다
+      }
+    }
+    const burn = getStatus(e.statuses, 'burn');
+    if (burn > 0 && e.hp > 0) { e.hp = Math.max(0, e.hp - burn); maybePhase(sim, e, out); }
+  });
+
+  return { byEnemy, total, block, after: Math.max(0, total - block) };
+}

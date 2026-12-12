@@ -1483,6 +1483,7 @@ const EN: Record<string, string> = {
   '축복의 노래': 'Hymn of Blessing',
   '분노의 손아귀': 'Wrathful Grip',
   '이중 올려치기': 'Double Uppercut',
+  '이번 턴에 HP 절반 아래로 떨어져 강해진 뒤 행동합니다': 'Drops below half HP this turn and powers up before acting',
   '성광 연타': 'Holy Light Barrage',
   '성수': 'Holy Water',
   '징벌': 'Chastise',
