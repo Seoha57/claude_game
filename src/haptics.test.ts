@@ -83,6 +83,20 @@ describe('진동', () => {
     expect(/[가-힣]/.test(btn2.parentElement!.textContent!)).toBe(false);
   });
 
+  it('전투 중 ⚙ 창에서도 진동을 끄고 켠다 (2026-12-13 — 게임 중에는 못 바꿨다)', async () => {
+    const { buildAudioPanel } = await import('./ui/combat-ui');
+    const panel = buildAudioPanel();
+    document.body.appendChild(panel);
+    const find = () => [...panel.querySelectorAll('.audio-toggle')].find((b) => b.textContent!.includes('진동')) as HTMLButtonElement;
+    expect(find()).toBeTruthy();
+    expect(panel.querySelector('[aria-label="진동 세기"]')).toBeTruthy();
+    find().click();
+    expect(getHapticsOff()).toBe(true);
+    expect(find().textContent).toContain('OFF');
+    expect(panel.querySelector('[aria-label="진동 세기"]')).toBeNull();
+    panel.remove();
+  });
+
   it('진동을 못 내는 기기(아이폰 사파리·데스크톱)에서는 설정 줄을 숨긴다', () => {
     delete (navigator as { vibrate?: unknown }).vibrate;
     const screen = renderSettings();

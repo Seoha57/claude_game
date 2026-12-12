@@ -19,6 +19,7 @@ import { playCard, modifyAttackAmount, melodyOutcome, nextNote, MELODY_NOTES } f
 import type { CardInstance, CombatState, Enemy, Note } from '../types';
 import { POTION_DEFS } from '../content/potions';
 import { isCurseLike } from './deck-overlay';
+import { hapticsControls } from './haptics-controls';
 import { playSfx, getMuted, setMuted, getVolume, setVolume, getBgmMuted, setBgmMuted, getBgmVolume, setBgmVolume } from '../audio';
 import { haptic } from '../haptics';
 import { checkBlock, checkTurnCount, checkStrength, checkFreezeChain, checkPoison, checkGlassCannon, checkExhaust, checkVictoryFoes } from '../achievements';
@@ -680,7 +681,8 @@ function renderMid(state: CombatState): HTMLElement {
   return el('div', { class: 'combat-mid' }, playerStats, relicBar, potionBar, piles, endTurn, helpBtn, gearBtn);
 }
 
-function buildAudioPanel(): HTMLElement {
+/** 전투 중 ⚙ 소리·진동 창 (테스트에서도 연다) */
+export function buildAudioPanel(): HTMLElement {
   const overlay = el('div', { class: 'combat-audio-panel' });
   overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
 
@@ -714,6 +716,7 @@ function buildAudioPanel(): HTMLElement {
         onInput: (e: Event) => setBgmVolume(parseInt((e.target as HTMLInputElement).value, 10) / 100),
       }));
     }
+    hapticsControls(rebuild).forEach((c) => box.appendChild(c));
     box.appendChild(el('button', {
       style: { fontSize: '12px', padding: '6px 16px', marginTop: '4px' },
       onClick: () => overlay.remove(),
