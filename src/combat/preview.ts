@@ -8,6 +8,8 @@
 // 그래서 실제 순서(combat.ts endPlayerTurn)를 그대로 따라 사본으로 계산한다. 순서를 바꾸면 여기도 같이 바꾼다.
 // 고친 뒤 같은 측정(직업 여섯, 무작위로 카드를 내며 턴마다 미리 본 '막고 남는 피해'와 실제 잃은 HP 비교):
 // 진보스 2,934턴 어긋남 0, 전 챕터 보스·엘리트·일반 3,197턴 어긋남 0.
+// 나머지 여섯 직업(기사·음유시인·정령술사·공학자·갬블러·혈술사) 4,449턴에서 2턴이 남았다 — 앞 적이 공격하며 건
+// 취약으로 뒤 적이 1.5배로 쳤다. 아래 givesVulnerable로 고친 뒤 0.
 import type { CombatState, Combatant, Enemy } from '../types';
 import { ENEMY_DEFS } from '../content/enemies';
 import { getRunOrNull } from '../state';
@@ -76,8 +78,14 @@ export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
     if (poison > 0) { e.hp = Math.max(0, e.hp - poison); maybePhase(sim, e, out); }
     if (e.hp <= 0 || getStatus(e.statuses, 'freeze') > 0) return;
     const it = e.intent;
+    // 먼저 행동한 적이 거는 취약은 뒤에 치는 적부터 1.5배다 (유랑 검사 '5 + 취약' 뒤의 검은 신도 등).
+    // 적 행동(act)은 예고 문구와 같이 쓰여 있어 문구의 '취약'으로 본다 — 실제로 거는 양은 상관없다(있기만 하면 1.5배)
+    const givesVulnerable = /취약/.test(it.label ?? '');
     const isAttack = it.kind === 'attack' || it.kind === 'attack_block' || it.kind === 'attack_buff';
-    if (!isAttack || it.damage === undefined) return;
+    if (!isAttack || it.damage === undefined) {
+      if (givesVulnerable && getStatus(player.statuses, 'vulnerable') <= 0) applyStatus(player, 'vulnerable', 1);
+      return;
+    }
     for (let h = 0; h < (it.hits ?? 1); h++) {
       if (e.hp <= 0) break; // 가시로 죽으면 남은 타격은 없다 (effects.ts dealDamage)
       let dmg = modifiedAttackDamage(it.damage, e, player);
@@ -91,6 +99,7 @@ export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
         e.hp = Math.max(0, e.hp - (thorns - ab)); // 가시로는 페이즈를 안 본다 — dealDamage가 맞는 쪽(나)만 본다
       }
     }
+    if (givesVulnerable && getStatus(player.statuses, 'vulnerable') <= 0) applyStatus(player, 'vulnerable', 1);
     const burn = getStatus(e.statuses, 'burn');
     if (burn > 0 && e.hp > 0) { e.hp = Math.max(0, e.hp - burn); maybePhase(sim, e, out); }
   });

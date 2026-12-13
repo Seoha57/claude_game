@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { startNewRun, getRun } from '../state';
 import { startCombat, endPlayerTurn } from './combat';
-import { applyStatus } from './statuses';
+import { applyStatus, getStatus } from './statuses';
 import { previewEnemyTurn } from './preview';
 import type { CombatState } from '../types';
 
@@ -68,6 +68,19 @@ describe('적 턴 미리 보기', () => {
     const pv = previewEnemyTurn(s);
     expect(pv.block).toBe(12);
     expect(realLoss(s)).toBe(pv.after); // HP가 가득이라 재생 회복은 0
+  });
+
+  it('앞 적이 공격하며 거는 취약은 뒤에 치는 적부터 1.5배로 센다', () => {
+    startNewRun(1, 0, 'priest');
+    const p = getRun().player; p.maxHp = 500; p.hp = 500;
+    const s = startCombat(p, ['wandering_swordsman', 'cultist'], 1);
+    s.player.statuses = {}; s.player.block = 0; s.player.hand = []; s.player.energy = 0;
+    const [sw, cu] = s.enemies;
+    sw.turn = 3; sw.intent = { kind: 'attack', damage: 5, hits: 1, label: '5 + 취약' };
+    cu.intent = { kind: 'attack', damage: 10, hits: 1 };
+    const pv = previewEnemyTurn(s);
+    expect(pv.byEnemy.get(cu)!.hits[0]).toBe(Math.floor((10 + getStatus(cu.statuses, 'strength')) * 1.5));
+    expect(realLoss(s)).toBe(pv.after);
   });
 
   it('미리 보기는 실제 상태를 건드리지 않는다', () => {
