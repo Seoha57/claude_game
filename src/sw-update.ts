@@ -20,7 +20,15 @@ let reload = () => location.reload();
 
 export function initSwUpdate(): void {
   if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { pending = true; maybeReloadForUpdate(); });
+  // 처음 들어온 기기는 서비스워커가 처음 자리 잡을 때도 controllerchange가 온다(clientsClaim). 그건 새 버전이 아니다 —
+  // 예전엔 이것도 새 버전으로 보고 첫 실행 직후 제목·계정 화면에서 한 번 새로 고쳤다(2026-12-13 휴대폰 점검에서
+  // 화면을 찍는 도중 페이지가 바뀌어 잡혔다). 처음부터 컨트롤러가 있던 페이지에서만 새 버전으로 본다.
+  let hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; }
+    pending = true;
+    maybeReloadForUpdate();
+  });
   let lastCheck = Date.now();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || Date.now() - lastCheck < CHECK_EVERY_MS) return;
