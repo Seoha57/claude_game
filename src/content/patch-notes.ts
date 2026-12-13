@@ -107,4 +107,26 @@ export const PATCH_NOTES: PatchNote[] = [
       { kind: 'class', id: 'fighter', before: '', beforeHp: 76, dir: 'down' },
     ],
   },
+  {
+    // 다른 직업과 글자까지 같던 카드 정리 (2026-12-13) — 총잡이 쪽을 두고, 격투가는 연계(직전이 공격이면)·반격(가시)으로,
+    // 성직자는 재생으로 바꿨다. 이름·비용·희귀도는 그대로. 시뮬 수치는 커밋 메시지.
+    id: '2026-12-13-cards',
+    balance: [
+      { kind: 'card', cls: 'fighter', id: 'f_upper_kick', before: '8 데미지. 취약 +2.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_low_kick', before: '5 데미지를 두 번.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_aerial_stomp', before: '모든 적에게 8 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_dragon_kick', before: '모든 적에게 4 데미지. 취약 +1.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_nen_bullet', before: '4 데미지를 세 번.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_dodge', before: '방어도 +8. 1장 드로우.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_needle_throw', before: '5 데미지. 중독 +5.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_snap_shot', before: 'HP -3. 에너지 +2.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_hadouken', before: '힘 +2.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_double_open', before: '턴 종료 시 방어도 +3.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_my_rhythm', before: 'HP -5. 22 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_dragon_fury', before: '데미지 = 3 × 이번 전투 누적 공격 수.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_sky_fall', before: '턴 시작 시 힘 +2. 선천.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_holy_avalanche', before: '데미지 = 3 × 이번 전투 누적 공격 수.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_immortal', before: '턴 시작 시 힘 +2. 선천.', dir: 'change' },
+    ],
+  },
 ];

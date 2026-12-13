@@ -231,6 +231,8 @@ const FRAGMENTS: Record<string, string> = {
   '방어도가 {n} 이상이면 한 번 더.': 'If you have {n} or more Block, do it again.',
   '화음: 모든 적에게 취약 +{n}.': 'Chord: Apply {n} Vulnerable to ALL enemies.',
   '직전이 공격이면 힘 +{n}.': 'If the previous card was an Attack, gain {n} Strength.',
+  '직전이 공격이면 모든 적에게 취약 +{n}.': 'If the previous card was an Attack, apply {n} Vulnerable to ALL enemies.',
+  '직전이 공격이면 중독 +{n}.': 'If the previous card was an Attack, apply {n} more Poison.',
   '이번 턴 {n}번째 이상 카드면 {n} 데미지 더.': 'If this is card {n} or later this turn, deal {n} more damage.',
   '이번 턴 {n}번째 이상 카드면 {n}회 더.': 'If this is card {n} or later this turn, hit {n} more times.',
   '모든 적에게 {n} 데미지를 세 번.': 'Deal {n} damage to ALL enemies three times.',
