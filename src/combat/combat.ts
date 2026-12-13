@@ -484,6 +484,9 @@ export function endPlayerTurn(state: CombatState): void {
     e.intent = ENEMY_DEFS[e.defId].decideIntent(state, e, e.turn);
   }
 
+  // 내 취약은 적 턴이 끝나고 줄어든다 (위 endOfTurnStatuses 주석)
+  if (getStatus(p.statuses, 'vulnerable') > 0) applyStatus(p, 'vulnerable', -1);
+
   // Check victory
   if (state.enemies.every((e) => e.hp <= 0)) {
     state.phase = 'won';
@@ -547,7 +550,12 @@ function endOfTurnStatuses(c: any, state: CombatState, name: () => string): void
     if (c !== state.player) maybeTriggerPhase(state, c);
   }
   // decay debuffs/buffs that decay
+  // 내 취약은 여기서 줄이지 않고 적 턴이 끝난 뒤 줄인다(endPlayerTurn 끝) — 취약은 적이 칠 때만 의미가 있는데,
+  // 적이 내 턴 전에 건 취약이 적이 치기 전에 하나 줄어 '취약 1'은 아무 일도 안 했다(2026-12-13).
+  // 바꾼 전후 (sim:level 2000판, 시드 8700000, 열두 직업 평균): A0 54.9→54.5%, A5 33.1→33.1%, A10 9.2→9.2%.
+  // 직업별로 ±0.8%p 안 — 적이 거는 취약이 대부분 2 이상이라 실제 차이는 '취약 1'과 상태 칸 표시뿐이다.
   for (const k of ['vulnerable', 'weak', 'frail'] as const) {
+    if (k === 'vulnerable' && c === state.player) continue;
     if (getStatus(c.statuses, k) > 0) applyStatus(c, k, -1);
   }
 }

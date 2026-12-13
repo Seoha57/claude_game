@@ -4,6 +4,7 @@
 // 방어도가 예고보다 많은데 뚫리기도). 진보스 넷과 2,934턴을 돌려 본 어긋남은 셋이었다:
 //   · 내 턴 끝에 생기는 방어도(금속화·신성한 인장·절제의 부적)를 안 셌다 — 덜 맞음, 681턴
 //   · 내 취약 1은 내 턴 끝에 풀려 적이 칠 때는 없는데 1.5배로 셌다 — 덜 맞음, 73턴
+//     (그 뒤 내 취약은 적 턴이 끝나고 줄도록 바꿨다 — combat.ts. 이제 적이 칠 때 그대로 있다)
 //   · 적 턴에 중독으로 보스가 HP 절반을 넘으면 행동 전에 강해진다(힘·내 취약) — 더 맞음, 27턴
 // 그래서 실제 순서(combat.ts endPlayerTurn)를 그대로 따라 사본으로 계산한다. 순서를 바꾸면 여기도 같이 바꾼다.
 // 고친 뒤 같은 측정(직업 여섯, 무작위로 카드를 내며 턴마다 미리 본 '막고 남는 피해'와 실제 잃은 HP 비교):
@@ -57,9 +58,7 @@ export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
   if (player.energy > 0 && relics.includes('temperance_charm')) player.block += player.energy * TEMPERANCE_BLOCK;
   if (getStatus(player.statuses, 'regen') > 0 && relics.includes('holy_seal')) player.block += 2;
   player.block += getStatus(player.statuses, 'metallicize');
-  for (const k of ['vulnerable', 'weak', 'frail'] as const) {
-    if (getStatus(player.statuses, k) > 0) applyStatus(player, k, -1);
-  }
+  // 내 취약은 적 턴이 끝난 뒤에 줄어든다(combat.ts) — 약화·쇠약은 적 피해와 상관없다
   const block = player.block;
 
   // onHalfHp가 state.player에 거는 것(취약 등)이 사본에 가도록

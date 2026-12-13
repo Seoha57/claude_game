@@ -23,13 +23,16 @@ function realLoss(s: CombatState): number {
 beforeEach(() => localStorage.clear());
 
 describe('적 턴 미리 보기', () => {
-  it('내 취약 1은 내 턴 끝에 풀리므로 1.5배로 세지 않는다', () => {
+  it('내 취약 1은 적이 친 뒤에 풀린다 — 적 공격은 1.5배, 다음 내 턴엔 없다 (2026-12-13 취약 시점 변경)', () => {
     const s = fight('star_devourer');
     s.enemies[0].intent = { kind: 'attack', damage: 40, hits: 1 };
+    s.player.statuses = {};
     applyStatus(s.player, 'vulnerable', 1);
+    const str = s.enemies[0].statuses.strength ?? 0;
     const pv = previewEnemyTurn(s);
-    expect(pv.total).toBe(40);
+    expect(pv.total).toBe(Math.floor((40 + str) * 1.5));
     expect(realLoss(s)).toBe(pv.after);
+    expect(s.player.statuses.vulnerable ?? 0).toBe(0);
   });
 
   it('턴 끝에 생기는 방어도(금속화)도 막는 데 센다', () => {
