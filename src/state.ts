@@ -751,9 +751,11 @@ export function startNextChapter(): void {
  * 300런, 평균 웨이브 편차: 맞춘 시드 13 5.95 → 2.02, 9100000 → 2.17, 처음 보는 시드 7700000 6.65 → 2.80.
  * 자세한 표는 tools/endless-sim.ts 머리 주석 2026-12-02.
  */
+// 공학자 10→15 (2026-12-15): 시작 덱을 드론 둘로 바꾸며 기본 HP를 54→48로 내려서 그만큼 돌려줬다. 공학자 300런, 시드 9600000:
+//   바꾸기 전 28.9웨이브, 바꾼 뒤 +10 28.1, +16 29.0, +22 29.7.
 export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
   swordmaster: 10, gunner: 30, fighter: 25, magician: 30, priest: 0,
-  thief: 35, summoner: 0, engineer: 10, gambler: 0, blood_mage: 0, knight: 0, bard: 0,
+  thief: 35, summoner: 0, engineer: 15, gambler: 0, blood_mage: 0, knight: 0, bard: 0,
 };
 
 /**
@@ -762,9 +764,11 @@ export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
  * 입장 HP 0·+50으로 직업별 기울기를 재서 평균 9단계에 맞췄다. 사다리 직업별 평균 단계 편차 1.17 → 0.71
  * (처음 보는 시드 9900000~10300000, 직업당 덱 100개), 범위 6.7~10.7 → 7.8~10.4. 표는 tools/tower-sim.ts 머리 주석.
  */
+// 공학자 10→15 (2026-12-15, 무한 던전 표와 같은 이유): 사다리 덱 40개, 시드 9600000 — 바꾸기 전 9.9단계, 바꾼 뒤 +10 9.3,
+//   +16 11.0, +22 11.7 (덱 40개면 ±0.8쯤 흔들린다).
 export const TOWER_ENTRY_HP: Record<CharacterClass, number> = {
   swordmaster: 20, gunner: 20, fighter: 25, magician: 20, priest: 5,
-  thief: 50, summoner: 5, engineer: 10, gambler: 0, blood_mage: 0, knight: 5, bard: 0,
+  thief: 50, summoner: 5, engineer: 15, gambler: 0, blood_mage: 0, knight: 5, bard: 0,
 };
 
 /** 무한 던전 시작: 직업별 최대 HP를 얹고 만피로 웨이브 0에 선다. 화면(state.startEndless)과 시뮬이 같이 쓴다. */
