@@ -395,7 +395,9 @@ const BASE_HP: Record<CharacterClass, number> = {
 //   HP -8: 52.2/30.2/9.8 (80.0/63.6/29.7), 드론 대신 HP +6만: 61.4/40.3 (83.8/69.0). 사이값 -6으로.
 // [A5에서의 보정, A10에서의 보정]
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
-  swordmaster: [6, 17], gunner: [3, 9], fighter: [4, 11], magician: [2, 6], priest: [-1, -10],
+  // 마법사 A10 2→6에서 14로 (2026-12-15): A10이 열두 직업 중 가장 낮았다(7.5~7.8%, 평균 9.6). 맞춤용 시드 9800000, 2000판 A10:
+  //   +6 6.5%, +12 8.9%, +16 10.4%, +20 12.4%. 아직 안 나온 직업이라 알리지 않는다.
+  swordmaster: [6, 17], gunner: [3, 9], fighter: [4, 11], magician: [2, 14], priest: [-1, -10],
   thief: [-6, -11], summoner: [-6, -14], engineer: [1, 5], gambler: [-1, -1], blood_mage: [-6, -14],
   knight: [0, 1],
   // 음유시인(HP 76): 보정 0이면 A5 29.2 / A10 4.5. [2,8] 30.5/6.9 · [3,12] 31.5/7.5 · [1,16] 29.5/8.6 · [3,18] —/9.1 · [3,20] —/10.1
