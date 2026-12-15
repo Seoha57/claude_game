@@ -129,4 +129,28 @@ export const PATCH_NOTES: PatchNote[] = [
       { kind: 'card', cls: 'priest', id: 'p_immortal', before: '턴 시작 시 힘 +2. 선천.', dir: 'change' },
     ],
   },
+  {
+    // 검사 카드와 글자까지 같던 총잡이 12장·격투가 5장 (12-13 정리 때 검사를 빼고 비교했다). 총잡이는 '이번 턴 N번째 카드면',
+    // 격투가는 연계(직전이 공격이면)·가시로. 이름·비용·희귀도는 그대로.
+    id: '2026-12-15-cards',
+    balance: [
+      { kind: 'card', cls: 'gunner', id: 'g_headshot', before: '8 데미지. 취약 +2.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_western_fire', before: '모든 적에게 8 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_double_gunhawk', before: '5 데미지를 두 번.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_burst_fire', before: '9 데미지. 1장 드로우.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_cannonball', before: '14 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_reposit', before: '방어도 +8. 1장 드로우.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_ammo', before: '1장 드로우. 무작위 카드 1장 소멸.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_optical', before: 'HP -3. 에너지 +2.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_reinforce', before: '힘 +2.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_sparrow', before: '턴 종료 시 방어도 +3.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_weapon_calibration', before: '턴 시작 시 힘 +2. 선천.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_arms_dealer', before: 'HP -5. 22 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_focus', before: '방어도 +7. 무작위 카드 1장 소멸.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_lion_roar', before: '13 데미지. 취약 +1. 약화 +1.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_slide_grab', before: '방어도 +10.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_mount', before: '재생 +4. 소멸.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_steel_flesh', before: '금속화 +5. 선천.', dir: 'change' },
+    ],
+  },
 ];
