@@ -330,8 +330,8 @@ export const GUNNER_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'rare',
     cost: 2,
     target: 'enemy',
-    description: '데미지 = 3 × 이번 전투 누적 공격 수.',
-    effects: [{ kind: 'damage_per_attack', amount: 3 }],
+    description: '데미지 = 2 × 이번 전투 누적 공격 수. 이번 턴 3번째 이후 카드면 +8 데미지.',
+    effects: [{ kind: 'damage_per_attack', amount: 2 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 8 }] }],
   },
 
   // ── 풀 확장 (총잡이) ────────────────────────────────────────
@@ -471,8 +471,8 @@ const GUNNER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
                       effects: [{ kind: 'damage', amount: 4, times: 2 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 8 }] }] },
   g_carpet_bomb:    { name: '융단폭격+', description: '모든 적에게 10 데미지. 이번 턴 2번째 이후 카드면 +7 데미지.',
                       effects: [{ kind: 'damage_all', amount: 10 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 2 }, then: [{ kind: 'damage_all', amount: 7 }] }] },
-  g_overdrive:      { name: '오버드라이브+', description: '데미지 = 4 × 이번 전투 누적 공격 수.',
-                      effects: [{ kind: 'damage_per_attack', amount: 4 }] },
+  g_overdrive:      { name: '오버드라이브+', description: '데미지 = 3 × 이번 전투 누적 공격 수. 이번 턴 3번째 이후 카드면 +10 데미지.',
+                      effects: [{ kind: 'damage_per_attack', amount: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 10 }] }] },
   // 풀 확장
   g_smoke_grenade:  { name: '연막탄+',        description: '방어도 +9. 모든 적 약화 +2.',          effects: [{ kind: 'block', amount: 9 }, { kind: 'apply_all', status: 'weak', amount: 2 }] },
   g_sniper:         { name: '저격수+',        description: '24 데미지. 약화 +2.',                 effects: [{ kind: 'damage', amount: 24 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },

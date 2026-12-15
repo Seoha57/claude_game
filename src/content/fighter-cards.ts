@@ -223,8 +223,8 @@ export const FIGHTER_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'uncommon',
     cost: 1,
     target: 'enemy',
-    description: '8 데미지. 사용할 때마다 영구 데미지 +2.',
-    effects: [{ kind: 'damage', amount: 8 }],
+    description: '6 데미지. 직전이 공격이면 +3 데미지. 사용할 때마다 영구 데미지 +2.',
+    effects: [{ kind: 'damage', amount: 6 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 3 }] }],
     scaling: { kind: 'on_play', amount: 2 },
   },
   f_red_dragon: {
@@ -298,11 +298,8 @@ export const FIGHTER_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'uncommon',
     cost: 1,
     target: 'enemy',
-    description: '7 데미지. 직전이 공격이면 +6 데미지.',
-    effects: [
-      { kind: 'damage', amount: 7 },
-      { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 6 }] },
-    ],
+    description: '6 데미지. 가시 +1. 직전이 공격이면 +6 데미지.',
+    effects: [{ kind: 'damage', amount: 6 }, { kind: 'apply_self', status: 'thorns', amount: 1 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 6 }] }],
   },
   f_dragon_fury: {
     id: 'f_dragon_fury',
@@ -444,7 +441,7 @@ const FIGHTER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   f_hadouken: { name: '투기 각성+', description: '힘 +2. 가시 +2.', effects: [{ kind: 'apply_self', status: 'strength', amount: 2 }, { kind: 'apply_self', status: 'thorns', amount: 2 }] },
   f_mount:         { name: '활력 순환+',                   description: '재생 +5. 직전이 공격이면 재생 +2. 소멸.',                              effects: [{ kind: 'apply_self', status: 'regen', amount: 5 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_self', status: 'regen', amount: 2 }] }] },
   f_double_open: { name: '내공 방벽+', description: '턴 종료 시 방어도 +3. 가시 +3.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 3 }, { kind: 'apply_self', status: 'thorns', amount: 3 }] },
-  f_saro_hwanyeol: { name: '점화 연타+',                description: '10 데미지. 사용할 때마다 영구 데미지 +3.', effects: [{ kind: 'damage', amount: 10 }], scaling: { kind: 'on_play', amount: 3 } },
+  f_saro_hwanyeol: { name: '점화 연타+',                description: '8 데미지. 직전이 공격이면 +4 데미지. 사용할 때마다 영구 데미지 +3.', effects: [{ kind: 'damage', amount: 8 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 4 }] }], scaling: { kind: 'on_play', amount: 3 } },
   f_red_dragon:    { name: '붉은 불꽃+',                  description: '카드 소멸 시 방어도 +5.',                effects: [{ kind: 'apply_self', status: 'on_exhaust_block', amount: 5 }] },
   f_golden_thunder: { name: '천둥의 수호자+', description: '22 데미지. 취약 +3. 이번 턴 3번째 이상 카드면 22 데미지 더.', effects: [{ kind: 'damage', amount: 22 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 3 }, then: [{ kind: 'damage', amount: 22 }] }] },
   f_flame_kick: { name: '작열 회전각+', description: '모든 적에게 16 데미지. 직전이 공격이면 한 번 더.', effects: [{ kind: 'damage_all', amount: 16 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage_all', amount: 16 }] }] },
@@ -453,8 +450,8 @@ const FIGHTER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   // 콤보 시너지
   f_focused_strike: { name: '집중타+',   description: '8 데미지. 이번 턴 첫 카드면 +8 데미지.',
                        effects: [{ kind: 'damage', amount: 8 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage', amount: 8 }] }] },
-  f_combo_punch:    { name: '콤보 펀치+', description: '10 데미지. 직전이 공격이면 +9 데미지.',
-                       effects: [{ kind: 'damage', amount: 10 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 9 }] }] },
+  f_combo_punch:    { name: '콤보 펀치+', description: '9 데미지. 가시 +2. 직전이 공격이면 +8 데미지.',
+                       effects: [{ kind: 'damage', amount: 9 }, { kind: 'apply_self', status: 'thorns', amount: 2 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 8 }] }] },
   f_dragon_fury: { name: '용의 분노+', description: '데미지 = 3 × 이번 전투 누적 공격 수. 직전이 공격이면 힘 +1.', effects: [{ kind: 'damage_per_attack', amount: 3 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_self', status: 'strength', amount: 1 }] }] },
   // 풀 확장
   f_jab:            { name: '잽+',         description: '7 데미지.',                              effects: [{ kind: 'damage', amount: 7 }] },

@@ -285,11 +285,8 @@ export const MAGICIAN_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'common',
     cost: 1,
     target: 'enemy',
-    description: '6 데미지. 직전이 방어카드면 +7 데미지.',
-    effects: [
-      { kind: 'damage', amount: 6 },
-      { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 7 }] },
-    ],
+    description: '6 데미지. 직전이 방어카드면 화상 +5.',
+    effects: [{ kind: 'damage', amount: 6 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'apply_enemy', status: 'burn', amount: 5 }] }],
   },
   m_chain_lightning: {
     id: 'm_chain_lightning',
@@ -454,8 +451,8 @@ const MAGICIAN_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   m_astral_storm:   { name: '별빛 폭풍+',              description: '42 데미지. 약화 +2.',                    effects: [{ kind: 'damage', amount: 42 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
   m_kasiyas:        { name: '금단의 마술+',              description: 'HP -3. 28 데미지. 유지.',                effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'damage', amount: 28 }] },
   // 콤보 시너지
-  m_amplify:        { name: '마력 증폭+',  description: '9 데미지. 직전이 방어카드면 +10 데미지.',
-                       effects: [{ kind: 'damage', amount: 9 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 10 }] }] },
+  m_amplify:        { name: '마력 증폭+',  description: '9 데미지. 직전이 방어카드면 화상 +7.',
+                       effects: [{ kind: 'damage', amount: 9 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'apply_enemy', status: 'burn', amount: 7 }] }] },
   m_chain_lightning:{ name: '연쇄 번개+',  description: '5 데미지 3회. 이번 턴 2번째 이후 카드면 +2회 추가.',
                        effects: [{ kind: 'damage', amount: 5, times: 3 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 2 }, then: [{ kind: 'damage', amount: 5, times: 2 }] }] },
   m_arcane_burst: { name: '비전 폭주+', description: '데미지 = 4 × 이번 턴 사용한 카드 수. 화상 +5. 소멸.', effects: [{ kind: 'damage_per_card_this_turn', amount: 4 }, { kind: 'apply_enemy', status: 'burn', amount: 5 }] },

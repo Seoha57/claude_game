@@ -396,8 +396,8 @@ export const ENGINEER_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'rare',
     cost: 2,
     target: 'self',
-    description: '금속화 +6. 선천.',
-    effects: [{ kind: 'apply_self', status: 'metallicize', amount: 6 }],
+    description: '금속화 +5. 1장 드로우. 선천.',
+    effects: [{ kind: 'apply_self', status: 'metallicize', amount: 5 }, { kind: 'draw', amount: 1 }],
     innate: true,
   },
 
@@ -472,7 +472,7 @@ const ENGINEER_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   n_overload:       { name: '과부하+', description: '모든 적에게 12 데미지. 직전이 효과카드면 에너지 +1.', effects: [{ kind: 'damage_all', amount: 12 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'power' }, then: [{ kind: 'energy', amount: 1 }] }] },
   n_railgun:        { name: '레일건+',          description: '22 데미지 2회. 소멸.',                   effects: [{ kind: 'damage', amount: 22, times: 2 }] },
   n_final_count:    { name: '최종 카운트+', description: '12 데미지. 배치된 모든 드론 즉시 2회 발사. 소멸.', effects: [{ kind: 'damage', amount: 12 }, { kind: 'fire_all_drones', times: 2 }] },
-  n_shield_generator: { name: '방어막 발생기+', description: '금속화 +8. 선천.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 8 }] },
+  n_shield_generator: { name: '방어막 발생기+', description: '금속화 +7. 1장 드로우. 선천.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 7 }, { kind: 'draw', amount: 1 }] },
   // 11주차
   n_sync_fire:      { name: '동기화 사격+',     description: '12 데미지. 배치된 모든 드론 즉시 1회 발사.',
                       effects: [{ kind: 'damage', amount: 12 }, { kind: 'fire_all_drones' }] },

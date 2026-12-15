@@ -133,9 +133,10 @@ export const BARD_CARD_DEFS: Record<string, CardDef> = {
     id: 'r_ostinato', name: '오스티나토', type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy', note: 'do',
     // 처음엔 6 데미지였는데 직업 안 짝 비교에서 +7.5%p로 튀어 4로 (2026-12-11)
     // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 5 데미지. 이번 전투에 완성한 화음마다 +3.)
-    description: '4 데미지. 사용할 때마다 영구 데미지 +2.',
-    effects: [{ kind: 'damage', amount: 4 }],
-    scaling: { kind: 'on_play', amount: 2 },
+    // 총잡이 강철의 비(6 데미지. 사용할 때마다 영구 데미지 +2.)와 숫자만 달라서 드로우를 붙였다 (2026-12-15)
+    description: '3 데미지. 1장 드로우. 사용할 때마다 영구 데미지 +1.',
+    effects: [{ kind: 'damage', amount: 3 }, { kind: 'draw', amount: 1 }],
+    scaling: { kind: 'on_play', amount: 1 },
   },
   r_serenade: {
     id: 'r_serenade', name: '세레나데', type: 'skill', rarity: 'uncommon', cost: 1, target: 'self', note: 'mi',
@@ -236,7 +237,7 @@ const BARD_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   r_power_chord:   { name: '파워 코드+', description: '17 데미지. 화음: 에너지 +1.', effects: [D(17), chord({ kind: 'energy', amount: 1 })] },
   r_duet:          { name: '이중창+', description: '방어도 +8. 선율을 한 음 더 잇는다.', effects: [B(8), { kind: 'melody_advance', amount: 1 }] },
   r_dissonance:    { name: '불협화음+', description: '10 데미지. 취약 +2.', effects: [D(10), { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }] },
-  r_ostinato: { name: '오스티나토+', description: '6 데미지. 사용할 때마다 영구 데미지 +2.', effects: [{ kind: 'damage', amount: 6 }], scaling: { kind: 'on_play', amount: 2 } },
+  r_ostinato: { name: '오스티나토+', description: '5 데미지. 1장 드로우. 사용할 때마다 영구 데미지 +1.', effects: [{ kind: 'damage', amount: 5 }, { kind: 'draw', amount: 1 }], scaling: { kind: 'on_play', amount: 1 } },
   r_serenade:      { name: '세레나데+', description: '방어도 +9. 선율: 1장 드로우.', effects: [B(9), melody({ kind: 'draw', amount: 1 })] },
   r_battle_hymn:   { name: '전투 찬가+', description: '방어도 +8. 화음: 힘 +1.', effects: [B(8), chord({ kind: 'apply_self', status: 'strength', amount: 1 })] },
   r_cadence: { name: '종지+', description: '모든 적에게 11 데미지. 선율을 솔까지 이어 화음을 완성한다. 소멸.', effects: [{ kind: 'damage_all', amount: 11 }, { kind: 'complete_chord' }] },
@@ -276,7 +277,7 @@ const BARD_PLUSPLUS_MAP: Record<string, Partial<CardDef>> = {
   r_power_chord:   { description: '21 데미지. 화음: 에너지 +1.', effects: [D(21), chord({ kind: 'energy', amount: 1 })] },
   r_duet:          { description: '방어도 +11. 선율을 한 음 더 잇는다.', effects: [B(11), { kind: 'melody_advance', amount: 1 }] },
   r_dissonance:    { description: '13 데미지. 취약 +3.', effects: [D(13), { kind: 'apply_enemy', status: 'vulnerable', amount: 3 }] },
-  r_ostinato: { description: '9 데미지. 사용할 때마다 영구 데미지 +2.', effects: [{ kind: 'damage', amount: 9 }], scaling: { kind: 'on_play', amount: 2 } },
+  r_ostinato: { description: '8 데미지. 1장 드로우. 사용할 때마다 영구 데미지 +1.', effects: [{ kind: 'damage', amount: 8 }, { kind: 'draw', amount: 1 }], scaling: { kind: 'on_play', amount: 1 } },
   r_serenade:      { description: '방어도 +12. 선율: 1장 드로우.', effects: [B(12), melody({ kind: 'draw', amount: 1 })] },
   r_battle_hymn:   { description: '방어도 +11. 화음: 힘 +2.', effects: [B(11), chord({ kind: 'apply_self', status: 'strength', amount: 2 })] },
   r_cadence: { description: '모든 적에게 14 데미지. 선율을 솔까지 이어 화음을 완성한다. 소멸.', effects: [{ kind: 'damage_all', amount: 14 }, { kind: 'complete_chord' }] },

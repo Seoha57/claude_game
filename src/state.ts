@@ -307,7 +307,7 @@ function bgmTrackForScreen(s: Screen): BgmTrack | null {
 /** 직업별 기본 최대 HP. 화면도 이 표를 봐야 한다 — 따로 적어두면 어긋난다. */
 const BASE_HP: Record<CharacterClass, number> = {
   swordmaster: 76, gunner: 65, fighter: 69, magician: 72, priest: 83,
-  thief: 69, summoner: 58, engineer: 54, gambler: 59, blood_mage: 59,
+  thief: 69, summoner: 58, engineer: 48, gambler: 59, blood_mage: 59,
   // 방패기사(2026-12-08): 견고(방어도 절반이 남음)로 버티는 직업이라 HP를 낮게 잡았다.
   //  - 70에서 시작 덱 그대로 A0 62.9% (sim:class 1000판, 다른 직업 평균 52.5%). 견고 비율별 A0: 0% 44.3, 30% 55.2,
   //    40% 58.5, 50% 62.9 — "턴이 넘어가도 절반이 남는다"는 알기 쉬운 정체성이라 50%는 두고 HP로 맞췄다.
@@ -390,6 +390,9 @@ const BASE_HP: Record<CharacterClass, number> = {
 // 같은 방법(80%)으로 기본 HP 공학자 -10, 혈술사 -9, 갬블러 -8, 정령술사 -6, 도적 -3, 마법사 +2.
 // 출시된 격투가(+8.1/+10.0/+5.2, 봇만 — HP를 잃는 카드가 많아 예전 봇이 스스로 깎아 먹던 직업)도 같은 방법으로
 // 기본 HP 76→69, 보정 [7,14]→[4,11]. 플레이어가 하고 있는 직업이라 패치 노트(content/patch-notes.ts)로 알린다.
+// 2026-12-15: 공학자 시작 덱 드론 둘 + 기본 HP 54→48. 같은 시드(9000000, 2000판) A0/A5/A10 승률 54.7/32.2/9.4,
+//   1챕터 통과 79.5/61.7/25.7에서 — 드론 둘만: 61.8/41.0/— (1챕터 86.9/73.0), HP -5: 55.3/34.8/11.2 (82.5/67.4/32.4),
+//   HP -8: 52.2/30.2/9.8 (80.0/63.6/29.7), 드론 대신 HP +6만: 61.4/40.3 (83.8/69.0). 사이값 -6으로.
 // [A5에서의 보정, A10에서의 보정]
 const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
   swordmaster: [6, 17], gunner: [3, 9], fighter: [4, 11], magician: [2, 6], priest: [-1, -10],
@@ -661,8 +664,11 @@ function makeSummonerStarterDeck(): CardInstance[] {
 
 function makeEngineerStarterDeck(): CardInstance[] {
   const deck: CardInstance[] = [];
-  for (let i = 0; i < 5; i++) deck.push(makeCard('n_wrench'));
+  // 소형 드론 둘 (2026-12-15, 전: 렌치 5·드론 1) — 드론이 쌓이기 전 1챕터 보스에서 많이 죽어서(A5 1000판 중 337판, 총잡이 121판)
+  // 첫 턴부터 드론 직업으로 보이게. 승률이 같이 오르는 만큼 기본 HP를 54→48로 (BASE_HP 아래 주석).
+  for (let i = 0; i < 4; i++) deck.push(makeCard('n_wrench'));
   for (let i = 0; i < 4; i++) deck.push(makeCard('n_shield_gen'));
+  deck.push(makeCard('n_micro_drone'));
   deck.push(makeCard('n_micro_drone'));
   return deck;
 }

@@ -167,8 +167,8 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
     name: '성벽의 수호자',
     // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 방어도 +12. 가시 +3. 1코)
     type: 'power', rarity: 'uncommon', cost: 1, target: 'self',
-    description: '턴 종료 시 방어도 +3. 가시 +2.',
-    effects: [{ kind: 'apply_self', status: 'metallicize', amount: 3 }, { kind: 'apply_self', status: 'thorns', amount: 2 }],
+    description: '턴 종료 시 방어도 +3. 재생 +2.',
+    effects: [{ kind: 'apply_self', status: 'metallicize', amount: 3 }, { kind: 'apply_self', status: 'regen', amount: 2 }],
   },
   p_victory_spear: {
     id: 'p_victory_spear',
@@ -306,11 +306,8 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'common',
     cost: 1,
     target: 'enemy',
-    description: '8 데미지. 직전이 방어카드면 +6 데미지.',
-    effects: [
-      { kind: 'damage', amount: 8 },
-      { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 6 }] },
-    ],
+    description: '8 데미지. 직전이 방어카드면 재생 +2.',
+    effects: [{ kind: 'damage', amount: 8 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'apply_self', status: 'regen', amount: 2 }] }],
   },
   p_meditation: {
     id: 'p_meditation',
@@ -482,7 +479,7 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_dragon_punch: { name: '성광 연타+', description: '6 데미지 3회. 6 회복.', effects: [{ kind: 'damage', amount: 6, times: 3 }, { kind: 'heal', amount: 6 }] },
   p_holy_water:        { name: '성수+',            description: '12 회복. 방어도 +10.',                   effects: [{ kind: 'heal', amount: 12 }, { kind: 'block', amount: 10 }] },
   p_punishment: { name: '징벌+', description: '18 데미지. 약화 +3. 방어도 +8.', effects: [{ kind: 'damage', amount: 18 }, { kind: 'apply_enemy', status: 'weak', amount: 3 }, { kind: 'block', amount: 8 }] },
-  p_doom_guardian: { name: '성벽의 수호자+', description: '턴 종료 시 방어도 +4. 가시 +3.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }, { kind: 'apply_self', status: 'thorns', amount: 3 }] },
+  p_doom_guardian: { name: '성벽의 수호자+', description: '턴 종료 시 방어도 +4. 재생 +3.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }, { kind: 'apply_self', status: 'regen', amount: 3 }] },
   p_victory_spear:     { name: '승리의 창+',       description: '30 데미지. 사용할 때마다 영구 데미지 +3.', effects: [{ kind: 'damage', amount: 30 }], scaling: { kind: 'on_play', amount: 3 } },
   p_holy_charge:       { name: '신성 충전+',       description: '에너지 +1. 2장 드로우.',                 effects: [{ kind: 'energy', amount: 1 }, { kind: 'draw', amount: 2 }] },
   p_holy_sanctuary:    { name: '신성 결계+',   description: '모든 적에게 약화 +3. 재생 +5.',          effects: [{ kind: 'apply_all', status: 'weak', amount: 3 }, { kind: 'apply_self', status: 'regen', amount: 5 }] },
@@ -494,8 +491,8 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_immortal: { name: '불사+', description: '턴 시작 시 힘 +2. 재생 +4. 선천.', effects: [{ kind: 'apply_self', status: 'ritual', amount: 2 }, { kind: 'apply_self', status: 'regen', amount: 4 }] },
   p_true_avenger:      { name: '심판의 기사+',       description: 'HP -6. 힘 +3. 민첩 +2.',                 effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'apply_self', status: 'strength', amount: 3 }, { kind: 'apply_self', status: 'dexterity', amount: 2 }] },
   // 콤보 시너지
-  p_blessed_blade:     { name: '축복의 칼날+',     description: '11 데미지. 직전이 방어카드면 +9 데미지.',
-                          effects: [{ kind: 'damage', amount: 11 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 9 }] }] },
+  p_blessed_blade:     { name: '축복의 칼날+',     description: '11 데미지. 직전이 방어카드면 재생 +3.',
+                          effects: [{ kind: 'damage', amount: 11 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'apply_self', status: 'regen', amount: 3 }] }] },
   p_meditation:        { name: '묵상+',            description: '이번 턴 첫 카드면 에너지 +1, 2장 드로우. 소멸.',
                           effects: [{ kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'energy', amount: 1 }, { kind: 'draw', amount: 2 }] }] },
   p_holy_avalanche: { name: '성스러운 사태+', description: '데미지 = 3 × 이번 전투 누적 공격 수. 재생 +4.', effects: [{ kind: 'damage_per_attack', amount: 3 }, { kind: 'apply_self', status: 'regen', amount: 4 }] },

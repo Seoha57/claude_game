@@ -74,11 +74,8 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
   },
   k_rally: {
     id: 'k_rally', name: '집결', type: 'skill', rarity: 'common', cost: 1, target: 'self',
-    description: '방어도 +7. 직전이 공격이면 에너지 +1.',
-    effects: [
-      { kind: 'block', amount: 7 },
-      { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'energy', amount: 1 }] },
-    ],
+    description: '방어도 +6. 직전이 공격이면 가시 +3.',
+    effects: [{ kind: 'block', amount: 6 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_self', status: 'thorns', amount: 3 }] }],
   },
   k_heavy_swing: {
     id: 'k_heavy_swing', name: '무거운 휘두르기', type: 'attack', rarity: 'common', cost: 2, target: 'enemy',
@@ -249,7 +246,7 @@ const KNIGHT_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   k_spiked_guard:    { name: '가시 방패+', description: '방어도 +7. 가시 +3.', effects: [{ kind: 'block', amount: 7 }, { kind: 'apply_self', status: 'thorns', amount: 3 }] },
   k_spear_thrust:    { name: '창 찌르기+', description: '12 데미지.', effects: [{ kind: 'damage', amount: 12 }] },
   k_shield_toss:     { name: '방패 던지기+', description: '방어도의 75%만큼 데미지. 취약 +2.', effects: [{ kind: 'damage_from_block', percent: 75 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 2 }] },
-  k_rally:           { name: '집결+', description: '방어도 +10. 직전이 공격이면 에너지 +1.', effects: [{ kind: 'block', amount: 10 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'energy', amount: 1 }] }] },
+  k_rally:           { name: '집결+', description: '방어도 +9. 직전이 공격이면 가시 +4.', effects: [{ kind: 'block', amount: 9 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_self', status: 'thorns', amount: 4 }] }] },
   k_heavy_swing:     { name: '무거운 휘두르기+', description: '방어도 +8. 9 데미지. 방어도의 50%만큼 데미지.', effects: [{ kind: 'block', amount: 8 }, { kind: 'damage', amount: 9 }, { kind: 'damage_from_block', percent: 50 }] },
   k_parry:           { name: '받아넘기기+', description: '방어도 +5. 1장 드로우.', effects: [{ kind: 'block', amount: 5 }, { kind: 'draw', amount: 1 }] },
   k_banner_cut:      { name: '깃발 베기+', description: '모든 적에게 7 데미지. 방어도 +5.', effects: [{ kind: 'damage_all', amount: 7 }, { kind: 'block', amount: 5 }] },

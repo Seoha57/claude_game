@@ -153,4 +153,16 @@ export const PATCH_NOTES: PatchNote[] = [
       { kind: 'card', cls: 'fighter', id: 'f_steel_flesh', before: '금속화 +5. 선천.', dir: 'change' },
     ],
   },
+  {
+    // 같은 날 두 번째: 다른 직업 카드와 숫자만 다르던(같은 비용·같은 모양·숫자 차이 몇) 카드를 직업 특색으로.
+    // 나온 직업은 아래 다섯, 안 나온 직업 열일곱 장은 알리지 않는다.
+    id: '2026-12-15-cards-2',
+    balance: [
+      { kind: 'card', cls: 'fighter', id: 'f_combo_punch', before: '7 데미지. 직전이 공격이면 +6 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'fighter', id: 'f_saro_hwanyeol', before: '8 데미지. 사용할 때마다 영구 데미지 +2.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_blessed_blade', before: '8 데미지. 직전이 방어카드면 +6 데미지.', dir: 'change' },
+      { kind: 'card', cls: 'priest', id: 'p_doom_guardian', before: '턴 종료 시 방어도 +3. 가시 +2.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_overdrive', before: '데미지 = 3 × 이번 전투 누적 공격 수.', dir: 'change' },
+    ],
+  },
 ];
