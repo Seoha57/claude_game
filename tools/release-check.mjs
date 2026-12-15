@@ -109,10 +109,12 @@ async function main() {
       const names = Object.fromEntries(Object.keys(art.CHAR_NAMES).map((k) => [k, art.CHAR_NAMES[k]]));
       const notes = (await import('/src/content/patch-notes.ts')).PATCH_NOTES;
       const modeNames = Object.fromEntries(['daily', 'challenge', 'tower', 'leaderboard', 'endless'].map((m) => [m, modes.modeName(m)]));
-      return { releases: r.RELEASES, prelaunch: r.PRELAUNCH_STAGE, latestPatch: notes.length ? notes[notes.length - 1].id : null, names, modeNames };
+      return { releases: r.RELEASES, prelaunchStage: r.PRELAUNCH_STAGE, prelaunchOpens: r.PRELAUNCH_OPENS ?? [], latestPatch: notes.length ? notes[notes.length - 1].id : null, names, modeNames };
     }, LANG);
     await probe.close();
-    const { releases, prelaunch, latestPatch, names, modeNames } = plan;
+    const { releases, prelaunchStage, prelaunchOpens, latestPatch, names, modeNames } = plan;
+    // 출시 전에 날짜로 연 단계(PRELAUNCH_OPENS)도 가짜 출시 시각보다 앞이면 미리 연 단계로 친다
+    const prelaunch = Math.max(prelaunchStage, ...prelaunchOpens.filter((o) => Date.parse(o.at) <= Date.parse(LAUNCH)).map((o) => o.stage));
     // 출시 전에 미리 연 단계(PRELAUNCH_STAGE)가 있으면 출시 뒤 그 주차까지는 그 단계다
     const eff = (s) => Math.max(prelaunch, s);
     const upTo = (s) => releases.slice(0, s + 1);

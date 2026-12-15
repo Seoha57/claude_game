@@ -22,6 +22,18 @@ export const LAUNCH_AT: string | null = null;
  *  미리 열었다 (2026-12-11). 출시 시각을 정한 뒤에도 이 아래로는 내려가지 않는다 — LAUNCH_AT을 적을 때 이 값을 같이 본다. */
 export const PRELAUNCH_STAGE = 1;
 
+/** 출시 시각을 정하기 전이라도 날짜가 되면 여는 단계 (2026-12-15) — 2주차를 12-11에 열었으니 일주일 뒤 12-18에 3주차
+ *  (공학자·무한 던전). 정식 출시 전 비공개 테스트에서도 매주 하나씩 열리는 흐름을 이어 간다. LAUNCH_AT을 적은 뒤에도
+ *  여기서 연 단계 아래로는 내려가지 않는다. 다음 주차를 미리 정하면 여기에 한 줄 더한다. */
+export const PRELAUNCH_OPENS: { stage: number; at: string }[] = [
+  { stage: 2, at: '2026-12-18T00:00:00+09:00' },
+];
+
+/** 출시 전 일정만 본 단계: PRELAUNCH_STAGE와 날짜가 지난 PRELAUNCH_OPENS 중 큰 것 */
+export function prelaunchStage(now = Date.now()): number {
+  return PRELAUNCH_OPENS.reduce((m, o) => (Date.parse(o.at) <= now ? Math.max(m, o.stage) : m), PRELAUNCH_STAGE);
+}
+
 export interface ReleaseStep {
   classes?: CharacterClass[];
   /** 이 주차부터 고를 수 있는 가장 높은 등반 */
@@ -98,8 +110,9 @@ function launchMs(): number | null {
 /** 이 시각에 열려 있는 단계 (0 = 출시). 시계·덮어쓰기 없이 일정만 본다. */
 export function scheduledStage(now = Date.now()): number {
   const l = launchMs();
-  if (l === null || now < l) return PRELAUNCH_STAGE;
-  return Math.min(RELEASES.length - 1, Math.max(PRELAUNCH_STAGE, Math.floor((now - l) / WEEK_MS)));
+  const pre = Math.min(RELEASES.length - 1, prelaunchStage(now));
+  if (l === null || now < l) return pre;
+  return Math.min(RELEASES.length - 1, Math.max(pre, Math.floor((now - l) / WEEK_MS)));
 }
 
 /** 운영 사이트 주소 — 개발 서버(아래)와 가르는 기준 */
@@ -212,10 +225,13 @@ export function scheduledClasses(now: number): CharacterClass[] {
   return stepsUpTo(scheduledStage(now)).flatMap((r) => r.classes ?? []);
 }
 
-/** 그 단계가 열리는 시각. 출시일이 안 정해졌으면 null */
+/** 그 단계가 열리는 시각. 출시 전 날짜(PRELAUNCH_OPENS)가 있으면 그 날짜, 없으면 출시일 기준. 둘 다 없으면 null */
 export function stageOpensAt(stage: number): Date | null {
+  const pre = PRELAUNCH_OPENS.find((o) => o.stage === stage);
   const l = launchMs();
-  return l === null ? null : new Date(l + stage * WEEK_MS);
+  const fromLaunch = l === null ? null : l + stage * WEEK_MS;
+  if (pre) { const p = Date.parse(pre.at); return new Date(fromLaunch === null ? p : Math.min(p, fromLaunch)); }
+  return fromLaunch === null ? null : new Date(fromLaunch);
 }
 export function classOpensAt(cls: CharacterClass): Date | null { return stageOpensAt(stageOfClass(cls)); }
 export function modeOpensAt(mode: GameMode): Date | null { return stageOpensAt(stageOfMode(mode)); }

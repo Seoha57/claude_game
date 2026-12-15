@@ -1,7 +1,7 @@
 // 주간 업데이트 일정 (release.ts) — 출시엔 직업 셋·A0~A5, 안 나온 건 실루엣·"?"로.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  RELEASES, LAUNCH_AT, PRELAUNCH_STAGE, scheduledStage, setReleaseOverride, isClassReleased, isModeReleased,
+  RELEASES, LAUNCH_AT, PRELAUNCH_STAGE, PRELAUNCH_OPENS, prelaunchStage, stageOpensAt, scheduledStage, setReleaseOverride, isClassReleased, isModeReleased,
   releasedMaxAscension, scheduledClasses, classReleaseLabel, ALL_CONTENT_KEY,
 } from './release';
 import { isClassUnlocked } from './class-unlocks';
@@ -23,13 +23,32 @@ describe('출시 일정', () => {
   });
 
   it('출시일이 없거나 그 전이면 PRELAUNCH_STAGE, 그 뒤로 7일마다 한 단계 (미리 연 단계 아래로는 안 내려간다)', () => {
-    if (LAUNCH_AT === null) expect(scheduledStage(Date.UTC(2030, 0, 1))).toBe(PRELAUNCH_STAGE);
+    if (LAUNCH_AT === null) expect(scheduledStage(Date.UTC(2030, 0, 1))).toBe(prelaunchStage(Date.UTC(2030, 0, 1)));
     else {
       const l = Date.parse(LAUNCH_AT);
-      expect(scheduledStage(l - 1)).toBe(PRELAUNCH_STAGE);
-      expect(scheduledStage(l + 6.9 * 86_400_000)).toBe(Math.max(PRELAUNCH_STAGE, 0));
-      expect(scheduledStage(l + 7 * 86_400_000)).toBe(Math.max(PRELAUNCH_STAGE, 1));
+      expect(scheduledStage(l - 1)).toBe(prelaunchStage(l - 1));
+      expect(scheduledStage(l + 6.9 * 86_400_000)).toBe(Math.max(prelaunchStage(l + 6.9 * 86_400_000), 0));
+      expect(scheduledStage(l + 7 * 86_400_000)).toBe(Math.max(prelaunchStage(l + 7 * 86_400_000), 1));
       expect(scheduledStage(l + 365 * 86_400_000)).toBe(RELEASES.length - 1);
+    }
+  });
+
+  it('출시 전이라도 PRELAUNCH_OPENS 날짜가 되면 그 단계가 열리고, 그 전에는 날짜를 붙여 알린다', () => {
+    for (const o of PRELAUNCH_OPENS) {
+      const at = Date.parse(o.at);
+      expect(prelaunchStage(at - 1)).toBeLessThan(o.stage);
+      expect(prelaunchStage(at)).toBeGreaterThanOrEqual(o.stage);
+      expect(stageOpensAt(o.stage)?.getTime()).toBe(at);
+    }
+    // 3주차(공학자)는 12-18 0시(한국)에 열린다 — 그 전 캐릭터 선택에는 날짜가 붙는다
+    expect(PRELAUNCH_OPENS).toContainEqual({ stage: 2, at: '2026-12-18T00:00:00+09:00' });
+    expect(RELEASES[2].classes).toContain('engineer');
+    if (LAUNCH_AT === null) {
+      const at = Date.parse('2026-12-18T00:00:00+09:00');
+      expect(scheduledStage(at - 1)).toBe(PRELAUNCH_STAGE);
+      expect(scheduledStage(at)).toBe(2);
+      setReleaseOverride(1);
+      expect(classReleaseLabel('engineer', at - 86_400_000)).toBe('12월 18일 추가');
     }
   });
 
@@ -55,14 +74,14 @@ describe('출시 일정', () => {
     expect(getUnlockedMax()).toBe(6);
   });
 
-  it('무한 던전·시련의 탑은 A3을 깼어도 나오기 전엔 잠기고 "다음 업데이트"·"곧 추가"로 보인다', () => {
+  it('무한 던전·시련의 탑은 A3을 깼어도 나오기 전엔 잠기고 여는 날짜·"곧 추가"로 보인다', () => {
     localStorage.setItem('dod_stats', JSON.stringify({ version: 1, totalWins: 5, totalLosses: 0, perCharacter: { priest: { bestAscension: 5 } } }));
     expect(isModeUnlocked('daily')).toBe(true);
     expect(isModeReleased('endless')).toBe(false);
     expect(isModeUnlocked('tower')).toBe(false);
     setReleaseOverride(1);
     if (LAUNCH_AT === null) {
-      expect(modeLockText('endless')).toBe('다음 업데이트에 추가');
+      expect(modeLockText('endless')).toBe('12월 18일 추가'); // PRELAUNCH_OPENS
       expect(modeLockText('tower')).toBe('곧 추가');
     }
     setReleaseOverride(4);
