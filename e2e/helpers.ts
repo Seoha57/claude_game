@@ -108,7 +108,8 @@ export async function fightToEnd(page: Page, maxTurns = 200): Promise<void> {
         if (attacksOnly && !type.includes('공격')) continue;
         await cards.nth(i).click({ timeout: 2000 }).catch(() => {});
         await page.waitForTimeout(60);
-        const enemy = page.locator('[data-enemy-uid]').first();
+        // 죽은 적도 .dead로 화면에 남는다 — 첫 적이 먼저 죽으면 시체만 눌러 공격이 안 나간다(2026-12-15 포자등 괴수 둘)
+        const enemy = page.locator('[data-enemy-uid]:not(.dead)').first();
         if (await enemy.count()) await enemy.click({ timeout: 2000 }).catch(() => {});
         await page.waitForTimeout(140);
         if ((await page.locator('.card').count()) < handBefore) played = true;
