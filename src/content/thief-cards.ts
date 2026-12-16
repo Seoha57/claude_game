@@ -44,22 +44,22 @@ export const THIEF_CARD_DEFS: Record<string, CardDef> = {
     id: 't_kunai',
     name: '암기 투척',
     type: 'attack', rarity: 'common', cost: 1, target: 'enemy',
-    description: '7 데미지. 1장 드로우.',
-    effects: [{ kind: 'damage', amount: 7 }, { kind: 'draw', amount: 1 }],
+    description: '6 데미지. 중독 +2. 1장 드로우.',
+    effects: [{ kind: 'damage', amount: 6 }, { kind: 'apply_enemy', status: 'poison', amount: 2 }, { kind: 'draw', amount: 1 }],
   },
   t_dark_soul: {
     id: 't_dark_soul',
     name: '암흑의 혼',
     type: 'attack', rarity: 'common', cost: 1, target: 'enemy',
-    description: '5 데미지. 중독 +3.',
-    effects: [{ kind: 'damage', amount: 5 }, { kind: 'apply_enemy', status: 'poison', amount: 3 }],
+    description: '5 데미지. 중독 +3. 직전이 방어카드면 중독 +3.',
+    effects: [{ kind: 'damage', amount: 5 }, { kind: 'apply_enemy', status: 'poison', amount: 3 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 3 }] }],
   },
   t_ankle_strike: {
     id: 't_ankle_strike',
     name: '발목 타격',
     type: 'attack', rarity: 'common', cost: 1, target: 'enemy',
-    description: '6 데미지. 약화 +1.',
-    effects: [{ kind: 'damage', amount: 6 }, { kind: 'apply_enemy', status: 'weak', amount: 1 }],
+    description: '6 데미지. 약화 +1. 직전이 공격이면 중독 +3.',
+    effects: [{ kind: 'damage', amount: 6 }, { kind: 'apply_enemy', status: 'weak', amount: 1 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 3 }] }],
   },
   t_flying_squirrel: {
     id: 't_flying_squirrel',
@@ -146,8 +146,8 @@ export const THIEF_CARD_DEFS: Record<string, CardDef> = {
     id: 't_flame_slash',
     name: '화염 가르기',
     type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
-    description: '8 데미지. 화상 +3.',
-    effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_enemy', status: 'burn', amount: 3 }],
+    description: '7 데미지. 화상 +2. 중독 +3.',
+    effects: [{ kind: 'damage', amount: 7 }, { kind: 'apply_enemy', status: 'burn', amount: 2 }, { kind: 'apply_enemy', status: 'poison', amount: 3 }],
   },
   t_shadow_clone: {
     id: 't_shadow_clone',
@@ -332,8 +332,8 @@ export const THIEF_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'rare',
     cost: 1,
     target: 'enemy',
-    description: '5 데미지 2회. 직전이 공격이면 +2회 추가.',
-    effects: [{ kind: 'damage', amount: 5, times: 2 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 5, times: 2 }] }],
+    description: '5 데미지 2회. 직전이 공격이면 중독 +6.',
+    effects: [{ kind: 'damage', amount: 5, times: 2 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 6 }] }],
   },
 };
 
@@ -344,9 +344,9 @@ export const THIEF_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   t_rising_cut:      { name: '올려 베기+',       description: '8 데미지. 직전이 방어카드면 중독 +4.',
                        effects: [{ kind: 'damage', amount: 8 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 4 }] }] },
   t_shining_cut:     { name: '섬광 베기+', description: '5 데미지 2회. 중독 +3.', effects: [{ kind: 'damage', amount: 5, times: 2 }, { kind: 'apply_enemy', status: 'poison', amount: 3 }] },
-  t_kunai:           { name: '암기 투척+',       description: '10 데미지. 1장 드로우.',                 effects: [{ kind: 'damage', amount: 10 }, { kind: 'draw', amount: 1 }] },
-  t_dark_soul:       { name: '암흑의 혼+',       description: '7 데미지. 중독 +4.',                     effects: [{ kind: 'damage', amount: 7 }, { kind: 'apply_enemy', status: 'poison', amount: 4 }] },
-  t_ankle_strike:    { name: '발목 타격+',       description: '8 데미지. 약화 +2.',                     effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
+  t_kunai:           { name: '암기 투척+',       description: '8 데미지. 중독 +3. 1장 드로우.',                 effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_enemy', status: 'poison', amount: 3 }, { kind: 'draw', amount: 1 }] },
+  t_dark_soul:       { name: '암흑의 혼+',       description: '7 데미지. 중독 +4. 직전이 방어카드면 중독 +4.',                     effects: [{ kind: 'damage', amount: 7 }, { kind: 'apply_enemy', status: 'poison', amount: 4 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 4 }] }] },
+  t_ankle_strike:    { name: '발목 타격+',       description: '8 데미지. 약화 +2. 직전이 공격이면 중독 +4.',                     effects: [{ kind: 'damage', amount: 8 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 4 }] }] },
   t_flying_squirrel: { name: '경신술+',        description: '방어도 +7. 민첩 +1.',                    effects: [{ kind: 'block', amount: 7 }, { kind: 'apply_self', status: 'dexterity', amount: 1 }] },
   t_molting:         { name: '그림자 은폐+', description: '방어도 +10. 직전이 공격이면 2장 드로우.', effects: [{ kind: 'block', amount: 10 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'draw', amount: 2 }] }] },
   t_shadow_cut:      { name: '그림자 베기+',     description: '11 데미지. 직전이 공격이면 중독 +4.',
@@ -359,7 +359,7 @@ export const THIEF_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
                        effects: [{ kind: 'damage', amount: 12 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'weak', amount: 3 }] }] },
   t_eraser: { name: '독칼 난도+', description: '5 데미지 3회. 중독 +6.', effects: [{ kind: 'damage', amount: 5, times: 3 }, { kind: 'apply_enemy', status: 'poison', amount: 6 }] },
   t_curse_spear:     { name: '저주의 창+',       description: '16 데미지. 약화 +3. 취약 +3.',           effects: [{ kind: 'damage', amount: 16 }, { kind: 'apply_enemy', status: 'weak', amount: 3 }, { kind: 'apply_enemy', status: 'vulnerable', amount: 3 }] },
-  t_flame_slash:     { name: '화염 가르기+',     description: '11 데미지. 화상 +4.',                    effects: [{ kind: 'damage', amount: 11 }, { kind: 'apply_enemy', status: 'burn', amount: 4 }] },
+  t_flame_slash:     { name: '화염 가르기+',     description: '10 데미지. 화상 +3. 중독 +4.',                    effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'burn', amount: 3 }, { kind: 'apply_enemy', status: 'poison', amount: 4 }] },
   t_shadow_clone:    { name: '잔상+', description: '민첩 +2. 카드 소멸 시 방어도 +4.', effects: [{ kind: 'apply_self', status: 'dexterity', amount: 2 }, { kind: 'apply_self', status: 'on_exhaust_block', amount: 4 }] },
   t_venom_burst:     { name: '독안개 폭발+',     description: '모든 적에게 11 데미지. 중독 +4.',        effects: [{ kind: 'damage_all', amount: 11 }, { kind: 'apply_all', status: 'poison', amount: 4 }] },
   t_assassinate: { name: '암살+', description: '18 데미지. 직전이 방어카드면 +18 데미지.', effects: [{ kind: 'damage', amount: 18 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'skill' }, then: [{ kind: 'damage', amount: 18 }] }] },
@@ -383,7 +383,7 @@ export const THIEF_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   // 11주차
   t_initiative:    { name: '기선 제압+', description: '12 데미지. 이번 턴 첫 카드면 약화 +3.',
                      effects: [{ kind: 'damage', amount: 12 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'weak', amount: 3 }] }] },
-  t_blade_flurry:  { name: '칼날 폭풍+', description: '7 데미지 2회. 직전이 공격이면 +2회 추가.', effects: [{ kind: 'damage', amount: 7, times: 2 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 7, times: 2 }] }] },
+  t_blade_flurry:  { name: '칼날 폭풍+', description: '7 데미지 2회. 직전이 공격이면 중독 +8.', effects: [{ kind: 'damage', amount: 7, times: 2 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 8 }] }] },
 };
 
 export function thiefGetEffectiveDef(card: CardInstance): CardDef {

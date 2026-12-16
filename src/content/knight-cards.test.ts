@@ -136,10 +136,10 @@ describe('방패기사 — 카드 정의', () => {
 
   it('두 번 강화(++)하면 설명의 숫자와 효과가 같이 오른다 — 조건부 데미지·반격 태세까지', () => {
     const lance = getEffectiveDef({ uid: 'a', defId: 'k_lance_charge', upgraded: 2 });
-    expect(lance.description).toBe('23 데미지. 이번 턴 첫 카드면 +13 데미지.');
+    expect(lance.description).toBe('24 데미지. 방어도가 15 이상이면 에너지 +1.');
     expect(lance.effects).toEqual([
-      { kind: 'damage', amount: 23 },
-      { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage', amount: 13 }] },
+      { kind: 'damage', amount: 24 },
+      { kind: 'conditional', condition: { kind: 'block_at_least', n: 15 }, then: [{ kind: 'energy', amount: 1 }] },
     ]);
     const counter = getEffectiveDef({ uid: 'b', defId: 'k_counter_stance', upgraded: 2 });
     expect(counter.description).toContain('9 데미지');

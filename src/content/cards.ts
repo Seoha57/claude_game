@@ -193,8 +193,8 @@ export const CARD_DEFS: Record<string, CardDef> = {
     rarity: 'common',
     cost: 2,
     target: 'enemy',
-    description: '14 데미지.',
-    effects: [{ kind: 'damage', amount: 14 }],
+    description: '18 데미지.',
+    effects: [{ kind: 'damage', amount: 18 }],
   },
 
   // ── Common skills ──
@@ -457,8 +457,8 @@ export const CARD_DEFS: Record<string, CardDef> = {
     rarity: 'rare',
     cost: 2,
     target: 'enemy',
-    description: '데미지 = 2 × 이번 전투 누적 공격 수.',
-    effects: [{ kind: 'damage_per_attack', amount: 2 }],
+    description: '데미지 = 3 × 이번 전투 누적 공격 수.',
+    effects: [{ kind: 'damage_per_attack', amount: 3 }],
   },
 
   // ── 풀 확장 (검사) ────────────────────────────────────────
@@ -574,7 +574,7 @@ const UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   twin_strike:      { name: '올려치기+',   description: '7 데미지를 두 번.',                   effects: [{ kind: 'damage', amount: 7, times: 2 }] },
   pommel_strike:    { name: '질풍참+', description: '10 데미지. 2장 드로우.',              effects: [{ kind: 'damage', amount: 10 }, { kind: 'draw', amount: 2 }] },
   thunderclap:      { name: '화염참+',        description: '모든 적에게 7 데미지. 화상 +3.',     effects: [{ kind: 'damage_all', amount: 7 }, { kind: 'apply_all', status: 'burn', amount: 3 }] },
-  heavy_blade:      { name: '강타+',   description: '18 데미지.',                          effects: [{ kind: 'damage', amount: 18 }] },
+  heavy_blade:      { name: '강타+',   description: '24 데미지.',                          effects: [{ kind: 'damage', amount: 24 }] },
   iron_wave:        { name: '십자 베기+',  description: '7 데미지. 방어도 +7. 직전이 공격이면 1장 드로우.', effects: [{ kind: 'damage', amount: 7 }, { kind: 'block', amount: 7 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'draw', amount: 1 }] }] },
   shrug_it_off:     { name: '월광 방어+',        description: '방어도 +11. 1장 드로우.',            effects: [{ kind: 'block', amount: 11 }, { kind: 'draw', amount: 1 }] },
   flex: { name: '전의 고양+', description: '1장 드로우. 이번 턴 첫 카드면 힘 +3. 소멸.', effects: [{ kind: 'draw', amount: 1 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_self', status: 'strength', amount: 3 }] }] },
@@ -599,8 +599,8 @@ const UPGRADE_MAP: Record<string, Partial<CardDef>> = {
                       effects: [{ kind: 'damage', amount: 7 }, { kind: 'conditional', condition: { kind: 'nth_or_more', n: 2 }, then: [{ kind: 'damage', amount: 9 }] }] },
   lingering_image:  { name: '잔영참+',          description: '12 데미지. 직전이 공격이면 +9 데미지.',
                       effects: [{ kind: 'damage', amount: 12 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'damage', amount: 9 }] }] },
-  thousand_cuts:    { name: '천 번의 칼날+',        description: '데미지 = 3 × 이번 전투 누적 공격 수.',
-                      effects: [{ kind: 'damage_per_attack', amount: 3 }] },
+  thousand_cuts:    { name: '천 번의 칼날+',        description: '데미지 = 4 × 이번 전투 누적 공격 수.',
+                      effects: [{ kind: 'damage_per_attack', amount: 4 }] },
   // 풀 확장
   twin_slash:       { name: '이중 베기+',     description: '6 데미지 2회.',                       effects: [{ kind: 'damage', amount: 6, times: 2 }] },
   sword_phantom:    { name: '검의 환영+',     description: '9 데미지. 직전이 방어카드면 +7 데미지.',

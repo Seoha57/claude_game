@@ -102,8 +102,9 @@ describe('음유시인 — 선율', () => {
     for (let i = 0; i < 2; i++) { play(s, 'r_strum'); play(s, 'r_hum'); play(s, 'r_improv'); }
     expect(s.flags.chords).toBe(2);
     expect(s.player.hp).toBe(20 + OLD_LUTE_HEAL * 2);
-    // 6장 냈지만 비용은 playCard가 빼지 않으니 에너지 변화는 소리굽쇠뿐 — 한 턴에 한 번
-    expect(s.player.energy).toBe(e0 + 1);
+    // 6장 냈지만 비용은 playCard가 빼지 않으니 에너지 변화는 소리굽쇠(한 턴에 한 번)와
+    // 화음을 완성한 즉흥 연주(화음: 에너지 +1, 두 번)뿐
+    expect(s.player.energy).toBe(e0 + 1 + 2);
   });
 
   it('화음 파워(울림·화음 방벽·교향곡·앙코르)와 선율 파워(박자 타기·마에스트로)', () => {
@@ -139,7 +140,7 @@ describe('음유시인 — 선율', () => {
     const before = hpOf(s);
     s.flags.melody = 0; // 피날레(솔)가 화음을 만들지 않게 — 절대 음감이라 이어지긴 한다
     play(s, 'r_finale');
-    expect(before - hpOf(s)).toBe(20 + 5 * 2);
+    expect(before - hpOf(s)).toBe(24 + 5 * 2);
   });
 
   it('미리보기 판정은 실제 규칙과 같다', () => {

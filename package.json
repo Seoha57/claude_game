@@ -17,6 +17,7 @@
     "sim:level": "vite-node tools/level-sim.ts",
     "sim:class": "vite-node tools/class-sim.ts",
     "sim:power": "vite-node tools/power-sim.ts",
+    "sim:boss": "vite-node tools/boss-sim.ts",
     "check:phones": "node tools/phone-check.mjs",
     "check:playthrough": "node tools/ui-playthrough.mjs",
     "check:release": "node tools/release-check.mjs",

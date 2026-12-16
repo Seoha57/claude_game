@@ -218,6 +218,9 @@ function doEvent(run: RunState): void {
 /** 힘 재기용(tools/power-sim.ts): 런 시작에 카드·유물을 더 쥐여 준다. */
 export interface RunExtras { cards?: string[]; relics?: string[] }
 
+/** 시뮬 도구가 엿볼 곳 — tools/boss-sim.ts가 보스·엘리트를 몇 번 만났는지 센다. 게임은 안 쓴다. */
+export const RUN_SIM_HOOKS: { onFight?: (enemyIds: string[], kind: MapNode['kind']) => void } = {};
+
 export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, extras?: RunExtras): RunOutcome {
   startNewRun(seed, ascension, cls);
   const run = getRun();
@@ -261,6 +264,7 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
         const enemyIds = encounterFor(run, node);
         run.combatEnemyDefIds = enemyIds.slice();
         killedBy = enemyIds;
+        RUN_SIM_HOOKS.onFight?.(enemyIds, node.kind);
         const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node));
         if (result !== 'won') return outcome(result === 'lost' ? 'lost' : 'timeout');
         applyVictoryRewards(run, node);

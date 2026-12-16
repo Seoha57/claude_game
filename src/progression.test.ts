@@ -188,22 +188,22 @@ describe('덱 구성 규칙', () => {
   // 2026-11-19: A0→A5→A10 꺾은선으로 바꾸고 기본 HP도 다시 맞춤 (A5 7.1 → 3.2%p).
   it('고단계 직업 보정은 A0에 안 붙고 A5·A10 값을 꺾은선으로 잇는다', () => {
     startNewRun(1, 0, 'swordmaster');
-    expect(getRun().player.maxHp).toBe(76);
+    expect(getRun().player.maxHp).toBe(80);
     startNewRun(1, 0, 'blood_mage');
-    expect(getRun().player.maxHp).toBe(59);
-    // A10은 시작 HP -4(제약)에 직업 보정(검사 +17, 혈술사 -14, 2026-12-11 저녁)이 더 붙는다.
+    expect(getRun().player.maxHp).toBe(64);
+    // A10은 시작 HP -4(제약)에 직업 보정(검사 +17, 혈술사 -18, 2026-12-16)이 더 붙는다.
     startNewRun(1, 10, 'swordmaster');
-    expect(getRun().player.maxHp).toBe(76 - 4 + 17);
+    expect(getRun().player.maxHp).toBe(80 - 4 + 17);
     startNewRun(1, 10, 'blood_mage');
-    expect(getRun().player.maxHp).toBe(59 - 4 - 14);
-    // A5는 직업별 중간값(검사 +6, 혈술사 -6, 2026-12-11 저녁) — A10의 절반이 아니다.
+    expect(getRun().player.maxHp).toBe(64 - 4 - 18);
+    // A5는 직업별 중간값(검사 +6, 혈술사 -10, 2026-12-16) — A10의 절반이 아니다.
     startNewRun(1, 5, 'swordmaster');
-    expect(getRun().player.maxHp).toBe(76 - 4 + 6);
+    expect(getRun().player.maxHp).toBe(80 - 4 + 6);
     startNewRun(1, 5, 'blood_mage');
-    expect(getRun().player.maxHp).toBe(59 - 4 - 6);
-    // 그 사이는 직선: A7 혈술사 = -6 + (-14 - -6) × 2/5 = -9.2 → -9.
+    expect(getRun().player.maxHp).toBe(64 - 4 - 10);
+    // 그 사이는 직선: A7 혈술사 = -10 + (-18 - -10) × 2/5 = -13.2 → -13.
     startNewRun(1, 7, 'blood_mage');
-    expect(getRun().player.maxHp).toBe(59 - 4 - 9);
+    expect(getRun().player.maxHp).toBe(64 - 4 - 13);
   });
 
   it('등반 단계만큼 상처가 시작 덱에 섞인다', () => {

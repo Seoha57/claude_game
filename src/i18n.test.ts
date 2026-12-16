@@ -316,7 +316,6 @@ describe('설명 문장 다듬기', () => {
     const all = Object.keys(cards.CARD_DEFS).map(d).join('\n');
     expect(all).not.toMatch(/\b1 (\w+ )?(cards|times|hits)\b/);
     expect(all).not.toMatch(/\. \./);
-    expect(d('p_falling_phoenix')).toContain('Block... or so the legend goes.');
   });
 });
 

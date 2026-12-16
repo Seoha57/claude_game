@@ -165,4 +165,27 @@ export const PATCH_NOTES: PatchNote[] = [
       { kind: 'card', cls: 'gunner', id: 'g_overdrive', before: '데미지 = 3 × 이번 전투 누적 공격 수.', dir: 'change' },
     ],
   },
+  {
+    // 카드 한 장을 덱에 더 넣은 런과 안 넣은 런을 직업마다 1000판씩 짝지어 재서(A5), 넣으면 오히려 지는 카드는 올리고
+    // 같은 희귀도보다 훨씬 센 카드(신성한 방패 +9.6%p)는 조건을 붙였다. 다른 직업 카드와 숫자만 다르던 카드는 직업 특색으로.
+    // 낙뢰 강타는 "적 방어도를 무시한다... 정도의 강타"라는 농담 설명이 실제로 무시하는 줄 알게 해서 고쳤다.
+    // 나온 직업(검사·성직자·총잡이)만 적는다. 시뮬 수치는 커밋 메시지.
+    id: '2026-12-16-cards',
+    balance: [
+      // 챕터 1 보스 광폭한 도살자를 다른 보스만큼 세게 했더니 검사가 가장 크게 떨어졌다(A0 -3.0%p) — 시작 HP로 돌려줬다
+      { kind: 'class', id: 'swordmaster', before: '', beforeHp: 76, dir: 'up' },
+      { kind: 'card', cls: 'swordmaster', id: 'heavy_blade', before: '14 데미지.', dir: 'up' },
+      { kind: 'card', cls: 'swordmaster', id: 'thousand_cuts', before: '데미지 = 2 × 이번 전투 누적 공격 수.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_falling_phoenix', before: '14 데미지.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_lucky_strike', before: '8 데미지. 카드 1장 드로우.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_gong_cham', before: '6 데미지 2회.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_grand_cross', before: '모든 적에게 11 데미지.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_holy_avalanche', before: '데미지 = 2 × 이번 전투 누적 공격 수. 재생 +3.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_wrath_of_god', before: '모든 적에게 24 데미지. 소멸.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_apocalypse', before: '32 데미지. 처치 시 영구 데미지 +4.', dir: 'up' },
+      { kind: 'card', cls: 'priest', id: 'p_holy_shield', before: '방어도 +8. 가시 +2.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_kevlar', before: '방어도 +8. 가시 +3.', dir: 'change' },
+      { kind: 'card', cls: 'gunner', id: 'g_satellite', before: '모든 적에게 18 데미지. 약화 +2.', dir: 'up' },
+    ],
+  },
 ];

@@ -243,10 +243,12 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   },
 
   // ── Chapter 1 alternate bosses ──
+  // 2026-12-16: 챕터 1 보스 중 혼자 쉬웠다(조우당 사망 A0 5.1% — 나머지 셋 23~26%). HP 200~215 → 245~260,
+  //   6×3 → 7×3, 14 → 16. 고친 뒤 14.4% (A5 15.5 → 28.0). tools/boss-sim.ts
   mad_butcher: {
     id: 'mad_butcher',
     name: '광폭한 도살자',
-    hpRange: [200, 215],
+    hpRange: [245, 260],
     isBoss: true,
     onHalfHp(_state, self) {
       applyStatus(self, 'ritual', 2);
@@ -255,8 +257,8 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     decideIntent(_state, _self, turn) {
       if (turn === 0) return { kind: 'buff', label: '광기: 힘 +2' };
       const cycle = (turn - 1) % 4;
-      if (cycle === 0) return { kind: 'attack', damage: 6, hits: 3, label: '6×3' };
-      if (cycle === 1) return { kind: 'attack', damage: 14, hits: 1, label: '14' };
+      if (cycle === 0) return { kind: 'attack', damage: 7, hits: 3, label: '7×3' };
+      if (cycle === 1) return { kind: 'attack', damage: 16, hits: 1, label: '16' };
       if (cycle === 2) return { kind: 'buff', label: '힘 +1' };
       return { kind: 'attack', damage: 11, hits: 1, label: '11' };
     },
@@ -487,10 +489,12 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   },
 
   // ── Chapter 2 boss ──
+  // 2026-12-16: 챕터 2 보스 중 거의 안 죽였다(A0 0.3%, A5 3.0). HP 250~265 → 300~315, 힘 +2 → +3, 15 → 22, 7×2 → 8×2.
+  //   고친 뒤 6.3% / 11.9% — 시계탑 파수꾼·열풍의 망령 줄. tools/boss-sim.ts
   the_collector: {
     id: 'the_collector',
     name: '수장고 군주',
-    hpRange: [250, 265],
+    hpRange: [300, 315],
     isBoss: true,
     onHalfHp(state, self) {
       applyStatus(self, 'strength', 3);
@@ -498,17 +502,17 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       return '수집의 광기! (힘 +3, 플레이어 약화 +2)';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: '힘 +2, 가시 준비' };
+      if (turn === 0) return { kind: 'buff', label: '힘 +3, 가시 준비' };
       const cycle = (turn - 1) % 4;
-      if (cycle === 0) return { kind: 'attack', damage: 15, hits: 1, label: '15' };
+      if (cycle === 0) return { kind: 'attack', damage: 22, hits: 1, label: '22' };
       if (cycle === 1) return { kind: 'attack_block', damage: 8, block: 8, label: '8 / 방어 8' };
       if (cycle === 2) return { kind: 'debuff', label: '취약+1, 약화+1' };
-      return { kind: 'attack', damage: 7, hits: 2, label: '7×2' };
+      return { kind: 'attack', damage: 8, hits: 2, label: '8×2' };
     },
     act(state, self) {
       const it = self.intent;
       if (it.kind === 'buff') {
-        applyStatus(self, 'strength', 2);
+        applyStatus(self, 'strength', 3);
         applyStatus(self, 'thorns', 2);
       } else if (it.kind === 'attack' && it.damage) {
         for (let h = 0; h < (it.hits ?? 1); h++) {
@@ -599,23 +603,25 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   },
 
   // ── Chapter 3 boss ──
+  // 2026-12-16: 가시 4가 다단 공격 직업을 죽였다(도적 90~100%, 격투가 80~91%, 조우당 사망 A0 61%). 가시 4 → 2,
+  //   반피 힘 +5 → +4. 가시만 줄이니 챕터 3 평균이 너무 쉬워져 HP 300~320 → 340~360. 고친 뒤 A0 40.7%. tools/boss-sim.ts
   void_heart: {
     id: 'void_heart',
     name: '공허의 심장',
-    hpRange: [300, 320],
+    hpRange: [340, 360],
     isBoss: true,
     onHalfHp(state, self) {
       // Clear own debuffs and rage
       for (const k of ['vulnerable', 'weak', 'frail', 'burn', 'freeze', 'poison'] as const) {
         delete self.statuses[k];
       }
-      applyStatus(self, 'strength', 5);
+      applyStatus(self, 'strength', 4);
       applyStatus(self, 'metallicize', 3);
       applyStatus(state.player, 'vulnerable', 2);
-      return '공허가 깨어났다! 디버프 정화 + 힘 +5 / 금속화 +3 / 플레이어 취약 +2';
+      return '공허가 깨어났다! 디버프 정화 + 힘 +4 / 금속화 +3 / 플레이어 취약 +2';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: '힘+3, 가시+4, 금속화+3' };
+      if (turn === 0) return { kind: 'buff', label: '힘+3, 가시+2, 금속화+3' };
       const cycle = (turn - 1) % 5;
       if (cycle === 0) return { kind: 'attack', damage: 18, hits: 1, label: '18' };
       if (cycle === 1) return { kind: 'debuff', label: '취약+2, 약화+2' };
@@ -628,7 +634,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.kind === 'buff') {
         if (self.turn === 0) {
           applyStatus(self, 'strength', 3);
-          applyStatus(self, 'thorns', 4);
+          applyStatus(self, 'thorns', 2);
           applyStatus(self, 'metallicize', 3);
         } else {
           applyStatus(self, 'strength', 2);
@@ -648,10 +654,11 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   },
 
   // ── Chapter 3 alternate bosses ──
+  // 2026-12-16: 챕터 3 보스 중 가장 쉬웠다(A0 23.1%). HP 310~325 → 400~415, 시작 힘 +3 → +4. 고친 뒤 44.2%.
   death_apostle: {
     id: 'death_apostle',
     name: '죽음의 사도',
-    hpRange: [310, 325],
+    hpRange: [400, 415],
     isBoss: true,
     onHalfHp(_state, self) {
       applyStatus(self, 'strength', 5);
@@ -659,7 +666,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       return '광기의 정점! (힘 +5, 의식 +2)';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: '광기의 힘 +3' };
+      if (turn === 0) return { kind: 'buff', label: '광기의 힘 +4' };
       const cycle = (turn - 1) % 5;
       if (cycle === 0) return { kind: 'attack', damage: 7, hits: 4, label: '7×4' };
       if (cycle === 1) return { kind: 'attack', damage: 22, hits: 1, label: '22' };
@@ -670,7 +677,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     act(state, self) {
       const it = self.intent;
       if (it.kind === 'buff') {
-        applyStatus(self, 'strength', self.turn === 0 ? 3 : 2);
+        applyStatus(self, 'strength', self.turn === 0 ? 4 : 2);
       } else if (it.kind === 'debuff') {
         applyStatus(state.player, 'vulnerable', 2);
         applyStatus(state.player, 'weak', 2);
@@ -681,19 +688,21 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       }
     },
   },
+  // 2026-12-16: 공허의 심장과 같은 이유(A0 61.1%, 도적 89~94%). 가시 5·반피 +5 → 4·+3. 금속화는 그대로,
+  //   HP 320~340 → 370~390. 처음엔 가시 3·금속화 +2로 했다가 19.2%로 너무 쉬워 되돌렸다. 고친 뒤 38.0%.
   isaris_overlord: {
     id: 'isaris_overlord',
     name: '심연의 군림자',
-    hpRange: [320, 340],
+    hpRange: [370, 390],
     isBoss: true,
     onHalfHp(_state, self) {
       applyStatus(self, 'metallicize', 5);
-      applyStatus(self, 'thorns', 5);
+      applyStatus(self, 'thorns', 3);
       applyStatus(self, 'strength', 2);
-      return '심연의 군림! (금속화 +5, 가시 +5, 힘 +2)';
+      return '심연의 군림! (금속화 +5, 가시 +3, 힘 +2)';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: '금속화 +5, 가시 +5' };
+      if (turn === 0) return { kind: 'buff', label: '금속화 +5, 가시 +4' };
       const cycle = (turn - 1) % 5;
       if (cycle === 0) return { kind: 'block', block: 18, label: '방어 18' };
       if (cycle === 1) return { kind: 'attack', damage: 28, hits: 1, label: '28' };
@@ -706,7 +715,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.kind === 'buff') {
         if (self.turn === 0) {
           applyStatus(self, 'metallicize', 5);
-          applyStatus(self, 'thorns', 5);
+          applyStatus(self, 'thorns', 4);
         } else {
           applyStatus(self, 'metallicize', 3);
         }
@@ -1739,10 +1748,12 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.kind === 'attack_block' && it.block) gainBlock(self, it.block);
     },
   },
+  // 2026-12-16: 챕터 3 보스 넷 HP를 같이 올리며 385~400 → 420~435 (가시를 줄인 둘 때문에 챕터 평균이 낮아져서).
+  //   방패기사를 81~91% 죽이는 건 그대로 둔다 — 중독이 방어도를 지나가는 건 이 보스의 정체성.
   plague_doctor: {
     id: 'plague_doctor',
     name: '역병 의사',
-    hpRange: [385, 400],
+    hpRange: [420, 435],
     isBoss: true,
     onHalfHp(state, self) {
       applyStatus(state.player, 'poison', 6);
