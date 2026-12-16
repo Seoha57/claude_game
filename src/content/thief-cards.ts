@@ -318,11 +318,8 @@ export const THIEF_CARD_DEFS: Record<string, CardDef> = {
     id: 't_initiative',
     name: '기선 제압',
     type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
-    description: '9 데미지. 이번 턴 첫 카드면 약화 +2.',
-    effects: [
-      { kind: 'damage', amount: 9 },
-      { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'weak', amount: 2 }] },
-    ],
+    description: '8 데미지. 이번 턴 첫 카드면 1장 드로우.',
+    effects: [{ kind: 'damage', amount: 8 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'draw', amount: 1 }] }],
   },
   // 심장 찌르기의 반대편 — 0코스트 단검·쾌속으로 카드를 여러 장 낸 턴의 끝에 넣는다. 다단이라 힘도 네 번 붙는다.
   t_blade_flurry: {
@@ -381,8 +378,8 @@ export const THIEF_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   t_smoke_veil: { name: '연막 장막+', description: '방어도 +11. 모든 적에게 약화 +3.', effects: [{ kind: 'block', amount: 11 }, { kind: 'apply_all', status: 'weak', amount: 3 }] },
   t_heart_piercer: { name: '심장 찌르기+', description: '13 데미지. 이번 턴 첫 공격이면 +15.', effects: [{ kind: 'damage', amount: 13 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'damage', amount: 15 }] }] },
   // 11주차
-  t_initiative:    { name: '기선 제압+', description: '12 데미지. 이번 턴 첫 카드면 약화 +3.',
-                     effects: [{ kind: 'damage', amount: 12 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'apply_enemy', status: 'weak', amount: 3 }] }] },
+  t_initiative:    { name: '기선 제압+', description: '11 데미지. 이번 턴 첫 카드면 1장 드로우.',
+                     effects: [{ kind: 'damage', amount: 11 }, { kind: 'conditional', condition: { kind: 'first_this_turn' }, then: [{ kind: 'draw', amount: 1 }] }] },
   t_blade_flurry:  { name: '칼날 폭풍+', description: '7 데미지 2회. 직전이 공격이면 중독 +8.', effects: [{ kind: 'damage', amount: 7, times: 2 }, { kind: 'conditional', condition: { kind: 'after_type', type: 'attack' }, then: [{ kind: 'apply_enemy', status: 'poison', amount: 8 }] }] },
 };
 

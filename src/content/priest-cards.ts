@@ -159,8 +159,8 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
     name: '징벌',
     // 같은 직업의 다른 카드와 숫자만 다르던 것을 다른 효과로 (2026-12-11, 전: 18 데미지. 약화 +2. 2코)
     type: 'attack', rarity: 'uncommon', cost: 2, target: 'enemy',
-    description: '14 데미지. 약화 +2. 방어도 +6.',
-    effects: [{ kind: 'damage', amount: 14 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }, { kind: 'block', amount: 6 }],
+    description: '12 데미지. 약화 +2. 방어도 +6.',
+    effects: [{ kind: 'damage', amount: 12 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }, { kind: 'block', amount: 6 }],
   },
   p_doom_guardian: {
     id: 'p_doom_guardian',
@@ -276,8 +276,8 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'rare',
     cost: 2,
     target: 'self',
-    description: '턴 시작 시 힘 +1. 재생 +4. 선천.',
-    effects: [{ kind: 'apply_self', status: 'ritual', amount: 1 }, { kind: 'apply_self', status: 'regen', amount: 4 }],
+    description: '턴 시작 시 힘 +1. 재생 +2. 선천.',
+    effects: [{ kind: 'apply_self', status: 'ritual', amount: 1 }, { kind: 'apply_self', status: 'regen', amount: 2 }],
     innate: true,
   },
   p_true_avenger: {
@@ -287,12 +287,8 @@ export const PRIEST_CARD_DEFS: Record<string, CardDef> = {
     rarity: 'rare',
     cost: 1,
     target: 'self',
-    description: 'HP -8. 힘 +3. 민첩 +2.',
-    effects: [
-      { kind: 'lose_hp', amount: 8 },
-      { kind: 'apply_self', status: 'strength', amount: 3 },
-      { kind: 'apply_self', status: 'dexterity', amount: 2 },
-    ],
+    description: 'HP -8. 힘 +2. 민첩 +2.',
+    effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'apply_self', status: 'strength', amount: 2 }, { kind: 'apply_self', status: 'dexterity', amount: 2 }],
   },
 
   // ── 성직자 콤보 시너지 ─────────────────────────────────────
@@ -472,7 +468,7 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_second_upper:      { name: '징벌의 올려치기+',   description: '10 데미지. 약화 +2.',                    effects: [{ kind: 'damage', amount: 10 }, { kind: 'apply_enemy', status: 'weak', amount: 2 }] },
   p_dragon_punch: { name: '성광 연타+', description: '6 데미지 3회. 6 회복.', effects: [{ kind: 'damage', amount: 6, times: 3 }, { kind: 'heal', amount: 6 }] },
   p_holy_water:        { name: '성수+',            description: '12 회복. 방어도 +10.',                   effects: [{ kind: 'heal', amount: 12 }, { kind: 'block', amount: 10 }] },
-  p_punishment: { name: '징벌+', description: '18 데미지. 약화 +3. 방어도 +8.', effects: [{ kind: 'damage', amount: 18 }, { kind: 'apply_enemy', status: 'weak', amount: 3 }, { kind: 'block', amount: 8 }] },
+  p_punishment: { name: '징벌+', description: '16 데미지. 약화 +3. 방어도 +8.', effects: [{ kind: 'damage', amount: 16 }, { kind: 'apply_enemy', status: 'weak', amount: 3 }, { kind: 'block', amount: 8 }] },
   p_doom_guardian: { name: '성벽의 수호자+', description: '턴 종료 시 방어도 +4. 재생 +3.', effects: [{ kind: 'apply_self', status: 'metallicize', amount: 4 }, { kind: 'apply_self', status: 'regen', amount: 3 }] },
   p_victory_spear:     { name: '승리의 창+',       description: '30 데미지. 사용할 때마다 영구 데미지 +3.', effects: [{ kind: 'damage', amount: 30 }], scaling: { kind: 'on_play', amount: 3 } },
   p_holy_charge:       { name: '신성 충전+',       description: '에너지 +1. 2장 드로우.',                 effects: [{ kind: 'energy', amount: 1 }, { kind: 'draw', amount: 2 }] },
@@ -482,7 +478,7 @@ export const PRIEST_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   p_apocalypse:        { name: '종말의 심판+',      description: '46 데미지. 처치 시 영구 데미지 +5.',     effects: [{ kind: 'damage', amount: 46 }], scaling: { kind: 'on_kill', amount: 5 } },
   p_divine_punishment: { name: '신벌+', description: '모든 적에게 18 데미지. 화상 +4.',     effects: [{ kind: 'damage_all', amount: 18 }, { kind: 'apply_all', status: 'burn', amount: 4 }] },
   p_holy_judgment:     { name: '신성의 심판+',     description: '18 회복. 재생 +6.',                     effects: [{ kind: 'heal', amount: 18 }, { kind: 'apply_self', status: 'regen', amount: 6 }] },
-  p_immortal: { name: '불사+', description: '턴 시작 시 힘 +2. 재생 +4. 선천.', effects: [{ kind: 'apply_self', status: 'ritual', amount: 2 }, { kind: 'apply_self', status: 'regen', amount: 4 }] },
+  p_immortal: { name: '불사+', description: '턴 시작 시 힘 +2. 재생 +2. 선천.', effects: [{ kind: 'apply_self', status: 'ritual', amount: 2 }, { kind: 'apply_self', status: 'regen', amount: 2 }] },
   p_true_avenger:      { name: '심판의 기사+',       description: 'HP -6. 힘 +3. 민첩 +2.',                 effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'apply_self', status: 'strength', amount: 3 }, { kind: 'apply_self', status: 'dexterity', amount: 2 }] },
   // 콤보 시너지
   p_blessed_blade:     { name: '축복의 칼날+',     description: '11 데미지. 직전이 방어카드면 재생 +3.',

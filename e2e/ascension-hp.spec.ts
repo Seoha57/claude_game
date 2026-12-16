@@ -3,7 +3,7 @@ import { dismissNotices, readStorage } from './helpers';
 
 // 고단계 직업 보정 — A10에서 직업마다 시작 HP가 다르게 붙는다.
 // A10 승률 편차를 11.5 → 2.9%p로 줄인 유일한 손잡이라, 화면까지 실제로
-// 먹히는지 본다 (2026-12-16: 검사 80-4+17=93, 혈술사 64-4-18=42).
+// 먹히는지 본다 (2026-12-16: 검사 85-4+17=98, 혈술사 69-4-18=47).
 async function startAt(page: import('@playwright/test').Page, asc: number, charName: string) {
   // 두 번째 호출부터는 앞 런의 저장이 남아 있어 "진행 중인 런이 있습니다" 확인 창이 뜬다.
   const accept = (d: import('@playwright/test').Dialog) => { void d.accept(); };
@@ -25,12 +25,12 @@ async function startAt(page: import('@playwright/test').Page, asc: number, charN
 
 test('A10에서는 직업별 시작 HP 보정이 붙는다', async ({ page }) => {
   test.setTimeout(180_000);
-  expect(await startAt(page, 10, '검사')).toBe(80 - 4 + 17);
-  expect(await startAt(page, 10, '혈술사')).toBe(64 - 4 - 18);
+  expect(await startAt(page, 10, '검사')).toBe(85 - 4 + 17);
+  expect(await startAt(page, 10, '혈술사')).toBe(69 - 4 - 18);
 });
 
 test('A0에서는 보정이 붙지 않는다', async ({ page }) => {
   test.setTimeout(180_000);
-  expect(await startAt(page, 0, '검사')).toBe(80);
-  expect(await startAt(page, 0, '혈술사')).toBe(64);
+  expect(await startAt(page, 0, '검사')).toBe(85);
+  expect(await startAt(page, 0, '혈술사')).toBe(69);
 });

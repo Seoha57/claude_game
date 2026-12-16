@@ -122,8 +122,8 @@ export const KNIGHT_CARD_DEFS: Record<string, CardDef> = {
   },
   k_oath: {
     id: 'k_oath', name: '기사의 서약', type: 'power', rarity: 'uncommon', cost: 1, target: 'self',
-    description: '민첩 +2.',
-    effects: [{ kind: 'apply_self', status: 'dexterity', amount: 2 }],
+    description: '민첩 +1.',
+    effects: [{ kind: 'apply_self', status: 'dexterity', amount: 1 }],
   },
   k_shield_rush: {
     id: 'k_shield_rush', name: '방패 돌격', type: 'attack', rarity: 'uncommon', cost: 1, target: 'enemy',
@@ -252,7 +252,7 @@ const KNIGHT_UPGRADE_MAP: Record<string, Partial<CardDef>> = {
   k_fortify:         { name: '요새화+', description: '방어도의 30%만큼 금속화. 소멸.', effects: [{ kind: 'apply_self_from_block', status: 'metallicize', percent: 30 }] },
   k_crushing_shield: { name: '짓누르는 방패+', cost: 1 },
   k_retaliate:       { name: '보복의 맹세+', description: '가시 +5.', effects: [{ kind: 'apply_self', status: 'thorns', amount: 5 }] },
-  k_oath:            { name: '기사의 서약+', description: '민첩 +3.', effects: [{ kind: 'apply_self', status: 'dexterity', amount: 3 }] },
+  k_oath:            { name: '기사의 서약+', description: '민첩 +2.', effects: [{ kind: 'apply_self', status: 'dexterity', amount: 2 }] },
   k_shield_rush:     { name: '방패 돌격+', description: '방어도 +9. 방어도의 50%만큼 데미지.', effects: [{ kind: 'block', amount: 9 }, { kind: 'damage_from_block', percent: 50 }] },
   k_hold_line:       { name: '전열 사수+', description: '방어도 +18. 모든 적에게 약화 +2.', effects: [{ kind: 'block', amount: 18 }, { kind: 'apply_all', status: 'weak', amount: 2 }] },
   k_lance_charge:    { name: '창 돌격+', description: '20 데미지. 방어도가 15 이상이면 에너지 +1.', effects: [{ kind: 'damage', amount: 20 }, { kind: 'conditional', condition: { kind: 'block_at_least', n: 15 }, then: [{ kind: 'energy', amount: 1 }] }] },

@@ -196,6 +196,19 @@ describe('새 업데이트 알림', () => {
     expect(n.balance.length).toBeGreaterThan(0);
   });
 
+  it('여러 묶음에 걸쳐 바뀐 것은 한 줄 — 가장 오래된 바뀌기 전에서 지금으로', async () => {
+    const { pendingUpdateNews, SEEN_STAGE_KEY, SEEN_PATCH_KEY } = await import('./release');
+    localStorage.setItem(SEEN_STAGE_KEY, '0');
+    localStorage.setItem(SEEN_PATCH_KEY, '2026-12-15-cards-2');
+    setReleaseOverride(1);
+    const bal = pendingUpdateNews()!.balance;
+    const sword = bal.filter((c) => c.kind === 'class' && c.id === 'swordmaster');
+    expect(sword).toHaveLength(1);
+    expect(sword[0].beforeHp).toBe(76); // 12-16 첫 묶음 76→80, 둘째 80→85
+    const keys = bal.map((c) => `${c.kind}:${c.id}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
   it('밸런스 조정의 바뀌기 전 설명이 영어로 옮겨지고, 가리키는 카드·유물이 있다', async () => {
     const { PATCH_NOTES } = await import('./content/patch-notes');
     const { tDesc } = await import('./i18n-desc');

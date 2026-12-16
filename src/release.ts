@@ -328,9 +328,17 @@ function pendingBalance(seenStage: number, now: number): BalanceChange[] {
   let lastSeen: string | null = null;
   try { lastSeen = localStorage.getItem(SEEN_PATCH_KEY); } catch { /* ignore */ }
   const from = lastSeen === null ? 0 : PATCH_NOTES.findIndex((p) => p.id === lastSeen) + 1;
-  return PATCH_NOTES.slice(from).flatMap((p) => p.balance).filter((c) =>
-    c.kind === 'class' ? stageOfClass(c.id as CharacterClass) <= seenStage
-      : c.kind === 'card' ? (c.cls ? stageOfClass(c.cls) <= seenStage : true) && isCardReleased(c.id, now) : isRelicReleased(c.id, now));
+  // 오래 안 들어온 사람에게는 같은 카드·직업이 여러 묶음에 걸쳐 나온다(검사 HP 76→80, 다시 80→85). 지금 값은 정의에서
+  // 읽으니 가장 오래된 "바뀌기 전"만 남겨 한 줄로 76 → 85를 보인다. 방향은 마지막 묶음 것을 쓴다.
+  const seen = new Map<string, BalanceChange>();
+  for (const c of PATCH_NOTES.slice(from).flatMap((p) => p.balance)) {
+    if (!(c.kind === 'class' ? stageOfClass(c.id as CharacterClass) <= seenStage
+      : c.kind === 'card' ? (c.cls ? stageOfClass(c.cls) <= seenStage : true) && isCardReleased(c.id, now) : isRelicReleased(c.id, now))) continue;
+    const key = `${c.kind}:${c.id}`;
+    const first = seen.get(key);
+    seen.set(key, first ? { ...first, dir: first.dir === c.dir ? c.dir : 'change' } : c);
+  }
+  return [...seen.values()];
 }
 
 export function markUpdateSeen(now = Date.now()): void {

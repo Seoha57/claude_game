@@ -188,4 +188,22 @@ export const PATCH_NOTES: PatchNote[] = [
       { kind: 'card', cls: 'gunner', id: 'g_satellite', before: '모든 적에게 18 데미지. 약화 +2.', dir: 'up' },
     ],
   },
+  {
+    // 같은 날 두 번째: 같은 희귀도 평균보다 7%p 넘게 센 카드를 깎았다(처음 보는 시드로 다시 재서 확인한 것만).
+    // 이 카드들이 직업을 떠받치고 있어서(깎자 격투가 -5.0, 총잡이 -7.2%p) 줄어든 만큼 시작 HP로 돌려줬다 —
+    // 한 장을 찾느냐 못 찾느냐로 런이 갈리지 않게. 나온 직업만 적는다. 시뮬 수치는 커밋 메시지.
+    id: '2026-12-16-strong',
+    balance: [
+      { kind: 'class', id: 'swordmaster', before: '', beforeHp: 80, dir: 'up' },
+      { kind: 'class', id: 'fighter', before: '', beforeHp: 69, dir: 'up' },
+      { kind: 'class', id: 'priest', before: '', beforeHp: 83, dir: 'up' },
+      { kind: 'class', id: 'gunner', before: '', beforeHp: 65, dir: 'up' },
+      { kind: 'card', cls: 'swordmaster', id: 'rage', before: '재생 +4. 소멸.', dir: 'down' },
+      { kind: 'card', cls: 'fighter', id: 'f_mount', before: '재생 +3. 직전이 공격이면 재생 +2. 소멸.', dir: 'down' },
+      { kind: 'card', cls: 'priest', id: 'p_immortal', before: '턴 시작 시 힘 +1. 재생 +4. 선천.', dir: 'down' },
+      { kind: 'card', cls: 'priest', id: 'p_punishment', before: '14 데미지. 약화 +2. 방어도 +6.', dir: 'down' },
+      { kind: 'card', cls: 'priest', id: 'p_true_avenger', before: 'HP -8. 힘 +3. 민첩 +2.', dir: 'down' },
+      { kind: 'card', cls: 'gunner', id: 'g_gods_hail', before: '6 데미지. 사용할 때마다 영구 데미지 +2.', dir: 'down' },
+    ],
+  },
 ];

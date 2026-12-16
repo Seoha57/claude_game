@@ -87,7 +87,10 @@ const runs = Number(process.argv[2] ?? 2000);
 const lvl = Number(process.argv[3] ?? 10);
 const seedBase = Number(process.argv[4] ?? 1000);
 
+// SIM_CLASSES=thief,knight처럼 직업을 좁히면 직업마다 따로 띄워 동시에 돌릴 수 있다.
+const only = process.env.SIM_CLASSES?.split(',');
 const rows = ALL_CLASSES
+  .filter((c) => !only || only.includes(c))
   .map((cls) => ({ cls, r: reportRuns(cls, runs, lvl, seedBase) }))
   .sort((a, b) => a.r.winRate - b.r.winRate);
 
