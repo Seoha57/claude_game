@@ -220,7 +220,8 @@ export function beginPlayerTurn(state: CombatState): void {
         maybeTriggerPhase(state, target);
       }
     }
-    if (run.player.relics.includes('frost_core')) {
+    // 서리의 핵·폭풍의 깃발: 매 턴이던 것을 짝수 턴만 (2026-12-16, 희귀 평균 +13.4%p 중 +22.6 · 언커먼 +9.2 중 +15.2)
+    if (run.player.relics.includes('frost_core') && state.turn % 2 === 0) {
       const alive = state.enemies.filter((e) => e.hp > 0);
       if (alive.length > 0) {
         const target = alive[Math.floor(state.rng() * alive.length)];
@@ -228,7 +229,7 @@ export function beginPlayerTurn(state: CombatState): void {
         state.log.push(logLine(() => `${t('서리의 핵')} → ${enemyName(target.defId)} ${t('약화')} +1`));
       }
     }
-    if (run.player.relics.includes('storm_banner')) p.block += 2;
+    if (run.player.relics.includes('storm_banner') && state.turn % 2 === 0) p.block += 3;
     // 시너지 폭풍의 눈(폭풍의 깃발 + 폭풍의 핵): 매 턴 모든 적에게 취약 +1
     if (run.player.relics.includes('storm_banner') && run.player.relics.includes('storm_core')) {
       for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'vulnerable', 1);
@@ -286,6 +287,14 @@ export function beginPlayerTurn(state: CombatState): void {
       state.flags.diceRoll = roll;
       state.log.push(logLine(() => `🎲 ${t('주사위')} → ${state.flags.diceRoll}`));
     }
+    // 더하기(판돈 올리기 등)는 굴린 다음에 — 2026-12-16 전엔 "다음 턴 🎲 → 5"처럼 자연 최대(3)를 넘는 값으로
+    // 고정해서 굴림이 없어지고 최솟값·리롤 카드와도 따로 놀았다(고정 카드들이 갬블러 커먼·언커먼 평균보다 +11~14%p).
+    if (state.flags.diceBonus) {
+      const bonus = state.flags.diceBonus;
+      state.flags.diceBonus = undefined;
+      state.flags.diceRoll = (state.flags.diceRoll ?? 1) + bonus;
+      state.log.push(logLine(() => `🎲 +${bonus} → ${state.flags.diceRoll}`));
+    }
   }
 
   // ── 드론 화력 ──
@@ -306,7 +315,7 @@ export function beginPlayerTurn(state: CombatState): void {
   }
   if (run?.player.relics.includes('hourglass')) drawCards(state, 1);
   // 영원한 모래시계: 시간의 모래시계(매 턴 1장)와 숫자만 다르던 것을 짝수 턴 몰아 받기로 (2026-12-11)
-  if (run?.player.relics.includes('eternal_hourglass') && state.turn % 2 === 0) { drawCards(state, 2); p.energy += 1; }
+  if (run?.player.relics.includes('eternal_hourglass') && state.turn % 2 === 0) { drawCards(state, 1); p.energy += 1; }
   if (run?.player.relics.includes('void_crown')) drawCards(state, 1);
   // 여기부터 턴 중 드로우(카드·물약·유물)는 손패 맨 왼쪽에 들어간다 (2026-12-10 테스터: 오른쪽 끝에 붙으면
   // 휴대폰에서 밀어야 보였다. 이미 아는 카드 사이에서 새로 뽑은 걸 바로 찾게)
@@ -400,7 +409,7 @@ function applyStartOfTurnStatuses(c: any, state: CombatState, name: () => string
 }
 
 export const POCKET_WATCH_DRAW = 2;
-export const TEMPERANCE_BLOCK = 6;
+export const TEMPERANCE_BLOCK = 8;
 
 export function endPlayerTurn(state: CombatState): void {
   const p = state.player;
@@ -584,14 +593,14 @@ export function applyRelicCombatStart(relics: string[], cs: CombatState): void {
     for (const e of cs.enemies) applyStatus(e, 'weak', 1);
   }
   if (relics.includes('thick_hide')) applyStatus(cs.player, 'metallicize', 2);
-  if (relics.includes('holy_charm')) drawCards(cs, 2);
+  if (relics.includes('holy_charm')) drawCards(cs, 3);
   // 강철 의지: 무쇠 팔찌(힘 +1)를 키운 것뿐이던 보스 유물 — 큰 싸움에서만 크게 (2026-12-11)
-  if (relics.includes('iron_will')) applyStatus(cs.player, 'strength', isEliteOrBossFight() ? 4 : 1);
+  if (relics.includes('iron_will')) applyStatus(cs.player, 'strength', isEliteOrBossFight() ? 3 : 1);
   if (relics.includes('sturdy_boots')) cs.player.block += cs.player.hp * 2 <= cs.player.maxHp ? 15 : 5;
-  if (relics.includes('dragon_scale')) { cs.player.block += 20; applyStatus(cs.player, 'metallicize', 2); }
+  if (relics.includes('dragon_scale')) { cs.player.block += 20; applyStatus(cs.player, 'metallicize', 3); }
   if (relics.includes('adrenaline_surge')) {
     cs.player.energy += 2;
-    drawCards(cs, 1);
+    drawCards(cs, 2);
   }
   if (relics.includes('spiked_armor')) applyStatus(cs.player, 'thorns', 3);
   if (relics.includes('thorn_mail')) { applyStatus(cs.player, 'thorns', 3); applyStatus(cs.player, 'metallicize', 3); }

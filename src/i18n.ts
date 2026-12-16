@@ -1215,6 +1215,7 @@ const EN: Record<string, string> = {
   '균열이 열린다...': 'A rift opens...',
   '다음 웨이브': 'Next Wave',
   '다음 턴 고정': 'Lock next turn',
+  '다음 턴 더하기': 'Next turn bonus',
   '다음 턴 주사위': 'Next turn dice',
   '데미지 2배!': 'Double damage!',
   '로 고정!': 'locked!',

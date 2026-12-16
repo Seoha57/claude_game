@@ -179,7 +179,20 @@ describe('전투 승리 보상', () => {
     const gold = run.player.gold;
     applyVictoryRewards(run, node('combat'));
     expect(run.player.hp).toBe(run.player.maxHp - 16);
-    expect(run.player.gold).toBe(gold + 8);
+    expect(run.player.gold).toBe(gold + 15);
+  });
+
+  it('약초 주머니: 회복은 매번, 최대 HP는 엘리트·보스를 이겼을 때만', () => {
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.player.relics.push('herb_pouch');
+    const max = run.player.maxHp;
+    run.player.hp = max - 10;
+    applyVictoryRewards(run, node('combat'));
+    expect(run.player.maxHp).toBe(max);
+    expect(run.player.hp).toBe(max - 7);
+    applyVictoryRewards(run, node('elite'));
+    expect(run.player.maxHp).toBe(max + 1);
   });
 
   it('무작위 강화는 무엇이 강화됐는지 돌려준다 (결과 화면이 보여 준다)', () => {

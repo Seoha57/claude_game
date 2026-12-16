@@ -70,6 +70,8 @@ function bumpEffect(e: Effect): Effect {
     if (e.kind === 'fire_all_drones') {
       return { ...e, times: (e.times ?? 1) + 1 };
     }
+    // 갬블러 "다음 턴 🎲 +N" — 고정(→N)이던 때는 ++가 아무것도 못 올려 +와 같아지곤 했다.
+    if (e.kind === 'add_dice') return { ...e, amount: e.amount + 1 };
     if (e.kind === 'draw') return { ...e, amount: e.amount + PLUSPLUS_DRAW_BONUS };
     if (e.kind === 'energy') return { ...e, amount: e.amount + PLUSPLUS_ENERGY_BONUS };
     return e;
@@ -104,7 +106,8 @@ function bumpNumbersForPlusPlus(desc: string): string {
     .replace(blockRe, (_m, p, n) => `${p}${parseInt(n, 10) + PLUSPLUS_BLOCK_BONUS}`)
     .replace(metallicizeRe, (_m, p, n) => `${p}${parseInt(n, 10) + PLUSPLUS_STATUS_BONUS}`)
     .replace(drawRe, (_m, n, t) => `${parseInt(n, 10) + PLUSPLUS_DRAW_BONUS}${t}`)
-    .replace(energyRe, (_m, p, n) => `${p}${parseInt(n, 10) + PLUSPLUS_ENERGY_BONUS}`);
+    .replace(energyRe, (_m, p, n) => `${p}${parseInt(n, 10) + PLUSPLUS_ENERGY_BONUS}`)
+    .replace(/(다음 턴 🎲 \+)(\d+)/g, (_m, p, n) => `${p}${parseInt(n, 10) + 1}`);
   for (const label of statusLabels) {
     const diceRe = new RegExp(`(\\d+)( × 🎲 ${label})`, 'g');
     out = out.replace(diceRe, (_m, n, t) => `${parseInt(n, 10) + PLUSPLUS_STATUS_BONUS}${t}`);

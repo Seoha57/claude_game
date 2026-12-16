@@ -317,9 +317,13 @@ function bgmTrackForScreen(s: Screen): BgmTrack | null {
 //   방패기사 63→69(보정 [-2,-1]→[0,2]). 검증(처음 보는 시드 16000000, 2000판, 바꾸기 전과 나란히):
 //     A0 평균 56.0 → 56.4 (편차 2.98 → 2.54) · A5 33.9 → 33.7 (1.92 → 2.14) · A10 9.7 → 9.5
 //   격투가·방패기사 등반 보정은 그 뒤에 더한 것 — 시드 17000000 A5 34.4 → 36.1 / 29.0 → 30.2, A10 9.3 → 8.6 / 9.3 → 8.4.
-const BASE_HP: Record<CharacterClass, number> = {
+// 같은 날 셋째 — 갬블러 주사위 고정을 "다음 턴 🎲 +N"으로, 프로스트 벳 빙결은 🎲 3 이상일 때만(tools/power-sim.ts 머리 주석).
+//   직업이 A0 -7.7 · A5 -5.3%p 떨어졌다. HP 65·72·78을 재서(시드 26000000, 3000판) HP 1당 A0 +0.9 · A5 +0.7 · A10 +0.25.
+//   갬블러 65→76, A10 보정 -1→+5. 처음 보는 시드 31000000, 3000판, 바꾸기 전과 나란히: A0 57.0 → 56.8 · A5 34.8 → 33.6 ·
+//   A10 7.7 → 7.8. (73에서 커먼 넷을 올리기 전 시드 27000000: 56.4 → 56.2 · 31.9 → 31.1 · 7.2 → 6.8.)
+export const BASE_HP: Record<CharacterClass, number> = {
   swordmaster: 85, gunner: 68, fighter: 72, magician: 72, priest: 86,
-  thief: 61, summoner: 56, engineer: 48, gambler: 65, blood_mage: 69,
+  thief: 61, summoner: 56, engineer: 48, gambler: 76, blood_mage: 69,
   // 방패기사(2026-12-08): 견고(방어도 절반이 남음)로 버티는 직업이라 HP를 낮게 잡았다.
   //  - 70에서 시작 덱 그대로 A0 62.9% (sim:class 1000판, 다른 직업 평균 52.5%). 견고 비율별 A0: 0% 44.3, 30% 55.2,
   //    40% 58.5, 50% 62.9 — "턴이 넘어가도 절반이 남는다"는 알기 쉬운 정체성이라 50%는 두고 HP로 맞췄다.
@@ -410,7 +414,7 @@ const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
   // 마법사 A10 2→6에서 14로 (2026-12-15): A10이 열두 직업 중 가장 낮았다(7.5~7.8%, 평균 9.6). 맞춤용 시드 9800000, 2000판 A10:
   //   +6 6.5%, +12 8.9%, +16 10.4%, +20 12.4%. 아직 안 나온 직업이라 알리지 않는다.
   swordmaster: [6, 17], gunner: [3, 9], fighter: [6, 14], magician: [-2, 10], priest: [-1, -10],
-  thief: [2, 3], summoner: [-8, -16], engineer: [1, 5], gambler: [1, -1], blood_mage: [-10, -18],
+  thief: [2, 3], summoner: [-8, -16], engineer: [1, 5], gambler: [1, 5], blood_mage: [-10, -18],
   knight: [0, 2],
   // 음유시인(HP 76): 보정 0이면 A5 29.2 / A10 4.5. [2,8] 30.5/6.9 · [3,12] 31.5/7.5 · [1,16] 29.5/8.6 · [3,18] —/9.1 · [3,20] —/10.1
   bard: [1, 17],
@@ -767,9 +771,12 @@ export function startNextChapter(): void {
  */
 // 공학자 10→15 (2026-12-15): 시작 덱을 드론 둘로 바꾸며 기본 HP를 54→48로 내려서 그만큼 돌려줬다. 공학자 300런, 시드 9600000:
 //   바꾸기 전 28.9웨이브, 바꾼 뒤 +10 28.1, +16 29.0, +22 29.7.
+// 2026-12-16 다시 (오늘 시작 HP·카드 너프 뒤, 뒤에 나온 방패기사·음유시인이 위쪽): 300런 두 시드 평균 웨이브 범위 4.5(정령술사·혈술사
+//   ~26 · 음유시인 30.4). 아래를 올렸다 — 검사 10→25, 총잡이 30→40, 격투가 25→35, 도적 35→45, 혈술사 0→10, 정령술사 0→10,
+//   공학자 15→10. 위(방패기사·음유시인·성직자 0)는 입장 화면에 "+N"으로 보이는 값이라 내리지 않는다. 숫자는 tools/endless-sim.ts 머리 주석.
 export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
-  swordmaster: 10, gunner: 30, fighter: 25, magician: 30, priest: 0,
-  thief: 35, summoner: 0, engineer: 15, gambler: 0, blood_mage: 0, knight: 0, bard: 0,
+  swordmaster: 25, gunner: 40, fighter: 35, magician: 30, priest: 0,
+  thief: 45, summoner: 10, engineer: 10, gambler: 0, blood_mage: 10, knight: 0, bard: 0,
 };
 
 /**
@@ -783,9 +790,12 @@ export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
 // 2026-12-16 챕터 3 보스 정리 뒤(탑은 보스 층이 있다): 성직자 5→20, 방패기사 5→20, 도적 50→40. 사다리 덱 40개, 바꾸기 전 → 뒤:
 //   시드 9700000 성직자 10.0 → 6.5(보정 그대로), 방패기사 9.1 → 6.5, 도적 8.2 → 10.7. 맞춘 뒤 시드 9800000 / 9900000:
 //   성직자 9.1 → 8.8 / 7.7 → 9.3, 방패기사 8.6 → 8.4 / 7.8 → 8.7, 도적 9.1 → 9.2(9800000).
+// 2026-12-16 다시 (오늘 시작 HP·흡혈 카드 너프 뒤): 사다리 덱 20개 × 시드 다섯, 직업별 평균 단계 편차 1.50 — 검사 11.0(시작 HP
+//   80→85)·도적·격투가 10 위, 혈술사 5.4·정령술사 6.3 아래. 검사 20→5, 도적 40→30, 격투가 25→15, 공학자 15→10, 혈술사 0→25,
+//   정령술사 5→40(기울기가 가장 낮다: +15에 +0.8단계), 음유시인 0→5, 마법사 20→25. 숫자는 tools/tower-sim.ts 머리 주석.
 export const TOWER_ENTRY_HP: Record<CharacterClass, number> = {
-  swordmaster: 20, gunner: 20, fighter: 25, magician: 20, priest: 20,
-  thief: 40, summoner: 5, engineer: 15, gambler: 0, blood_mage: 0, knight: 20, bard: 0,
+  swordmaster: 5, gunner: 20, fighter: 15, magician: 25, priest: 20,
+  thief: 30, summoner: 40, engineer: 10, gambler: 0, blood_mage: 25, knight: 20, bard: 5,
 };
 
 /** 무한 던전 시작: 직업별 최대 HP를 얹고 만피로 웨이브 0에 선다. 화면(state.startEndless)과 시뮬이 같이 쓴다. */

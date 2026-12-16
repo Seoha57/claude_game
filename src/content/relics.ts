@@ -51,7 +51,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   meat_on_the_bone: {
     id: 'meat_on_the_bone',
     name: '말린 육포',
-    description: '전투 종료 시 HP가 50% 이하면 12 회복.',
+    description: '전투 종료 시 HP가 50% 이하면 18 회복.',
     rarity: 'uncommon',
   },
   fighting_spirit: {
@@ -194,7 +194,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   holy_charm: {
     id: 'holy_charm',
     name: '신성한 부적',
-    description: '전투 시작 시 카드 2장 추가로 드로우.',
+    description: '전투 시작 시 카드 3장 추가로 드로우.',
     rarity: 'common',
   },
 
@@ -227,13 +227,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   rich_seal: {
     id: 'rich_seal',
     name: '부유한 상인의 인장',
-    description: '전투 승리 시 골드 +8.',
+    description: '전투 승리 시 골드 +15.',
     rarity: 'uncommon',
   },
   herb_pouch: {
     id: 'herb_pouch',
     name: '약초 주머니',
-    description: '전투 종료 시 추가로 3 회복, 최대 HP +1.',
+    description: '전투 종료 시 추가로 3 회복. 엘리트·보스를 이기면 최대 HP +1.',
     rarity: 'uncommon',
   },
   fury_banner: {
@@ -263,7 +263,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   storm_banner: {
     id: 'storm_banner',
     name: '폭풍의 깃발',
-    description: '매 턴 시작 시 방어도 +2.',
+    description: '짝수 턴 시작 시 방어도 +3.',
     rarity: 'uncommon',
   },
 
@@ -283,7 +283,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   eternal_hourglass: {
     id: 'eternal_hourglass',
     name: '영원한 모래시계',
-    description: '짝수 턴 시작 시 카드 2장 추가로 드로우, 에너지 +1.',
+    description: '짝수 턴 시작 시 카드 1장 추가로 드로우, 에너지 +1.',
     rarity: 'rare',
   },
   storm_core: {
@@ -388,13 +388,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   iron_will: {
     id: 'iron_will',
     name: '강철 의지',
-    description: '전투 시작 시 힘 +1. 엘리트·보스 전투면 대신 힘 +4.',
+    description: '전투 시작 시 힘 +1. 엘리트·보스 전투면 대신 힘 +3.',
     rarity: 'boss',
   },
   dragon_scale: {
     id: 'dragon_scale',
     name: '용의 비늘',
-    description: '전투 시작 시 방어도 +20, 금속화 +2.',
+    description: '전투 시작 시 방어도 +20, 금속화 +3.',
     rarity: 'boss',
   },
   warriors_heart: {
@@ -412,7 +412,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   adrenaline_surge: {
     id: 'adrenaline_surge',
     name: '아드레날린',
-    description: '전투 시작 시 에너지 +2, 카드 1장 드로우.',
+    description: '전투 시작 시 에너지 +2, 카드 2장 드로우.',
     rarity: 'boss',
   },
   thorn_mail: {
@@ -424,7 +424,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   frost_core: {
     id: 'frost_core',
     name: '서리의 핵',
-    description: '매 턴 시작 시 무작위 적에게 약화 +1.',
+    description: '짝수 턴 시작 시 무작위 적에게 약화 +1.',
     rarity: 'rare',
   },
   alchemist_kit: {
@@ -513,7 +513,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   metronome: {
     id: 'metronome',
     name: '박자기',
-    description: '한 턴에 카드를 4장째 사용하면 에너지 +1.',
+    description: '한 턴에 카드를 5장째 사용하면 에너지 +1.',
     rarity: 'uncommon',
   },
   potion_belt: {
@@ -562,13 +562,13 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   field_rations: {
     id: 'field_rations',
     name: '비상식량',
-    description: '휴식할 때 HP 10 추가 회복.',
+    description: '휴식할 때 HP 20 추가 회복.',
     rarity: 'common',
   },
   vampire_fang: {
     id: 'vampire_fang',
     name: '흡혈 송곳니',
-    description: '카드로 적을 쓰러뜨릴 때마다 HP 4 회복.',
+    description: '카드로 적을 쓰러뜨릴 때마다 HP 6 회복.',
     rarity: 'uncommon',
   },
   chain_link: {
@@ -592,7 +592,7 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
   temperance_charm: {
     id: 'temperance_charm',
     name: '절제의 부적',
-    description: '턴 종료 시 남은 에너지 1당 방어도 +6.',
+    description: '턴 종료 시 남은 에너지 1당 방어도 +8.',
     rarity: 'rare',
   },
 };

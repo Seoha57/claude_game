@@ -404,13 +404,13 @@ describe('공용 유물·물약 (2026-11-30)', () => {
     expect(s.player.block).toBe(0);
   });
 
-  it('박자기: 한 턴의 4번째 카드에만 에너지 +1', () => {
+  it('박자기: 한 턴의 5번째 카드에만 에너지 +1', () => {
     const s = fightWith(['metronome']);
-    giveHand(s, ['defend', 'defend', 'defend', 'defend', 'defend']);
+    giveHand(s, ['defend', 'defend', 'defend', 'defend', 'defend', 'defend']);
     const energyAfter: number[] = [];
-    for (let i = 0; i < 5; i++) { playCard(s, s.player.hand[0], null, () => {}); energyAfter.push(s.player.energy); }
+    for (let i = 0; i < 6; i++) { playCard(s, s.player.hand[0], null, () => {}); energyAfter.push(s.player.energy); }
     // playCard는 에너지를 쓰지 않는다 (호출하는 쪽이 뺀다). 박자기가 더한 것만 보인다.
-    expect(energyAfter).toEqual([10, 10, 10, 11, 11]);
+    expect(energyAfter).toEqual([10, 10, 10, 10, 11, 11]);
   });
 
   it('사냥꾼의 표식: 엘리트·보스 전투에서만 취약 +3', async () => {

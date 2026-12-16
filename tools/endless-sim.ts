@@ -116,6 +116,13 @@
 //     7700000 (처음 봄)    6.65 (도적 21.3)      2.80 (격투가 25.2)  24.6 → 26.4
 //   위쪽(혈술사·갬블러·성직자·정령술사)은 0이라 한 칸도 안 움직인다. 입장 화면에 "직업 보정" 줄로 보인다.
 //
+//   2026-12-16 다시 — 그 뒤 직업 둘(방패기사·음유시인)이 늘고 오늘 시작 HP·흡혈 카드가 바뀌어 다시 쟀다. 300런, A0:
+//     시드 32000000·33000000(맞춤): 범위 5.0·4.9웨이브 (음유시인 30.5 · 공학자 29.8 · 방패기사 29.3 ~ 총잡이 26.2 · 검사 25.8).
+//     입장 HP 아래쪽을 올림(ENDLESS_ENTRY 손잡이를 이 파일에 넣었다): 검사 10→25, 총잡이 30→40, 격투가 25→35, 도적 35→45,
+//     혈술사 0→10, 정령술사 0→10, 공학자 15→10. 위(음유시인·방패기사·성직자 0)는 화면에 "+N"으로 보여 내리지 않았다.
+//     처음 보는 시드 36000000·37000000, 같은 시드로 옛 표와 나란히: 평균 27.8 → 28.3, 표준편차 1.23 → 0.83, 범위 3.5 → 2.6
+//     (음유시인 29.9 ~ 총잡이·마법사 27.2). 평균이 반 웨이브 오른 건 아래만 올렸기 때문 — 그대로 둔다.
+//
 //   같은 웨이브·만피로 세우면 격차가 작다 (W20 승률 69~93%). 두 가지가 섞여
 //   있었다: 격투가는 만피면 84%를 이기는데 실제로는 HP 45%로 들어가 죽고
 //   (소모전), 총잡이는 만피에서도 41%뿐이었다 (순수 화력).
@@ -191,6 +198,14 @@
 import { pad, pct, CLASS_NAME } from './shim';
 
 const { reportEndless, ENDLESS_MILESTONES } = await import('../src/sim/run-sim');
+// ENDLESS_ENTRY=숫자 또는 직업=숫자,…: 무한 던전 입장 HP (state.ts ENDLESS_ENTRY_HP) — 고치기 전에 후보를 재 보는 손잡이
+if (process.env.ENDLESS_ENTRY) {
+  const { ENDLESS_ENTRY_HP } = await import('../src/state');
+  for (const part of process.env.ENDLESS_ENTRY.split(',')) {
+    const [k, v] = part.includes('=') ? part.split('=') : ['*', part];
+    for (const cls of Object.keys(ENDLESS_ENTRY_HP) as (keyof typeof ENDLESS_ENTRY_HP)[]) if (k === '*' || k === cls) ENDLESS_ENTRY_HP[cls] = Number(v);
+  }
+}
 const { ALL_CLASSES } = await import('../src/sim/simulator');
 
 const runs = Number(process.argv[2] ?? 100);

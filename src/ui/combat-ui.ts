@@ -569,9 +569,9 @@ function renderMid(state: CombatState): HTMLElement {
         const cls = state.flags.diceRoll! >= 5 ? 'dice-high' : state.flags.diceRoll! <= 1 ? 'dice-low' : '';
         const badge = el('span', {
           class: `dice-badge ${cls}`,
-          'data-tooltip': `${t('이번 턴 주사위')}: ${state.flags.diceRoll}${state.flags.fixedDice ? `\n${t('다음 턴 고정')}: ${state.flags.fixedDice}` : ''}${state.flags.diceReroll ? `\n${t('리롤 활성')}` : ''}${state.flags.diceMinimum ? `\n${t('최솟값')}: ${state.flags.diceMinimum}` : ''}`,
+          'data-tooltip': `${t('이번 턴 주사위')}: ${state.flags.diceRoll}${state.flags.fixedDice ? `\n${t('다음 턴 고정')}: ${state.flags.fixedDice}` : ''}${state.flags.diceBonus ? `\n${t('다음 턴 더하기')}: +${state.flags.diceBonus}` : ''}${state.flags.diceReroll ? `\n${t('리롤 활성')}` : ''}${state.flags.diceMinimum ? `\n${t('최솟값')}: ${state.flags.diceMinimum}` : ''}`,
         });
-        badge.innerHTML = `🎲 ${state.flags.diceRoll}${state.flags.fixedDice ? ` <span class="dice-next">→${state.flags.fixedDice}</span>` : ''}`;
+        badge.innerHTML = `🎲 ${state.flags.diceRoll}${state.flags.fixedDice ? ` <span class="dice-next">→${state.flags.fixedDice}</span>` : ''}${state.flags.diceBonus ? ` <span class="dice-next">+${state.flags.diceBonus}</span>` : ''}`;
         return badge;
       })()
     : null;

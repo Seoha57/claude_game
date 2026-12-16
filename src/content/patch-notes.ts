@@ -206,4 +206,22 @@ export const PATCH_NOTES: PatchNote[] = [
       { kind: 'card', cls: 'gunner', id: 'g_gods_hail', before: '6 데미지. 사용할 때마다 영구 데미지 +2.', dir: 'down' },
     ],
   },
+  {
+    // 같은 날 둘째 — 유물을 하나씩 재서(A5, 열두 직업 × 600판) 같은 등급보다 크게 센 것은 내리고 약한 것은 올렸다.
+    // 공용 풀 평균은 그대로 두었다(유물 풀 평균이 곧 난이도). 아직 안 나온 6주차 유물·갬블러는 적지 않는다.
+    id: '2026-12-16-relics',
+    balance: [
+      { kind: 'relic', id: 'frost_core', before: '매 턴 시작 시 무작위 적에게 약화 +1.', dir: 'down' },
+      { kind: 'relic', id: 'iron_will', before: '전투 시작 시 힘 +1. 엘리트·보스 전투면 대신 힘 +4.', dir: 'down' },
+      { kind: 'relic', id: 'herb_pouch', before: '전투 종료 시 추가로 3 회복, 최대 HP +1.', dir: 'down' },
+      { kind: 'relic', id: 'metronome', before: '한 턴에 카드를 4장째 사용하면 에너지 +1.', dir: 'down' },
+      { kind: 'relic', id: 'storm_banner', before: '매 턴 시작 시 방어도 +2.', dir: 'down' },
+      { kind: 'relic', id: 'eternal_hourglass', before: '짝수 턴 시작 시 카드 2장 추가로 드로우, 에너지 +1.', dir: 'down' },
+      { kind: 'relic', id: 'dragon_scale', before: '전투 시작 시 방어도 +20, 금속화 +2.', dir: 'up' },
+      { kind: 'relic', id: 'adrenaline_surge', before: '전투 시작 시 에너지 +2, 카드 1장 드로우.', dir: 'up' },
+      { kind: 'relic', id: 'holy_charm', before: '전투 시작 시 카드 2장 추가로 드로우.', dir: 'up' },
+      { kind: 'relic', id: 'rich_seal', before: '전투 승리 시 골드 +8.', dir: 'up' },
+      { kind: 'relic', id: 'meat_on_the_bone', before: '전투 종료 시 HP가 50% 이하면 12 회복.', dir: 'up' },
+    ],
+  },
 ];

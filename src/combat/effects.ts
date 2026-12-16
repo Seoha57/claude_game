@@ -105,7 +105,7 @@ export function gainBlock(c: { block: number; statuses: any }, base: number): vo
  */
 const VENOM_FANG_POISON = 5;
 export const CHAIN_LINK_BLOCK = 6;
-export const VAMPIRE_FANG_HEAL = 4;
+export const VAMPIRE_FANG_HEAL = 6;
 
 function applyVenomFang(isFirstAttack: boolean | undefined, target: Enemy, log: Log): void {
   if (!isFirstAttack) return;
@@ -335,6 +335,11 @@ export function applyEffect(
       log(() => `${t('다음 턴 주사위')} ${effect.value}${t('로 고정!')}`);
       return;
     }
+    case 'add_dice': {
+      state.flags.diceBonus = (state.flags.diceBonus ?? 0) + effect.amount;
+      log(() => `🎲 ${t('다음 턴 주사위')} +${effect.amount}`);
+      return;
+    }
     case 'set_dice_reroll': {
       state.flags.diceReroll = true;
       log(() => `🎲 ${t('주사위가 1이면 다시 굴립니다!')}`);
@@ -530,6 +535,8 @@ function evalCondition(state: CombatState, cond: import('../types').EffectCondit
       return !!state.flags.inMelody;
     case 'chord':
       return !!state.flags.chordNow;
+    case 'dice_at_least':
+      return (state.flags.diceRoll ?? 1) >= cond.n;
   }
 }
 
@@ -668,8 +675,8 @@ export function playCard(
   // Track cards played this turn for 일심
   state.flags.cardsPlayedThisTurn = (state.flags.cardsPlayedThisTurn ?? 0) + 1;
   clockworkCardPlayed(state);
-  // 박자기 — 한 턴의 4번째 카드에 에너지 +1 (턴마다 한 번)
-  if (run?.player.relics.includes('metronome') && state.flags.cardsPlayedThisTurn === 4) {
+  // 박자기 — 한 턴의 5번째 카드에 에너지 +1 (턴마다 한 번). 4번째였을 때 언커먼 평균 +9.2%p 중 +16.3 (2026-12-16)
+  if (run?.player.relics.includes('metronome') && state.flags.cardsPlayedThisTurn === 5) {
     p.energy += 1;
     log(() => `${t('박자기')} → ${t('에너지')} +1`);
   }

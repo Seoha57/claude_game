@@ -53,7 +53,8 @@ export type EffectCondition =
   | { kind: 'after_type'; type: CardType }       // 직전 카드 타입이 일치 (lastPlayedType === type, this card 제외)
   | { kind: 'block_at_least'; n: number }        // 지금 방어도가 N 이상 (방패기사)
   | { kind: 'in_melody' }                         // 이 카드가 선율을 이었다 (음유시인)
-  | { kind: 'chord' };                            // 이 카드가 화음을 완성했다 (음유시인)
+  | { kind: 'chord' }                             // 이 카드가 화음을 완성했다 (음유시인)
+  | { kind: 'dice_at_least'; n: number };         // 이번 턴 주사위가 N 이상 (갬블러)
 
 export type Effect =
   | { kind: 'damage'; amount: number; times?: number }
@@ -82,7 +83,8 @@ export type Effect =
   | { kind: 'apply_enemy_dice'; status: StatusKey; base: number } // 상태이상 = base × 주사위
   | { kind: 'apply_self_dice'; status: StatusKey; base: number }  // 자기 버프 = base × 주사위
   | { kind: 'heal_dice'; base: number }                      // 회복 = base × 주사위
-  | { kind: 'fix_dice'; value: number }                     // 다음 턴 주사위 고정
+  | { kind: 'fix_dice'; value: number }                     // 다음 턴 주사위 고정 (지금은 1·2 같은 손해 쪽만)
+  | { kind: 'add_dice'; amount: number }                    // 다음 턴 주사위 +N — 굴린 뒤(최솟값·리롤 뒤)에 더한다
   | { kind: 'set_dice_reroll' }                              // 주사위 1이면 리롤 (영구)
   | { kind: 'set_dice_minimum'; value: number }             // 주사위 최솟값 설정 (영구)
   | { kind: 'lifesteal'; amount: number; times?: number }   // 데미지 + 실제 HP 피해만큼 회복
@@ -213,8 +215,9 @@ export interface CombatState {
     lastPlayedType?: CardType;        // persists in combat
     resonanceUsedThisTurn?: boolean;  // 원소 공명 턴당 1회
     fighterProcThisTurn?: boolean;    // 일심 procced once this turn
-    diceRoll?: number;                // 갬블러: 이번 턴 주사위 결과 (자연 1~3, 고정 시 5~6)
+    diceRoll?: number;                // 갬블러: 이번 턴 주사위 결과 (자연 1~3, 더하기 카드로 그 위)
     fixedDice?: number;               // 갬블러: 다음 턴 고정 주사위 값
+    diceBonus?: number;               // 갬블러: 다음 턴 주사위에 더할 값 (여러 장이면 쌓인다)
     diceReroll?: boolean;             // 갬블러: 주사위 1이면 리롤
     diceMinimum?: number;             // 갬블러: 주사위 최솟값
     hemocoreUsedThisTurn?: boolean;   // 혈술의 핵: 턴당 1회 방어도+드로우

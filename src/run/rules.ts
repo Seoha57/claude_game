@@ -150,7 +150,7 @@ function rollEliteRelic(run: RunState, rng: () => number): string | null {
 // ── 모닥불 ──
 
 /** 휴식으로 회복되는 HP. 등반 단계가 오르면 줄어든다. */
-export const FIELD_RATIONS_HEAL = 10;
+export const FIELD_RATIONS_HEAL = 20;
 export function restHealAmount(run: RunState): number {
   return Math.floor(run.player.maxHp * getModifiers(run.ascension).restHealMult)
     + (run.player.relics.includes('field_rations') ? FIELD_RATIONS_HEAL : 0);
@@ -245,9 +245,10 @@ export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
 
   if (p.relics.includes('blood_vial')) heal(4);
   // 약초 주머니: 작은 생명수(4 회복)와 숫자만 다르던 것 — 적게 회복하는 대신 최대 HP가 자란다 (2026-12-11)
-  if (p.relics.includes('herb_pouch')) { p.maxHp += 1; heal(3); }
-  if (p.relics.includes('meat_on_the_bone') && p.hp / p.maxHp <= 0.5) heal(12);
-  if (p.relics.includes('rich_seal')) p.gold += 8;
+  // 최대 HP +1을 모든 전투에서 주니 희귀 전쟁 연대기(+15%p)보다 셌다(+17.7%p, 2026-12-16) — 엘리트·보스만.
+  if (p.relics.includes('herb_pouch')) { if (node?.kind === 'elite' || node?.kind === 'boss') p.maxHp += 1; heal(3); }
+  if (p.relics.includes('meat_on_the_bone') && p.hp / p.maxHp <= 0.5) heal(18);
+  if (p.relics.includes('rich_seal')) p.gold += 15;
   if (p.relics.includes('trophy_necklace')) { heal(8); p.gold += 12; }
   if (p.relics.includes('war_chronicle')) { p.maxHp += 1; p.hp += 1; }
   for (const syn of getActiveSynergies(p.relics)) {
