@@ -27,6 +27,8 @@ export const PRELAUNCH_STAGE = 1;
  *  여기서 연 단계 아래로는 내려가지 않는다. 다음 주차를 미리 정하면 여기에 한 줄 더한다. */
 export const PRELAUNCH_OPENS: { stage: number; at: string }[] = [
   { stage: 2, at: '2026-12-18T00:00:00+09:00' },
+  // 4주차(마법사·A8~A10) — 12-18 공개를 운영 서버에서 확인한 뒤 이어서 (2026-12-18)
+  { stage: 3, at: '2026-12-25T00:00:00+09:00' },
 ];
 
 /** 출시 전 일정만 본 단계: PRELAUNCH_STAGE와 날짜가 지난 PRELAUNCH_OPENS 중 큰 것 */

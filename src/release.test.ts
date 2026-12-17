@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   RELEASES, LAUNCH_AT, PRELAUNCH_STAGE, PRELAUNCH_OPENS, prelaunchStage, stageOpensAt, scheduledStage, setReleaseOverride, isClassReleased, isModeReleased,
-  releasedMaxAscension, scheduledClasses, classReleaseLabel, ALL_CONTENT_KEY,
+  releasedMaxAscension, scheduledClasses, classReleaseLabel, ascensionReleaseLabel, ALL_CONTENT_KEY,
 } from './release';
 import { isClassUnlocked } from './class-unlocks';
 import { isModeUnlocked, modeLockText } from './mode-unlocks';
@@ -49,6 +49,18 @@ describe('출시 일정', () => {
       expect(scheduledStage(at)).toBe(2);
       setReleaseOverride(1);
       expect(classReleaseLabel('engineer', at - 86_400_000)).toBe('12월 18일 추가');
+    }
+    // 4주차(마법사·A8~A10)는 12-25 0시 — 3주차가 열린 뒤 캐릭터 선택·등반에 날짜가 붙는다 (2026-12-18)
+    expect(PRELAUNCH_OPENS).toContainEqual({ stage: 3, at: '2026-12-25T00:00:00+09:00' });
+    expect(RELEASES[3].classes).toContain('magician');
+    if (LAUNCH_AT === null) {
+      const at = Date.parse('2026-12-25T00:00:00+09:00');
+      expect(scheduledStage(at - 1)).toBe(2);
+      expect(scheduledStage(at)).toBe(3);
+      setReleaseOverride(2);
+      expect(classReleaseLabel('magician', at - 86_400_000)).toBe('12월 25일 추가');
+      expect(ascensionReleaseLabel(8, at - 86_400_000)).toBe('12월 25일 추가');
+      expect(classReleaseLabel('thief', at - 86_400_000)).toBe('곧 추가'); // 5주차는 아직 날짜 없음
     }
   });
 
