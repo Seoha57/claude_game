@@ -74,7 +74,18 @@ export function generateMap(rng: () => number, chapter = 1): MapNode[] {
     }
   }
 
+  markSpecialNodes(nodes, rng, chapter);
   return nodes;
+}
+
+/** 챕터 1~3에 강한 엘리트 하나·잠긴 상자 하나 (2026-12-18). 지도를 다 만든 뒤에 rng를 더 쓰므로 칸 배치는 전과 같다.
+ *  강한 엘리트는 4층부터(처음 엘리트는 그대로 열쇠를 주는 보통 엘리트일 수 있게), 잠긴 상자는 2층부터. */
+export function markSpecialNodes(nodes: MapNode[], rng: () => number, chapter: number): void {
+  if (chapter > 3) return;
+  const elites = nodes.filter((n) => n.kind === 'elite' && n.y >= 4);
+  if (elites.length) pick(rng, elites).mod = 'strong';
+  const chests = nodes.filter((n) => n.kind === 'reward' && n.y >= 2);
+  if (chests.length) pick(rng, chests).mod = 'vault';
 }
 
 function pickKind(floor: number, rng: () => number, chapter: number, floors = FLOORS): NodeKind {

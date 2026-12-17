@@ -23,6 +23,7 @@ import {
   isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed, towerEncounterIds, afterWaveCleared, hasWaveReward, chooseTowerPath,
   applyEndlessScaling, hasEndlessReward, endlessRewardChoices, applyEndlessReward,
   calcEndlessScore,
+  applyNodeMods, openVault, vaultCost,
 } from '../run/rules';
 import type { EndlessRewardId } from '../run/rules';
 import type { EventChoice, EventEffect } from '../content/events';
@@ -49,13 +50,18 @@ export interface RunOutcome {
 // ── 선택 정책 ──
 // 사람만큼 잘 두지는 않지만 모든 캐릭터에 같은 기준을 쓰므로 비교에는 쓸 만하다.
 
+/** 특수 칸 봇 (2026-12-18): 강한 엘리트는 HP가 strongMinHp 넘으면 노리고, 잠긴 상자는 연 뒤 HP가 vaultMinHp 이상이면 연다.
+ *  on=false면 특수 칸이 없는 것처럼(강한 엘리트도 보통으로 싸우고 상자는 안 연다) — 전후 비교용. */
+export const SIM_MAP_NODES = { on: true, strong: true, vault: true, strongMinHp: 0.85, vaultMinHp: 0.5 };
+
 /** 다음에 밟을 노드. HP가 아쉬우면 모닥불, 넉넉하면 엘리트(유물)를 노린다. */
 function chooseNode(run: RunState, options: MapNode[]): MapNode {
   const hpPct = run.player.hp / run.player.maxHp;
   const weight = (n: MapNode): number => {
     switch (n.kind) {
       case 'rest':   return hpPct < 0.6 ? 100 : 20;
-      case 'elite':  return hpPct > 0.75 ? 70 : 5;
+      // 강한 엘리트(유물 둘)는 HP가 넉넉할 때만 (SIM_MAP_NODES — 끄면 보통 엘리트처럼 본다)
+      case 'elite':  return n.mod === 'strong' && SIM_MAP_NODES.on && SIM_MAP_NODES.strong ? (hpPct > SIM_MAP_NODES.strongMinHp ? 75 : 2) : hpPct > 0.75 ? 70 : 5;
       case 'shop':   return run.player.gold >= 150 ? 60 : 25;
       case 'reward': return 55;
       case 'combat': return 40;
@@ -112,14 +118,15 @@ function doRest(run: RunState): void {
   else run.player.hp = Math.min(run.player.maxHp, run.player.hp + heal);
 }
 
-function takeReward(run: RunState, isElite: boolean): void {
-  const reward = rollReward(run, isElite);
+function takeReward(run: RunState, isElite: boolean, strong = false): void {
+  const reward = rollReward(run, isElite, strong);
   run.player.gold += reward.gold;
   const cardId = chooseCard(run, reward.cardChoices);
   if (cardId) run.player.deck.push(makeCard(cardId));
   if (reward.relicId && !run.player.relics.includes(reward.relicId)) {
     run.player.relics.push(reward.relicId);
   }
+  if (reward.relicId2 && !run.player.relics.includes(reward.relicId2)) run.player.relics.push(reward.relicId2);
 }
 
 function doShop(run: RunState): void {
@@ -266,14 +273,16 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
         run.combatEnemyDefIds = enemyIds.slice();
         killedBy = enemyIds;
         RUN_SIM_HOOKS.onFight?.(enemyIds, node.kind);
-        const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node));
+        const fightNode = node;
+        const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), SIM_MAP_NODES.on && SIM_MAP_NODES.strong ? (cs) => applyNodeMods(fightNode, cs) : undefined);
         if (result !== 'won') return outcome(result === 'lost' ? 'lost' : 'timeout');
         applyVictoryRewards(run, node);
-        takeReward(run, node.kind === 'elite');
+        takeReward(run, node.kind === 'elite', SIM_MAP_NODES.on && SIM_MAP_NODES.strong && node.mod === 'strong');
       } else if (node.kind === 'rest') {
         doRest(run);
       } else if (node.kind === 'reward') {
         takeReward(run, false);
+        if (SIM_MAP_NODES.on && SIM_MAP_NODES.vault && node.mod === 'vault' && run.player.hp - vaultCost(run) >= run.player.maxHp * SIM_MAP_NODES.vaultMinHp) openVault(run);
       } else if (node.kind === 'shop') {
         doShop(run);
       } else if (node.kind === 'event') {

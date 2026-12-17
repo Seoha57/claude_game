@@ -18,6 +18,7 @@ import { installTapHaptics } from './haptics';
 import { applyToDOM } from './game-settings';
 import { setPendingRunParams } from './ui/title-ui';
 import { setScreen, hasSave, getScreen, getRunOrNull } from './state';
+import { playBgm } from './audio';
 import { refreshAccount, accountSeen } from './account';
 import { openAccount } from './ui/account-ui';
 import { initBackNav } from './ui/back-nav';
@@ -43,6 +44,8 @@ if (isDevChannel()) {
 setRenderer(() => { render(); maybeReloadForUpdate(); });
 reconcileAchievements();
 render();
+// 첫 화면(제목)은 setScreen을 거치지 않아 배경음악이 안 걸렸다 — 첫 탭에 나오게 여기서 건다 (2026-12-18 기본 켜짐)
+if (getScreen() === 'title') playBgm('title');
 // 첫 화면을 그린 뒤에 무거운 그림과 동기화(파이어베이스)를 받는다. 예전엔 앱 코드·파이어베이스(와 그때의 광고 스크립트)를
 // 한꺼번에 받아 느린 4G 휴대폰에서 제목 화면이 4초 걸렸다 (2026-12-01).
 loadHeavyArt().then(() => render());

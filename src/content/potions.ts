@@ -32,6 +32,18 @@ export const POTION_DEFS: Record<string, PotionDef> = {
   thorns_potion:   { id: 'thorns_potion',   get name() { return t('가시 물약'); },  get description() { return t('가시 +6, 방어도 +8'); },     target: 'self' },
   cleanse_potion:  { id: 'cleanse_potion',  get name() { return t('정화 물약'); },  get description() { return t('약화·취약·쇠약·중독·화상 제거, HP 10 회복'); }, target: 'self' },
   explosive_potion:{ id: 'explosive_potion',get name() { return t('폭발 물약'); },  get description() { return t('모든 적에게 18 데미지'); },   target: 'self' },
+  // 2026-12-18 추가 열 종 — 카드 476·유물 90에 비해 물약만 16종이라 런마다 같은 물약을 봤다. 기존 물약과 겹치지 않는
+  // 효과로(금속화·흡혈·최대 HP·손패 다루기·적 방어도 깨기·전체 중독/화상). 숫자는 tools/level-sim.ts 머리 주석 "물약 26종".
+  iron_potion:     { id: 'iron_potion',     get name() { return t('철갑 물약'); },  get description() { return t('금속화 +5'); },              target: 'self' },
+  vampire_potion:  { id: 'vampire_potion',  get name() { return t('흡혈 물약'); },  get description() { return t('적에게 16 데미지, 준 피해만큼 회복'); }, target: 'enemy' },
+  fury_potion:     { id: 'fury_potion',     get name() { return t('광폭 물약'); },  get description() { return t('HP 6 잃고 이번 전투 힘 +3, 에너지 +1'); }, target: 'self' },
+  giant_potion:    { id: 'giant_potion',    get name() { return t('거인의 물약'); }, get description() { return t('최대 HP +3 (영구), HP 3 회복'); }, target: 'self' },
+  toxic_mist:      { id: 'toxic_mist',      get name() { return t('맹독 안개'); },  get description() { return t('모든 적에게 중독 +8'); },     target: 'self' },
+  ember_mist:      { id: 'ember_mist',      get name() { return t('불씨 안개'); },  get description() { return t('모든 적에게 화상 +6'); },     target: 'self' },
+  stoneskin_potion:{ id: 'stoneskin_potion',get name() { return t('돌가죽 물약'); }, get description() { return t('방어도 +8, 이번 전투 민첩 +2'); }, target: 'self' },
+  shatter_potion:  { id: 'shatter_potion',  get name() { return t('파쇄 물약'); },  get description() { return t('적의 방어도를 모두 없애고 취약 +3, 약화 +1'); }, target: 'enemy' },
+  clarity_potion:  { id: 'clarity_potion',  get name() { return t('집중 물약'); },  get description() { return t('손패를 모두 버리고 그 수 +1장 드로우, 에너지 +1'); }, target: 'self' },
+  echo_potion:     { id: 'echo_potion',     get name() { return t('메아리 물약'); }, get description() { return t('손패에서 비용이 가장 높은 카드 1장을 복사해 손패에 (이번 전투만), 에너지 +1'); }, target: 'self' },
 };
 
 export const POTION_LIST = Object.values(POTION_DEFS);

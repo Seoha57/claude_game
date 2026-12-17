@@ -244,6 +244,8 @@ export interface MapNode {
   y: number;
   next: string[];
   visited: boolean;
+  /** 특수 칸 (2026-12-18): 강한 엘리트(더 세고 유물 하나 더) · 잠긴 상자(보물 칸, HP를 내고 열면 유물) */
+  mod?: 'strong' | 'vault';
 }
 
 export type Screen = 'title' | 'character_select' | 'map' | 'combat' | 'reward' | 'rest' | 'shop' | 'chapter_clear' | 'win' | 'lose' | 'event' | 'true_ending_choice' | 'true_win' | 'stats' | 'help' | 'codex' | 'achievements' | 'neow_blessing' | 'sync' | 'daily' | 'history' | 'endless_wave_clear' | 'endless_result' | 'leaderboard' | 'settings' | 'challenge' | 'tower' | 'account';

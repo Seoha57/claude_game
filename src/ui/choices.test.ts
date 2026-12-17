@@ -97,6 +97,7 @@ describe('엘리트 보상', () => {
     const run = getRun();
     const n = run.map.find((m) => m.kind === 'elite') ?? run.map[1];
     n.kind = 'elite';
+    n.mod = undefined; // 보통 엘리트 (강한 엘리트는 유물이 둘 — map/special-nodes.test.ts)
     run.currentNodeId = n.id;
     run.floor = n.y;
     setScreen('reward');

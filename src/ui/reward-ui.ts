@@ -10,7 +10,7 @@ import { kwDesc } from './keywords';
 
 import { relicDef } from '../content/relics';
 import { synergyHintEl, announceNewSynergies } from './synergy-hint';
-import { rollReward, rerollRewardCards } from '../run/rules';
+import { rollReward, rerollRewardCards, vaultCost, openVault, MAP_NODE_TUNING } from '../run/rules';
 import { nodeById } from '../map/map';
 import { playSfx } from '../audio';
 import { recordCards, recordRelic } from '../codex';
@@ -21,6 +21,10 @@ interface RewardChoiceUI {
   cardChoices: string[];
   gold: number;
   relicId: string | null;
+  /** 강한 엘리트의 두 번째 유물 */
+  relicId2?: string | null;
+  /** 잠긴 상자에서 꺼낸 유물 (열었으면) */
+  vaultRelic?: string | null;
   picked: boolean;
   rerollCount: number;
   /** 카드를 이미 한 번 뒤집어 보였나 */
@@ -67,12 +71,13 @@ function ensureReward(): RewardChoiceUI {
   if (cachedReward && lastRewardKey === key) return cachedReward;
   lastRewardKey = key;
   const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
-  const { cardChoices: choices, gold, relicId } = rollReward(run, cur?.kind === 'elite');
+  const { cardChoices: choices, gold, relicId, relicId2 } = rollReward(run, cur?.kind === 'elite', cur?.mod === 'strong');
 
-  cachedReward = { cardChoices: choices, gold, relicId, picked: false, rerollCount: 0 };
+  cachedReward = { cardChoices: choices, gold, relicId, relicId2, picked: false, rerollCount: 0 };
   // Codex: shown card choices + relic option
   recordCards(choices);
   if (relicId) recordRelic(relicId);
+  if (relicId2) recordRelic(relicId2);
   return cachedReward;
 }
 
@@ -123,21 +128,27 @@ export function renderReward(): HTMLElement {
     (reward as any)._goldGiven = true;
   }
 
-  const relicEl = reward.relicId
-    ? (() => {
-        const def = relicDef(reward.relicId!);
-        const hint = (reward as any)._relicTaken ? null : synergyHintEl(def.id, run.player.relics);
-        const btn = el(
-          'button',
-          {
-            onClick: () => { takeRelic(); holdTaps(); rerender(); },
-            disabled: (reward as any)._relicTaken ? true : undefined,
-          },
-          `${t('유물 획득')}: ${def.name}`, rarityTag(def.rarity), ` — ${def.description}`,
-        );
-        return hint ? el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' } }, btn, hint) : btn;
-      })()
+  const relicBtn = (id: string) => {
+    const def = relicDef(id);
+    const hint = (reward as any)._relicTaken ? null : synergyHintEl(def.id, run.player.relics);
+    const btn = el(
+      'button',
+      {
+        onClick: () => { takeRelic(); holdTaps(); rerender(); },
+        disabled: (reward as any)._relicTaken ? true : undefined,
+      },
+      `${t('유물 획득')}: ${def.name}`, rarityTag(def.rarity), ` — ${def.description}`,
+    );
+    return hint ? el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' } }, btn, hint) : btn;
+  };
+  const relicIds = [reward.relicId, reward.relicId2].filter((id): id is string => !!id);
+  const relicEl = relicIds.length
+    ? el('div', { class: 'reward-relics' },
+        ...(reward.relicId2 ? [el('div', { class: 'reward-strong-note' }, `🔥 ${t('강한 엘리트 — 유물 둘')}`)] : []),
+        ...relicIds.map(relicBtn))
     : null;
+  const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
+  const vaultEl = cur?.kind === 'reward' && cur.mod === 'vault' ? vaultBox(reward) : null;
 
   requestAnimationFrame(() => {
     showMiniTutorial('dod_tut_reward', [
@@ -156,6 +167,7 @@ export function renderReward(): HTMLElement {
     el('h2', {}, t('보상')),
     el('div', { style: { color: 'var(--accent)' } }, `${t('골드')} +${reward.gold} (${t('자동 획득')})`),
     relicEl ?? el('div'),
+    ...(vaultEl ? [vaultEl] : []),
     el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('카드 1장을 골라 받거나 건너뛰기')),
     cardsRow,
     (() => {
@@ -212,6 +224,40 @@ export function renderReward(): HTMLElement {
   );
 }
 
+/** 잠긴 상자 (2026-12-18): HP를 내고 열면 유물. 안 열고 나가도 된다. 무엇이 들었는지는 열어 봐야 안다. */
+function vaultBox(reward: RewardChoiceUI): HTMLElement {
+  const run = getRun();
+  const cost = vaultCost(run);
+  if (reward.vaultRelic) {
+    const def = relicDef(reward.vaultRelic);
+    return el('div', { class: 'reward-vault opened' },
+      el('div', { class: 'reward-vault-title' }, `🔓 ${t('상자를 열었다')}`),
+      el('div', {}, `${def.name} `, rarityTag(def.rarity), ` — ${def.description}`));
+  }
+  const canOpen = run.player.hp > cost;
+  return el('div', { class: 'reward-vault' },
+    el('div', { class: 'reward-vault-title' }, `🔒 ${t('잠긴 상자')}`),
+    el('div', { class: 'reward-vault-desc' }, t('최대 HP의 {p}%를 내면 잠긴 상자를 열어 유물을 얻습니다.').replace('{p}', String(Math.round(MAP_NODE_TUNING.vaultHpCost * 100)))),
+    el('button', {
+      class: 'reward-vault-open',
+      disabled: canOpen ? undefined : true,
+      onClick: () => {
+        if (reward.vaultRelic) return;
+        const before = run.player.relics.slice();
+        const id = openVault(run);
+        if (!id) return;
+        reward.vaultRelic = id;
+        recordRelic(id);
+        playSfx('relic');
+        flashRelicAcquire();
+        announceNewSynergies(before, run.player.relics);
+        holdTaps();
+        rerender();
+      },
+    }, canOpen ? `${t('HP {n} 내고 열기').replace('{n}', String(cost))}` : t('HP가 모자랍니다')),
+  );
+}
+
 function flashRelicAcquire(): void {
   const flash = document.createElement('div');
   flash.className = 'relic-flash';
@@ -224,9 +270,10 @@ function takeRelic(): void {
   const r = cachedReward as (RewardChoiceUI & { _relicTaken?: boolean }) | null;
   if (!r || !r.relicId || r._relicTaken) return;
   const run = getRun();
-  if (!run.player.relics.includes(r.relicId)) {
+  const ids = [r.relicId, r.relicId2].filter((id): id is string => !!id && !run.player.relics.includes(id));
+  if (ids.length) {
     const before = run.player.relics.slice();
-    run.player.relics.push(r.relicId);
+    run.player.relics.push(...ids);
     playSfx('relic');
     flashRelicAcquire();
     announceNewSynergies(before, run.player.relics);

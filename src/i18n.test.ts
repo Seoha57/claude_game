@@ -147,6 +147,10 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['map-ui', 'renderMap', () => {}],
     ['neow-ui', 'renderNeowBlessing', () => {}],
     ['reward-ui', 'renderReward', () => standOn('reward')],
+    // 지도 특수 칸 (2026-12-18): 잠긴 상자 보물 칸, 강한 엘리트를 깬 보상(유물 둘), 특수 칸이 있는 지도
+    ['reward-ui', 'renderReward', () => { standOn('reward'); const r = state.getRun(); r.map.find((m) => m.id === r.currentNodeId)!.mod = 'vault'; }],
+    ['reward-ui', 'renderReward', () => { standOn('reward'); const r = state.getRun(); const n = r.map.find((m) => m.id === r.currentNodeId)!; n.kind = 'elite'; n.mod = 'strong'; }],
+    ['map-ui', 'renderMap', () => { const r = state.getRun(); r.map[1].kind = 'elite'; r.map[1].mod = 'strong'; r.map[2].kind = 'reward'; r.map[2].mod = 'vault'; }],
     ['shop-ui', 'renderShop', () => standOn('shop')],
     ['rest-ui', 'renderRest', () => standOn('rest')],
     ['end-ui', 'renderChapterClear', () => {}],

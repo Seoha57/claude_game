@@ -275,7 +275,8 @@ function maybeRecordDaily(run: RunState, outcome: DailyOutcome): void {
 
 function updateBgmForScreen(s: Screen): void {
   const track = bgmTrackForScreen(s);
-  if (track) playBgm(track);
+  // 무한 던전·탑은 챕터가 3에 멈춰 있어도 챕터 곡을 쓰지 않는다 — 웨이브 화면은 그대로
+  if (track) playBgm(track, runState && !runState.endless ? runState.chapter : undefined);
   else stopBgm();
 }
 

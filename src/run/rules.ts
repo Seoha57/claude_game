@@ -119,14 +119,62 @@ export interface RolledReward {
   cardChoices: string[];
   gold: number;
   relicId: string | null;
+  /** 강한 엘리트의 두 번째 유물 */
+  relicId2?: string | null;
 }
 
 /** 보상 노드/전투 승리 보상. 같은 런·같은 층이면 항상 같은 값이 나온다. */
-export function rollReward(run: RunState, isElite: boolean): RolledReward {
+export function rollReward(run: RunState, isElite: boolean, strong = false): RolledReward {
   const rng = makeRng(run.seed * 7 + (run.floor + 1) * 91 + chapterSalt(run));
   const cardChoices = rollRewardCards(rng, isElite, cardPools(run));
   const gold = isElite ? 25 + Math.floor(rng() * 10) : 10 + Math.floor(rng() * 10);
-  return { cardChoices, gold, relicId: isElite ? rollEliteRelic(run, rng) : null };
+  const relicId = isElite ? rollEliteRelic(run, rng) : null;
+  // 강한 엘리트는 유물을 하나 더 (첫 유물과 다른 것)
+  const relicId2 = isElite && strong && relicId ? rollEliteRelic(run, rng, [relicId]) : null;
+  return { cardChoices, gold: strong ? gold + MAP_NODE_TUNING.strongGold : gold, relicId, relicId2 };
+}
+
+// ── 특수 칸 (2026-12-18) ── 숫자는 tools/level-sim.ts 머리 주석 "지도 특수 칸"
+export const MAP_NODE_TUNING = {
+  /** 강한 엘리트: 적 HP 배수 · 힘 · 더 주는 골드. 처음 값(×1.3·힘 +2·골드 +25)은 유물 하나 더가 너무 커서 A5 +3.7%p */
+  strongHpMult: 1.6, strongStr: 5, strongGold: 0,
+  /** 잠긴 상자: 여는 데 드는 HP (최대 HP 비율). 15%는 A5 +3.5%p, 30%는 +1.3, 35%는 +0.6 */
+  vaultHpCost: 0.35,
+};
+
+export function nodeAt(run: RunState): MapNode | null {
+  return run.currentNodeId ? run.map.find((n) => n.id === run.currentNodeId) ?? null : null;
+}
+
+/** 강한 엘리트면 전투를 시작한 직후 적을 키운다 — 화면(map-ui)과 시뮬이 같이 쓴다 */
+export function applyNodeMods(node: MapNode | null, state: CombatState): void {
+  if (node?.mod !== 'strong' || node.kind !== 'elite') return;
+  for (const e of state.enemies) {
+    e.maxHp = Math.round(e.maxHp * MAP_NODE_TUNING.strongHpMult);
+    e.hp = e.maxHp;
+    applyStatus(e, 'strength', MAP_NODE_TUNING.strongStr);
+  }
+}
+
+/** 잠긴 상자를 여는 값 (HP) */
+export function vaultCost(run: RunState): number {
+  return Math.ceil(run.player.maxHp * MAP_NODE_TUNING.vaultHpCost);
+}
+
+/** 잠긴 상자 속 유물 — 같은 런·같은 칸이면 같다 */
+export function vaultRelic(run: RunState): string | null {
+  return rollEliteRelic(run, makeRng(run.seed * 53 + (run.floor + 1) * 211 + chapterSalt(run)));
+}
+
+/** 잠긴 상자를 연다: HP를 내고 유물을 받는다. HP가 모자라면(값 이하) 못 연다. 받은 유물 id */
+export function openVault(run: RunState): string | null {
+  const cost = vaultCost(run);
+  if (run.player.hp <= cost) return null;
+  const id = vaultRelic(run);
+  if (!id) return null;
+  run.player.hp -= cost;
+  if (!run.player.relics.includes(id)) run.player.relics.push(id);
+  return id;
 }
 
 /** 리롤한 보상 카드 (가격은 UI의 REROLL_COSTS가 본다). */
@@ -135,15 +183,15 @@ export function rerollRewardCards(run: RunState, isElite: boolean, rerollCount: 
   return rollRewardCards(rng, isElite, cardPools(run));
 }
 
-function rollEliteRelic(run: RunState, rng: () => number): string | null {
+function rollEliteRelic(run: RunState, rng: () => number, exclude: string[] = []): string | null {
   const classRelics = ELITE_RELICS.filter((r) => !r.forClass || r.forClass === run.characterClass);
-  const unowned = classRelics.filter((r) => !run.player.relics.includes(r.id));
+  const unowned = classRelics.filter((r) => !run.player.relics.includes(r.id) && !exclude.includes(r.id));
   if (unowned.length > 0) return pick(rng, unowned).id;
 
   const ignoreLocks = !!run.dailyConfig;
   const unlocked = ignoreLocks ? pickableRelics() : pickableRelics().filter((r) => isRelicUnlocked(r));
   const pool = unlocked.length > 0 ? unlocked : pickableRelics();
-  const fallback = pool.filter((r) => !run.player.relics.includes(r.id));
+  const fallback = pool.filter((r) => !run.player.relics.includes(r.id) && !exclude.includes(r.id));
   return fallback.length > 0 ? pick(rng, fallback).id : null;
 }
 
@@ -549,6 +597,59 @@ export function usePotion(
         maybeTriggerPhase(state, e);
       }
       break;
+    // ── 2026-12-18 추가 ──
+    case 'iron_potion':
+      applyStatus(state.player, 'metallicize', 5);
+      break;
+    case 'vampire_potion': {
+      const absorbed = Math.min(target!.block, 16);
+      target!.block -= absorbed;
+      const dealt = Math.min(target!.hp, 16 - absorbed);
+      target!.hp -= dealt;
+      run.player.hp = Math.min(run.player.maxHp, run.player.hp + dealt);
+      maybeTriggerPhase(state, target!);
+      break;
+    }
+    case 'fury_potion':
+      run.player.hp = Math.max(1, run.player.hp - 6);
+      applyStatus(state.player, 'strength', 3);
+      state.player.energy += 1;
+      break;
+    case 'giant_potion':
+      run.player.maxHp += 3;
+      run.player.hp = Math.min(run.player.maxHp, run.player.hp + 3);
+      break;
+    case 'toxic_mist':
+      for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'poison', 8);
+      break;
+    case 'ember_mist':
+      for (const e of state.enemies) if (e.hp > 0) applyStatus(e, 'burn', 6);
+      break;
+    case 'stoneskin_potion':
+      state.player.block += 8;
+      applyStatus(state.player, 'dexterity', 2);
+      break;
+    case 'shatter_potion':
+      target!.block = 0;
+      applyStatus(target!, 'vulnerable', 3);
+      applyStatus(target!, 'weak', 1);
+      break;
+    case 'clarity_potion': {
+      const n = state.player.hand.length;
+      state.player.discard.push(...state.player.hand);
+      state.player.hand = [];
+      drawCards(state, n + 1);
+      state.player.energy += 1;
+      break;
+    }
+    case 'echo_potion': {
+      const hand = state.player.hand;
+      if (hand.length === 0 || hand.length >= 10) break;
+      const best = hand.reduce((a, b) => (getEffectiveDef(b).cost > getEffectiveDef(a).cost ? b : a));
+      hand.push({ ...makeCard(best.defId), upgraded: best.upgraded, bonusDamage: best.bonusDamage });
+      state.player.energy += 1;
+      break;
+    }
   }
   // 물약 벨트 — 어떤 물약이든 마시면 방어도 +5, 카드 1장
   if (run.player.relics.includes('potion_belt')) {

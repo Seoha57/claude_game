@@ -136,9 +136,10 @@ function pickTarget(state: CombatState): Enemy | null {
  * 적 HP가 많이 남은 경우)에는 공격 포션도 쓴다.
  */
 const DEFENSIVE_POTIONS = new Set(['health_potion', 'block_potion', 'weak_potion', 'vulnerable_potion', 'freeze_potion',
-  'dex_potion', 'regen_potion', 'thorns_potion']);
+  'dex_potion', 'regen_potion', 'thorns_potion', 'iron_potion', 'stoneskin_potion', 'giant_potion', 'vampire_potion']);
 const OFFENSIVE_POTIONS = new Set(['fire_potion', 'poison_potion', 'burn_potion', 'strength_potion', 'energy_potion',
-  'explosive_potion', 'draw_potion']);
+  'explosive_potion', 'draw_potion', 'fury_potion', 'toxic_mist', 'ember_mist', 'shatter_potion', 'clarity_potion', 'echo_potion',
+  'vampire_potion']);
 
 function maybeDrinkPotion(state: CombatState): void {
   const run = getRunOrNull();

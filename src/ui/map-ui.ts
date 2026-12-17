@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { playSfx } from '../audio';
 import { getRun, setScreen, setCombat, getScreen } from '../state';
 import { openDeckOverlay } from './deck-overlay';
-import { encounterFor, combatSeedFor } from '../run/rules';
+import { encounterFor, combatSeedFor, applyNodeMods, MAP_NODE_TUNING } from '../run/rules';
 import { nodeById } from '../map/map';
 import { startCombat } from '../combat/combat';
 import { BOSS_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_BOSS_ENCOUNTERS, CH4_BOSS_ENCOUNTERS, enemyName } from '../content/enemies';
@@ -19,6 +19,20 @@ import { routeFor, togglePin } from '../map/route-pins';
 // 핀 (src/map/route-pins.ts) — 이 런·챕터의 지도에서만 산다
 let pins: string[] = [];
 let pinKey = '';
+
+// 특수 칸 표시 (2026-12-18) — 칸 오른쪽 위 작은 원. 강한 엘리트 = 불꽃, 잠긴 상자 = 자물쇠
+const NODE_BADGE_SVG: Record<'strong' | 'vault', string> = {
+  strong: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#3a1010" stroke="#ff7040" stroke-width="1.2"/><path d="M10 3.5 C13 7 14.5 9 14 12 C13.6 14.6 11.8 16 10 16 C8.2 16 6.4 14.6 6 12 C5.7 9.8 7 8.6 7.6 7.4 C8 9 8.8 9.6 9.4 9.8 C9.2 7.6 9.4 5.6 10 3.5Z" fill="#ff8a3a"/><path d="M10 9.5 C11.6 11.2 12 12.4 11.7 13.4 C11.4 14.4 10.8 14.9 10 14.9 C9.2 14.9 8.5 14.4 8.3 13.4 C8.1 12.4 8.8 11 10 9.5Z" fill="#ffe080"/></svg>',
+  vault: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#1c1a24" stroke="#c8b070" stroke-width="1.2"/><path d="M6.6 9 V7.2 a3.4 3.4 0 0 1 6.8 0 V9" fill="none" stroke="#d8d0c0" stroke-width="1.6"/><rect x="5.2" y="8.8" width="9.6" height="7" rx="1.4" fill="#e0b040"/><circle cx="10" cy="11.8" r="1.1" fill="#3a2a10"/><rect x="9.5" y="12.2" width="1" height="2.2" fill="#3a2a10"/></svg>',
+};
+
+// 지도 확대 비율 — 다시 그려도(전투 뒤 지도로) 그대로, 앱을 다시 켜도 그대로
+const MAP_ZOOM_KEY = 'dod_map_zoom';
+let savedMapZoom: number | null = (() => {
+  try { const v = Number(localStorage.getItem(MAP_ZOOM_KEY)); return v > 0 ? v : null; } catch { return null; }
+})();
+function saveMapZoom(z: number): void { try { localStorage.setItem(MAP_ZOOM_KEY, z.toFixed(3)); } catch { /* ignore */ } }
+let pinchActive = false;
 
 const COL_WIDTH = 120;
 const ROW_HEIGHT = 96;
@@ -203,7 +217,7 @@ export function renderMap(): HTMLElement {
     const nodeEl = el(
       'div',
       {
-        class: `map-node ${n.kind} ${isAccessible ? 'accessible' : ''} ${
+        class: `map-node ${n.kind} ${n.mod ? `mod-${n.mod}` : ''} ${isAccessible ? 'accessible' : ''} ${
           n.visited && !isCurrent ? 'visited' : ''
         } ${isCurrent ? 'current' : ''} ${shopBlocked ? 'disabled' : ''}`,
         style: { left: `${x}px`, top: `${y}px` },
@@ -214,6 +228,7 @@ export function renderMap(): HTMLElement {
         // 상점 폐쇄 도전에서도 닫힌 상점은 지나갈 수 있다. 출구가 상점뿐인 칸이 흔해서(약 65% 지도) 막으면 런이 멈춘다.
         onClick: () => {
           if (longPressed) { longPressed = false; return; } // 길게 눌러 표시한 손을 뗀 것 — 들어가지 않는다
+          if (pinchActive) return; // 두 손가락 확대를 끝낸 손 — 칸을 누른 게 아니다
           if (isAccessible && preview && sheetFor !== n.id) { playSfx('click'); openSheet(n, label); return; }
           if (isAccessible) { closeSheet(); playSfx('map_node'); enterNode(n); return; }
           closeSheet();
@@ -226,6 +241,7 @@ export function renderMap(): HTMLElement {
     const svg = MAP_NODE_SVG[n.kind];
     if (svg) nodeEl.innerHTML = svg;
     else nodeEl.textContent = '?';
+    if (n.mod) { const badge = el('span', { class: 'map-node-badge' }); badge.innerHTML = NODE_BADGE_SVG[n.mod]; nodeEl.appendChild(badge); }
     // 지금 칸 표시 (2026-12-03 실시간 피드백 — 초록 테두리만으로는 어느 칸이 지금인지 헷갈렸다).
     // 갈 수 있는 칸이 금색으로 더 밝게 빛나서 눈이 그쪽으로 갔다.
     if (isCurrent) nodeEl.appendChild(el('div', { class: 'map-you' }, t('현재 위치')));
@@ -234,6 +250,8 @@ export function renderMap(): HTMLElement {
     let lpTimer = 0;
     nodeEl.addEventListener('touchstart', (e) => {
       longPressed = false;
+      clearTimeout(lpTimer);
+      if (e.touches.length > 1) return; // 두 손가락이면 확대 — 길게 누르기가 아니다
       lpTimer = window.setTimeout(() => { e.preventDefault(); longPressed = true; toggleMark(); }, 400);
     }, { passive: false });
     nodeEl.addEventListener('touchend', () => clearTimeout(lpTimer));
@@ -243,7 +261,68 @@ export function renderMap(): HTMLElement {
   }
 
   refreshRoute();
-  const board = el('div', { class: 'map-board' }, canvas);
+  // 확대·축소 (2026-12-18 피드백: 휴대폰에서 오른쪽 줄이 화면 밖이라 옆으로 밀어야 보였다). CSS transform만 걸면
+  // 레이아웃 크기는 그대로라 스크롤 폭이 틀어지므로, 줄인 크기의 상자(sizer) 안에 지도를 줄여 넣는다.
+  // 가장 크게 = 원래 크기(휴대폰 ×0.85), 가장 작게 = 한 줄이 화면 폭에 다 들어가는 크기. 처음엔 가장 작게.
+  const sizer = el('div', { class: 'map-sizer' }, canvas);
+  const board = el('div', { class: 'map-board' }, sizer);
+  let zoom = 1;
+  let zoomMin = 1;
+  let zoomMax = 1;
+  const applyZoom = (z: number, focusX?: number, focusY?: number) => {
+    const prev = zoom;
+    zoom = Math.max(zoomMin, Math.min(zoomMax, z));
+    // 손가락 사이(focus, 보드 안 좌표)가 가리키던 지도 위 점을 그대로 두고 키운다
+    const fx = focusX ?? board.clientWidth / 2;
+    const fy = focusY ?? board.clientHeight / 2;
+    const mapX = (board.scrollLeft + fx - sizer.offsetLeft) / prev;
+    const mapY = (board.scrollTop + fy - sizer.offsetTop) / prev;
+    canvas.style.transform = `scale(${zoom})`;
+    sizer.style.width = `${width * zoom}px`;
+    sizer.style.height = `${height * zoom}px`;
+    board.scrollLeft = mapX * zoom + sizer.offsetLeft - fx;
+    board.scrollTop = mapY * zoom + sizer.offsetTop - fy;
+  };
+  const fitZoom = () => {
+    zoomMax = window.innerWidth <= 600 ? 0.85 : 1;
+    zoomMin = Math.min(zoomMax, Math.max(0.4, (board.clientWidth - 8) / width));
+    zoom = Math.max(zoomMin, Math.min(zoomMax, savedMapZoom ?? zoomMin));
+    canvas.style.transform = `scale(${zoom})`;
+    sizer.style.width = `${width * zoom}px`;
+    sizer.style.height = `${height * zoom}px`;
+  };
+  // 두 손가락으로 벌리고 오므리기. 지도에서는 브라우저 확대를 막고(touch-action) 직접 키운다.
+  let pinch: { d: number; z: number } | null = null;
+  const touchDist = (e: TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  const touchMid = (e: TouchEvent) => {
+    const b = board.getBoundingClientRect();
+    return [(e.touches[0].clientX + e.touches[1].clientX) / 2 - b.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - b.top];
+  };
+  board.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) { pinch = { d: touchDist(e), z: zoom }; pinchActive = true; }
+  }, { passive: true });
+  board.addEventListener('touchmove', (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const [mx, my] = touchMid(e);
+    applyZoom(pinch.z * (touchDist(e) / pinch.d), mx, my);
+  }, { passive: false });
+  board.addEventListener('touchend', (e) => {
+    if (pinch && e.touches.length < 2) {
+      pinch = null;
+      savedMapZoom = zoom; saveMapZoom(zoom);
+      // 손가락을 떼는 순간의 click이 칸에 들어가지 않게 잠깐 막는다
+      setTimeout(() => { pinchActive = false; }, 350);
+    }
+  });
+  // 노트북 터치패드 핀치·Ctrl+휠도 같은 확대
+  board.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey || zoomMin >= zoomMax) return; // 넓은 화면은 지도 확대가 없다 — 브라우저 확대를 막지 않는다
+    e.preventDefault();
+    const b = board.getBoundingClientRect();
+    applyZoom(zoom * Math.exp(-e.deltaY / 200), e.clientX - b.left, e.clientY - b.top);
+    savedMapZoom = zoom; saveMapZoom(zoom);
+  }, { passive: false });
   // 칸 밖(빈 지도)을 누르면 설명 창을 닫는다
   wrapper.appendChild(board);
   board.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest?.('.map-node')) closeSheet(); });
@@ -251,16 +330,17 @@ export function renderMap(): HTMLElement {
   // 지금 칸을 화면 세로 가운데로 (2026-12-03 피드백). 시작 칸(맨 아래)·보스 앞(맨 위)도 가운데에 오게
   // 지도 위아래에 화면 절반만큼 빈 자리를 둔다. 휴대폰은 지도를 줄여 그려서(transform) 실제 위치로 잰다.
   const curEl = cur ? nodeEls.get(cur.id) : null;
-  if (curEl) {
-    requestAnimationFrame(() => {
-      const half = Math.round(board.clientHeight / 2);
-      canvas.style.marginTop = `${half}px`;
-      canvas.style.marginBottom = `${half}px`;
-      const b = board.getBoundingClientRect();
-      const c = curEl.getBoundingClientRect();
-      board.scrollTop += (c.top + c.height / 2) - (b.top + board.clientHeight / 2);
-    });
-  }
+  requestAnimationFrame(() => {
+    fitZoom();
+    if (!curEl) return;
+    const half = Math.round(board.clientHeight / 2);
+    sizer.style.marginTop = `${half}px`;
+    sizer.style.marginBottom = `${half}px`;
+    const b = board.getBoundingClientRect();
+    const c = curEl.getBoundingClientRect();
+    board.scrollTop += (c.top + c.height / 2) - (b.top + board.clientHeight / 2);
+    board.scrollLeft += (c.left + c.width / 2) - (b.left + board.clientWidth / 2);
+  });
 
 
   if (!isMapGuideDismissed()) {
@@ -268,8 +348,10 @@ export function renderMap(): HTMLElement {
     const legendItems = [
       [MAP_NODE_SVG.combat, t('전투')],
       [MAP_NODE_SVG.elite, t('엘리트')],
+      [MAP_NODE_SVG.elite + `<span class="map-node-badge">${NODE_BADGE_SVG.strong}</span>`, t('강한 엘리트')],
       [MAP_NODE_SVG.rest, t('모닥불')],
       [MAP_NODE_SVG.reward, t('보물')],
+      [MAP_NODE_SVG.reward + `<span class="map-node-badge">${NODE_BADGE_SVG.vault}</span>`, t('잠긴 상자')],
       [MAP_NODE_SVG.shop, t('상점')],
       [MAP_NODE_SVG.event, t('이벤트')],
       [MAP_NODE_SVG.boss, t('보스')],
@@ -282,6 +364,7 @@ export function renderMap(): HTMLElement {
     }
     guide.appendChild(el('div', { style: { fontWeight: 'bold', color: 'var(--accent)', marginBottom: '6px' } }, t(isTouchOnly() ? '노드를 눌러 이동하세요' : '노드를 클릭해서 이동하세요')));
     guide.appendChild(el('div', { class: 'map-guide-pin' }, t('먼 칸을 누르면 핀이 꽂히고 그 칸까지 가는 길이 빛납니다.')));
+    if (isTouchOnly()) guide.appendChild(el('div', { class: 'map-guide-pin' }, t('두 손가락으로 벌리면 지도가 커집니다.')));
     guide.appendChild(legend);
     const dismiss = el('button', {
       class: 'map-guide-close',
@@ -330,9 +413,13 @@ function nodeLabel(n: MapNode, chapter?: number): string {
   switch (n.kind) {
     case 'start':   return t('시작 지점');
     case 'combat':  return `${t('전투')}\n${t('몬스터와 싸워 골드와 카드 보상을 획득합니다.')}`;
-    case 'elite':   return `${t('엘리트')}\n${t('강력한 적. 쓰러뜨리면 희귀 유물을 얻습니다.')}`;
+    case 'elite':   return n.mod === 'strong'
+      ? `${t('강한 엘리트')}\n${t('더 강한 엘리트 — HP ×{h}, 힘 +{s}. 쓰러뜨리면 유물을 두 개 얻습니다.').replace('{h}', String(MAP_NODE_TUNING.strongHpMult)).replace('{s}', String(MAP_NODE_TUNING.strongStr))}`
+      : `${t('엘리트')}\n${t('강력한 적. 쓰러뜨리면 희귀 유물을 얻습니다.')}`;
     case 'rest':    return `${t('모닥불')}\n${t('HP를 회복하거나 카드를 강화할 수 있습니다.')}`;
-    case 'reward':  return `${t('보물')}\n${t('골드와 카드 선택 보상을 받습니다.')}`;
+    case 'reward':  return n.mod === 'vault'
+      ? `${t('잠긴 상자')}\n${t('골드와 카드 선택 보상을 받습니다.')}\n${t('최대 HP의 {p}%를 내면 잠긴 상자를 열어 유물을 얻습니다.').replace('{p}', String(Math.round(MAP_NODE_TUNING.vaultHpCost * 100)))}`
+      : `${t('보물')}\n${t('골드와 카드 선택 보상을 받습니다.')}`;
     case 'shop':    return `${t('상점')}\n${t('카드·유물 구매 및 카드 제거 서비스.')}`;
     case 'boss': {
       const table =
@@ -375,6 +462,7 @@ function enterNode(n: MapNode): void {
       try {
         resetCombatUiState();
         const cs = startCombat(run.player, enemyIds, combatSeedFor(run, n));
+        applyNodeMods(n, cs); // 강한 엘리트
         setCombat(cs);
         setScreen('combat');
       } catch (e) {

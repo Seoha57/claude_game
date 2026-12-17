@@ -82,10 +82,52 @@
 //     A5 공학자 32.6 · 넷 평균 34.0 (총잡이 32.4 ~ 성직자 36.0)
 //     A7 공학자 23.2 · 넷 평균 24.1 (검사·총잡이 22.4 ~ 격투가 26.0)
 //   셋 다 넷의 범위 안, 평균보다 1%p쯤 아래(2000판 표준오차 ~1.1%p) — 손대지 않았다.
+// 2026-12-18 지도 특수 칸·물약 26종 — 본편을 풍성하게 하되 승률은 그대로 두려고. 환경변수로 따로 끄고 켠다:
+//   MAP_NODES=off(특수 칸 없던 때처럼) · MAP_STRONG=off · MAP_VAULT=off · NEW_POTIONS=off(16종) · ONLY_POTION=id(그 물약만)
+//   손잡이 STRONG_HP·STRONG_STR·STRONG_GOLD·VAULT_COST(src/run/rules.ts MAP_NODE_TUNING).
+//   지도 특수 칸 — A5, 직업당 600판, 시드 71000000, 둘 다 없음·물약 16종 32.2%에서 하나씩:
+//     강한 엘리트(유물 하나 더) HP×1.3·힘 +2·골드 +25 → 35.9 · ×1.5·힘 +4 → 33.9 · ×1.6·힘 +5 → 32.7 ← 채택
+//     잠긴 상자(HP를 내고 유물) 15% → 35.7 · 30% → 33.5 · 35% → 32.8 ← 채택
+//     봇은 강한 엘리트를 HP 85% 넘을 때만, 상자는 연 뒤 HP 50% 이상일 때만 (SIM_MAP_NODES).
+//   물약 — 그 물약만 나오게 한 A0(직업당 300판, 시드 72000000). 기존: 체력 58.1 · 재생 55.3 · 폭발 44.4
+//     거인 최대 HP +5 63.2 → +3 55.6 · 광폭 55.4 · 돌가죽 52.6 · 철갑 금속화 4 49.7(→5, 다시 안 잼)
+//     맹독 안개 중독 6 47.5(→8) · 흡혈 12 46.3(→16) · 불씨 안개 화상 4 45.0(→6) · 파쇄 취약 2 45.9 → 취약 3·약화 1 49.4
+//     메아리 41.9 → 에너지 +1 더해 45.4 · 집중 40.2 → 에너지 +1 더해 44.8
+//     열 종을 다 넣은 A5(600판): 32.2 → 30.6, 고친 뒤 30.7 — 새 물약이 옛 강한 물약(빙결·힘·체력)이 나올 자리를 나눠 갖는다.
+//     특수 칸의 +1.1과 합쳐 거의 그대로라 더 올리지 않았다. 봇은 손패 물약(집중·메아리)을 서툴게 쓴다.
+//   채택안 처음 보는 시드 73000000, 직업당 2000판 (전: 특수 칸 없음·물약 16종 → 후):
+//     A0 54.8 → 56.7 (직업 범위 46.4~59.2 → 52.4~60.3 — HP가 넉넉해 특수 칸을 더 쓴다, 방패기사 46.4 → 52.4)
+//     A5 32.8 → 32.7 (29.2~36.1 → 27.8~36.9)
+//   A5에서 떨어진 둘을 시드 74000000으로 다시: 검사 33.0 → 33.0(잡음), 혈술사 33.1 → 29.1(진짜).
+//     혈술사만 나눠 보니 강한 엘리트만 29.4 · 물약만 30.6 · 특수 칸 둘 31.2 — 스스로 HP를 깎는 직업이라 HP 85%에서 들어간
+//     강한 엘리트가 비싸다(봇 기준). 아직 안 나온 직업(8주차)이고 범위 안이라 두었다 — 출시 전에 다시 볼 것.
 
 import { pad, pct, CLASS_NAME } from './shim';
 
-const { reportRuns } = await import('../src/sim/run-sim');
+const { reportRuns, SIM_MAP_NODES } = await import('../src/sim/run-sim');
+// MAP_NODES=off: 지도 특수 칸(강한 엘리트·잠긴 상자)이 없던 때처럼 — 전후 비교용 (2026-12-18)
+if (process.env.MAP_NODES === 'off') SIM_MAP_NODES.on = false;
+if (process.env.MAP_STRONG === 'off') SIM_MAP_NODES.strong = false;
+if (process.env.MAP_VAULT === 'off') SIM_MAP_NODES.vault = false;
+{ // 특수 칸 손잡이 (src/run/rules.ts MAP_NODE_TUNING): STRONG_HP=1.5 STRONG_STR=3 STRONG_GOLD=0 VAULT_COST=0.25
+  const { MAP_NODE_TUNING } = await import('../src/run/rules');
+  if (process.env.STRONG_HP) MAP_NODE_TUNING.strongHpMult = Number(process.env.STRONG_HP);
+  if (process.env.STRONG_STR) MAP_NODE_TUNING.strongStr = Number(process.env.STRONG_STR);
+  if (process.env.STRONG_GOLD) MAP_NODE_TUNING.strongGold = Number(process.env.STRONG_GOLD);
+  if (process.env.VAULT_COST) MAP_NODE_TUNING.vaultHpCost = Number(process.env.VAULT_COST);
+  if (process.env.VAULT_MIN) SIM_MAP_NODES.vaultMinHp = Number(process.env.VAULT_MIN);
+}
+// ONLY_POTION=id: 그 물약만 나온다 — 물약 하나의 값을 잰다 (2026-11-30 방식)
+if (process.env.ONLY_POTION) {
+  const { POTION_LIST } = await import('../src/content/potions');
+  for (let i = POTION_LIST.length - 1; i >= 0; i--) if (POTION_LIST[i].id !== process.env.ONLY_POTION) POTION_LIST.splice(i, 1);
+}
+// NEW_POTIONS=off: 2026-12-18에 더한 물약 열 종을 뺀다 (물약 16종이던 때처럼)
+if (process.env.NEW_POTIONS === 'off') {
+  const { POTION_LIST } = await import('../src/content/potions');
+  const added = ['iron_potion', 'vampire_potion', 'fury_potion', 'giant_potion', 'toxic_mist', 'ember_mist', 'stoneskin_potion', 'shatter_potion', 'clarity_potion', 'echo_potion'];
+  for (let i = POTION_LIST.length - 1; i >= 0; i--) if (added.includes(POTION_LIST[i].id)) POTION_LIST.splice(i, 1);
+}
 const { ALL_CLASSES } = await import('../src/sim/simulator');
 
 const runs = Number(process.argv[2] ?? 2000);
