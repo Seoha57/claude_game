@@ -21,8 +21,12 @@ export const TOWER_BOSS_FLOORS: readonly number[] = [5, 10, 15];
  * 층당 2웨이브(15층 = 옛 30웨이브와 같은 끝 배수)로 시작했더니 층 규칙·고정 보스·휴식 없음이 겹쳐 평균 3.1단계로
  * 너무 어려웠다. 1.1로 낮추고 단계 배수(tower.ts TOWER_TUNING)를 같이 다시 맞췄다 — 표는 tools/tower-sim.ts.
  * 보스 회복 0.3 → 0.5는 사다리 결과가 한 자리도 안 바뀌어 0.3으로 둔다.
+ *  eliteHpMult / lastBossHpMult: 엘리트 층(3·8·13) / 15층 보스에만 더 곱한다
+ *  floorStr / eliteStr: 일반·엘리트 층 적 힘에 더한다 (엘리트는 둘 다)
+ *    넷 다 (2026-12-17) 진 판의 99%가 15층 보스인 걸 앞 층으로 나눠 보려고 넣었는데, 층 HP ×2나 힘 +8로도 1~9층은
+ *    아무도 못 떨어뜨렸다 — 기본값으로 둔다. 표는 tools/tower-sim.ts "해 봤다 (2026-12-17 저녁)".
  */
-export const TOWER_FLOOR_TUNING = { wavePerFloor: 1.1, bossHeal: 0.3, bossHpMult: 1, floorHpMult: 1 };
+export const TOWER_FLOOR_TUNING = { wavePerFloor: 1.1, bossHeal: 0.3, bossHpMult: 1, floorHpMult: 1, eliteHpMult: 1, lastBossHpMult: 1, floorStr: 0, eliteStr: 0 };
 export const TOWER_BOSS_HEAL = TOWER_FLOOR_TUNING.bossHeal;
 
 export type TowerFloorKind = 'normal' | 'elite' | 'boss';
@@ -40,7 +44,16 @@ export function hasTowerReward(floor: number): boolean {
 
 /** 층 종류별 적 HP 배수 (보스 층과 나머지) */
 export function towerFloorHpMult(floor: number): number {
-  return towerFloorKind(floor) === 'boss' ? TOWER_FLOOR_TUNING.bossHpMult : TOWER_FLOOR_TUNING.floorHpMult;
+  const kind = towerFloorKind(floor);
+  if (kind === 'boss') return TOWER_FLOOR_TUNING.bossHpMult * (floor === TOWER_FLOORS ? TOWER_FLOOR_TUNING.lastBossHpMult : 1);
+  return TOWER_FLOOR_TUNING.floorHpMult * (kind === 'elite' ? TOWER_FLOOR_TUNING.eliteHpMult : 1);
+}
+
+/** 층 종류별 적 힘 더하기 (보스 층은 0) — 일반 층 floorStr, 엘리트 층은 eliteStr을 더 */
+export function towerFloorStr(floor: number): number {
+  const kind = towerFloorKind(floor);
+  if (kind === 'boss') return 0;
+  return TOWER_FLOOR_TUNING.floorStr + (kind === 'elite' ? TOWER_FLOOR_TUNING.eliteStr : 0);
 }
 
 export function towerEquivWave(floor: number): number {

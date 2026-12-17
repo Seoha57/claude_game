@@ -637,6 +637,32 @@ describe('무한 던전 보스 웨이브', () => {
     expect(R.towerEnemyHpMult(lv, 15) / R.towerEnemyHpMult(lv, 14)).toBeCloseTo((R.endlessHpMult(Math.round(15 * 1.1)) / R.endlessHpMult(Math.round(14 * 1.1))) * R.TOWER_BOSS_HP.death_apostle);
     expect(R.towerEnemyHpMult(other, 15) / R.towerEnemyHpMult(other, 14)).toBeCloseTo(R.endlessHpMult(Math.round(15 * 1.1)) / R.endlessHpMult(Math.round(14 * 1.1)));
   });
+
+  it('탑 층 손잡이(엘리트·15층 HP, 층·엘리트 힘)는 기본값이면 아무것도 안 바꾸고, 켜면 그 층 전투에만 붙는다', async () => {
+    const R = await import('../run/rules');
+    const F = await import('../tower-floors');
+    const T = await import('../tower');
+    const saved = { ...F.TOWER_FLOOR_TUNING };
+    try {
+      for (const f of [1, 3, 5, 15]) expect(R.towerEnemyStr(10, f)).toBe(R.endlessStrBonus(F.towerEquivWave(f)) + T.towerStrBonus(10));
+      const before = [1, 3, 5, 15].map((f) => R.towerEnemyHpMult(10, f));
+      Object.assign(F.TOWER_FLOOR_TUNING, { eliteHpMult: 2, lastBossHpMult: 0.5, floorStr: 3, eliteStr: 4 });
+      const after = [1, 3, 5, 15].map((f) => R.towerEnemyHpMult(10, f));
+      expect(after.map((a, i) => a / before[i])).toEqual([1, 2, 1, 0.5]);
+      const base = (f: number) => R.endlessStrBonus(F.towerEquivWave(f)) + T.towerStrBonus(10);
+      expect([1, 3, 5, 15].map((f) => R.towerEnemyStr(10, f) - base(f))).toEqual([3, 7, 0, 0]);
+      // 전투에도 같은 힘이 붙는다 — 일반 층 1층
+      startNewRun(1, 0, 'swordmaster');
+      const run = getRun();
+      run.endless = { wave: 1, tower: { level: 10 } } as never;
+      const cs = startCombat(run.player, ['jaw_worm'], 1);
+      cs.enemies.forEach((e) => { e.statuses = {}; });
+      R.applyEndlessScaling(run, cs, 1);
+      expect(cs.enemies[0].statuses.strength ?? 0).toBe(Math.max(0, R.towerEnemyStr(10, 1)));
+    } finally {
+      Object.assign(F.TOWER_FLOOR_TUNING, saved);
+    }
+  });
 });
 
 describe('새 보스 셋 (2026-11-30)', () => {

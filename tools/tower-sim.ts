@@ -139,6 +139,21 @@
 //   직업 편차 0.52 → 0.58. 멈춘 단계(시드 59500000) 사도 세 단계 54% → 36%.
 //   남은 숙제: 1~14층이 여전히 아무도 못 떨어뜨린다. 탑 한 판이 사실상 15층 보스 한 판이다 — 숫자가 아니라 구조(층 사이
 //   회복·층 규칙 세기)를 손봐야 한다.
+//   해 봤다 (2026-12-17 저녁, 사다리 덱 20 × 시드 64000000, 손잡이 0.4,0.035,4,-2,1.1,0.3 — "진 층"은 진 도전 전부를 센다):
+//     후보                                   평균  ≥L10  =L20  편차   진 층: 1~9 · 10 · 11~14 · 15
+//     지금                                    9.8   40%   12%  1.27         0% ·  0% ·   1% · 99%
+//     ✗ 층 HP×1.5, 15층 보스×0.75             14.0   76%   29%  1.28         0% ·  1% ·  12% · 87%
+//     ✗ 층 HP×2, 15층 보스×0.7                13.7   73%   28%  2.15         1% ·  1% ·  31% · 67%  ← 편차가 터진다
+//     ✗ 층·엘리트 HP×1.4, 15층×0.8            12.2   61%   21%  1.67         1% ·  0% ·  19% · 80%
+//     ✗ 보스 층 HP×1.3, 15층×0.6              13.9   73%   30%  0.96         0% ·  2% ·   2% · 96%
+//     ✗ 엘리트 HP×2, 보스×1.4, 15층×0.55      12.9   66%   23%  1.56         1% ·  3% ·  20% · 76%
+//     ✗ 일반 층 적 힘 +3 / +5                 9.4   38%   10%  1.23/1.10    0% ·  0% · 2~3% · 97~98%
+//     ✗ 엘리트 층 적 힘 +6                     9.4   38%   10%  1.11         0% ·  0% ·   3% · 97%
+//     ✗ 층 힘 +8, 15층×0.75                   13.8   73%   28%  1.21         0% ·  1% ·  13% · 86%
+//   HP를 두 배로 늘리든 힘을 +8 주든 1~9층은 아무도 못 떨어뜨린다 — 저장한 덱(게임을 깬 덱)이 그 층을 한두 턴에 끝내서
+//   적이 때릴 틈이 없다. 15층에서 진 판을 앞으로 옮기려면 층마다 적이 커지는 정도가 아니라 탑의 모양을 바꿔야 한다
+//   (예: 층 사이 HP가 회복되지 않게 + 전투 하나를 길게, 또는 층마다 고르는 위험·보상). 손잡이 넷(엘리트·15층 HP, 층·엘리트
+//   힘 — tower-floors.ts TOWER_FLOOR_TUNING)은 기본값(1·0)으로 두고 다음 실험에 쓴다.
 import './shim';
 import { pad, CLASS_NAME } from './shim';
 
@@ -158,6 +173,11 @@ if (knob.length >= 6) TOWER_FLOOR_TUNING.bossHeal = knob[5];
 // BOSS_HP·FLOOR_HP: 보스 층 / 그 밖의 층 적 HP 배수
 if (process.env.BOSS_HP) TOWER_FLOOR_TUNING.bossHpMult = Number(process.env.BOSS_HP);
 if (process.env.FLOOR_HP) TOWER_FLOOR_TUNING.floorHpMult = Number(process.env.FLOOR_HP);
+// ELITE_HP·LAST_BOSS_HP: 엘리트 층(3·8·13)에 더 / 15층 보스에만 더 (2026-12-17)
+if (process.env.ELITE_HP) TOWER_FLOOR_TUNING.eliteHpMult = Number(process.env.ELITE_HP);
+if (process.env.FLOOR_STR) TOWER_FLOOR_TUNING.floorStr = Number(process.env.FLOOR_STR);
+if (process.env.ELITE_STR) TOWER_FLOOR_TUNING.eliteStr = Number(process.env.ELITE_STR);
+if (process.env.LAST_BOSS_HP) TOWER_FLOOR_TUNING.lastBossHpMult = Number(process.env.LAST_BOSS_HP);
 // TOWER_ENTRY=숫자 또는 직업=숫자,…: 탑 입장 HP (state.ts TOWER_ENTRY_HP)
 if (process.env.TOWER_ENTRY) {
   const { TOWER_ENTRY_HP } = await import('../src/state');
@@ -187,9 +207,12 @@ reportEndless('swordmaster', 0); // 시뮬 해금 상태를 맞춘다
 
 if (LADDER) {
   // 사다리: 덱이 1단계부터 오른다. 한 단계에 TRIES번까지, 처음 깨면 봇이 성장 보상을 고른다.
-  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계 · 층당 ${TOWER_FLOOR_TUNING.wavePerFloor}웨이브 · 보스 회복 ${TOWER_FLOOR_TUNING.bossHeal}${TOWER_FLOOR_TUNING.bossHpMult !== 1 || TOWER_FLOOR_TUNING.floorHpMult !== 1 ? ` · HP 보스×${TOWER_FLOOR_TUNING.bossHpMult} 층×${TOWER_FLOOR_TUNING.floorHpMult}` : ''}${process.env.RULES === 'off' ? ' · 규칙 끔' : ''}\n`);
+  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계 · 층당 ${TOWER_FLOOR_TUNING.wavePerFloor}웨이브 · 보스 회복 ${TOWER_FLOOR_TUNING.bossHeal}${TOWER_FLOOR_TUNING.bossHpMult !== 1 || TOWER_FLOOR_TUNING.floorHpMult !== 1 || TOWER_FLOOR_TUNING.eliteHpMult !== 1 || TOWER_FLOOR_TUNING.lastBossHpMult !== 1 ? ` · HP 보스×${TOWER_FLOOR_TUNING.bossHpMult} 층×${TOWER_FLOOR_TUNING.floorHpMult} 엘리트×${TOWER_FLOOR_TUNING.eliteHpMult} 15층×${TOWER_FLOOR_TUNING.lastBossHpMult}` : ''}${TOWER_FLOOR_TUNING.floorStr || TOWER_FLOOR_TUNING.eliteStr ? ` · 힘 층+${TOWER_FLOOR_TUNING.floorStr} 엘리트+${TOWER_FLOOR_TUNING.eliteStr}` : ''}${process.env.RULES === 'off' ? ' · 규칙 끔' : ''}\n`);
   console.log(`${pad('캐릭터', 12)}  평균 단계  L1첫판  ≥L5   ≥L10  ≥L15  =L20  판수/단계`);
   const all: number[] = []; let first1 = 0, n1 = 0;
+  // 진 판이 몇 층에서 졌나 (도전 하나하나) — 15층 보스 하나에 몰리는지 보려고 (2026-12-17)
+  const deathFloor = new Array(TOWER_FLOORS + 1).fill(0);
+  const classAvg: number[] = [];
   for (const cls of ALL_CLASSES) {
     const reached: number[] = []; let tries = 0, f1 = 0;
     for (let i = 0, made = 0; made < DECKS && i < DECKS * 6; i++) {
@@ -201,7 +224,9 @@ if (LADDER) {
         let ok = false;
         for (let k = 0; k < TRIES && !ok; k++) {
           tries++;
-          ok = simulateTower(deck, level, SEED * 31 + i * 977 + level * 13 + k) >= TOWER_FLOORS;
+          const cleared = simulateTower(deck, level, SEED * 31 + i * 977 + level * 13 + k);
+          ok = cleared >= TOWER_FLOORS;
+          if (!ok) deathFloor[cleared + 1]++;
           if (level === 1 && k === 0 && ok) f1++;
         }
         if (!ok) break;
@@ -213,10 +238,16 @@ if (LADDER) {
     all.push(...reached); first1 += f1; n1 += reached.length;
     const p = (x: number) => `${(100 * reached.filter((r) => r >= x).length / reached.length).toFixed(0)}%`.padStart(5);
     const avg = reached.reduce((a, b) => a + b, 0) / reached.length;
+    classAvg.push(avg);
     console.log(`${pad(CLASS_NAME[cls] ?? cls, 12)}  ${avg.toFixed(1).padStart(7)}  ${`${(100 * f1 / reached.length).toFixed(0)}%`.padStart(6)} ${p(5)} ${p(10)} ${p(15)} ${p(20)}   ${(tries / Math.max(1, reached.reduce((a, b) => a + b, 0) + reached.length)).toFixed(2)}`);
   }
   const p = (x: number) => `${(100 * all.filter((r) => r >= x).length / all.length).toFixed(0)}%`.padStart(5);
   console.log(`${pad('전체', 12)}  ${(all.reduce((a, b) => a + b, 0) / all.length).toFixed(1).padStart(7)}  ${`${(100 * first1 / n1).toFixed(0)}%`.padStart(6)} ${p(5)} ${p(10)} ${p(15)} ${p(20)}`);
+  const lost = deathFloor.reduce((a, b) => a + b, 0) || 1;
+  const share = (from: number, to: number) => `${(100 * deathFloor.slice(from, to + 1).reduce((a, b) => a + b, 0) / lost).toFixed(0)}%`;
+  const sd = (xs: number[]) => { const m = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length); };
+  console.log(`진 층 (도전 ${lost}번): 1~4층 ${share(1, 4)} · 5층 ${share(5, 5)} · 6~9층 ${share(6, 9)} · 10층 ${share(10, 10)} · 11~14층 ${share(11, 14)} · 15층 ${share(15, 15)}`);
+  console.log(`직업 편차 ${sd(classAvg).toFixed(2)}`);
   process.exit(0);
 }
 console.log(`\n시련의 탑 · 직업당 덱 ${DECKS}개 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계\n`);

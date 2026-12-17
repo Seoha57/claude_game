@@ -8,7 +8,7 @@ import { getSelectedTitle } from '../titles';
 import { startCombat } from '../combat/combat';
 import {
   applyEndlessRest, endlessCombatSeed,
-  applyEndlessScaling, endlessHpMult, endlessStrBonus, calcEndlessScore,
+  applyEndlessScaling, endlessHpMult, endlessStrBonus, towerEnemyStr, calcEndlessScore,
   endlessRewardChoices, applyEndlessReward, ENDLESS_TEMPER, ENDLESS_PLATING, temperableCards,
   waveEncounterIds, isRestWave, hasWaveReward, scalingWave, towerBossEncounter,
   towerEnemyHpMult, endlessWaveHpMult,
@@ -24,7 +24,7 @@ import { shareRun } from './share-run';
 import type { RunState } from '../types';
 import { t } from '../i18n';
 import { getEffectiveDef } from '../content/cards';
-import { towerStrBonus, loadSavedDecks, TOWER_LEVELS } from '../tower';
+import { loadSavedDecks, TOWER_LEVELS } from '../tower';
 import { startTowerRun } from '../state';
 import { renderGrowthPanel } from './tower-ui';
 import { cachedAccount, submitLeaderboard } from '../account';
@@ -55,7 +55,7 @@ function waveScalingText(wave: number): string {
   const run = getRunOrNull();
   const tower = run?.endless?.tower;
   const sw = scalingWave(run, wave);
-  const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
+  const strBonus = tower ? towerEnemyStr(tower.level, wave) : endlessStrBonus(sw);
   const parts: string[] = [`HP ×${(tower ? towerEnemyHpMult(tower.level, wave) : run ? endlessWaveHpMult(run, wave) : endlessHpMult(sw)).toFixed(1)}`];
   if (strBonus > 0) parts.push(`${t('힘')}+${strBonus}`);
   return parts.join(' · ');

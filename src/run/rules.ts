@@ -43,7 +43,7 @@ import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
 import { makeCard, canAddCard } from '../state';
 import { towerHpMult, towerStrBonus } from '../tower';
-import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave, towerFloorHpMult } from '../tower-floors';
+import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave, towerFloorHpMult, towerFloorStr } from '../tower-floors';
 import type { CardDef, CardInstance, CombatState, Effect, Enemy, MapNode, RelicDef, RunState } from '../types';
 
 // ── 카드 풀 ──
@@ -718,6 +718,11 @@ export function towerEnemyHpMult(level: number, floor: number): number {
  */
 export const TOWER_BOSS_HP: Record<string, number> = { death_apostle: 0.85 };
 
+/** 탑의 그 단계·그 층 적 힘 — 웨이브 힘 + 단계 힘 + 층 종류 힘. 전투와 화면이 같이 쓴다 */
+export function towerEnemyStr(level: number, floor: number): number {
+  return endlessStrBonus(towerEquivWave(floor)) + towerStrBonus(level) + towerFloorStr(floor);
+}
+
 export function scalingWave(run: RunState | null | undefined, wave: number): number {
   return run?.endless?.tower ? towerEquivWave(wave) : wave;
 }
@@ -745,7 +750,7 @@ export function applyEndlessScaling(run: RunState, state: CombatState, wave: num
   const tower = run.endless?.tower;
   const sw = scalingWave(run, wave);
   const hpMult = tower ? towerEnemyHpMult(tower.level, wave) : endlessWaveHpMult(run, wave);
-  const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
+  const strBonus = tower ? towerEnemyStr(tower.level, wave) : endlessStrBonus(sw);
   for (const e of state.enemies) {
     e.maxHp = Math.round(e.maxHp * hpMult);
     e.hp = e.maxHp;
