@@ -191,19 +191,19 @@ describe('덱 구성 규칙', () => {
     expect(getRun().player.maxHp).toBe(85);
     startNewRun(1, 0, 'blood_mage');
     expect(getRun().player.maxHp).toBe(69);
-    // A10은 시작 HP -4(제약)에 직업 보정(검사 +17, 혈술사 -18, 2026-12-16)이 더 붙는다.
+    // A10은 시작 HP -4(제약)에 직업 보정(검사 +17, 혈술사 -15, 2026-12-17)이 더 붙는다.
     startNewRun(1, 10, 'swordmaster');
     expect(getRun().player.maxHp).toBe(85 - 4 + 17);
     startNewRun(1, 10, 'blood_mage');
-    expect(getRun().player.maxHp).toBe(69 - 4 - 18);
+    expect(getRun().player.maxHp).toBe(69 - 4 - 15);
     // A5는 직업별 중간값(검사 +6, 혈술사 -10, 2026-12-16) — A10의 절반이 아니다.
     startNewRun(1, 5, 'swordmaster');
     expect(getRun().player.maxHp).toBe(85 - 4 + 6);
     startNewRun(1, 5, 'blood_mage');
     expect(getRun().player.maxHp).toBe(69 - 4 - 10);
-    // 그 사이는 직선: A7 혈술사 = -10 + (-18 - -10) × 2/5 = -13.2 → -13.
+    // 그 사이는 직선: A7 혈술사 = -10 + (-15 - -10) × 2/5 = -12.
     startNewRun(1, 7, 'blood_mage');
-    expect(getRun().player.maxHp).toBe(69 - 4 - 13);
+    expect(getRun().player.maxHp).toBe(69 - 4 - 12);
   });
 
   it('등반 단계만큼 상처가 시작 덱에 섞인다', () => {

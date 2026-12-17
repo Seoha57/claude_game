@@ -321,9 +321,12 @@ function bgmTrackForScreen(s: Screen): BgmTrack | null {
 //   직업이 A0 -7.7 · A5 -5.3%p 떨어졌다. HP 65·72·78을 재서(시드 26000000, 3000판) HP 1당 A0 +0.9 · A5 +0.7 · A10 +0.25.
 //   갬블러 65→76, A10 보정 -1→+5. 처음 보는 시드 31000000, 3000판, 바꾸기 전과 나란히: A0 57.0 → 56.8 · A5 34.8 → 33.6 ·
 //   A10 7.7 → 7.8. (73에서 커먼 넷을 올리기 전 시드 27000000: 56.4 → 56.2 · 31.9 → 31.1 · 7.2 → 6.8.)
+// 2026-12-17 — 갬블러 센 카드 셋 중 둘(행운의 드로우·카드 카운팅)을 깎아(tools/power-sim.ts 머리 주석) 직업이 A0 −6.8 · A5 −6.8 ·
+//   A10 −3.9%p. HP 76·82·86(시드 44000000, 3000판)에서 HP 1당 A0 +0.96 · A5 +0.59 · A10 +0.26. 갬블러 76→83, 보정 [1,5]→[6,14].
+//   처음 보는 시드 45000000, 3000판, 바꾸기 전과 나란히: A0 56.5 → 55.3 · A5 33.6 → 35.2 · A10 8.2 → 9.3.
 export const BASE_HP: Record<CharacterClass, number> = {
   swordmaster: 85, gunner: 68, fighter: 72, magician: 72, priest: 86,
-  thief: 61, summoner: 56, engineer: 48, gambler: 76, blood_mage: 69,
+  thief: 61, summoner: 56, engineer: 48, gambler: 83, blood_mage: 69,
   // 방패기사(2026-12-08): 견고(방어도 절반이 남음)로 버티는 직업이라 HP를 낮게 잡았다.
   //  - 70에서 시작 덱 그대로 A0 62.9% (sim:class 1000판, 다른 직업 평균 52.5%). 견고 비율별 A0: 0% 44.3, 30% 55.2,
   //    40% 58.5, 50% 62.9 — "턴이 넘어가도 절반이 남는다"는 알기 쉬운 정체성이라 50%는 두고 HP로 맞췄다.
@@ -414,10 +417,13 @@ const ASC_HP_ADJ: Record<CharacterClass, [number, number]> = {
   // 마법사 A10 2→6에서 14로 (2026-12-15): A10이 열두 직업 중 가장 낮았다(7.5~7.8%, 평균 9.6). 맞춤용 시드 9800000, 2000판 A10:
   //   +6 6.5%, +12 8.9%, +16 10.4%, +20 12.4%. 아직 안 나온 직업이라 알리지 않는다.
   swordmaster: [6, 17], gunner: [3, 9], fighter: [6, 14], magician: [-2, 10], priest: [-1, -10],
-  thief: [2, 3], summoner: [-8, -16], engineer: [1, 5], gambler: [1, 5], blood_mage: [-10, -18],
+  thief: [2, 3], summoner: [-8, -16], engineer: [1, 5], gambler: [6, 14], blood_mage: [-10, -15],
   knight: [0, 2],
   // 음유시인(HP 76): 보정 0이면 A5 29.2 / A10 4.5. [2,8] 30.5/6.9 · [3,12] 31.5/7.5 · [1,16] 29.5/8.6 · [3,18] —/9.1 · [3,20] —/10.1
-  bard: [1, 17],
+  // 2026-12-17 A5~A10을 다 재 보니(tools/asc-sim.ts 머리 주석) A10에서 음유시인 12.3 · 혈술사 6.4(평균 8.8). 시드 56000000, 2000판:
+  //   음유시인 HP 62·67·76(지금 65) → 10.7·13.4·18.9 (HP 1당 +0.6), 혈술사 69·75·79 → 6.7·10.5·14.3 (+0.76).
+  //   음유시인 A10 보정 17 → 12, 혈술사 -18 → -15. 둘 다 아직 안 나온 직업이라 알리지 않는다.
+  bard: [1, 12],
 };
 
 function ascHpAdj(characterClass: CharacterClass, l: number): number {
@@ -774,9 +780,12 @@ export function startNextChapter(): void {
 // 2026-12-16 다시 (오늘 시작 HP·카드 너프 뒤, 뒤에 나온 방패기사·음유시인이 위쪽): 300런 두 시드 평균 웨이브 범위 4.5(정령술사·혈술사
 //   ~26 · 음유시인 30.4). 아래를 올렸다 — 검사 10→25, 총잡이 30→40, 격투가 25→35, 도적 35→45, 혈술사 0→10, 정령술사 0→10,
 //   공학자 15→10. 위(방패기사·음유시인·성직자 0)는 입장 화면에 "+N"으로 보이는 값이라 내리지 않는다. 숫자는 tools/endless-sim.ts 머리 주석.
+// 2026-12-17: 웨이브 30에서 못 이기는 보스 셋을 웨이브 40으로 미루자(rules.ts ENDLESS_LATE_BOSSES) 긴 싸움에 강한 직업이 더 멀리 가서
+//   다시 맞췄다 — 검사 25→35, 총잡이 40→60, 격투가 35→50, 마법사 30→35, 도적 45→55, 정령술사 10→5, 갬블러 0→15, 혈술사 10→15.
+//   (정령술사는 10에서 31.2·0에서 28.8웨이브라 사이 5로 — 0은 재 봤고 5는 재지 않았다.)
 export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
-  swordmaster: 25, gunner: 40, fighter: 35, magician: 30, priest: 0,
-  thief: 45, summoner: 10, engineer: 10, gambler: 0, blood_mage: 10, knight: 0, bard: 0,
+  swordmaster: 35, gunner: 60, fighter: 50, magician: 35, priest: 0,
+  thief: 55, summoner: 5, engineer: 10, gambler: 15, blood_mage: 15, knight: 0, bard: 0,
 };
 
 /**

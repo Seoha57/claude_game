@@ -606,6 +606,37 @@ describe('무한 던전 보스 웨이브', () => {
     expect(CH2_BOSS_ENCOUNTERS.flat()).toContain('mirror_queen');
     for (const w of [10, 20, 30, 40, 50]) expect(endlessEncounterTable(w).flat(), `W${w}`).not.toContain('mirror_queen');
   });
+
+  it('웨이브 30에서 이길 수 없던 보스 셋은 웨이브 40부터 나온다', async () => {
+    const { endlessEncounterTable } = await import('../run/rules');
+    const late = ['death_apostle', 'plague_doctor', 'void_heart'];
+    for (const id of late) {
+      expect(endlessEncounterTable(30).flat(), id).not.toContain(id);
+      expect(endlessEncounterTable(40).flat(), id).toContain(id);
+    }
+    expect(endlessEncounterTable(30).flat()).toContain('isaris_overlord');
+  });
+
+  it('보스별 HP 보정은 그 보스가 나오는 웨이브(층)에만 붙고 화면 배수와 같다', async () => {
+    const R = await import('../run/rules');
+    startNewRun(1, 0, 'swordmaster');
+    const run = getRun();
+    run.endless = { wave: 0 } as never;
+    // 카르낙이 나오는 보스 웨이브를 하나 찾는다
+    let found = 0;
+    for (let seed = 1; seed < 400 && !found; seed++) {
+      run.seed = seed;
+      for (const w of [10, 20, 30]) if (R.endlessEncounterIds(run, w)[0] === 'karnak_runemaster') { found = w; break; }
+    }
+    expect(found).toBeGreaterThan(0);
+    expect(R.endlessWaveHpMult(run, found)).toBeCloseTo(R.endlessHpMult(found) * R.ENDLESS_BOSS_HP.karnak_runemaster);
+    expect(R.endlessWaveHpMult(run, found - 1)).toBeCloseTo(R.endlessHpMult(found - 1));
+    // 탑: 죽음의 사도가 15층 보스인 단계는 배수에 사도 보정이 곱해진다
+    const lv = Array.from({ length: 20 }, (_, i) => i + 1).find((l) => R.towerBossEncounter(l, 15)[0] === 'death_apostle')!;
+    const other = Array.from({ length: 20 }, (_, i) => i + 1).find((l) => R.towerBossEncounter(l, 15)[0] !== 'death_apostle')!;
+    expect(R.towerEnemyHpMult(lv, 15) / R.towerEnemyHpMult(lv, 14)).toBeCloseTo((R.endlessHpMult(Math.round(15 * 1.1)) / R.endlessHpMult(Math.round(14 * 1.1))) * R.TOWER_BOSS_HP.death_apostle);
+    expect(R.towerEnemyHpMult(other, 15) / R.towerEnemyHpMult(other, 14)).toBeCloseTo(R.endlessHpMult(Math.round(15 * 1.1)) / R.endlessHpMult(Math.round(14 * 1.1)));
+  });
 });
 
 describe('새 보스 셋 (2026-11-30)', () => {

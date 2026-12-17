@@ -570,6 +570,27 @@ export function usePotion(
  */
 const ENDLESS_EXCLUDED_BOSSES = ['mirror_queen'];
 
+/**
+ * 웨이브 40부터 나오는 보스 (2026-12-17). 원래 웨이브 30 보스 후보는 챕터 2·3 보스였는데, 죽은 판의 41%가 웨이브 30 하나에
+ * 몰렸고 그건 어느 보스를 뽑았느냐로 갈렸다 — 웨이브 30 직전 상태 660개로 후보를 전부 붙여 보니 죽음의 사도 99%·역병 의사 96%·
+ * 공허의 심장 93% 대 챕터 2 보스 26~33%(카르낙 62%). 셋은 적 힘을 10 빼도(88%·95%·52%) HP를 ×0.7로 해도(98%·89%·86%)
+ * 그대로라 숫자로는 못 맞춘다 — 이긴 덱이 웨이브 30 배수에서 이길 수 없는 싸움이다. 웨이브 40으로 미뤘다.
+ * 측정은 tools/endless-sim.ts 머리 주석.
+ */
+const ENDLESS_LATE_BOSSES = ['death_apostle', 'plague_doctor', 'void_heart'];
+
+/**
+ * 무한 던전 보스마다 HP를 더 곱한다 (2026-12-17). 카르낙(룬술사)은 같은 웨이브 보스보다 혼자 세다 —
+ * 웨이브 20 패배율 37%(나머지 3~13%), 웨이브 10 12%(나머지 0~2%). ×0.8이면 웨이브 20에서 ~20%.
+ */
+export const ENDLESS_BOSS_HP: Record<string, number> = { karnak_runemaster: 0.8 };
+
+/** 무한 던전 그 웨이브 적 HP 배수 — 보스 웨이브면 그 판에 나올 보스의 보정까지 (전투와 화면이 같이 쓴다) */
+export function endlessWaveHpMult(run: RunState, wave: number): number {
+  const boss = wave % 10 === 0 ? (ENDLESS_BOSS_HP[endlessEncounterIds(run, wave)[0]] ?? 1) : 1;
+  return endlessHpMult(wave) * boss;
+}
+
 export function endlessEncounterTable(wave: number): string[][] {
   return releasedEncounters(endlessTableAll(wave));
 }
@@ -579,7 +600,7 @@ function endlessTableAll(wave: number): string[][] {
     const bosses = wave >= 40 ? CH3_BOSS_ENCOUNTERS.concat(CH4_BOSS_ENCOUNTERS)
       : wave >= 30 ? CH2_BOSS_ENCOUNTERS.concat(CH3_BOSS_ENCOUNTERS)
         : BOSS_ENCOUNTERS.concat(CH2_BOSS_ENCOUNTERS);
-    return bosses.filter((e) => !e.some((id) => ENDLESS_EXCLUDED_BOSSES.includes(id)));
+    return bosses.filter((e) => !e.some((id) => ENDLESS_EXCLUDED_BOSSES.includes(id) || (wave < 40 && ENDLESS_LATE_BOSSES.includes(id))));
   }
   if (wave % 5 === 0) {
     if (wave >= 25) return CH3_ELITE_ENCOUNTERS.concat(CH4_ELITE_ENCOUNTERS);
@@ -683,8 +704,19 @@ export function afterWaveCleared(run: RunState): number {
 /** 무한 던전 배수를 읽을 웨이브 — 탑은 층 × 2 */
 /** 탑의 그 단계·그 층 적 HP 배수 — 전투와 화면(탑 고르기·다음 층 안내)이 같이 쓴다 */
 export function towerEnemyHpMult(level: number, floor: number): number {
-  return endlessHpMult(towerEquivWave(floor)) * towerHpMult(level) * towerFloorHpMult(floor);
+  const boss = towerFloorKind(floor) === 'boss' ? (TOWER_BOSS_HP[towerBossEncounter(level, floor)[0]] ?? 1) : 1;
+  return endlessHpMult(towerEquivWave(floor)) * towerHpMult(level) * towerFloorHpMult(floor) * boss;
 }
+
+/**
+ * 시련의 탑 보스마다 HP를 더 곱한다 (2026-12-17). 탑의 승패는 거의 15층 보스 하나로 갈렸는데(진 판의 99%), 그 보스는
+ * 단계마다 고정이라 죽음의 사도가 걸린 5·9·13단계가 벽이었다(멈춘 단계의 51~58%가 이 셋). 15층 직전 상태 1009개로
+ * 네 보스를 HP 배수별로 붙여 보면 ×1에서 사도 48% · 공허의 심장 29% · 역병 의사 25% · 이사리스 15%.
+ * 넷 다 평균에 맞추면(이사리스 ×1.3) 이사리스가 걸린 3·4단계가 이사리스에 약한 직업(격투가 52~69%)의 새 벽이 돼서
+ * 사도만 깎았다 — 세 단계에 멈추는 비중 27~34%. 직업마다 보스 궁합이 크게 달라(공허의 심장: 성직자 6% · 도적 55~70%)
+ * 평균 하나로 맞추는 건 직업 격차를 벌린다. 측정은 tools/tower-sim.ts 머리 주석.
+ */
+export const TOWER_BOSS_HP: Record<string, number> = { death_apostle: 0.85 };
 
 export function scalingWave(run: RunState | null | undefined, wave: number): number {
   return run?.endless?.tower ? towerEquivWave(wave) : wave;
@@ -712,7 +744,7 @@ export function applyEndlessScaling(run: RunState, state: CombatState, wave: num
   // 시련의 탑이면 단계 배수를 더 얹는다 (src/tower.ts)
   const tower = run.endless?.tower;
   const sw = scalingWave(run, wave);
-  const hpMult = tower ? towerEnemyHpMult(tower.level, wave) : endlessHpMult(sw);
+  const hpMult = tower ? towerEnemyHpMult(tower.level, wave) : endlessWaveHpMult(run, wave);
   const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
   for (const e of state.enemies) {
     e.maxHp = Math.round(e.maxHp * hpMult);

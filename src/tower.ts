@@ -42,8 +42,10 @@ export interface SavedDeck {
  * 봇 사다리(단계마다 3번, 처음 깨면 성장) — 15층(2026-12-09)으로 다시 맞춘 값, 층 손잡이(tower-floors.ts)와 짝이다:
  *   평균 9.3단계, 1단계 첫 판 93%, 10단계 46%, 15단계 15%, 20단계 9% (시드 13).
  * 30웨이브 때는 0.4+0.04, -2+1/3이었다. 표와 버린 후보는 tools/tower-sim.ts 머리 주석.
+ * 2026-12-17 단계당 0.03 → 0.035: 죽음의 사도를 ×0.85로 깎아(rules.ts TOWER_BOSS_HP) 5·9·13단계 벽을 걷어내자 평균이
+ * 8.9 → 10.3단계로 올라서, 뒤 단계를 조금 더 가파르게 해 되돌렸다.
  */
-export const TOWER_TUNING = { hpBase: 0.4, hpPerLevel: 0.03, strEvery: 4, strBase: -2 };
+export const TOWER_TUNING = { hpBase: 0.4, hpPerLevel: 0.035, strEvery: 4, strBase: -2 };
 
 export function towerHpMult(level: number): number {
   return TOWER_TUNING.hpBase + TOWER_TUNING.hpPerLevel * (level - 1);

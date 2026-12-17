@@ -11,7 +11,7 @@ import {
   applyEndlessScaling, endlessHpMult, endlessStrBonus, calcEndlessScore,
   endlessRewardChoices, applyEndlessReward, ENDLESS_TEMPER, ENDLESS_PLATING, temperableCards,
   waveEncounterIds, isRestWave, hasWaveReward, scalingWave, towerBossEncounter,
-  towerEnemyHpMult,
+  towerEnemyHpMult, endlessWaveHpMult,
 } from '../run/rules';
 import { towerFloorKind, towerRules, TOWER_FLOORS, TOWER_BOSS_FLOORS, TOWER_FLOOR_TUNING } from '../tower-floors';
 import { enemyName } from '../content/enemies';
@@ -56,7 +56,7 @@ function waveScalingText(wave: number): string {
   const tower = run?.endless?.tower;
   const sw = scalingWave(run, wave);
   const strBonus = endlessStrBonus(sw) + (tower ? towerStrBonus(tower.level) : 0);
-  const parts: string[] = [`HP ×${(tower ? towerEnemyHpMult(tower.level, wave) : endlessHpMult(sw)).toFixed(1)}`];
+  const parts: string[] = [`HP ×${(tower ? towerEnemyHpMult(tower.level, wave) : run ? endlessWaveHpMult(run, wave) : endlessHpMult(sw)).toFixed(1)}`];
   if (strBonus > 0) parts.push(`${t('힘')}+${strBonus}`);
   return parts.join(' · ');
 }

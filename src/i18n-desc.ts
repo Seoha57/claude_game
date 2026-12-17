@@ -105,6 +105,7 @@ const FRAGMENTS: Record<string, string> = {
   '다음 턴 🎲 → {n}.': 'Next turn, 🎲 → {n}.',
   '다음 턴 🎲 +{n}.': 'Next turn, 🎲 +{n}.',
   '🎲 {n} 이상이면 빙결 +{n}.': 'If 🎲 is {n} or more, apply {n} Freeze.',
+  '🎲 {n} 이상이면 다음 턴 🎲 +{n}.': 'If 🎲 is {n} or more, next turn 🎲 +{n}.',
   '전투 시작 시 힘 +{n}.': 'At combat start, gain {n} Strength.',
   '매 턴 시작 시 HP {n} 회복.': 'At the start of each turn, heal {n} HP.',
   '{n} 데미지를 두 번.': 'Deal {n} damage twice.',
