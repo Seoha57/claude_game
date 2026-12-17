@@ -39,7 +39,10 @@ test('시련의 탑 — 저장한 덱으로 1단계를 시작해 첫 전투에 �
   await expect(page.getByRole('heading', { name: /시련의 탑 · 1단계/ })).toBeVisible();
   // 1층 규칙을 미리 알려 준다
   await expect(page.locator('.tower-floor-note')).toContainText('층 규칙');
-  await page.getByRole('button', { name: /1층 시작/ }).click();
+  // 1층은 갈림길 (2026-12-17): 평탄한 길·험한 길 버튼 둘, 평탄한 길로 들어간다
+  await expect(page.locator('.tower-path-btn')).toHaveCount(2);
+  await expect(page.locator('.tower-path-btn.risky')).toContainText('험한 길');
+  await page.locator('.tower-path-btn.safe').click();
   await page.waitForTimeout(1200);
   await expect(page.locator('.combat-screen')).toBeVisible();
   // 저장한 덱 그대로 — 유물 수가 같다

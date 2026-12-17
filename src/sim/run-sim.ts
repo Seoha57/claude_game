@@ -10,6 +10,7 @@
 
 import { startNewRun, getRun, makeCard, startNextChapter, canAddCard, enterEndless, startTowerRun } from '../state';
 import { TOWER_FLOORS } from '../tower';
+import { towerHasBranch } from '../tower-floors';
 import type { SavedDeck } from '../tower';
 import { ACHIEVEMENTS } from '../achievements';
 import { CARD_DEFS, canUpgrade, getEffectiveDef } from '../content/cards';
@@ -19,7 +20,7 @@ import {
   buildShopItems, applyVictoryRewards, chapterClearHeal, bossRelicChoices,
   applyBossRelicOnPickup, eventFor, canPickEventChoice, applyEventEffects,
   neowChoices, applyNeowBlessing,
-  isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed, towerEncounterIds, afterWaveCleared, hasWaveReward,
+  isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed, towerEncounterIds, afterWaveCleared, hasWaveReward, chooseTowerPath,
   applyEndlessScaling, hasEndlessReward, endlessRewardChoices, applyEndlessReward,
   calcEndlessScore,
 } from '../run/rules';
@@ -449,12 +450,24 @@ export function simulateEndless(run: RunState, maxWaves = 60): EndlessOutcome {
  * 시련의 탑 한 판 (src/tower.ts, tower-floors.ts) — 저장한 덱으로 level단계 15층. 층 규칙은 전투가 읽고,
  * startTowerRun이 난이도와 직업 입장 보정을 건다. 깬 층 수(15면 클리어)를 돌려준다.
  */
+/** 봇의 탑 갈림길 — HP가 최대의 riskyMinHp 이상이면 험한 길 (tools/tower-sim.ts가 RISKY_HP로 덮어쓴다) */
+export const SIM_TOWER_PATH = { riskyMinHp: 0.6 };
+/** 잰 값 — 15층 들어갈 때 HP 비율 합·횟수, 험한 길·갈림길 수 (tools/tower-sim.ts가 읽는다) */
+export const SIM_TOWER_STATS = { lastHpSum: 0, lastN: 0, risky: 0, forks: 0 };
+
 export function simulateTower(deck: SavedDeck, level: number, seed: number): number {
   startTowerRun(deck, level, seed);
   const run = getRun();
   const endless = run.endless!;
   while (endless.wave < TOWER_FLOORS) {
     const wave = ++endless.wave;
+    if (towerHasBranch(wave)) {
+      const risky = run.player.hp >= run.player.maxHp * SIM_TOWER_PATH.riskyMinHp;
+      chooseTowerPath(run, wave, risky);
+      SIM_TOWER_STATS.forks++;
+      if (risky) SIM_TOWER_STATS.risky++;
+    }
+    if (wave === TOWER_FLOORS) { SIM_TOWER_STATS.lastHpSum += run.player.hp / run.player.maxHp; SIM_TOWER_STATS.lastN++; }
     const enemyIds = towerEncounterIds(run, wave);
     run.combatEnemyDefIds = enemyIds.slice();
     const result = simulateCombat(run.player, enemyIds, endlessCombatSeed(run, wave), (cs) => applyEndlessScaling(run, cs, wave));

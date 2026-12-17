@@ -25,8 +25,13 @@ export const TOWER_BOSS_FLOORS: readonly number[] = [5, 10, 15];
  *  floorStr / eliteStr: 일반·엘리트 층 적 힘에 더한다 (엘리트는 둘 다)
  *    넷 다 (2026-12-17) 진 판의 99%가 15층 보스인 걸 앞 층으로 나눠 보려고 넣었는데, 층 HP ×2나 힘 +8로도 1~9층은
  *    아무도 못 떨어뜨렸다 — 기본값으로 둔다. 표는 tools/tower-sim.ts "해 봤다 (2026-12-17 저녁)".
+ *  riskyHpMult: 갈림길에서 험한 길(엘리트 적·깨면 보상)을 고른 층의 적 HP에 더 곱한다 (엘리트 층 배수 위에)
+ *  riskyStr: 험한 길 적 힘에 더한다
+ *    험한 길이 HP ×1.25뿐이면 봇이 아홉 번 다 골라도 15층 입장 HP가 96 → 90%로 공짜 보상이었다. 들어설 때 최대 HP 8~12%를
+ *    떼는 통행료도 보상에 회복 30%가 있어 그대로였다. 힘 +10이면 15층 입장 HP 82%, 진 판의 23%가 15층 앞에서 진다.
+ *    표는 tools/tower-sim.ts "갈림길".
  */
-export const TOWER_FLOOR_TUNING = { wavePerFloor: 1.1, bossHeal: 0.3, bossHpMult: 1, floorHpMult: 1, eliteHpMult: 1, lastBossHpMult: 1, floorStr: 0, eliteStr: 0 };
+export const TOWER_FLOOR_TUNING = { wavePerFloor: 1.1, bossHeal: 0.3, bossHpMult: 1, floorHpMult: 1, eliteHpMult: 1, lastBossHpMult: 1, floorStr: 0, eliteStr: 0, riskyHpMult: 1.25, riskyStr: 10 };
 export const TOWER_BOSS_HEAL = TOWER_FLOOR_TUNING.bossHeal;
 
 export type TowerFloorKind = 'normal' | 'elite' | 'boss';
@@ -37,23 +42,40 @@ export function towerFloorKind(floor: number): TowerFloorKind {
   return 'normal';
 }
 
-/** 무한 던전 성장 보상을 고르는 층 — 엘리트·보스 (마지막 층은 끝이라 없다) */
-export function hasTowerReward(floor: number): boolean {
-  return floor < TOWER_FLOORS && towerFloorKind(floor) !== 'normal';
+/**
+ * 갈림길 (2026-12-17) — 진 판의 99%가 15층 보스라 1~14층에 고를 게 없었다. 일반 층마다 들어가기 전에 길을 고른다:
+ *  평탄한 길 = 지금 그대로(일반 적), 험한 길 = 그 구간 엘리트 적·HP ×riskyHpMult, 깨면 성장 보상.
+ * 층 사이 회복은 보스 층뿐이라, 험한 길로 덱을 키운 만큼 HP를 덜 들고 15층에 선다. 층 규칙은 어느 길이든 붙는다.
+ */
+export function towerHasBranch(floor: number): boolean {
+  return towerFloorKind(floor) === 'normal';
+}
+
+/** 갈림길을 반영한 층 종류 — 험한 길을 고른 일반 층은 엘리트로 친다 */
+export function towerEffectiveKind(floor: number, risky = false): TowerFloorKind {
+  const kind = towerFloorKind(floor);
+  return risky && kind === 'normal' ? 'elite' : kind;
+}
+
+/** 무한 던전 성장 보상을 고르는 층 — 엘리트·보스·험한 길 (마지막 층은 끝이라 없다) */
+export function hasTowerReward(floor: number, risky = false): boolean {
+  return floor < TOWER_FLOORS && towerEffectiveKind(floor, risky) !== 'normal';
 }
 
 /** 층 종류별 적 HP 배수 (보스 층과 나머지) */
-export function towerFloorHpMult(floor: number): number {
-  const kind = towerFloorKind(floor);
+export function towerFloorHpMult(floor: number, risky = false): number {
+  const kind = towerEffectiveKind(floor, risky);
   if (kind === 'boss') return TOWER_FLOOR_TUNING.bossHpMult * (floor === TOWER_FLOORS ? TOWER_FLOOR_TUNING.lastBossHpMult : 1);
-  return TOWER_FLOOR_TUNING.floorHpMult * (kind === 'elite' ? TOWER_FLOOR_TUNING.eliteHpMult : 1);
+  return TOWER_FLOOR_TUNING.floorHpMult * (kind === 'elite' ? TOWER_FLOOR_TUNING.eliteHpMult : 1)
+    * (risky && towerHasBranch(floor) ? TOWER_FLOOR_TUNING.riskyHpMult : 1);
 }
 
-/** 층 종류별 적 힘 더하기 (보스 층은 0) — 일반 층 floorStr, 엘리트 층은 eliteStr을 더 */
-export function towerFloorStr(floor: number): number {
-  const kind = towerFloorKind(floor);
+/** 층 종류별 적 힘 더하기 (보스 층은 0) — 일반 층 floorStr, 엘리트 층(험한 길 포함)은 eliteStr을 더 */
+export function towerFloorStr(floor: number, risky = false): number {
+  const kind = towerEffectiveKind(floor, risky);
   if (kind === 'boss') return 0;
-  return TOWER_FLOOR_TUNING.floorStr + (kind === 'elite' ? TOWER_FLOOR_TUNING.eliteStr : 0);
+  return TOWER_FLOOR_TUNING.floorStr + (kind === 'elite' ? TOWER_FLOOR_TUNING.eliteStr : 0)
+    + (risky && towerHasBranch(floor) ? TOWER_FLOOR_TUNING.riskyStr : 0);
 }
 
 export function towerEquivWave(floor: number): number {

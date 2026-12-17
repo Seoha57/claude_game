@@ -170,7 +170,12 @@ const EN: Record<string, string> = {
   '다시 도전': 'Try Again',
   '탑 정복!': 'Tower cleared!',
   '일반 런에서 깬 덱을 저장해 두고, 그 덱으로 {w}층을 오릅니다. 캐릭터 선택은 없습니다 — 덱이 곧 빌드입니다.': 'Save a deck from a cleared run, then climb {w} floors with it. No character select — the deck is the build.',
-  '{w}층을 오르면 클리어입니다. {b}층은 보스, 나머지 층에는 규칙이 하나씩 붙습니다. 엘리트·보스를 잡으면 보상을 고르고, 보스를 잡으면 HP를 {h}% 회복합니다.': 'Climb {w} floors to clear. Floors {b} are bosses; every other floor has its own rule. Beat an elite or boss to pick a reward, and beat a boss to recover {h}% HP.',
+  '{w}층을 오르면 클리어입니다. {b}층은 보스, 나머지 층에는 규칙이 하나씩 붙습니다. 일반 층은 갈림길 — 험한 길은 엘리트가 나오는 대신 깨면 보상을 고릅니다. 엘리트·보스를 잡아도 보상을 고르고, 보스를 잡으면 HP를 {h}% 회복합니다.': 'Climb {w} floors to clear. Floors {b} are bosses; every other floor has its own rule. Normal floors fork — the rough path brings an elite, but you pick a reward if you win. Elites and bosses also give a reward, and beating a boss recovers {h}% HP.',
+  '갈림길': 'Fork',
+  '평탄한 길': 'Easy path',
+  '험한 길': 'Rough path',
+  '깨면 보상을 고릅니다': 'Reward on clear',
+  '보상 없음': 'No reward',
   // 시련의 탑 층 (2026-12-09, src/tower-floors.ts)
   '층 규칙': 'Floor rule',
   '{n}층': 'Floor {n}',

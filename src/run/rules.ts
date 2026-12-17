@@ -43,7 +43,7 @@ import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
 import { makeCard, canAddCard } from '../state';
 import { towerHpMult, towerStrBonus } from '../tower';
-import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave, towerFloorHpMult, towerFloorStr } from '../tower-floors';
+import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave, towerFloorHpMult, towerFloorStr, towerEffectiveKind, towerHasBranch } from '../tower-floors';
 import type { CardDef, CardInstance, CombatState, Effect, Enemy, MapNode, RelicDef, RunState } from '../types';
 
 // ── 카드 풀 ──
@@ -638,8 +638,8 @@ export function endlessEncounterIds(run: RunState, wave: number): string[] {
 
 // ── 시련의 탑 층 (src/tower-floors.ts) ──
 // 일반·엘리트 층은 판마다 다르고, 보스 층(5·10·15)은 단계로만 정해진다 — 같은 단계는 같은 보스.
-function towerTableAll(floor: number): string[][] {
-  const kind = towerFloorKind(floor);
+function towerTableAll(floor: number, risky = false): string[][] {
+  const kind = towerEffectiveKind(floor, risky);
   const band = floor <= 5 ? 1 : floor <= 10 ? 2 : 3;
   const noMirror = (t: string[][]) => t.filter((e) => !e.some((id) => ENDLESS_EXCLUDED_BOSSES.includes(id)));
   if (kind === 'boss') {
@@ -666,7 +666,20 @@ export function towerBossEncounter(level: number, floor: number): string[] {
 export function towerEncounterIds(run: RunState, floor: number): string[] {
   const level = run.endless?.tower?.level ?? 1;
   if (towerFloorKind(floor) === 'boss') return towerBossEncounter(level, floor);
-  return pickEncounter(makeRng(run.seed * 97 + floor * 31), releasedEncounters(towerTableAll(floor)));
+  return pickEncounter(makeRng(run.seed * 97 + floor * 31), releasedEncounters(towerTableAll(floor, isTowerRisky(run, floor))));
+}
+
+/** 이 층에서 험한 길을 골랐나 (갈림길 — tower-floors.ts towerHasBranch) */
+export function isTowerRisky(run: RunState | null | undefined, floor: number): boolean {
+  return !!run?.endless?.tower?.risky?.includes(floor) && towerHasBranch(floor);
+}
+
+/** 갈림길에서 길을 고른다 — 다음 층(floor)에 들어가기 전에. 평탄한 길이면 표시를 지운다 */
+export function chooseTowerPath(run: RunState, floor: number, risky: boolean): void {
+  const tw = run.endless?.tower;
+  if (!tw || !towerHasBranch(floor)) return;
+  const rest = (tw.risky ?? []).filter((f) => f !== floor);
+  tw.risky = risky ? [...rest, floor] : rest;
 }
 
 /** 무한 던전·시련의 탑 공통 — 이번 웨이브(층)의 적 */
@@ -681,7 +694,7 @@ export function isRestWave(run: RunState, wave: number): boolean {
 
 /** 이 웨이브(층)를 깨면 성장 보상을 고르는가 */
 export function hasWaveReward(run: RunState, wave: number): boolean {
-  return run.endless?.tower ? hasTowerReward(wave) : hasEndlessReward(wave);
+  return run.endless?.tower ? hasTowerReward(wave, isTowerRisky(run, wave)) : hasEndlessReward(wave);
 }
 
 /** 탑의 마지막 층을 깼나 */
@@ -703,9 +716,9 @@ export function afterWaveCleared(run: RunState): number {
 
 /** 무한 던전 배수를 읽을 웨이브 — 탑은 층 × 2 */
 /** 탑의 그 단계·그 층 적 HP 배수 — 전투와 화면(탑 고르기·다음 층 안내)이 같이 쓴다 */
-export function towerEnemyHpMult(level: number, floor: number): number {
+export function towerEnemyHpMult(level: number, floor: number, risky = false): number {
   const boss = towerFloorKind(floor) === 'boss' ? (TOWER_BOSS_HP[towerBossEncounter(level, floor)[0]] ?? 1) : 1;
-  return endlessHpMult(towerEquivWave(floor)) * towerHpMult(level) * towerFloorHpMult(floor) * boss;
+  return endlessHpMult(towerEquivWave(floor)) * towerHpMult(level) * towerFloorHpMult(floor, risky) * boss;
 }
 
 /**
@@ -719,8 +732,8 @@ export function towerEnemyHpMult(level: number, floor: number): number {
 export const TOWER_BOSS_HP: Record<string, number> = { death_apostle: 0.85 };
 
 /** 탑의 그 단계·그 층 적 힘 — 웨이브 힘 + 단계 힘 + 층 종류 힘. 전투와 화면이 같이 쓴다 */
-export function towerEnemyStr(level: number, floor: number): number {
-  return endlessStrBonus(towerEquivWave(floor)) + towerStrBonus(level) + towerFloorStr(floor);
+export function towerEnemyStr(level: number, floor: number, risky = false): number {
+  return endlessStrBonus(towerEquivWave(floor)) + towerStrBonus(level) + towerFloorStr(floor, risky);
 }
 
 export function scalingWave(run: RunState | null | undefined, wave: number): number {
@@ -749,8 +762,9 @@ export function applyEndlessScaling(run: RunState, state: CombatState, wave: num
   // 시련의 탑이면 단계 배수를 더 얹는다 (src/tower.ts)
   const tower = run.endless?.tower;
   const sw = scalingWave(run, wave);
-  const hpMult = tower ? towerEnemyHpMult(tower.level, wave) : endlessWaveHpMult(run, wave);
-  const strBonus = tower ? towerEnemyStr(tower.level, wave) : endlessStrBonus(sw);
+  const risky = isTowerRisky(run, wave);
+  const hpMult = tower ? towerEnemyHpMult(tower.level, wave, risky) : endlessWaveHpMult(run, wave);
+  const strBonus = tower ? towerEnemyStr(tower.level, wave, risky) : endlessStrBonus(sw);
   for (const e of state.enemies) {
     e.maxHp = Math.round(e.maxHp * hpMult);
     e.hp = e.maxHp;

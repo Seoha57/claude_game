@@ -802,9 +802,14 @@ export const ENDLESS_ENTRY_HP: Record<CharacterClass, number> = {
 // 2026-12-16 다시 (오늘 시작 HP·흡혈 카드 너프 뒤): 사다리 덱 20개 × 시드 다섯, 직업별 평균 단계 편차 1.50 — 검사 11.0(시작 HP
 //   80→85)·도적·격투가 10 위, 혈술사 5.4·정령술사 6.3 아래. 검사 20→5, 도적 40→30, 격투가 25→15, 공학자 15→10, 혈술사 0→25,
 //   정령술사 5→40(기울기가 가장 낮다: +15에 +0.8단계), 음유시인 0→5, 마법사 20→25. 숫자는 tools/tower-sim.ts 머리 주석.
+// 2026-12-17 탑 갈림길(험한 길 = 엘리트·힘 +10·깨면 보상)을 넣자 직업 순서가 바뀌었다 — 시드 65000000~65200000(직업당 덱 60)
+//   평균 9.8에서 격투가 7.8 · 도적 7.9 · 총잡이 8.2가 아래, 마법사·성직자 11.3이 위. 입장 HP 0과 +50으로 잰 기울기(단계/HP
+//   0.08~0.17)로 평균에 맞췄다: 검사 5→15, 총잡이 20→40, 격투가 15→35, 마법사 25→5(→15), 성직자 20→5, 도적 30→50, 정령술사 40→35,
+//   혈술사 25→20, 방패기사 20→10. 공학자·갬블러·음유시인은 그대로. 숫자는 tools/tower-sim.ts 머리 주석.
+//   처음 보는 시드(66000000~66300000)에서 마법사가 9.5 → 8.1로 넘쳐 깎여 15로 반만 되돌렸다(기울기로 +0.8, 다시 재지 않음).
 export const TOWER_ENTRY_HP: Record<CharacterClass, number> = {
-  swordmaster: 5, gunner: 20, fighter: 15, magician: 25, priest: 20,
-  thief: 30, summoner: 40, engineer: 10, gambler: 0, blood_mage: 25, knight: 20, bard: 5,
+  swordmaster: 15, gunner: 40, fighter: 35, magician: 15, priest: 5,
+  thief: 50, summoner: 35, engineer: 10, gambler: 0, blood_mage: 20, knight: 10, bard: 5,
 };
 
 /** 무한 던전 시작: 직업별 최대 HP를 얹고 만피로 웨이브 0에 선다. 화면(state.startEndless)과 시뮬이 같이 쓴다. */

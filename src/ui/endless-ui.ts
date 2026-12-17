@@ -8,12 +8,12 @@ import { getSelectedTitle } from '../titles';
 import { startCombat } from '../combat/combat';
 import {
   applyEndlessRest, endlessCombatSeed,
-  applyEndlessScaling, endlessHpMult, endlessStrBonus, towerEnemyStr, calcEndlessScore,
+  applyEndlessScaling, endlessHpMult, endlessStrBonus, towerEnemyStr, isTowerRisky, chooseTowerPath, calcEndlessScore,
   endlessRewardChoices, applyEndlessReward, ENDLESS_TEMPER, ENDLESS_PLATING, temperableCards,
   waveEncounterIds, isRestWave, hasWaveReward, scalingWave, towerBossEncounter,
   towerEnemyHpMult, endlessWaveHpMult,
 } from '../run/rules';
-import { towerFloorKind, towerRules, TOWER_FLOORS, TOWER_BOSS_FLOORS, TOWER_FLOOR_TUNING } from '../tower-floors';
+import { towerFloorKind, towerRules, towerHasBranch, towerEffectiveKind, TOWER_FLOORS, TOWER_BOSS_FLOORS, TOWER_FLOOR_TUNING } from '../tower-floors';
 import { enemyName } from '../content/enemies';
 import type { EndlessRewardId } from '../run/rules';
 import { resetCombatUiState } from './combat-ui';
@@ -44,7 +44,7 @@ function nextWaveLabel(nextWave: number): string {
   const run = getRunOrNull();
   if (run?.endless?.tower) {
     const k = towerFloorKind(nextWave);
-    return k === 'boss' ? t('보스') : k === 'elite' ? t('엘리트') : t('일반');
+    return k === 'boss' ? t('보스') : k === 'elite' ? t('엘리트') : t('갈림길');
   }
   if (nextWave % 10 === 0) return t('보스');
   if (nextWave % 5 === 0) return t('엘리트');
@@ -71,12 +71,34 @@ function towerBossName(level: number, floor: number): string {
   return towerBossEncounter(level, floor).map((id) => enemyName(id)).join(' · ');
 }
 
+/**
+ * 탑 갈림길 (tower-floors.ts towerHasBranch) — 일반 층에 들어가기 전에 길을 고른다. 두 버튼이 곧 그 층 시작이다.
+ * 적 HP·힘 배수는 길마다 정의에서 읽는다.
+ */
+function towerPathButtons(run: RunState, floor: number): HTMLElement {
+  const tw = run.endless!.tower!;
+  const box = el('div', { class: 'tower-paths' });
+  for (const risky of [false, true]) {
+    const str = towerEnemyStr(tw.level, floor, risky);
+    const btn = el('button', {
+      class: `tower-path-btn ${risky ? 'risky' : 'safe'}`,
+      onClick: () => { chooseTowerPath(run, floor, risky); startNextWave(); },
+    });
+    btn.innerHTML = `<span class="tower-path-name">${ic(risky ? 'sword' : 'shield')} ${risky ? t('험한 길') : t('평탄한 길')}</span>`
+      + `<span class="tower-path-desc">${risky ? t('엘리트') : t('일반')} · HP ×${towerEnemyHpMult(tw.level, floor, risky).toFixed(1)}${str > 0 ? ` · ${t('힘')}+${str}` : ''}</span>`
+      + `<span class="tower-path-desc">${risky ? t('깨면 보상을 고릅니다') : t('보상 없음')}</span>`;
+    box.appendChild(btn);
+  }
+  return box;
+}
+
 /** 다음 웨이브(층) 안내 + 시작 버튼 + 그만두기 — 휴식·보상 뒤·일반 웨이브 뒤가 같이 쓴다 */
 function nextWaveBlock(run: RunState, nw: number): HTMLElement[] {
   const nt = nextWaveLabel(nw);
   const out: HTMLElement[] = [];
+  const branch = !!run.endless?.tower && towerHasBranch(nw);
   out.push(el('div', { style: { color: 'var(--muted)', fontSize: '12px', marginBottom: '8px' } },
-    `${t('다음')}: ${run.endless?.tower ? `${waveName(nw)} · ` : ''}${nt} · ${waveScalingText(nw)}`));
+    `${t('다음')}: ${run.endless?.tower ? `${waveName(nw)} · ` : ''}${nt}${branch ? '' : ` · ${waveScalingText(nw)}`}`));
   const tw = run.endless?.tower;
   if (tw) {
     // 층 규칙·보스는 단계로 정해져 있어 미리 보여 준다 (tower-floors.ts)
@@ -87,7 +109,8 @@ function nextWaveBlock(run: RunState, nw: number): HTMLElement[] {
       : `${ic('crown')} ${t('보스')}: <b>${towerBossName(tw.level, nw)}</b>`;
     out.push(note);
   }
-  out.push(el('button', { onClick: () => startNextWave() },
+  if (branch) out.push(towerPathButtons(run, nw));
+  else out.push(el('button', { onClick: () => startNextWave() },
     tw ? `${t('{n}층 시작').replace('{n}', String(nw))} (${nt})` : `${t('웨이브')} ${nw} ${t('시작')} (${nt})`));
   out.push(el('button', {
     style: { marginTop: '8px', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' },
@@ -195,7 +218,7 @@ export function renderEndlessWaveClear(): HTMLElement {
       tw0 ? `${t('시련의 탑')} · ${t('{n}단계').replace('{n}', String(tw0.level))}` : t('무한 던전')));
     wrapper.appendChild(
       el('div', { style: { color: 'var(--muted)', maxWidth: '400px', textAlign: 'center', lineHeight: '1.7', marginBottom: '20px' } },
-        tw0 ? t('{w}층을 오르면 클리어입니다. {b}층은 보스, 나머지 층에는 규칙이 하나씩 붙습니다. 엘리트·보스를 잡으면 보상을 고르고, 보스를 잡으면 HP를 {h}% 회복합니다.')
+        tw0 ? t('{w}층을 오르면 클리어입니다. {b}층은 보스, 나머지 층에는 규칙이 하나씩 붙습니다. 일반 층은 갈림길 — 험한 길은 엘리트가 나오는 대신 깨면 보상을 고릅니다. 엘리트·보스를 잡아도 보상을 고르고, 보스를 잡으면 HP를 {h}% 회복합니다.')
             .replace('{w}', String(TOWER_FLOORS)).replace('{b}', TOWER_BOSS_FLOORS.join('·')).replace('{h}', String(Math.round(TOWER_FLOOR_TUNING.bossHeal * 100)))
           : t('끝없는 적의 물결이 밀려옵니다. 얼마나 오래 버틸 수 있을까요? 웨이브가 올라갈수록 적이 강해지지만, 매 웨이브 보상으로 성장할 수 있습니다.')),
     );
@@ -221,6 +244,10 @@ export function renderEndlessWaveClear(): HTMLElement {
         note.innerHTML = `🗼 ${t('{n}층').replace('{n}', '1')} ${t('층 규칙')}: <b>${r1.name}</b> — ${r1.desc}`;
         wrapper.appendChild(note);
       }
+    }
+    if (tw0 && towerHasBranch(1)) {
+      wrapper.appendChild(towerPathButtons(run, 1));
+      return wrapper;
     }
     const startBtn = el('button', {
       style: { fontSize: '16px' },
@@ -248,7 +275,8 @@ export function renderEndlessWaveClear(): HTMLElement {
   }
 
   // Normal / elite / boss wave clear
-  const towerKind = run.endless.tower ? towerFloorKind(wave) : null;
+  // 험한 길을 고른 층은 엘리트로 친다 (제목·보상)
+  const towerKind = run.endless.tower ? towerEffectiveKind(wave, isTowerRisky(run, wave)) : null;
   const isBossWave = towerKind ? towerKind === 'boss' : wave > 0 && wave % 10 === 0;
   const isEliteWave = towerKind ? towerKind === 'elite' : !isBossWave && wave > 0 && wave % 5 === 0;
   const showReward = hasWaveReward(run, wave);

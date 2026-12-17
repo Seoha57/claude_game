@@ -1,13 +1,14 @@
 // 시련의 탑 층 (2026-12-09): 15층, 층마다 규칙, 5·10·15층 보스 고정, 보스 깨면 회복, 엘리트·보스 층에서 보상.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { startNewRun, getRun, setScreen, startTowerRun } from './state';
+import { startNewRun, getRun, setScreen, getScreen, startTowerRun, getCombat, setCombat } from './state';
 import { saveRunDeck } from './tower';
 import { startCombat, beginPlayerTurn } from './combat/combat';
-import { towerEncounterIds, towerBossEncounter, afterWaveCleared, hasWaveReward, isRestWave, isTowerTop, endlessRewardChoices } from './run/rules';
+import { towerEncounterIds, towerBossEncounter, afterWaveCleared, hasWaveReward, isRestWave, isTowerTop, endlessRewardChoices, chooseTowerPath, isTowerRisky, towerEnemyHpMult } from './run/rules';
 import {
   TOWER_FLOORS, TOWER_RULES, TOWER_BOSS_FLOORS, TOWER_ELITE_FLOORS, TOWER_BOSS_HEAL, towerRules, towerFloorRule, towerFloorKind,
+  towerHasBranch, TOWER_FLOOR_TUNING,
 } from './tower-floors';
-import { ENEMY_DEFS } from './content/enemies';
+import { ENEMY_DEFS, ELITE_ENCOUNTERS, CH2_ELITE_ENCOUNTERS, CH3_ELITE_ENCOUNTERS, CH4_ELITE_ENCOUNTERS } from './content/enemies';
 import { setLang } from './i18n';
 
 beforeEach(() => { localStorage.clear(); document.body.innerHTML = '<div id="app"></div>'; setLang('ko'); });
@@ -136,5 +137,58 @@ describe('층 규칙이 전투에 걸린다', () => {
       expect(r.desc).toMatch(/\d/);
     }
     setLang('ko');
+  });
+});
+
+describe('갈림길 (2026-12-17)', () => {
+  const floors = Array.from({ length: TOWER_FLOORS }, (_, i) => i + 1);
+
+  it('일반 층에만 갈림길 — 엘리트·보스 층은 고를 게 없다', () => {
+    expect(floors.filter((f) => towerHasBranch(f))).toEqual(floors.filter((f) => towerFloorKind(f) === 'normal'));
+    const run = towerRun(3);
+    chooseTowerPath(run, 3, true);
+    chooseTowerPath(run, 5, true);
+    expect(run.endless!.tower!.risky ?? []).toEqual([]);
+  });
+
+  it('험한 길 = 그 구간 엘리트 적·HP ×riskyHpMult·깨면 보상, 평탄한 길로 다시 고르면 지금 그대로', () => {
+    const run = towerRun(6);
+    const elites = new Set([...ELITE_ENCOUNTERS, ...CH2_ELITE_ENCOUNTERS, ...CH3_ELITE_ENCOUNTERS, ...CH4_ELITE_ENCOUNTERS].map((e) => e.join(',')));
+    for (const f of floors.filter((x) => towerHasBranch(x))) {
+      const safe = towerEncounterIds(run, f);
+      expect(elites.has(safe.join(','))).toBe(false);
+      expect(hasWaveReward(run, f)).toBe(false);
+      chooseTowerPath(run, f, true);
+      expect(isTowerRisky(run, f)).toBe(true);
+      expect(elites.has(towerEncounterIds(run, f).join(','))).toBe(true);
+      expect(hasWaveReward(run, f)).toBe(true);
+      expect(towerEnemyHpMult(6, f, true) / towerEnemyHpMult(6, f)).toBeCloseTo(TOWER_FLOOR_TUNING.eliteHpMult * TOWER_FLOOR_TUNING.riskyHpMult);
+      chooseTowerPath(run, f, false);
+      expect(isTowerRisky(run, f)).toBe(false);
+      expect(towerEncounterIds(run, f)).toEqual(safe);
+    }
+    expect(TOWER_FLOOR_TUNING.riskyHpMult).toBeGreaterThan(1);
+  });
+
+  it('화면 — 탑 첫 화면과 층 사이에 길 버튼 둘, 험한 길을 누르면 그 층 전투가 엘리트·배수로 열린다', async () => {
+    const { renderEndlessWaveClear } = await import('./ui/endless-ui');
+    const run = towerRun(4);
+    const root = renderEndlessWaveClear();
+    const btns = root.querySelectorAll<HTMLButtonElement>('.tower-path-btn');
+    expect(btns).toHaveLength(2);
+    expect(btns[1].textContent).toContain('험한 길');
+    expect(btns[1].textContent).toContain(`×${towerEnemyHpMult(4, 1, true).toFixed(1)}`);
+    btns[1].click();
+    expect(getScreen()).toBe('combat');
+    expect(isTowerRisky(run, 1)).toBe(true);
+    const cs = getCombat()!;
+    expect(cs.enemies.map((e) => e.defId).join(',')).toBe(towerEncounterIds(run, 1).join(','));
+    // 1층(일반)을 깬 화면 → 2층(일반) 앞에 길 둘, 2층을 깬 화면 → 3층(엘리트) 앞엔 시작 버튼 하나
+    setCombat(null);
+    run.endless!.wave = 1;
+    run.endless!.tower!.risky = [];
+    expect(renderEndlessWaveClear().querySelectorAll('.tower-path-btn')).toHaveLength(2);
+    run.endless!.wave = 2;
+    expect(renderEndlessWaveClear().querySelectorAll('.tower-path-btn')).toHaveLength(0);
   });
 });

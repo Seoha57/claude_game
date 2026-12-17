@@ -30,21 +30,22 @@ const lang = args.includes('--lang') ? args[args.indexOf('--lang') + 1] : 'ko';
 const RANDOM = args.includes('--random');
 // 무한 던전: 엔딩 뒤 "무한 던전 도전"을 눌러 이 웨이브를 넘길 때까지 돈다(보스 웨이브 10·20, 휴식, 성장 보상·단련 고르기를 다 지난다).
 const ENDLESS = args.includes('--endless');
-const ENDLESS_TO = 21;
+// --endless-to N: 웨이브 N까지 (기본 21). 40웨이브부터 나오는 4챕터 보스까지 보려면 41 (2026-12-17)
+const ENDLESS_TO = args.includes('--endless-to') ? Number(args[args.indexOf('--endless-to') + 1]) : 21;
 // 시련의 탑: 엔딩(또는 3챕터 갈림길)에서 덱을 저장하고 제목으로 나가 탑에 들어간다. 이 단계 수만큼 깨며
 // 매번 성장 보상을 다른 종류로 고른다(카드 추가 → 강화 → 제거 …, 5의 배수면 유물).
 const TOWER = args.includes('--tower');
 const TOWER_TO = 2;
 const GROWTH_ORDER = [['카드 추가', 'Add a card'], ['카드 강화', 'Upgrade a card'], ['카드 제거', 'Remove a card'], ['최대 HP', 'Max HP']];
 const SEED = args.includes('--seed') ? Number(args[args.indexOf('--seed') + 1]) : 1;
-const classes = args.filter((a, i) => !a.startsWith('--') && !['--lang', '--seed'].includes(args[i - 1]));
+const classes = args.filter((a, i) => !a.startsWith('--') && !['--lang', '--seed', '--endless-to'].includes(args[i - 1]));
 const which = classes.length ? classes : ALL;
 const PARALLEL = 4;
 const MAX_ACTIONS = ENDLESS || TOWER ? 8000 : 4000;
 // 무작위 봇이 갈림길에서 무한 던전으로 새면 웨이브를 계속 돌아 4000번을 넘기기도 한다
 // (2026-12-03 영어 시드 42 마술사가 무한 던전 전투 중 4000번에 걸렸다. 같은 날 한국어 기술자는 3836번).
 // 무한 던전에 들어간 런은 --endless와 같은 한도를 준다.
-const ENDLESS_CAP = 8000;
+const ENDLESS_CAP = Math.round(8000 * Math.max(1, ENDLESS_TO / 21));
 const STUCK_AFTER = 40; // 같은 상태로 이만큼 눌러도 그대로면 멈춘 것
 
 // 버튼 글자 (한국어, 영어)
@@ -120,6 +121,7 @@ async function botRun(browser, cls) {
       enemyHp: cs ? cs.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0) : 0,
       wave: run?.endless?.wave ?? -1, endlessBuffs: run?.endless ? JSON.stringify(run.endless) : '',
       towerLevel: run?.endless?.tower?.level ?? 0, towerCleared: !!run?.endless?.tower?.cleared,
+      enemies: cs ? cs.enemies.map((e) => e.defId).join('+') : '',
     };
   });
   const tapFirst = async (selector) => {
@@ -164,7 +166,8 @@ async function botRun(browser, cls) {
   };
   const tapAnyButton = async () => tapFirst(`#app button:not(${SKIP_SELECTOR}):not(:has-text("포기")):not(:has-text("Give Up")):not(:has-text("그만두기"))`);
   let endlessIn = false, maxWave = 0, tempered = 0, temperOffered = 0;
-  let deckSaved = false, towerIn = false, towerClears = 0, grown = 0;
+  const bosses = {};
+  let deckSaved = false, towerIn = false, towerClears = 0, grown = 0, forks = 0, riskyTaken = 0;
   /** 탑 모드의 화면별 행동. 'acted'면 눌렀다, 'done'이면 끝, 아니면 보통 처리로 */
   const towerStep = async (st) => {
     const save = async () => {
@@ -246,6 +249,11 @@ async function botRun(browser, cls) {
     if (!st) { issues.push('상태를 못 읽음'); break; }
     seen.add(st.screen);
     if (st.wave > maxWave) maxWave = st.wave;
+    // 무한 던전 보스 웨이브에 나온 적 — 4챕터 보스(사도·역병 의사·공허의 심장)는 40웨이브부터 (rules.ts ENDLESS_LATE_BOSSES)
+    if (ENDLESS && st.screen === 'combat' && st.wave > 0 && st.wave % 10 === 0 && !st.towerLevel && !bosses[st.wave]) {
+      bosses[st.wave] = st.enemies;
+      if (st.wave < 40 && /death_apostle|plague_doctor|void_heart/.test(st.enemies)) issues.push(`웨이브 ${st.wave}에 4챕터 보스: ${st.enemies}`);
+    }
     if (ENDLESS && !endlessIn && ['true_win', 'win'].includes(st.screen)) {
       // 엔딩 직후에는 업적·해금 알림이 버튼 위를 덮고 있을 수 있다 — 눌렀다고 넘어가지 말고 화면이 바뀔 때까지 다시 누른다
       for (let k = 0; k < 20 && !endlessIn; k++) {
@@ -364,6 +372,13 @@ async function botRun(browser, cls) {
           break;
         }
         if (RANDOM) { did = await tapPick(`#app button:not(${SKIP_SELECTOR}):not(:has-text("그만두기"))`); break; }
+        // 탑 갈림길(2026-12-17): 평탄한 길·험한 길을 번갈아 고른다
+        if (await page.locator('.tower-path-btn').count()) {
+          const risky = forks++ % 2 === 1;
+          did = await tapFirst(risky ? '.tower-path-btn.risky' : '.tower-path-btn.safe');
+          if (did && risky) riskyTaken++;
+          break;
+        }
         if (await tapText(L.temper)) { temperOffered++; did = true; } else did = await tapAnyButton();
         break;
       case 'true_ending_choice':
@@ -399,11 +414,12 @@ async function botRun(browser, cls) {
   await ctx.close();
   if (TOWER && towerClears < TOWER_TO && ended !== 'long_combat') issues.push(`시련의 탑 ${TOWER_TO}단계까지 못 감 (깬 단계 ${towerClears})`);
   if (TOWER && grown < Math.min(towerClears, TOWER_TO)) issues.push(`덱 성장을 ${towerClears}번 중 ${grown}번만 받음`);
+  if (TOWER && towerClears > 0 && !riskyTaken) issues.push(`탑 갈림길에서 험한 길을 한 번도 못 고름 (갈림길 ${forks})`);
   if (ENDLESS && maxWave < ENDLESS_TO && ended !== 'long_combat') issues.push(`무한 던전 웨이브 ${ENDLESS_TO}까지 못 감 (최고 ${maxWave})`);
   // 보상 웨이브의 성장 칸은 판금·단련·독술 중 하나라, 독술이 있는 덱은 네 번 다 단련이 안 나올 수 있다(약 20%) —
   // 2026-12-08 갬블러가 그래서 걸렸다. 나왔는데 못 고른 것만 문제로 본다.
   if (ENDLESS && !RANDOM && temperOffered > 0 && tempered === 0) issues.push('무한 던전에서 단련이 나왔는데 못 고름');
-  return { cls, ended: ended || fin.screen, chapter: fin.chapter, wave: maxWave, tempered, towerClears, grown, actions, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
+  return { cls, ended: ended || fin.screen, chapter: fin.chapter, wave: maxWave, tempered, towerClears, grown, actions, bosses, riskyTaken, forks, secs: Math.round((Date.now() - t0) / 1000), screens: [...seen], issues: [...new Set(issues)] };
 }
 
 async function main() {
@@ -425,7 +441,7 @@ async function main() {
         const cls = queue.shift();
         const r = await botRun(browser, cls).catch((e) => ({ cls, ended: 'crash', issues: [String(e).slice(0, 200)], screens: [] }));
         results.push(r);
-        console.log(`${r.issues.length ? '✗' : '✓'} ${cls.padEnd(12)} ${String(r.ended).padEnd(14)} 챕터 ${r.chapter ?? '-'}${ENDLESS ? ` · 웨이브 ${r.wave ?? '-'} · 단련 ${r.tempered ?? 0}` : ''}${TOWER ? ` · 탑 ${r.towerClears ?? 0}단계 · 성장 ${r.grown ?? 0}` : ''} · 행동 ${r.actions ?? '-'} · ${r.secs ?? '-'}초${r.issues.length ? '\n    ' + r.issues.join('\n    ') : ''}`);
+        console.log(`${r.issues.length ? '✗' : '✓'} ${cls.padEnd(12)} ${String(r.ended).padEnd(14)} 챕터 ${r.chapter ?? '-'}${ENDLESS ? ` · 웨이브 ${r.wave ?? '-'} · 단련 ${r.tempered ?? 0}` : ''}${TOWER ? ` · 탑 ${r.towerClears ?? 0}단계 · 성장 ${r.grown ?? 0} · 험한 길 ${r.riskyTaken ?? 0}/${r.forks ?? 0}` : ''}${ENDLESS && r.bosses && Object.keys(r.bosses).length ? ` · 보스 ${Object.entries(r.bosses).map(([w, e]) => `W${w} ${e}`).join(', ')}` : ''} · 행동 ${r.actions ?? '-'} · ${r.secs ?? '-'}초${r.issues.length ? '\n    ' + r.issues.join('\n    ') : ''}`);
       }
     }));
     await browser.close();

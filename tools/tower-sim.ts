@@ -154,6 +154,28 @@
 //   적이 때릴 틈이 없다. 15층에서 진 판을 앞으로 옮기려면 층마다 적이 커지는 정도가 아니라 탑의 모양을 바꿔야 한다
 //   (예: 층 사이 HP가 회복되지 않게 + 전투 하나를 길게, 또는 층마다 고르는 위험·보상). 손잡이 넷(엘리트·15층 HP, 층·엘리트
 //   힘 — tower-floors.ts TOWER_FLOOR_TUNING)은 기본값(1·0)으로 두고 다음 실험에 쓴다.
+//
+// ── 갈림길 (2026-12-17 밤) — 일반 층 아홉 개(1·2·4·6·7·9·11·12·14)에 들어가기 전에 길을 고른다 ──
+//   평탄한 길 = 그대로, 험한 길 = 그 구간 엘리트 적·HP ×1.25·힘 +N, 깨면 성장 보상(엘리트 층과 같은 고르기).
+//   봇은 HP가 최대의 RISKY_HP 이상이면 험한 길(RISKY_HP=1.1이면 언제나 평탄한 길 = 갈림길 전과 같다). 사다리 덱 20, 시드 64000000:
+//     후보 (봇 기준 HP)                        평균  ≥L10  =L20  편차  15층 입장 HP  진 층: 1~9 · 11~14 · 15
+//     갈림길 전                                  9.8   40%   12%  1.27      96%            0% ·  1% · 99%
+//     ✗ 험한 길 HP×1.25 (0.6)                   13.7   73%   29%  1.29      90%            0% ·  3% · 97%  ← 공짜 보상
+//     ✗ HP×1 / ×1.5 (0.6)                       14.1 / 13.4                 93 / 88%       15층 99 / 93%
+//     ✗ 아무 HP든 언제나 (0) / 0.4 / 0.8         13.5~13.6                   90~91%         15층 95~98%
+//     ✗ 들어설 때 최대 HP 8% / 12% 잃기 (0.6)   13.3 / 13.0  편차 1.49/1.67  87 / 85%       15층 94~96%  ← 보상에 회복 30%가 있다
+//     험한 길 힘 +6 / +12 / +20 (0.6)           12.7 / 11.2 / 8.5            86 / 82 / 79%  15층 87 / 69 / 41%
+//   힘이 답이었다(때릴 틈이 생긴다). 힘 +10에 단계당 HP를 다시 (봇 기준 0.7):
+//     0.035 → 11.6 · 0.045 → 9.8(편차 1.76) · 0.055 → 8.3 · 0.04+힘 1/3단계 → 10.3 · 힘 +8·0.045 → 10.3 · 힘 +12·0.045 → 9.4
+//   → 힘 +10·0.045. 직업 순서가 바뀌어(격투가·총잡이 -2, 정령술사 +2.7) 시드 65000000~65200000(직업당 덱 60)에서 탑 입장 HP 0·+50으로
+//   기울기를 재 평균에 맞췄다(state.ts TOWER_ENTRY_HP 주석).
+//   처음 보는 시드 66000000~66300000(직업당 덱 80), 같은 시드로 옛 설정(갈림길 없음·0.035·옛 입장 HP)과 나란히:
+//     설정   평균  L1첫판  ≥L5  ≥L10  ≥L15  =L20  직업 편차(평균들)  15층 입장 HP  진 판 중 15층
+//     옛      9.3   90%    84%   39%   18%   10%   0.69 (7.9~10.4)      96%          99~100%
+//     새      9.6   95%    91%   40%   14%    6%   0.93 (8.1~11.3)      82%          76~79% (6~9층 3~5% · 11~14층 18~19%)
+//   마법사가 9.5 → 8.1로 넘쳐 입장 HP 5 → 15로 반만 되돌렸다(다시 재지 않음). 갬블러 11.3은 입장 HP 0이라 더 못 깎는다.
+//   20단계는 10 → 6%로 어려워졌다 — 험한 길 엘리트가 높은 단계에서 더 아프다. 봇은 HP 70% 이상이면 무조건 험한 길이라(95%)
+//   사람은 더 고를 것이다. 1~4층은 여전히 아무도 못 떨어뜨린다(1단계 첫 판 95%).
 import './shim';
 import { pad, CLASS_NAME } from './shim';
 
@@ -177,6 +199,10 @@ if (process.env.FLOOR_HP) TOWER_FLOOR_TUNING.floorHpMult = Number(process.env.FL
 if (process.env.ELITE_HP) TOWER_FLOOR_TUNING.eliteHpMult = Number(process.env.ELITE_HP);
 if (process.env.FLOOR_STR) TOWER_FLOOR_TUNING.floorStr = Number(process.env.FLOOR_STR);
 if (process.env.ELITE_STR) TOWER_FLOOR_TUNING.eliteStr = Number(process.env.ELITE_STR);
+// RISKY_HP: 봇이 험한 길을 고르는 HP 비율 (1.1이면 언제나 평탄한 길 = 갈림길 전), RISKY_MULT: 험한 길 적 HP 배수
+if (process.env.RISKY_HP) (await import('../src/sim/run-sim')).SIM_TOWER_PATH.riskyMinHp = Number(process.env.RISKY_HP);
+if (process.env.RISKY_STR) TOWER_FLOOR_TUNING.riskyStr = Number(process.env.RISKY_STR);
+if (process.env.RISKY_MULT) TOWER_FLOOR_TUNING.riskyHpMult = Number(process.env.RISKY_MULT);
 if (process.env.LAST_BOSS_HP) TOWER_FLOOR_TUNING.lastBossHpMult = Number(process.env.LAST_BOSS_HP);
 // TOWER_ENTRY=숫자 또는 직업=숫자,…: 탑 입장 HP (state.ts TOWER_ENTRY_HP)
 if (process.env.TOWER_ENTRY) {
@@ -207,7 +233,7 @@ reportEndless('swordmaster', 0); // 시뮬 해금 상태를 맞춘다
 
 if (LADDER) {
   // 사다리: 덱이 1단계부터 오른다. 한 단계에 TRIES번까지, 처음 깨면 봇이 성장 보상을 고른다.
-  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계 · 층당 ${TOWER_FLOOR_TUNING.wavePerFloor}웨이브 · 보스 회복 ${TOWER_FLOOR_TUNING.bossHeal}${TOWER_FLOOR_TUNING.bossHpMult !== 1 || TOWER_FLOOR_TUNING.floorHpMult !== 1 || TOWER_FLOOR_TUNING.eliteHpMult !== 1 || TOWER_FLOOR_TUNING.lastBossHpMult !== 1 ? ` · HP 보스×${TOWER_FLOOR_TUNING.bossHpMult} 층×${TOWER_FLOOR_TUNING.floorHpMult} 엘리트×${TOWER_FLOOR_TUNING.eliteHpMult} 15층×${TOWER_FLOOR_TUNING.lastBossHpMult}` : ''}${TOWER_FLOOR_TUNING.floorStr || TOWER_FLOOR_TUNING.eliteStr ? ` · 힘 층+${TOWER_FLOOR_TUNING.floorStr} 엘리트+${TOWER_FLOOR_TUNING.eliteStr}` : ''}${process.env.RULES === 'off' ? ' · 규칙 끔' : ''}\n`);
+  console.log(`\n시련의 탑 사다리 · 직업당 덱 ${DECKS}개 · 단계마다 ${TRIES}번 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계 · 층당 ${TOWER_FLOOR_TUNING.wavePerFloor}웨이브 · 보스 회복 ${TOWER_FLOOR_TUNING.bossHeal}${TOWER_FLOOR_TUNING.bossHpMult !== 1 || TOWER_FLOOR_TUNING.floorHpMult !== 1 || TOWER_FLOOR_TUNING.eliteHpMult !== 1 || TOWER_FLOOR_TUNING.lastBossHpMult !== 1 ? ` · HP 보스×${TOWER_FLOOR_TUNING.bossHpMult} 층×${TOWER_FLOOR_TUNING.floorHpMult} 엘리트×${TOWER_FLOOR_TUNING.eliteHpMult} 15층×${TOWER_FLOOR_TUNING.lastBossHpMult}` : ''}${TOWER_FLOOR_TUNING.floorStr || TOWER_FLOOR_TUNING.eliteStr ? ` · 힘 층+${TOWER_FLOOR_TUNING.floorStr} 엘리트+${TOWER_FLOOR_TUNING.eliteStr}` : ''} · 험한 길 HP ${(await import('../src/sim/run-sim')).SIM_TOWER_PATH.riskyMinHp} 이상·적 HP×${TOWER_FLOOR_TUNING.riskyHpMult} 힘+${TOWER_FLOOR_TUNING.riskyStr}${process.env.RULES === 'off' ? ' · 규칙 끔' : ''}\n`);
   console.log(`${pad('캐릭터', 12)}  평균 단계  L1첫판  ≥L5   ≥L10  ≥L15  =L20  판수/단계`);
   const all: number[] = []; let first1 = 0, n1 = 0;
   // 진 판이 몇 층에서 졌나 (도전 하나하나) — 15층 보스 하나에 몰리는지 보려고 (2026-12-17)
@@ -247,7 +273,8 @@ if (LADDER) {
   const share = (from: number, to: number) => `${(100 * deathFloor.slice(from, to + 1).reduce((a, b) => a + b, 0) / lost).toFixed(0)}%`;
   const sd = (xs: number[]) => { const m = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length); };
   console.log(`진 층 (도전 ${lost}번): 1~4층 ${share(1, 4)} · 5층 ${share(5, 5)} · 6~9층 ${share(6, 9)} · 10층 ${share(10, 10)} · 11~14층 ${share(11, 14)} · 15층 ${share(15, 15)}`);
-  console.log(`직업 편차 ${sd(classAvg).toFixed(2)}`);
+  const st = (await import('../src/sim/run-sim')).SIM_TOWER_STATS;
+  console.log(`직업 편차 ${sd(classAvg).toFixed(2)} · 15층 입장 HP ${(100 * st.lastHpSum / Math.max(1, st.lastN)).toFixed(0)}% · 험한 길 ${(100 * st.risky / Math.max(1, st.forks)).toFixed(0)}%`);
   process.exit(0);
 }
 console.log(`\n시련의 탑 · 직업당 덱 ${DECKS}개 · 시드 ${SEED} · hp ${TOWER_TUNING.hpBase}+${TOWER_TUNING.hpPerLevel}×(L-1), 힘 ${TOWER_TUNING.strBase}+1/${TOWER_TUNING.strEvery}단계\n`);

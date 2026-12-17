@@ -169,7 +169,7 @@ function floorPlan(level: number): HTMLElement {
     const r = rules[f - 1];
     what.innerHTML = kind === 'boss'
       ? `${ic('crown')} <b>${towerBossEncounter(level, f).map((id) => enemyName(id)).join(' · ')}</b>`
-      : `${kind === 'elite' ? `${ic('sword')} ${t('엘리트')} · ` : ''}<b>${r?.name ?? ''}</b> <span class="tower-plan-desc">${r?.desc ?? ''}</span>`;
+      : `${kind === 'elite' ? `${ic('sword')} ${t('엘리트')} · ` : `${t('갈림길')} · `}<b>${r?.name ?? ''}</b> <span class="tower-plan-desc">${r?.desc ?? ''}</span>`;
     row.appendChild(what);
     list.appendChild(row);
   }

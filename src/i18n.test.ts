@@ -179,6 +179,9 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); state.getRun().endless!.wave = 3; }],
     ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); const run = state.getRun(); run.endless!.wave = 5; run.player.hp = 5; }],
     ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 12, 3); state.getRun().endless!.wave = 14; }],
+    // 탑 갈림길 (2026-12-17): 험한 길로 깬 일반 층(엘리트 처치·보상), 일반 층 뒤 다음 갈림길 버튼
+    ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); const run = state.getRun(); run.endless!.wave = 1; run.endless!.tower!.risky = [1]; }],
+    ['endless-ui', 'renderEndlessWaveClear', () => { const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 4, 3); state.getRun().endless!.wave = 1; }],
     ['endless-ui', 'renderEndlessResult', () => {
       const r = state.getRun(); r.winRecorded = true; state.startTowerRun(saveRunDeck(r, 0), 1, 3);
       state.getRun().endless!.wave = 15; state.setScreen('endless_result');
