@@ -4685,6 +4685,7 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 .tower-path-btn .tower-path-name { font-weight: bold; font-size: 15px; }
 .tower-path-btn .tower-path-name svg { width: 1em; height: 1em; vertical-align: -0.1em; }
 .tower-path-btn .tower-path-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.tower-path-btn .tower-path-desc > span { white-space: nowrap; }
 .tower-path-btn.risky { border-color: var(--bad); }
 .tower-path-btn.risky .tower-path-name { color: var(--bad); }
 .tower-back-btn { margin-top: 8px; background: transparent; }

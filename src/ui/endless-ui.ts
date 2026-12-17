@@ -85,7 +85,8 @@ function towerPathButtons(run: RunState, floor: number): HTMLElement {
       onClick: () => { chooseTowerPath(run, floor, risky); startNextWave(); },
     });
     btn.innerHTML = `<span class="tower-path-name">${ic(risky ? 'sword' : 'shield')} ${risky ? t('험한 길') : t('평탄한 길')}</span>`
-      + `<span class="tower-path-desc">${risky ? t('엘리트') : t('일반')} · HP ×${towerEnemyHpMult(tw.level, floor, risky).toFixed(1)}${str > 0 ? ` · ${t('힘')}+${str}` : ''}</span>`
+      // 조각마다 줄바꿈을 막는다 — 320px에서 "힘" / "+8"로 갈라졌다
+      + `<span class="tower-path-desc"><span>${risky ? t('엘리트') : t('일반')}</span> · <span>HP ×${towerEnemyHpMult(tw.level, floor, risky).toFixed(1)}</span>${str > 0 ? ` · <span>${t('힘')}+${str}</span>` : ''}</span>`
       + `<span class="tower-path-desc">${risky ? t('깨면 보상을 고릅니다') : t('보상 없음')}</span>`;
     box.appendChild(btn);
   }
