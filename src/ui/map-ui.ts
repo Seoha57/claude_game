@@ -1,3 +1,4 @@
+import { ELITE_AFFIXES, ELITE_AFFIX_TUNING, type EliteAffix } from '../content/elite-affixes';
 import { el, isTouchOnly } from './dom';
 import { t } from '../i18n';
 import { playSfx } from '../audio';
@@ -24,6 +25,16 @@ let pinKey = '';
 const NODE_BADGE_SVG: Record<'strong' | 'vault', string> = {
   strong: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#3a1010" stroke="#ff7040" stroke-width="1.2"/><path d="M10 3.5 C13 7 14.5 9 14 12 C13.6 14.6 11.8 16 10 16 C8.2 16 6.4 14.6 6 12 C5.7 9.8 7 8.6 7.6 7.4 C8 9 8.8 9.6 9.4 9.8 C9.2 7.6 9.4 5.6 10 3.5Z" fill="#ff8a3a"/><path d="M10 9.5 C11.6 11.2 12 12.4 11.7 13.4 C11.4 14.4 10.8 14.9 10 14.9 C9.2 14.9 8.5 14.4 8.3 13.4 C8.1 12.4 8.8 11 10 9.5Z" fill="#ffe080"/></svg>',
   vault: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#1c1a24" stroke="#c8b070" stroke-width="1.2"/><path d="M6.6 9 V7.2 a3.4 3.4 0 0 1 6.8 0 V9" fill="none" stroke="#d8d0c0" stroke-width="1.6"/><rect x="5.2" y="8.8" width="9.6" height="7" rx="1.4" fill="#e0b040"/><circle cx="10" cy="11.8" r="1.1" fill="#3a2a10"/><rect x="9.5" y="12.2" width="1" height="2.2" fill="#3a2a10"/></svg>',
+};
+
+// 엘리트 변종 표시 (2026-12-18) — 보라 테두리 원 안에 변종 모양. 강한 엘리트(주황)와 다른 색.
+const RING = '<circle cx="10" cy="10" r="9.5" fill="#1e1430" stroke="#b48cff" stroke-width="1.2"/>';
+const AFFIX_BADGE_SVG: Record<EliteAffix, string> = {
+  regen: `<svg viewBox="0 0 20 20">${RING}<path d="M10 16 C5 12.4 4 10 4.6 8 C5.4 5.6 8.4 5.2 10 7.6 C11.6 5.2 14.6 5.6 15.4 8 C16 10 15 12.4 10 16Z" fill="#8ee0a0"/><path d="M10 8.6 V13.4 M7.6 11 H12.4" stroke="#1e1430" stroke-width="1.5"/></svg>`,
+  armored: `<svg viewBox="0 0 20 20">${RING}<path d="M10 4 L15 6 V10 C15 13 12.8 15.2 10 16.2 C7.2 15.2 5 13 5 10 V6Z" fill="#a8b4c8"/><path d="M10 5.6 V14.6" stroke="#5a6478" stroke-width="1.2"/></svg>`,
+  zealous: `<svg viewBox="0 0 20 20">${RING}<path d="M3.6 10 Q10 3.6 16.4 10 Q10 16.4 3.6 10Z" fill="#f0e0ff"/><circle cx="10" cy="10" r="2.8" fill="#9a40e0"/><circle cx="10" cy="10" r="1.2" fill="#1e1430"/></svg>`,
+  giant: `<svg viewBox="0 0 20 20">${RING}<path d="M5 11 L10 5.6 L15 11 M5 15.4 L10 10 L15 15.4" fill="none" stroke="#d8c8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  savage: `<svg viewBox="0 0 20 20">${RING}<path d="M6 4.6 Q8.6 9 7 15.6 M10 4 Q12.6 9 11 15.8 M14 4.6 Q16.2 9 15 15" fill="none" stroke="#ff8aa8" stroke-width="1.8" stroke-linecap="round"/></svg>`,
 };
 
 // 지도 확대 비율 — 다시 그려도(전투 뒤 지도로) 그대로, 앱을 다시 켜도 그대로
@@ -217,7 +228,7 @@ export function renderMap(): HTMLElement {
     const nodeEl = el(
       'div',
       {
-        class: `map-node ${n.kind} ${n.mod ? `mod-${n.mod}` : ''} ${isAccessible ? 'accessible' : ''} ${
+        class: `map-node ${n.kind} ${n.mod ? `mod-${n.mod}` : n.affix && n.kind === 'elite' ? 'mod-affix' : ''} ${isAccessible ? 'accessible' : ''} ${
           n.visited && !isCurrent ? 'visited' : ''
         } ${isCurrent ? 'current' : ''} ${shopBlocked ? 'disabled' : ''}`,
         style: { left: `${x}px`, top: `${y}px` },
@@ -242,6 +253,7 @@ export function renderMap(): HTMLElement {
     if (svg) nodeEl.innerHTML = svg;
     else nodeEl.textContent = '?';
     if (n.mod) { const badge = el('span', { class: 'map-node-badge' }); badge.innerHTML = NODE_BADGE_SVG[n.mod]; nodeEl.appendChild(badge); }
+    else if (n.affix && n.kind === 'elite') { const badge = el('span', { class: 'map-node-badge' }); badge.innerHTML = AFFIX_BADGE_SVG[n.affix]; nodeEl.appendChild(badge); }
     // 지금 칸 표시 (2026-12-03 실시간 피드백 — 초록 테두리만으로는 어느 칸이 지금인지 헷갈렸다).
     // 갈 수 있는 칸이 금색으로 더 밝게 빛나서 눈이 그쪽으로 갔다.
     if (isCurrent) nodeEl.appendChild(el('div', { class: 'map-you' }, t('현재 위치')));
@@ -349,6 +361,7 @@ export function renderMap(): HTMLElement {
       [MAP_NODE_SVG.combat, t('전투')],
       [MAP_NODE_SVG.elite, t('엘리트')],
       [MAP_NODE_SVG.elite + `<span class="map-node-badge">${NODE_BADGE_SVG.strong}</span>`, t('강한 엘리트')],
+      [MAP_NODE_SVG.elite + `<span class="map-node-badge">${AFFIX_BADGE_SVG.regen}</span>`, t('변종 엘리트')],
       [MAP_NODE_SVG.rest, t('모닥불')],
       [MAP_NODE_SVG.reward, t('보물')],
       [MAP_NODE_SVG.reward + `<span class="map-node-badge">${NODE_BADGE_SVG.vault}</span>`, t('잠긴 상자')],
@@ -415,7 +428,9 @@ function nodeLabel(n: MapNode, chapter?: number): string {
     case 'combat':  return `${t('전투')}\n${t('몬스터와 싸워 골드와 카드 보상을 획득합니다.')}`;
     case 'elite':   return n.mod === 'strong'
       ? `${t('강한 엘리트')}\n${t('더 강한 엘리트 — HP ×{h}, 힘 +{s}. 쓰러뜨리면 유물을 두 개 얻습니다.').replace('{h}', String(MAP_NODE_TUNING.strongHpMult)).replace('{s}', String(MAP_NODE_TUNING.strongStr))}`
-      : `${t('엘리트')}\n${t('강력한 적. 쓰러뜨리면 희귀 유물을 얻습니다.')}`;
+      : n.affix
+        ? `${t('엘리트')} · ${ELITE_AFFIXES[n.affix].name}\n${ELITE_AFFIXES[n.affix].desc(chapter ?? 1)}\n${t('강력한 적. 쓰러뜨리면 희귀 유물을 얻습니다.')} ${t('골드 +{n}').replace('{n}', String(ELITE_AFFIX_TUNING.gold))}`
+        : `${t('엘리트')}\n${t('강력한 적. 쓰러뜨리면 희귀 유물을 얻습니다.')}`;
     case 'rest':    return `${t('모닥불')}\n${t('HP를 회복하거나 카드를 강화할 수 있습니다.')}`;
     case 'reward':  return n.mod === 'vault'
       ? `${t('잠긴 상자')}\n${t('골드와 카드 선택 보상을 받습니다.')}\n${t('최대 HP의 {p}%를 내면 잠긴 상자를 열어 유물을 얻습니다.').replace('{p}', String(Math.round(MAP_NODE_TUNING.vaultHpCost * 100)))}`
@@ -462,7 +477,7 @@ function enterNode(n: MapNode): void {
       try {
         resetCombatUiState();
         const cs = startCombat(run.player, enemyIds, combatSeedFor(run, n));
-        applyNodeMods(n, cs); // 강한 엘리트
+        applyNodeMods(n, cs, ch); // 강한 엘리트·엘리트 변종
         setCombat(cs);
         setScreen('combat');
       } catch (e) {

@@ -185,6 +185,8 @@ export interface Enemy extends Combatant {
   turn: number;
   phaseTriggered?: boolean;
   freezeImmuneTurns?: number;
+  /** 엘리트 변종 접두어 — 전투 화면이 이름 위에 꼬리표로 붙인다 */
+  affix?: import('./content/elite-affixes').EliteAffix;
 }
 
 export interface CombatState {
@@ -249,6 +251,8 @@ export interface MapNode {
   visited: boolean;
   /** 특수 칸 (2026-12-18): 강한 엘리트(더 세고 유물 하나 더) · 잠긴 상자(보물 칸, HP를 내고 열면 유물) */
   mod?: 'strong' | 'vault';
+  /** 엘리트 변종 (2026-12-18, src/content/elite-affixes.ts) — 보통 엘리트에 붙는 접두어 */
+  affix?: import('./content/elite-affixes').EliteAffix;
 }
 
 export type Screen = 'title' | 'character_select' | 'map' | 'combat' | 'reward' | 'rest' | 'shop' | 'chapter_clear' | 'win' | 'lose' | 'event' | 'true_ending_choice' | 'true_win' | 'stats' | 'help' | 'codex' | 'achievements' | 'neow_blessing' | 'sync' | 'daily' | 'history' | 'endless_wave_clear' | 'endless_result' | 'leaderboard' | 'settings' | 'challenge' | 'tower' | 'account';
@@ -284,6 +288,8 @@ export interface RunState {
   combatEnemyDefIds?: string[];
   /** 런 기록 — 층마다 덱이 어떻게 바뀌었나, 가장 많이 낸 카드, 가장 아팠던 적 (src/run-chronicle.ts, 2026-12-18) */
   chronicle?: RunChronicle;
+  /** 이어지는 이야기 (2026-12-18) — 이벤트에서 건 이야기와 건 자리. firedAt은 뒷이벤트가 나온 칸("챕터_노드")이라 그 칸을 다시 그려도 같은 이벤트다 */
+  threads?: { id: string; ch: number; floor: number; firedAt?: string }[];
   reward?: RewardChoice;
   pendingNextScreen?: Screen;
   /** 이 런의 승리(챕터 3 보스 격파)를 통계에 이미 셌는가. 진엔딩 도전 중 다시 세지 않게. */

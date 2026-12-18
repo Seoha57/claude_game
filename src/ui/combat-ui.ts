@@ -1,3 +1,4 @@
+import { ELITE_AFFIXES } from '../content/elite-affixes';
 import { el, holdTaps, isTouchOnly } from './dom';
 import { cardArt, noteLabel } from './art-cards';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
@@ -463,7 +464,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const enemyEl = el(
     'div',
     {
-      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''}`,
+      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''} ${e.affix ? `affix affix-${e.affix}` : ''}`,
       'data-enemy-uid': e.uid,
       onClick: () => {
         if (!targetable || dead) return;
@@ -478,6 +479,8 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
     },
     intentEl,
     art,
+    // 엘리트 변종 꼬리표 — 이름 위에 접두어, 누르면 무엇이 붙었나 (2026-12-18)
+    ...(e.affix ? [el('div', { class: 'enemy-affix', 'data-tooltip': `${ELITE_AFFIXES[e.affix].name}\n${ELITE_AFFIXES[e.affix].desc(getRunOrNull()?.chapter ?? 1)}` }, ELITE_AFFIXES[e.affix].name)] : []),
     el('div', { class: 'enemy-name' }, enemyName(e.defId)),
     hpBar,
     statuses,

@@ -71,7 +71,7 @@ function ensureReward(): RewardChoiceUI {
   if (cachedReward && lastRewardKey === key) return cachedReward;
   lastRewardKey = key;
   const cur = run.currentNodeId ? nodeById(run.map, run.currentNodeId) : null;
-  const { cardChoices: choices, gold, relicId, relicId2 } = rollReward(run, cur?.kind === 'elite', cur?.mod === 'strong');
+  const { cardChoices: choices, gold, relicId, relicId2 } = rollReward(run, cur?.kind === 'elite', cur?.mod === 'strong', !!cur?.affix);
 
   cachedReward = { cardChoices: choices, gold, relicId, relicId2, picked: false, rerollCount: 0 };
   // Codex: shown card choices + relic option

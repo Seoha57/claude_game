@@ -18,7 +18,7 @@ import { startNode, nextNodes } from '../map/map';
 import {
   encounterFor, combatSeedFor, rollReward, restHealAmount,
   buildShopItems, applyVictoryRewards, chapterClearHeal, bossRelicChoices,
-  applyBossRelicOnPickup, eventFor, canPickEventChoice, applyEventEffects,
+  applyBossRelicOnPickup, eventFor, canPickEventChoice, applyEventEffects, closeThreadFor, isEventChoiceVisible,
   neowChoices, applyNeowBlessing,
   isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed, towerEncounterIds, afterWaveCleared, hasWaveReward, chooseTowerPath,
   applyEndlessScaling, hasEndlessReward, endlessRewardChoices, applyEndlessReward,
@@ -27,7 +27,7 @@ import {
 } from '../run/rules';
 import type { EndlessRewardId } from '../run/rules';
 import type { EventChoice, EventEffect } from '../content/events';
-import { isRevealCondition } from '../content/events';
+import { isRevealCondition, EVENT_DEFS } from '../content/events';
 import { simulateCombat, hpLossOf } from './simulator';
 import type { CardDef, CardInstance, CharacterClass, MapNode, RunState } from '../types';
 
@@ -119,8 +119,8 @@ function doRest(run: RunState): void {
   else run.player.hp = Math.min(run.player.maxHp, run.player.hp + heal);
 }
 
-function takeReward(run: RunState, isElite: boolean, strong = false): void {
-  const reward = rollReward(run, isElite, strong);
+function takeReward(run: RunState, isElite: boolean, strong = false, affix = false): void {
+  const reward = rollReward(run, isElite, strong, affix);
   run.player.gold += reward.gold;
   const cardId = chooseCard(run, reward.cardChoices);
   if (cardId) run.player.deck.push(makeCard(cardId));
@@ -210,6 +210,12 @@ function scoreEventEffect(run: RunState, e: EventEffect): number {
     case 'remove_starter':   return e.count * 8;
     case 'lose_potion':      return -e.count * 4;
     case 'upgrade_type':     return e.count * 7;
+    // 이어지는 이야기: 뒷이벤트에서 가장 나은 선택지의 값을 조금 깎아 (나중이라 못 볼 수도 있다)
+    case 'start_thread': {
+      const follow = EVENT_DEFS.find((ev) => ev.thread === e.thread);
+      if (!follow) return 0;
+      return 0.8 * Math.max(...follow.choices.filter((c) => canPickEventChoice(run, c) || c.condition?.kind === 'min_gold').map((c) => c.effects.reduce((sum, x) => sum + scoreEventEffect(run, x), 0)));
+    }
     default:                 return 0;
   }
 }
@@ -220,15 +226,19 @@ function scoreEventChoice(run: RunState, choice: EventChoice): number {
 
 /** 이벤트 노드 — 점수가 가장 높은 선택지를 고른다. 전부 손해면 그냥 지나간다. */
 /** 시뮬 손잡이: 덱·유물에 반응하는 이벤트 선택지(2026-12-18)를 끄면 예전처럼 */
-export const SIM_EVENTS = { reveal: true };
+export const SIM_EVENTS = { reveal: true, threads: true };
 
 function doEvent(run: RunState): void {
   const ev = eventFor(run);
-  const pickable = ev.choices.filter((c) => canPickEventChoice(run, c) && (SIM_EVENTS.reveal || !isRevealCondition(c.condition)));
+  const pickable = ev.choices.filter((c) => canPickEventChoice(run, c) && isEventChoiceVisible(run, c)
+    && (SIM_EVENTS.reveal || !isRevealCondition(c.condition))
+    && (SIM_EVENTS.threads || !c.effects.some((e) => e.kind === 'start_thread')));
   if (pickable.length === 0) return;
   const best = pickable.reduce((a, b) => (scoreEventChoice(run, a) >= scoreEventChoice(run, b) ? a : b));
-  if (scoreEventChoice(run, best) <= 0) return;
+  // 이어지는 이야기의 뒷이벤트는 지나칠 수 없다 (빚쟁이) — 화면처럼 하나를 꼭 고른다
+  if (!ev.thread && scoreEventChoice(run, best) <= 0) return;
   applyEventEffects(run, best.effects);
+  closeThreadFor(run, ev);
 }
 
 /** 힘 재기용(tools/power-sim.ts): 런 시작에 카드·유물을 더 쥐여 준다. */
@@ -282,10 +292,12 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
         killedBy = enemyIds;
         RUN_SIM_HOOKS.onFight?.(enemyIds, node.kind);
         const fightNode = node;
-        const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), SIM_MAP_NODES.on && SIM_MAP_NODES.strong ? (cs) => applyNodeMods(fightNode, cs) : undefined);
+        // 강한 엘리트는 SIM_MAP_NODES로, 변종은 지도를 만들 때(map.ts MAP_AFFIX) 끈다
+        const modNode: MapNode = SIM_MAP_NODES.on && SIM_MAP_NODES.strong ? fightNode : { ...fightNode, mod: undefined };
+        const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), (cs) => applyNodeMods(modNode, cs, run.chapter));
         if (result !== 'won') return outcome(result === 'lost' ? 'lost' : 'timeout');
         applyVictoryRewards(run, node);
-        takeReward(run, node.kind === 'elite', SIM_MAP_NODES.on && SIM_MAP_NODES.strong && node.mod === 'strong');
+        takeReward(run, node.kind === 'elite', SIM_MAP_NODES.on && SIM_MAP_NODES.strong && node.mod === 'strong', !!node.affix);
       } else if (node.kind === 'rest') {
         doRest(run);
       } else if (node.kind === 'reward') {

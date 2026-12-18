@@ -1,3 +1,4 @@
+import { ELITE_AFFIX_IDS, type EliteAffix } from '../content/elite-affixes';
 import type { MapNode, NodeKind } from '../types';
 import { pick, shuffle } from '../rng';
 
@@ -86,7 +87,13 @@ export function markSpecialNodes(nodes: MapNode[], rng: () => number, chapter: n
   if (elites.length) pick(rng, elites).mod = 'strong';
   const chests = nodes.filter((n) => n.kind === 'reward' && n.y >= 2);
   if (chests.length) pick(rng, chests).mod = 'vault';
+  // 엘리트 변종 (2026-12-18): 강한 엘리트가 아닌 엘리트마다 접두어 하나. rng를 맨 뒤에 써서 위 배치는 그대로다.
+  if (!MAP_AFFIX.on) return;
+  for (const n of nodes) if (n.kind === 'elite' && n.mod !== 'strong') { const a = pick(rng, ELITE_AFFIX_IDS); n.affix = MAP_AFFIX.only ?? a; }
 }
+
+/** 시뮬 손잡이 — 끄면 변종 없는 지도 (전후 비교용) */
+export const MAP_AFFIX: { on: boolean; only?: EliteAffix } = { on: true };
 
 function pickKind(floor: number, rng: () => number, chapter: number, floors = FLOORS): NodeKind {
   if (floor === floors - 2) return rng() < 0.7 ? 'rest' : 'combat';

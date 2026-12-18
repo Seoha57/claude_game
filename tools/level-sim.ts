@@ -104,11 +104,33 @@
 // 2026-12-18 덱·유물에 반응하는 이벤트 선택지 32개 (조건이 맞을 때만 보인다). EVENT_REVEAL=off면 예전처럼.
 //   처음 보는 시드 75000000, 직업당 2000판 (끔 → 켬): A0 57.3 → 57.6 · A5 33.3 → 34.0. 직업마다 -0.7 ~ +1.4,
 //   가장 큰 둘이 격투가·도적·음유시인(+1.0~+1.4, A5). 대부분 원래 선택지와 비슷한 값어치에 대가만 바꾼 것이라 작다 — 두었다.
+// 2026-12-18 이어지는 이야기 6개(EVENT_THREADS=off)·엘리트 변종 5종(ELITE_AFFIX=off, AFFIX_ONLY=종류, AFFIX_GOLD 등).
+//   시드 76000000, 직업당 2000판 (둘 다 끔 → 이야기만 → 변종만): A0 58.2 → 58.3 → 55.2 · A5 33.9 → 33.9 → 30.0
+//   이야기는 거의 그대로(지금 받을 것을 나중으로 미루는 거래라 값어치가 비슷하다). 변종이 무거웠다 — 하나씩(A5, 골드 +20):
+//     가시 2·3·4 21.6 (총잡이 12.8 — 여러 번 치는 직업이 반사로 녹는다) · 금속화 33.6 · 의식 31.9 · HP ×1.3 32.1 · 힘 2·3·4 31.5
+//   가시를 재생 6·8·10(33.4)으로 바꾸고 HP ×1.25·힘 1·2·3: 골드 +20 33.1 · +40 34.0 · (의식 1·힘 1·1·2·HP ×1.2 33.5)
+//   골드 +30으로 정했다. 처음 보는 시드 77000000, 직업당 2000판 (둘 다 끔 → 둘 다 켬):
+//     A0 57.8 → 58.1 (54.7~60.5) · A5 33.4 → 33.3 (27.6~38.3). 직업마다 -2.1 ~ +1.5 (격투가 A5 -2.1, 공학자 -1.9).
 
 import { pad, pct, CLASS_NAME } from './shim';
 
 const { reportRuns, SIM_MAP_NODES, SIM_EVENTS } = await import('../src/sim/run-sim');
 if (process.env.EVENT_REVEAL === 'off') SIM_EVENTS.reveal = false;
+if (process.env.EVENT_THREADS === 'off') SIM_EVENTS.threads = false;
+// ELITE_AFFIX=off: 엘리트 변종 없이 (2026-12-18). AFFIX_GOLD=0 등으로 손잡이를 바꿔 잰다
+if (process.env.ELITE_AFFIX === 'off') (await import('../src/map/map')).MAP_AFFIX.on = false;
+// AFFIX_ONLY=regen: 모든 변종을 그 하나로 — 변종 하나의 무게를 잰다
+if (process.env.AFFIX_ONLY) (await import('../src/map/map')).MAP_AFFIX.only = process.env.AFFIX_ONLY as never;
+{
+  const { ELITE_AFFIX_TUNING } = await import('../src/content/elite-affixes');
+  // AFFIX_SPIKED=1,2,3 처럼 챕터별 값
+  for (const k of ['regen', 'armored', 'zealous', 'savage'] as const) {
+    const v = process.env[`AFFIX_${k.toUpperCase()}`];
+    if (v) ELITE_AFFIX_TUNING[k] = v.split(',').map(Number);
+  }
+  if (process.env.AFFIX_GOLD) ELITE_AFFIX_TUNING.gold = Number(process.env.AFFIX_GOLD);
+  if (process.env.AFFIX_GIANT) ELITE_AFFIX_TUNING.giantHpMult = Number(process.env.AFFIX_GIANT);
+}
 // MAP_NODES=off: 지도 특수 칸(강한 엘리트·잠긴 상자)이 없던 때처럼 — 전후 비교용 (2026-12-18)
 if (process.env.MAP_NODES === 'off') SIM_MAP_NODES.on = false;
 if (process.env.MAP_STRONG === 'off') SIM_MAP_NODES.strong = false;

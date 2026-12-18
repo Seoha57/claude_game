@@ -21,7 +21,9 @@ export type EventEffect =
   /** 가진 물약을 내준다 (앞에서부터). */
   | { kind: 'lose_potion'; count: number }
   /** 그 종류 카드만 골라 무작위 강화. */
-  | { kind: 'upgrade_type'; type: import('../types').CardType; count: number };
+  | { kind: 'upgrade_type'; type: import('../types').CardType; count: number }
+  /** 이어지는 이야기를 건다 — 몇 층 뒤(또는 다음 챕터)의 이벤트 칸에서 그 이야기의 뒷이벤트가 나온다 (2026-12-18) */
+  | { kind: 'start_thread'; thread: string };
 
 /**
  * 선택지가 열리는 조건. min_gold는 늘 보이고 모자라면 흐리게, 나머지는 "내 런에 반응하는" 선택지라
@@ -62,6 +64,8 @@ export interface EventDef {
   mood?: EventMood;
   forClass?: import('../types').CharacterClass;
   minKeys?: number;
+  /** 이어지는 이야기의 뒷이벤트 — 평소 뽑기에는 안 나오고, 이 이야기를 건 런에만 나온다 (rules.ts eventFor) */
+  thread?: string;
   choices: EventChoice[];
 }
 
@@ -86,6 +90,7 @@ export const EVENT_DEFS: EventDef[] = [
     description: '황금빛 우상이 놓여 있다. 강한 기운이 느껴지지만, 저주가 깃들어 있는 것 같다.',
     choices: [
       { label: '집어든다', result: '유물을 손에 넣었지만, 저주가 덱에 스며들었다.', effects: [{ kind: 'add_random_relic' }, { kind: 'add_curse', count: 1 }] },
+      { label: '받침의 글귀만 베껴 간다', result: '우상은 두고 글귀만 옮겨 적었다. 어딘가의 문을 여는 말 같다.', effects: [{ kind: 'start_thread', thread: 'idol' }] },
       { label: '그냥 지나친다', result: '조용히 자리를 떴다.', effects: [] },
       { label: '동전을 받침에 끼워 바꿔치기한다', result: '우상이 동전 무게에 속았다. 저주 없이 유물만 챙겼다.', condition: { kind: 'relic', ids: ['lucky_coin', 'golden_chip', 'rich_seal'] }, effects: [{ kind: 'lose_gold', amount: 15 }, { kind: 'add_random_relic' }] },
     ],
@@ -123,6 +128,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '치료해준다', result: '용병이 감사의 표시로 물약을 건네주었다.', effects: [{ kind: 'heal', amount: 12 }, { kind: 'add_potion' }] },
       { label: '카드를 요구한다', result: '용병이 마지못해 카드를 건네주었다.', effects: [{ kind: 'add_card', rarity: 'common' }] },
+      { label: '일어설 때까지 곁을 지킨다 (HP -6)', result: '밤새 그를 지켰다. 용병은 "이 빚은 꼭 갚겠소" 하고 길을 떠났다.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'start_thread', thread: 'mercenary' }] },
       { label: '물약을 건넨다 (물약 -1)', result: '기운을 차린 용병이 아껴 둔 비급과 금화를 내밀었다.', condition: { kind: 'potion' }, effects: [{ kind: 'lose_potion', count: 1 }, { kind: 'add_card', rarity: 'uncommon' }, { kind: 'gold', amount: 30 }] },
     ],
   },
@@ -170,6 +176,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '75골드에 구매한다', result: '희귀한 물건을 손에 넣었다.', condition: { kind: 'min_gold', amount: 75 }, effects: [{ kind: 'lose_gold', amount: 75 }, { kind: 'add_random_relic' }] },
       { label: '거절한다', result: '상인이 투덜거리며 떠났다.', effects: [] },
+      { label: '외상으로 받는다 (나중에 갚기)', result: '상인이 장부에 이름을 적었다. "꼭 찾아가겠습니다, 손님."', effects: [{ kind: 'add_random_relic' }, { kind: 'start_thread', thread: 'debt' }] },
     ],
   },
   {
@@ -380,6 +387,7 @@ export const EVENT_DEFS: EventDef[] = [
     description: '모닥불 옆에서 음유시인이 노래를 부르고 있다. 노래를 들으면 마음이 편안해질 것 같다.',
     choices: [
       { label: '노래를 듣는다', result: '아름다운 선율에 마음이 치유되었다.', effects: [{ kind: 'heal', amount: 20 }] },
+      { label: '내 이야기를 노래로 지어 달라 (20골드)', result: '시인이 눈을 빛내며 받아 적었다. "다음 마을이면 모두가 이 노래를 부를 겁니다."', condition: { kind: 'min_gold', amount: 20 }, effects: [{ kind: 'lose_gold', amount: 20 }, { kind: 'start_thread', thread: 'ballad' }] },
       { label: '함께 노래한다 (15골드)', result: '시인이 감사하며 특별한 포션을 건넨다.', condition: { kind: 'min_gold', amount: 15 }, effects: [{ kind: 'lose_gold', amount: 15 }, { kind: 'add_potion' }, { kind: 'add_potion' }] },
       { label: '그냥 지나친다', result: '노래 소리가 점점 멀어진다.', effects: [] },
       { label: '악기를 꺼내 합주한다', result: '두 가락이 어우러지자 지친 몸에 힘이 돌았다.', condition: { kind: 'relic', ids: ['old_lute', 'tuning_fork', 'metronome'] }, effects: [{ kind: 'heal', amount: 12 }, { kind: 'max_hp', amount: 4 }] },
@@ -699,6 +707,7 @@ export const EVENT_DEFS: EventDef[] = [
     description: '먼지 쌓인 서가에 옛 전쟁의 기록이 빼곡하다. 이름 모를 영웅들의 싸움이 적혀 있다.',
     choices: [
       { label: '옛 전투를 연구한다', result: '영웅들의 전술에서 배울 것이 많았다.', effects: [{ kind: 'upgrade_random', count: 2 }] },
+      { label: '찢어진 지도 한 장을 챙긴다', result: '어느 장군이 숨긴 군자금의 위치가 표시된 지도다. 이 근처다.', effects: [{ kind: 'start_thread', thread: 'treasure_map' }] },
       { label: '기록을 몰래 팔아넘긴다', result: '값은 꽤 받았지만, 영웅들의 원망이 따라붙는다.', effects: [{ kind: 'gold', amount: 70 }, { kind: 'add_curse', count: 1 }] },
       { label: '떠난다', result: '기록을 제자리에 두고 나왔다.', effects: [] },
       { label: '연대기와 기록을 맞춰 본다', result: '빠진 장이 채워졌다. 옛 영웅의 전술이 손에 익었다.', condition: { kind: 'relic', ids: ['war_chronicle', 'war_drum', 'battle_horn', 'fury_banner'] }, effects: [{ kind: 'upgrade_random', count: 2 }, { kind: 'add_card', rarity: 'uncommon' }] },
@@ -807,6 +816,7 @@ export const EVENT_DEFS: EventDef[] = [
     description: '말린 풀이 처마마다 매달린 오두막이다. 약초꾼이 독초와 약초를 나눠 달이고 있다.',
     choices: [
       { label: '약초 탕을 얻어 마신다', result: '쓴맛이 지나가고 몸이 한결 가벼워졌다.', effects: [{ kind: 'heal', amount: 20 }] },
+      { label: '씨앗을 얻어 길가에 심는다', result: '약초꾼이 웃으며 말했다. "다시 지나갈 즈음이면 열매가 맺혀 있을 거요."', effects: [{ kind: 'start_thread', thread: 'seed' }] },
       { label: '독초 실험을 돕는다 (HP -5)', result: '손이 저렸지만, 약초꾼이 비법과 약병을 나눠 주었다.', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'add_card', rarity: 'uncommon' }, { kind: 'add_potion' }] },
       { label: '떠난다', result: '풀 냄새를 뒤로하고 나왔다.', effects: [] },
       { label: '약초 주머니를 채워 간다', result: '약초꾼이 주머니를 보고 반가워하며 귀한 풀을 나눠 주었다.', condition: { kind: 'relic', ids: ['herb_pouch', 'alchemist_kit', 'potion_belt'] }, effects: [{ kind: 'heal', amount: 10 }, { kind: 'add_potion' }, { kind: 'add_potion' }] },
@@ -837,6 +847,80 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '문장 방패를 거둔다', result: '선배 기사의 방패술이 손에 익었다.', effects: [{ kind: 'add_card', rarity: 'uncommon' }, { kind: 'upgrade_random', count: 1 }] },
       { label: '깃발 아래 맹세한다 (HP -8)', result: '맹세가 몸에 새겨져 더 단단해졌다.', effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'max_hp', amount: 10 }] },
       { label: '묵념하고 떠난다', result: '쓰러진 이들을 기리며 숨을 골랐다.', effects: [{ kind: 'heal', amount: 12 }] },
+    ],
+  },
+  // ── 이어지는 이야기의 뒷이벤트 (2026-12-18) ── 앞 이벤트에서 start_thread를 고른 런에만, 몇 층 뒤 이벤트 칸에 나온다.
+  {
+    id: 'debt_collector',
+    thread: 'debt',
+    title: '빚쟁이의 방문',
+    emoji: '📒',
+    mood: 'gold',
+    description: '장부를 든 상인이 길을 막아섰다. "외상값 받으러 왔습니다. 이자는 조금 붙었고요."',
+    choices: [
+      { label: '이자까지 갚는다 (100골드)', result: '상인이 장부에 줄을 긋더니 덤이라며 물약을 쥐여 주었다.', condition: { kind: 'min_gold', amount: 100 }, effects: [{ kind: 'lose_gold', amount: 100 }, { kind: 'add_potion' }] },
+      { label: '가진 금화를 다 내놓는다', result: '"모자라지만 봐 드리죠." 주머니가 텅 비었다.', effects: [{ kind: 'lose_all_gold' }] },
+      { label: '몸으로 때운다 (HP -12)', result: '상인의 경호원들에게 실컷 두들겨 맞았다. 그 원한이 덱에 남았다.', effects: [{ kind: 'lose_hp', amount: 12 }, { kind: 'add_curse', count: 1 }] },
+    ],
+  },
+  {
+    id: 'mercenary_return',
+    thread: 'mercenary',
+    title: '돌아온 용병',
+    emoji: '⚔️',
+    mood: 'warm',
+    description: '낯익은 얼굴이 손을 흔든다. 그때 쓰러져 있던 용병이 이제는 동료들을 이끌고 있다. "빚을 갚으러 왔소."',
+    choices: [
+      { label: '전리품을 나눠 받는다', result: '용병단이 이번 원정에서 얻은 것을 한몫 떼어 주었다.', effects: [{ kind: 'add_card', rarity: 'uncommon' }, { kind: 'gold', amount: 50 }] },
+      { label: '검술을 배운다', result: '용병이 밤새 몸소 가르쳐 주었다. 손에 익은 기술 두 가지가 날카로워졌다.', effects: [{ kind: 'upgrade_random', count: 2 }, { kind: 'heal', amount: 10 }] },
+    ],
+  },
+  {
+    id: 'idol_shrine',
+    thread: 'idol',
+    title: '우상의 신전',
+    emoji: '🏛️',
+    mood: 'gold',
+    description: '베껴 둔 글귀와 똑같은 문양이 새겨진 돌문이 있다. 글귀를 읊자 문이 천천히 열렸다.',
+    choices: [
+      { label: '안쪽 제단을 살핀다', result: '우상의 원래 주인이 남긴 보물이다. 이번에는 저주가 없다.', effects: [{ kind: 'add_random_relic' }] },
+      { label: '벽의 금박을 긁어 간다', result: '금박이 손톱 밑까지 반짝인다.', effects: [{ kind: 'gold', amount: 70 }] },
+    ],
+  },
+  {
+    id: 'grown_tree',
+    thread: 'seed',
+    title: '자라난 나무',
+    emoji: '🌳',
+    mood: 'nature',
+    description: '그때 심은 씨앗이 어느새 나무가 되었다. 가지마다 빛나는 열매가 달려 있다.',
+    choices: [
+      { label: '열매를 먹는다', result: '단물이 몸 구석구석에 퍼졌다.', effects: [{ kind: 'max_hp', amount: 7 }, { kind: 'heal', amount: 8 }] },
+      { label: '수액을 병에 받는다', result: '향긋한 수액이 두 병 가득 찼다.', effects: [{ kind: 'add_potion' }, { kind: 'add_potion' }] },
+    ],
+  },
+  {
+    id: 'buried_cache',
+    thread: 'treasure_map',
+    title: '지도가 가리킨 곳',
+    emoji: '🗺️',
+    mood: 'gold',
+    description: '지도의 X 표시와 똑같이 생긴 바위가 보인다. 그 아래 흙이 부드럽다.',
+    choices: [
+      { label: '파낸다 (HP -6)', result: '함정을 피해 가며 녹슨 상자를 꺼냈다. 장군의 유품이다.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'add_random_relic' }] },
+      { label: '지도를 지나가던 도굴꾼에게 판다', result: '도굴꾼이 두말없이 금화를 세어 주었다.', effects: [{ kind: 'gold', amount: 75 }] },
+    ],
+  },
+  {
+    id: 'ballad_fame',
+    thread: 'ballad',
+    title: '퍼진 노래',
+    emoji: '🎶',
+    mood: 'warm',
+    description: '마을 어귀에서 아이들이 노래를 부른다. 가사 속 영웅의 이름이 어딘가 익숙하다.',
+    choices: [
+      { label: '팬들의 선물을 받는다', result: '사람들이 몰려와 먹을 것과 금화를 쥐여 주었다.', effects: [{ kind: 'gold', amount: 45 }, { kind: 'add_potion' }] },
+      { label: '소문을 듣고 온 도전자와 겨룬다 (HP -8)', result: '도전자는 졌지만 아끼던 비급을 내밀었다. "노래 그대로군."', effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'add_card', rarity: 'rare' }] },
     ],
   },
 ];

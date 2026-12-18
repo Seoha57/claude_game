@@ -496,6 +496,8 @@ button:disabled {
 .map-node .map-node-badge svg { width: 22px; height: 22px; filter: none; }
 .map-node.mod-strong { border-color: #ff7040; box-shadow: 0 0 10px rgba(255, 112, 64, 0.45); }
 .map-node.mod-strong.accessible { box-shadow: 0 0 14px rgba(255, 112, 64, 0.75); }
+.map-node.mod-affix { border-color: #b48cff; box-shadow: 0 0 8px rgba(180, 140, 255, 0.4); }
+.map-node.mod-affix.accessible { box-shadow: 0 0 12px rgba(180, 140, 255, 0.7); }
 .map-node.mod-vault { border-color: #c8b070; }
 .map-guide-icon { position: relative; }
 .map-guide-icon .map-node-badge { top: -4px; right: -5px; width: 12px; height: 12px; }
@@ -826,6 +828,29 @@ button:disabled {
   font-weight: bold;
   font-size: 14px;
 }
+/* 엘리트 변종 (2026-12-18) — 이름 위 접두어 꼬리표, 그림에 변종 색 빛 */
+.enemy.affix { --affix: 180, 140, 255; }
+.enemy.affix-regen { --affix: 142, 224, 160; }
+.enemy.affix-armored { --affix: 154, 180, 216; }
+.enemy.affix-zealous { --affix: 192, 112, 255; }
+.enemy.affix-giant { --affix: 224, 160, 255; }
+.enemy.affix-savage { --affix: 255, 122, 152; }
+.enemy-affix {
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.2;
+  padding: 1px 7px;
+  margin-bottom: -2px;
+  border-radius: 9px;
+  color: rgb(var(--affix));
+  border: 1px solid rgba(var(--affix), 0.55);
+  background: rgba(30, 18, 44, 0.85);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.enemy.affix:not(.dead) .enemy-art > svg { filter: drop-shadow(0 0 5px rgba(var(--affix), 0.7)); }
 .intent {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -3414,6 +3439,18 @@ button:disabled {
 }
 .chip.gain { color: #8de89d; border-color: rgba(140, 220, 150, 0.4); background: rgba(80, 160, 100, 0.1); }
 .chip.cost { color: #f08080; border-color: rgba(220, 100, 100, 0.4); background: rgba(160, 60, 60, 0.1); }
+.chip.thread { color: #e8d4a0; border-color: rgba(220, 190, 120, 0.5); background: rgba(160, 120, 60, 0.14); }
+/* 이어지는 이야기의 뒷이벤트 (2026-12-18) */
+.event-thread-tag {
+  font-size: 12px;
+  font-weight: bold;
+  color: #e8d4a0;
+  padding: 2px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 190, 120, 0.5);
+  background: rgba(160, 120, 60, 0.16);
+  animation: event-hero-in 0.6s ease-out both;
+}
 
 .event-result {
   color: var(--good);

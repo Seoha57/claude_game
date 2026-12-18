@@ -38,6 +38,7 @@ import {
 import { applyStatus } from '../combat/statuses';
 import { drawCards, maybeTriggerPhase } from '../combat/effects';
 import { EVENT_DEFS } from '../content/events';
+import { applyEliteAffix, ELITE_AFFIX_TUNING } from '../content/elite-affixes';
 import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
@@ -125,14 +126,14 @@ export interface RolledReward {
 }
 
 /** 보상 노드/전투 승리 보상. 같은 런·같은 층이면 항상 같은 값이 나온다. */
-export function rollReward(run: RunState, isElite: boolean, strong = false): RolledReward {
+export function rollReward(run: RunState, isElite: boolean, strong = false, affix = false): RolledReward {
   const rng = makeRng(run.seed * 7 + (run.floor + 1) * 91 + chapterSalt(run));
   const cardChoices = rollRewardCards(rng, isElite, cardPools(run));
   const gold = isElite ? 25 + Math.floor(rng() * 10) : 10 + Math.floor(rng() * 10);
   const relicId = isElite ? rollEliteRelic(run, rng) : null;
   // 강한 엘리트는 유물을 하나 더 (첫 유물과 다른 것)
   const relicId2 = isElite && strong && relicId ? rollEliteRelic(run, rng, [relicId]) : null;
-  return { cardChoices, gold: strong ? gold + MAP_NODE_TUNING.strongGold : gold, relicId, relicId2 };
+  return { cardChoices, gold: gold + (strong ? MAP_NODE_TUNING.strongGold : 0) + (isElite && affix ? ELITE_AFFIX_TUNING.gold : 0), relicId, relicId2 };
 }
 
 // ── 특수 칸 (2026-12-18) ── 숫자는 tools/level-sim.ts 머리 주석 "지도 특수 칸"
@@ -148,7 +149,11 @@ export function nodeAt(run: RunState): MapNode | null {
 }
 
 /** 강한 엘리트면 전투를 시작한 직후 적을 키운다 — 화면(map-ui)과 시뮬이 같이 쓴다 */
-export function applyNodeMods(node: MapNode | null, state: CombatState): void {
+export function applyNodeMods(node: MapNode | null, state: CombatState, ch = 1): void {
+  if (node?.kind === 'elite' && node.affix) {
+    for (const e of state.enemies) applyEliteAffix(e, node.affix, ch, applyStatus);
+    return;
+  }
   if (node?.mod !== 'strong' || node.kind !== 'elite') return;
   for (const e of state.enemies) {
     e.maxHp = Math.round(e.maxHp * MAP_NODE_TUNING.strongHpMult);
@@ -369,13 +374,39 @@ export function applyBossRelicOnPickup(run: RunState, id: string, addWound: () =
 const CURSE_POOL = ['wound', 'decay', 'parasite', 'doubt'];
 const BLESSING_POOL = ['divine_strike', 'divine_shield', 'miracle'];
 
+/** 이어지는 이야기가 뒷이벤트를 낼 때가 됐나 — 건 뒤 THREAD_GAP층이 지났거나 다음 챕터 */
+export const THREAD_GAP = 4;
+
+function threadSpot(run: RunState): string {
+  return `${run.chapter}_${run.currentNodeId}`;
+}
+
+/** 이 칸에 나올 이어지는 이야기의 뒷이벤트. 이미 이 칸에서 나왔으면 그것, 아니면 때가 된 가장 먼저 건 이야기 */
+export function threadEventFor(run: RunState): EventDef | null {
+  const threads = run.threads;
+  if (!threads?.length) return null;
+  const spot = threadSpot(run);
+  const due = threads.find((th) => th.firedAt === spot)
+    ?? threads.find((th) => !th.firedAt && (run.chapter > th.ch || run.floor >= th.floor + THREAD_GAP));
+  return due ? EVENT_DEFS.find((e) => e.thread === due.id) ?? null : null;
+}
+
+/** 뒷이벤트의 선택지를 골랐다 — 이야기를 닫는다 (같은 칸을 다시 그려도 같은 이벤트가 나오게 자리를 적는다) */
+export function closeThreadFor(run: RunState, ev: EventDef): void {
+  if (!ev.thread) return;
+  const th = run.threads?.find((x) => x.id === ev.thread && !x.firedAt);
+  if (th) th.firedAt = threadSpot(run);
+}
+
 /** 이 층에서 만날 이벤트. 같은 런·같은 노드면 항상 같다. */
 export function eventFor(run: RunState): EventDef {
+  const follow = threadEventFor(run);
+  if (follow) return follow;
   const rng = makeRng(run.seed * 53 + run.floor * 17 + chapterSalt(run));
   // 아직 안 나온 이벤트(release.ts의 events)는 뺀다. 새 이벤트는 목록 끝에 붙여서, 출시 전 단계에서는
   // 같은 시드가 예전과 같은 이벤트를 낸다.
   const pool = EVENT_DEFS.filter((e) =>
-    isEventReleased(e.id) &&
+    isEventReleased(e.id) && !e.thread &&
     (!e.forClass || e.forClass === run.characterClass) &&
     (!e.minKeys || run.player.keys.length >= e.minKeys),
   );
@@ -400,6 +431,8 @@ export function canPickEventChoice(run: RunState, choice: EventChoice): boolean 
 
 /** 화면에 보일 선택지인가 — 덱·유물에 반응하는 선택지는 조건이 맞을 때만 나타난다 */
 export function isEventChoiceVisible(run: RunState, choice: EventChoice): boolean {
+  // 이미 건 이야기를 또 거는 선택지는 감춘다 (뒷이벤트는 런마다 한 번)
+  if (choice.effects.some((e) => e.kind === 'start_thread' && run.threads?.some((th) => th.id === e.thread))) return false;
   return !isRevealCondition(choice.condition) || canPickEventChoice(run, choice);
 }
 
@@ -537,6 +570,11 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
       case 'lose_potion':
         p.potions.splice(0, effect.count);
         break;
+      case 'start_thread': {
+        run.threads ??= [];
+        if (!run.threads.some((th) => th.id === effect.thread)) run.threads.push({ id: effect.thread, ch: run.chapter, floor: run.floor });
+        break;
+      }
       case 'upgrade_type': {
         const ofType = p.deck.filter((c) => canUpgrade(c) && cardDefType(c.defId) === effect.type);
         const fresh = ofType.filter((c) => !c.upgraded);

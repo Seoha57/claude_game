@@ -6,7 +6,7 @@ import { getRun, setScreen } from '../state';
 import type { EventEffect, EventChoice, EventCondition } from '../content/events';
 import { isRevealCondition } from '../content/events';
 import type { RunState } from '../types';
-import { applyEventEffects, canPickEventChoice, eventFor, isEventChoiceVisible, type EventGains } from '../run/rules';
+import { applyEventEffects, canPickEventChoice, closeThreadFor, eventFor, isEventChoiceVisible, type EventGains } from '../run/rules';
 import { getEffectiveDef, cardDef } from '../content/cards';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
@@ -45,6 +45,8 @@ export function renderEvent(): HTMLElement {
     if (eventSvg) eventIcon.innerHTML = eventSvg;
     else eventIcon.textContent = eventDef.emoji;
     hero.appendChild(eventIcon);
+    // 이어지는 이야기의 뒷이벤트 — 예전 선택이 돌아왔다는 걸 알린다 (2026-12-18)
+    if (eventDef.thread) hero.appendChild(el('div', { class: 'event-thread-tag' }, `📜 ${t('이어지는 이야기')}`));
     hero.appendChild(el('h2', { class: 'event-title' }, t(eventDef.title)));
     wrapper.appendChild(hero);
 
@@ -91,6 +93,7 @@ export function renderEvent(): HTMLElement {
           // 이미 해결된 이벤트면 재적용 방지
           if (resolvedEventKey === eventKey) return;
           resolvedEventGains = applyEffects(choice.effects);
+          closeThreadFor(run, eventDef);
           resultText = t(choice.result);
           resolvedEventKey = eventKey;
           resolvedEventText = t(choice.result);
@@ -236,6 +239,7 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'remove_starter': label = `✂ ${t('기본 카드 제거')} ×${e.count}`;           cls += ' gain'; break;
     case 'lose_potion':    label = `${ic('potion_small')} -${e.count}`;              cls += ' cost'; break;
     case 'upgrade_type':   label = `${ic('star')} ${t(TYPE_LABEL[e.type])} ${t('강화')} ×${e.count}`; cls += ' gain'; break;
+    case 'start_thread':   label = `📜 ${t('나중에 다시 만난다')}`;                cls += ' thread'; break;
     default: return null;
   }
   const chip = el('span', { class: cls });
