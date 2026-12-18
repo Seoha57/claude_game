@@ -202,6 +202,9 @@ export interface CombatState {
     endlessDotBonus?: number;
     /** 거울 파편: 이번 전투에 이미 막았는지 */
     mirrorShardUsed?: boolean;
+    /** 런 기록(run-chronicle.ts): 이번 전투에 낸 카드(defId별 횟수)·적별로 내 HP를 깎은 양 */
+    plays?: Record<string, number>;
+    hurtBy?: Record<string, number>;
     /** 6주차 유물: 사슬 고리(이번 턴 공격 수)·불사조의 재(이번 전투에 썼나) */
     attacksThisTurn?: number;
     phoenixUsed?: boolean;
@@ -258,6 +261,17 @@ export interface RewardChoice {
   relicId?: string;
 }
 
+export interface RunChronicle {
+  /** 덱이 바뀐 층 — 얻은 카드·없앤 카드·강화한 카드(defId) */
+  log: { ch: number; fl: number; add?: string[]; remove?: string[]; up?: string[] }[];
+  /** 지난번에 본 덱 (uid → "defId:강화") — 다음에 비교한다 */
+  snap: Record<string, string>;
+  /** 런 전체에서 카드별로 낸 횟수 (defId) */
+  plays: Record<string, number>;
+  /** 런 전체에서 적별로 내 HP를 깎은 양 (적 defId) */
+  hurt: Record<string, number>;
+}
+
 export interface RunState {
   player: Player;
   map: MapNode[];
@@ -268,6 +282,8 @@ export interface RunState {
   ascension: number;
   characterClass: CharacterClass;
   combatEnemyDefIds?: string[];
+  /** 런 기록 — 층마다 덱이 어떻게 바뀌었나, 가장 많이 낸 카드, 가장 아팠던 적 (src/run-chronicle.ts, 2026-12-18) */
+  chronicle?: RunChronicle;
   reward?: RewardChoice;
   pendingNextScreen?: Screen;
   /** 이 런의 승리(챕터 3 보스 격파)를 통계에 이미 셌는가. 진엔딩 도전 중 다시 세지 않게. */

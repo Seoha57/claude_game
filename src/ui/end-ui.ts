@@ -7,7 +7,10 @@ import { enemyName } from '../content/enemies';
 import { relicDef } from '../content/relics';
 import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { rarityTag } from './rarity';
-import { getEffectiveDef } from '../content/cards';
+import { getEffectiveDef, cardDef } from '../content/cards';
+import { cardArt } from './art-cards';
+import { ENEMY_SVG } from './art-enemies';
+import { chronicleSummary } from '../run-chronicle';
 import { isCurseLike } from './deck-overlay';
 import type { RunState } from '../types';
 import { CHARACTER_SVG, CHAR_NAMES, RELIC_SVG, artEl, ic } from './art';
@@ -372,8 +375,77 @@ export function renderLose(): HTMLElement {
   );
 }
 
+/**
+ * 런 기록 (2026-12-18) — 가장 많이 낸 카드·가장 아팠던 적, 그리고 층마다 덱이 어떻게 바뀌었나.
+ * 기록이 없는 예전 저장이면 아무것도 그리지 않는다.
+ */
+export function renderChronicle(run: RunState): HTMLElement | null {
+  const sum = chronicleSummary(run);
+  if (!sum.mostPlayed && !sum.cruelest && sum.log.length === 0) return null;
+  const wrap = el('div', { class: 'run-chronicle' });
+
+  const tiles = el('div', { class: 'chron-tiles' });
+  if (sum.mostPlayed) {
+    const def = cardDef(sum.mostPlayed.id);
+    tiles.appendChild(el('div', { class: 'chron-tile played' },
+      el('div', { class: 'chron-tile-label' }, t('가장 많이 낸 카드')),
+      el('div', { class: 'chron-tile-art' }, cardArt(sum.mostPlayed.id)),
+      el('div', { class: 'chron-tile-name' }, def.name),
+      el('div', { class: 'chron-tile-num' }, t('{n}번').replace('{n}', String(sum.mostPlayed.n))),
+    ));
+  }
+  if (sum.cruelest) {
+    const art = el('div', { class: 'chron-tile-art enemy' });
+    art.innerHTML = ENEMY_SVG[sum.cruelest.id] ?? '';
+    tiles.appendChild(el('div', { class: 'chron-tile hurt' },
+      el('div', { class: 'chron-tile-label' }, t('가장 아팠던 적')),
+      art,
+      el('div', { class: 'chron-tile-name' }, enemyName(sum.cruelest.id)),
+      el('div', { class: 'chron-tile-num' }, t('피해 {n}').replace('{n}', String(sum.cruelest.n))),
+    ));
+  }
+  if (tiles.childNodes.length) wrap.appendChild(tiles);
+
+  if (sum.log.length) {
+    const list = el('div', { class: 'chron-log' });
+    const toggle = el('span', {}, '▶');
+    const head = el('div', {
+      class: 'run-summary-label clickable',
+      onClick: () => {
+        const open = list.classList.toggle('open');
+        toggle.textContent = open ? '▼' : '▶';
+      },
+    }, toggle, ` ${t('덱의 변화')} · ${t('얻음 {a} · 버림 {r} · 강화 {u}').replace('{a}', String(sum.added)).replace('{r}', String(sum.removed)).replace('{u}', String(sum.upgraded))}`);
+    let lastCh = -1;
+    for (const e of sum.log) {
+      if (e.ch !== lastCh && !run.endless) {
+        list.appendChild(el('div', { class: 'chron-chapter' }, `${t('챕터')} ${e.ch}`));
+        lastCh = e.ch;
+      }
+      const row = el('div', { class: 'chron-row' },
+        el('span', { class: 'chron-floor' }, run.endless ? `W${e.fl}` : e.fl === 0 ? t('시작') : `${e.fl}${t('층')}`));
+      const chips = el('span', { class: 'chron-chips' });
+      // 같은 카드가 여럿이면 한 칸에 "×N"으로
+      const put = (ids: string[] | undefined, cls: string, mark: string) => {
+        const n = new Map<string, number>();
+        for (const id of ids ?? []) n.set(id, (n.get(id) ?? 0) + 1);
+        for (const [id, k] of n) chips.appendChild(el('span', { class: `chron-chip ${cls}` }, `${mark}${cardDef(id).name}${k > 1 ? ` ×${k}` : ''}`));
+      };
+      put(e.add, 'add', '+');
+      put(e.remove, 'remove', '−');
+      put(e.up, 'up', '★');
+      row.appendChild(chips);
+      list.appendChild(row);
+    }
+    wrap.append(head, list);
+  }
+  return wrap;
+}
+
 function renderRunSummary(run: RunState): HTMLElement {
   const wrapper = el('div', { class: 'run-summary' });
+  const chron = renderChronicle(run);
+  if (chron) wrapper.appendChild(chron);
 
   // Relics
   if (run.player.relics.length > 0) {

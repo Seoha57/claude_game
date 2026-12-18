@@ -3,9 +3,11 @@ import { announceNewSynergies } from './synergy-hint';
 import { t } from '../i18n';
 import { rarityLabel, rarityTag } from './rarity';
 import { getRun, setScreen } from '../state';
-import type { EventEffect, EventChoice } from '../content/events';
-import { applyEventEffects, canPickEventChoice, eventFor, type EventGains } from '../run/rules';
-import { getEffectiveDef } from '../content/cards';
+import type { EventEffect, EventChoice, EventCondition } from '../content/events';
+import { isRevealCondition } from '../content/events';
+import type { RunState } from '../types';
+import { applyEventEffects, canPickEventChoice, eventFor, isEventChoiceVisible, type EventGains } from '../run/rules';
+import { getEffectiveDef, cardDef } from '../content/cards';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
@@ -67,7 +69,10 @@ export function renderEvent(): HTMLElement {
     }
 
     const choicesEl = el('div', { class: 'event-choices' });
-    for (const choice of eventDef.choices) {
+    // 덱·유물에 반응해 열린 선택지는 맨 위에 (2026-12-18)
+    const visible = eventDef.choices.filter((c) => isEventChoiceVisible(run, c));
+    const ordered = [...visible.filter((c) => isRevealCondition(c.condition)), ...visible.filter((c) => !isRevealCondition(c.condition))];
+    for (const choice of ordered) {
       choicesEl.appendChild(buildChoiceButton(choice));
     }
     wrapper.appendChild(choicesEl);
@@ -79,7 +84,7 @@ export function renderEvent(): HTMLElement {
     const btn = el(
       'button',
       {
-        class: `event-choice tone-${tone} ${disabled ? 'disabled' : ''}`,
+        class: `event-choice tone-${tone} ${disabled ? 'disabled' : ''} ${isRevealCondition(choice.condition) ? 'unlocked' : ''}`,
         disabled: disabled ? true : undefined,
         onClick: () => {
           if (disabled) return;
@@ -94,6 +99,10 @@ export function renderEvent(): HTMLElement {
       },
       el('div', { class: 'choice-label' }, t(choice.label)),
     );
+    // 무엇 덕에 열렸나 — "🔓 숫돌", "🔓 공격 카드 9장 이상"
+    if (isRevealCondition(choice.condition)) {
+      btn.insertBefore(el('div', { class: 'choice-unlock' }, `🔓 ${conditionReason(run, choice.condition!)}`), btn.firstChild);
+    }
 
     // Effect preview chips
     const chips = renderEffectChips(choice.effects);
@@ -141,6 +150,11 @@ function renderGains(g: EventGains): HTMLElement | null {
   // 이름만 든 빈 카드 상자처럼 보였다.
   for (const id of g.cardIds) faces.push(cardFace({ uid: '', defId: id }));
   if (faces.length) rows.push(el('div', { class: 'event-gain-cards' }, ...faces));
+  for (const id of g.removed) {
+    const row = el('div', { class: 'event-gain removed' });
+    row.append(el('b', {}, `${t('덱에서 없앰')}: ${cardDef(id).name}`));
+    rows.push(row);
+  }
   if (g.relicId) {
     const def = relicDef(g.relicId);
     const row = el('div', { class: 'event-gain relic' });
@@ -153,6 +167,23 @@ function renderGains(g: EventGains): HTMLElement | null {
 
 // ── Choice helpers ──────────────────────────────────────────────
 
+const TYPE_LABEL = { attack: '공격', skill: '스킬', power: '능력' } as const;
+
+/** 조건이 열린 까닭 — 유물이면 가진 유물 이름, 아니면 덱 조건 */
+export function conditionReason(run: RunState, c: EventCondition): string {
+  switch (c.kind) {
+    case 'relic': {
+      const id = c.ids.find((r) => run.player.relics.includes(r)) ?? c.ids[0];
+      return relicDef(id).name;
+    }
+    case 'cards': return t('{type} 카드 {n}장 이상').replace('{type}', t(TYPE_LABEL[c.type])).replace('{n}', String(c.min));
+    case 'curse': return t('덱의 저주');
+    case 'upgraded': return t('강화한 카드 {n}장 이상').replace('{n}', String(c.min));
+    case 'potion': return t('가진 물약');
+    case 'min_gold': return `${c.amount}G`;
+  }
+}
+
 type ChoiceTone = 'positive' | 'risky' | 'neutral';
 
 function choiceTone(choice: EventChoice): ChoiceTone {
@@ -160,11 +191,11 @@ function choiceTone(choice: EventChoice): ChoiceTone {
   let hasCost = false;
   let hasGain = false;
   for (const e of choice.effects) {
-    if (e.kind === 'lose_hp' || e.kind === 'lose_gold' || e.kind === 'lose_all_gold' || e.kind === 'add_curse') hasCost = true;
+    if (e.kind === 'lose_hp' || e.kind === 'lose_gold' || e.kind === 'lose_all_gold' || e.kind === 'add_curse' || e.kind === 'lose_potion') hasCost = true;
     if (e.kind === 'max_hp' && e.amount < 0) hasCost = true;
     if (e.kind === 'heal' || e.kind === 'gold' || e.kind === 'add_random_relic' || e.kind === 'add_synergy_relic'
         || e.kind === 'add_card' || e.kind === 'add_potion'
-        || e.kind === 'upgrade_random') hasGain = true;
+        || e.kind === 'upgrade_random' || e.kind === 'upgrade_type' || e.kind === 'remove_curse' || e.kind === 'remove_starter') hasGain = true;
     if (e.kind === 'max_hp' && e.amount > 0) hasGain = true;
   }
   if (hasCost && hasGain) return 'risky';
@@ -201,6 +232,10 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'upgrade_random': label = `${ic('star')} ${t('무작위 강화')} ×${e.count}`;  cls += ' gain'; break;
     case 'add_curse':      label = `${ic('poison')} ${t('저주')} ×${e.count}`;      cls += ' cost'; break;
     case 'add_blessing':   label = `${ic('sparkle')} ${t('축복')} ×${e.count}`;     cls += ' gain'; break;
+    case 'remove_curse':   label = `✂ ${t('저주 제거')} ×${e.count}`;                cls += ' gain'; break;
+    case 'remove_starter': label = `✂ ${t('기본 카드 제거')} ×${e.count}`;           cls += ' gain'; break;
+    case 'lose_potion':    label = `${ic('potion_small')} -${e.count}`;              cls += ' cost'; break;
+    case 'upgrade_type':   label = `${ic('star')} ${t(TYPE_LABEL[e.type])} ${t('강화')} ×${e.count}`; cls += ' gain'; break;
     default: return null;
   }
   const chip = el('span', { class: cls });

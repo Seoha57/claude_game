@@ -9,10 +9,12 @@ import { getSettings } from '../game-settings';
 import { ic } from './art';
 import { t } from '../i18n';
 import type { CombatState } from '../types';
+import { nodeAt } from '../run/rules';
 
 // ── Visual effects (attack hit marks, block gain, damage numbers) ──
 type PendingFx =
-  | { kind: 'attack'; enemyUid: string; damage: number; blocked: number }
+  | { kind: 'attack'; enemyUid: string; damage: number; blocked: number; broke: boolean; big: boolean }
+  | { kind: 'player_shield_break' }
   | { kind: 'player_blocked'; amount: number }
   | { kind: 'block'; amount: number }
   | { kind: 'player_dmg'; amount: number }
@@ -29,7 +31,7 @@ export function resetFx(): void {
 
 export function snapshotFx(state: CombatState) {
   return {
-    enemies: state.enemies.map((e) => ({ uid: e.uid, total: e.hp + e.block, hp: e.hp })),
+    enemies: state.enemies.map((e) => ({ uid: e.uid, total: e.hp + e.block, hp: e.hp, block: e.block, maxHp: e.maxHp })),
     playerBlock: state.player.block,
     playerHp: state.player.hp,
     playerEnergy: state.player.energy,
@@ -45,7 +47,9 @@ export function detectFx(state: CombatState, before: ReturnType<typeof snapshotF
     if (dmg > 0) {
       // HP로 들어간 몫(빨강)과 적 방어도에 막힌 몫(파랑)을 나눠 띄운다
       const hpDmg = Math.max(0, Math.min(dmg, b.hp - e.hp));
-      pendingFx.push({ kind: 'attack', enemyUid: e.uid, damage: hpDmg, blocked: dmg - hpDmg });
+      // 방어도를 뚫고 HP까지 들어갔으면 "깨졌다", 크게 들어갔으면 "큰 피해" (2026-12-18)
+      const broke = b.block > 0 && e.block === 0 && hpDmg > 0;
+      pendingFx.push({ kind: 'attack', enemyUid: e.uid, damage: hpDmg, blocked: dmg - hpDmg, broke, big: isBigHit(hpDmg, b.maxHp) });
       checkDamage(dmg);
     }
     if (b.hp > 0 && e.hp <= 0) {
@@ -74,6 +78,8 @@ export function detectEnemyTurnFx(state: CombatState, before: ReturnType<typeof 
   // 적 턴이 끝나면 새 턴이 시작돼 방어도가 0이 되므로 방어도 앞뒤로는 못 센다 — 엔진의 누계를 본다
   const absorbed = (state.flags.playerBlockAbsorbed ?? 0) - before.playerAbsorbed;
   if (absorbed > 0) pendingFx.push({ kind: 'player_blocked', amount: absorbed });
+  // 방어도로 막다가 다 깎이고 HP까지 들어왔다 — 내 방패가 깨졌다
+  if (absorbed > 0 && hpLost > 0) pendingFx.push({ kind: 'player_shield_break' });
   const blockGained = state.player.block - before.playerBlock;
   // Lunge all living enemies that acted (staggered)
   let lungeIdx = 0;
@@ -106,16 +112,25 @@ export function flushFx(): void {
   let playedBlock = false;
   let playedPlayerDmg = false;
   let maxDamageThisFlush = 0;
+  // 진동은 한 번에 하나만 (겹침 막기 70ms) — 가장 센 사건 하나를 골라 마지막에 낸다
+  let buzz: { kind: Parameters<typeof haptic>[0]; amount: number; rank: number } | null = null;
+  const want = (kind: Parameters<typeof haptic>[0], rank: number, amount = 0) => { if (!buzz || rank > buzz.rank) buzz = { kind, amount, rank }; };
+  let playedBig = false;
+  let playedBreak = false;
   for (const fx of pendingFx) {
     if (fx.kind === 'attack') {
       const enemyEl = document.querySelector(`[data-enemy-uid="${fx.enemyUid}"]`);
       if (enemyEl) {
         spawnAttackFx(enemyEl as HTMLElement, cc);
-        if (fx.damage > 0) spawnDamageNumber(enemyEl as HTMLElement, fx.damage);
+        if (fx.damage > 0) spawnDamageNumber(enemyEl as HTMLElement, fx.damage, fx.big);
         if (fx.blocked > 0) spawnBlockedNumber(enemyEl as HTMLElement, fx.blocked, fx.damage > 0);
         triggerHitFlash(enemyEl as HTMLElement);
+        if (fx.broke) spawnShieldShatter(enemyEl as HTMLElement);
+        if (fx.big) triggerBigHit(enemyEl as HTMLElement, fx.damage);
       }
-      if (!playedDmg) { playSfx('damage_hit'); playedDmg = true; }
+      if (fx.broke && !playedBreak) { playSfx('shield_break'); playedBreak = true; want('shield_break', 2); }
+      if (fx.big && !playedBig) { playSfx('heavy_hit'); playedBig = true; want('big_hit', 3, fx.damage); }
+      if (!playedDmg && !fx.big) { playSfx('damage_hit'); playedDmg = true; }
       if (fx.damage > maxDamageThisFlush) maxDamageThisFlush = fx.damage;
     } else if (fx.kind === 'block') {
       spawnBlockFx(fx.amount);
@@ -123,7 +138,7 @@ export function flushFx(): void {
     } else if (fx.kind === 'player_dmg') {
       spawnPlayerDamageNumber(fx.amount);
       triggerPlayerHitFlash();
-      if (!playedPlayerDmg) { playSfx('enemy_attack'); haptic('hit', fx.amount); playedPlayerDmg = true; }
+      if (!playedPlayerDmg) { playSfx('enemy_attack'); want('hit', 1, fx.amount); playedPlayerDmg = true; }
       if (fx.amount > maxDamageThisFlush) maxDamageThisFlush = fx.amount;
     } else if (fx.kind === 'player_heal') {
       spawnHealNumber(fx.amount);
@@ -131,12 +146,20 @@ export function flushFx(): void {
     } else if (fx.kind === 'energy_gain') {
       triggerEnergyPulse();
     } else if (fx.kind === 'enemy_died') {
-      triggerEnemyDeath(fx.enemyUid);
+      const big = triggerEnemyDeath(fx.enemyUid, true);
+      want(big ? 'big_kill' : 'kill', big ? 5 : 4);
     }
   }
   if (maxDamageThisFlush >= 25) triggerScreenShake('heavy');
   else if (maxDamageThisFlush >= 15) triggerScreenShake('light');
+  const b = buzz as { kind: Parameters<typeof haptic>[0]; amount: number } | null;
+  if (b) haptic(b.kind, b.amount);
   pendingFx = [];
+}
+
+/** 큰 피해 — 20 이상이거나, 10 이상으로 최대 HP의 40%를 한 번에 깎았을 때 */
+export function isBigHit(hpDamage: number, maxHp: number): boolean {
+  return hpDamage >= 20 || (hpDamage >= 10 && hpDamage >= maxHp * 0.4);
 }
 
 export function flushEnemyTurnFx(): void {
@@ -145,6 +168,7 @@ export function flushEnemyTurnFx(): void {
   const blockFx = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'block' }> => fx.kind === 'block');
   const blockedFx = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'player_blocked' }> => fx.kind === 'player_blocked');
   const deaths = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'enemy_died' }> => fx.kind === 'enemy_died');
+  const shieldBroke = pendingFx.some((fx) => fx.kind === 'player_shield_break');
 
   const maxDelay = lunges.length > 0 ? Math.max(...lunges.map((l) => l.delay)) : 0;
 
@@ -158,11 +182,16 @@ export function flushEnemyTurnFx(): void {
   // Player damage appears after first lunge impact
   const impactDelay = lunges.length > 0 ? 150 : 0;
   setTimeout(() => {
+    if (shieldBroke) {
+      const stats = document.querySelector('.player-stats') as HTMLElement | null;
+      if (stats) spawnShieldShatter(stats);
+      playSfx('shield_break');
+    }
     if (playerDmg) {
       spawnPlayerDamageNumber(playerDmg.amount);
       triggerPlayerHitFlash();
       playSfx('enemy_attack');
-      haptic('hit', playerDmg.amount);
+      haptic(shieldBroke && playerDmg.amount < 10 ? 'shield_break' : 'hit', playerDmg.amount);
       if (playerDmg.amount >= 25) triggerScreenShake('heavy');
       else if (playerDmg.amount >= 15) triggerScreenShake('light');
     }
@@ -192,13 +221,105 @@ function triggerEnemyLunge(enemyEl: HTMLElement): void {
   setTimeout(() => enemyEl.classList.remove('enemy-lunge'), 400);
 }
 
-function triggerEnemyDeath(enemyUid: string): void {
+/**
+ * 쓰러짐 (2026-12-18 다듬음): 하얗게 굳는 한순간(멈칫) → 넋이 위로 빠져나가고 충격파·파편이 퍼진다.
+ * 엘리트·보스는 더 크게, 화면도 흔든다. 큰 쓰러짐이었으면 true. silent면 진동은 부르는 쪽이 낸다.
+ */
+function triggerEnemyDeath(enemyUid: string, silent = false): boolean {
   const enemyEl = document.querySelector(`[data-enemy-uid="${enemyUid}"]`) as HTMLElement | null;
-  if (!enemyEl || enemyEl.classList.contains('death-anim')) return;
-  spawnDeathParticles(enemyEl.getBoundingClientRect());
+  if (!enemyEl || enemyEl.classList.contains('death-anim')) return false;
+  const big = enemyEl.classList.contains('is-boss') || isEliteFight();
+  const rect = enemyEl.getBoundingClientRect();
+  spawnDeathParticles(rect, big);
+  spawnDeathRing(rect, big);
+  spawnSoulWisp(enemyEl);
+  // 맞는 깜빡임(.hit-flash, 0.36초)이 같은 칸의 애니메이션을 덮어써서, 예전엔 쓰러지는 연출이 0.36초 늦게
+  // 시작했고 그동안 적이 그냥 사라져 있었다(.dead는 투명) — 마지막 적을 잡으면 거의 안 보였다
+  enemyEl.classList.remove('hit-flash', 'big-hit');
   enemyEl.classList.add('death-anim');
-  playSfx('damage_hit');
-  haptic('kill');
+  if (big) enemyEl.classList.add('death-big');
+  playSfx('enemy_death');
+  if (big) { triggerScreenShake('heavy'); triggerImpactFlash(true); }
+  if (!silent) haptic(big ? 'big_kill' : 'kill');
+  return big;
+}
+
+function isEliteFight(): boolean {
+  const run = getRunOrNull();
+  if (!run || run.endless) return false;
+  try { return nodeAt(run)?.kind === 'elite'; } catch { return false; }
+}
+
+/** 큰 피해: 적이 한순간 하얗게 멈칫하고(히트스톱), 충격 고리가 터진다. 30 이상은 화면 가장자리도 번쩍 */
+function triggerBigHit(enemyEl: HTMLElement, damage: number): void {
+  enemyEl.classList.remove('big-hit');
+  void enemyEl.offsetWidth;
+  enemyEl.classList.add('big-hit');
+  setTimeout(() => enemyEl.classList.remove('big-hit'), 420);
+  const burst = document.createElement('div');
+  burst.className = 'impact-burst' + (damage >= 40 ? ' huge' : '');
+  for (let i = 0; i < 8; i++) {
+    const ray = document.createElement('i');
+    ray.style.setProperty('--a', `${i * 45 + Math.random() * 20}deg`);
+    burst.appendChild(ray);
+  }
+  enemyEl.appendChild(burst);
+  setTimeout(() => burst.remove(), 520);
+  if (damage >= 30) triggerImpactFlash(false);
+}
+
+function triggerImpactFlash(kill: boolean): void {
+  const root = document.querySelector('.combat-screen') as HTMLElement | null;
+  if (!root) return;
+  const flash = document.createElement('div');
+  flash.className = 'impact-flash' + (kill ? ' kill' : '');
+  root.appendChild(flash);
+  setTimeout(() => flash.remove(), 420);
+}
+
+/** 방어도가 깨질 때 — 방패가 두 쪽으로 갈라져 날아가고 파란 조각이 흩어진다 */
+function spawnShieldShatter(target: HTMLElement): void {
+  const wrap = document.createElement('div');
+  wrap.className = 'shield-shatter';
+  const left = document.createElement('div');
+  left.className = 'shatter-half left';
+  left.innerHTML = ic('shield');
+  const right = document.createElement('div');
+  right.className = 'shatter-half right';
+  right.innerHTML = ic('shield');
+  wrap.append(left, right);
+  for (let i = 0; i < 7; i++) {
+    const shard = document.createElement('i');
+    const angle = (i / 7) * Math.PI * 2 + Math.random() * 0.5;
+    const dist = 30 + Math.random() * 30;
+    shard.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+    shard.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+    shard.style.setProperty('--r', `${Math.random() * 360}deg`);
+    wrap.appendChild(shard);
+  }
+  target.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 700);
+}
+
+function spawnDeathRing(rect: DOMRect, big: boolean): void {
+  const ring = document.createElement('div');
+  ring.className = 'death-ring' + (big ? ' big' : '');
+  ring.style.left = `${rect.left + rect.width / 2}px`;
+  ring.style.top = `${rect.top + rect.height / 2}px`;
+  document.body.appendChild(ring);
+  setTimeout(() => ring.remove(), big ? 900 : 650);
+}
+
+/** 넋 — 쓰러진 자리에서 희미한 빛이 위로 빠져나간다 */
+function spawnSoulWisp(enemyEl: HTMLElement): void {
+  // 적 칸은 쓰러지며 투명해지니 넋은 문서에 따로 띄운다
+  const art = (enemyEl.querySelector('.enemy-art') ?? enemyEl).getBoundingClientRect();
+  const wisp = document.createElement('div');
+  wisp.className = 'soul-wisp';
+  wisp.style.left = `${art.left + art.width / 2}px`;
+  wisp.style.top = `${art.top + art.height * 0.35}px`;
+  document.body.appendChild(wisp);
+  setTimeout(() => wisp.remove(), 1000);
 }
 
 function triggerHitFlash(enemyEl: HTMLElement): void {
@@ -270,9 +391,9 @@ function spawnPlayerBlockedNumber(amount: number, besideDamage: boolean): void {
   }
 }
 
-function spawnDamageNumber(target: HTMLElement, amount: number): void {
+function spawnDamageNumber(target: HTMLElement, amount: number, big = false): void {
   const float = document.createElement('div');
-  float.className = 'damage-float enemy-damage-float' + dmgSizeClass(amount);
+  float.className = 'damage-float enemy-damage-float' + dmgSizeClass(amount) + (big ? ' dmg-crit' : '');
   float.textContent = `-${amount}`;
   // Random horizontal offset so multi-hits don't overlap perfectly
   float.style.left = `${42 + Math.random() * 16}%`;
@@ -373,13 +494,13 @@ function spawnExhaustParticles(rect: DOMRect): void {
   }
 }
 
-function spawnDeathParticles(rect: DOMRect): void {
+function spawnDeathParticles(rect: DOMRect, big = false): void {
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  const count = 18;
+  const count = big ? 30 : 18;
   for (let i = 0; i < count; i++) {
     const p = document.createElement('div');
-    p.className = 'death-particle';
+    p.className = 'death-particle' + (big && i % 3 === 0 ? ' gold' : '');
     const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
     const dist = 100 + Math.random() * 150;
     p.style.left = `${cx}px`;

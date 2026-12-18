@@ -27,6 +27,7 @@ import {
 } from '../run/rules';
 import type { EndlessRewardId } from '../run/rules';
 import type { EventChoice, EventEffect } from '../content/events';
+import { isRevealCondition } from '../content/events';
 import { simulateCombat, hpLossOf } from './simulator';
 import type { CardDef, CardInstance, CharacterClass, MapNode, RunState } from '../types';
 
@@ -205,6 +206,10 @@ function scoreEventEffect(run: RunState, e: EventEffect): number {
     case 'upgrade_random':   return e.count * 7;
     case 'add_potion':       return run.player.potions.length < 3 ? 4 : 0;
     case 'add_curse':        return -e.count * 12;
+    case 'remove_curse':     return Math.min(e.count, run.player.deck.filter((c) => ['wound', 'decay', 'parasite', 'doubt'].includes(c.defId)).length) * 12;
+    case 'remove_starter':   return e.count * 8;
+    case 'lose_potion':      return -e.count * 4;
+    case 'upgrade_type':     return e.count * 7;
     default:                 return 0;
   }
 }
@@ -214,9 +219,12 @@ function scoreEventChoice(run: RunState, choice: EventChoice): number {
 }
 
 /** 이벤트 노드 — 점수가 가장 높은 선택지를 고른다. 전부 손해면 그냥 지나간다. */
+/** 시뮬 손잡이: 덱·유물에 반응하는 이벤트 선택지(2026-12-18)를 끄면 예전처럼 */
+export const SIM_EVENTS = { reveal: true };
+
 function doEvent(run: RunState): void {
   const ev = eventFor(run);
-  const pickable = ev.choices.filter((c) => canPickEventChoice(run, c));
+  const pickable = ev.choices.filter((c) => canPickEventChoice(run, c) && (SIM_EVENTS.reveal || !isRevealCondition(c.condition)));
   if (pickable.length === 0) return;
   const best = pickable.reduce((a, b) => (scoreEventChoice(run, a) >= scoreEventChoice(run, b) ? a : b));
   if (scoreEventChoice(run, best) <= 0) return;

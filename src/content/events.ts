@@ -13,10 +13,37 @@ export type EventEffect =
   | { kind: 'add_synergy_relic' }
   | { kind: 'add_card'; rarity: 'common' | 'uncommon' | 'rare' }
   | { kind: 'add_potion' }
-  | { kind: 'max_hp'; amount: number };
+  | { kind: 'max_hp'; amount: number }
+  /** 덱의 저주 카드(상처·부패·기생·의심)를 없앤다. 없으면 아무 일도 없다. */
+  | { kind: 'remove_curse'; count: number }
+  /** 덱에 두 장 이상 있는 기본 카드(타격·수비 같은 시작 카드)를 없앤다. */
+  | { kind: 'remove_starter'; count: number }
+  /** 가진 물약을 내준다 (앞에서부터). */
+  | { kind: 'lose_potion'; count: number }
+  /** 그 종류 카드만 골라 무작위 강화. */
+  | { kind: 'upgrade_type'; type: import('../types').CardType; count: number };
 
+/**
+ * 선택지가 열리는 조건. min_gold는 늘 보이고 모자라면 흐리게, 나머지는 "내 런에 반응하는" 선택지라
+ * 조건이 안 맞으면 아예 안 보인다 (2026-12-18 — 같은 이벤트도 런마다 다르게 풀리게).
+ */
 export type EventCondition =
-  | { kind: 'min_gold'; amount: number };
+  | { kind: 'min_gold'; amount: number }
+  /** 이 유물 중 하나라도 가졌다 */
+  | { kind: 'relic'; ids: string[] }
+  /** 덱에 이 종류 카드가 min장 이상 */
+  | { kind: 'cards'; type: import('../types').CardType; min: number }
+  /** 덱에 저주 카드가 있다 */
+  | { kind: 'curse' }
+  /** 강화한 카드가 min장 이상 */
+  | { kind: 'upgraded'; min: number }
+  /** 물약이 하나 이상 */
+  | { kind: 'potion' };
+
+/** 조건이 안 맞으면 숨기는(덱·유물에 반응하는) 선택지인가 */
+export function isRevealCondition(c: EventCondition | undefined): boolean {
+  return !!c && c.kind !== 'min_gold';
+}
 
 export interface EventChoice {
   label: string;
@@ -48,6 +75,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '제물을 바친다 (HP -8)', result: '제단이 빛을 발하며 최대 HP가 증가했다.', effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'max_hp', amount: 10 }] },
       { label: '그냥 지나친다', result: '조용히 자리를 떴다.', effects: [] },
+      { label: '저주를 제물로 바친다', result: '제단이 저주를 삼키고 따뜻한 기운을 돌려주었다.', condition: { kind: 'curse' }, effects: [{ kind: 'remove_curse', count: 1 }, { kind: 'max_hp', amount: 4 }] },
     ],
   },
   {
@@ -59,6 +87,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '집어든다', result: '유물을 손에 넣었지만, 저주가 덱에 스며들었다.', effects: [{ kind: 'add_random_relic' }, { kind: 'add_curse', count: 1 }] },
       { label: '그냥 지나친다', result: '조용히 자리를 떴다.', effects: [] },
+      { label: '동전을 받침에 끼워 바꿔치기한다', result: '우상이 동전 무게에 속았다. 저주 없이 유물만 챙겼다.', condition: { kind: 'relic', ids: ['lucky_coin', 'golden_chip', 'rich_seal'] }, effects: [{ kind: 'lose_gold', amount: 15 }, { kind: 'add_random_relic' }] },
     ],
   },
   {
@@ -70,6 +99,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '실험에 참여한다 (HP -10)', result: '고통스럽지만 카드 2장이 강화되었다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'upgrade_random', count: 2 }] },
       { label: '장비만 사용한다', result: '카드 1장이 강화되었다.', effects: [{ kind: 'upgrade_random', count: 1 }] },
+      { label: '연금술 도구로 안전하게 실험한다', result: '익숙한 도구 덕에 다치지 않고 카드 두 장을 강화했다.', condition: { kind: 'relic', ids: ['alchemist_kit', 'herb_pouch', 'toxic_vial'] }, effects: [{ kind: 'upgrade_random', count: 2 }] },
     ],
   },
   {
@@ -81,6 +111,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '금화를 가져간다', result: '금화를 챙겼지만 저주가 깃들었다.', effects: [{ kind: 'gold', amount: 75 }, { kind: 'add_curse', count: 2 }] },
       { label: '무시한다', result: '현명하게 지나쳤다.', effects: [] },
+      { label: '성수로 불길한 기운을 씻는다', result: '성수가 저주를 씻어 냈다. 금화만 깨끗이 챙겼다.', condition: { kind: 'relic', ids: ['blessed_water', 'holy_charm', 'holy_seal'] }, effects: [{ kind: 'gold', amount: 60 }] },
     ],
   },
   {
@@ -92,6 +123,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '치료해준다', result: '용병이 감사의 표시로 물약을 건네주었다.', effects: [{ kind: 'heal', amount: 12 }, { kind: 'add_potion' }] },
       { label: '카드를 요구한다', result: '용병이 마지못해 카드를 건네주었다.', effects: [{ kind: 'add_card', rarity: 'common' }] },
+      { label: '물약을 건넨다 (물약 -1)', result: '기운을 차린 용병이 아껴 둔 비급과 금화를 내밀었다.', condition: { kind: 'potion' }, effects: [{ kind: 'lose_potion', count: 1 }, { kind: 'add_card', rarity: 'uncommon' }, { kind: 'gold', amount: 30 }] },
     ],
   },
   {
@@ -103,6 +135,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '실컷 마신다', result: '샘물을 실컷 마시고 HP를 회복했다.', effects: [{ kind: 'heal', amount: 30 }] },
       { label: '조금만 마시고 물약병에 담는다', result: 'HP를 회복하고 물약을 챙겼다.', effects: [{ kind: 'heal', amount: 15 }, { kind: 'add_potion' }] },
+      { label: '성배에 샘물을 담아 축복한다', result: '축복받은 샘물이 상처를 메우고 몸을 단단하게 했다.', condition: { kind: 'relic', ids: ['holy_chalice', 'blessed_water'] }, effects: [{ kind: 'heal', amount: 20 }, { kind: 'max_hp', amount: 4 }] },
     ],
   },
   {
@@ -114,6 +147,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '읽는다 (HP -6)', result: '지식을 얻었다. 카드가 덱에 추가되었다.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'add_card', rarity: 'uncommon' }] },
       { label: '불태운다', result: '서적을 태워 몸을 녹였다. HP가 회복되었다.', effects: [{ kind: 'heal', amount: 10 }] },
+      { label: '주문 지식으로 봉인을 푼다', result: '익힌 주문 덕에 책이 순순히 열렸다. 깊은 지식이 머리에 새겨졌다.', condition: { kind: 'cards', type: 'power', min: 3 }, effects: [{ kind: 'add_card', rarity: 'rare' }] },
     ],
   },
   {
@@ -147,6 +181,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '열어본다 (HP -5)', result: '상자 안에서 희귀한 카드가 나왔다!', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'add_card', rarity: 'rare' }] },
       { label: '그냥 지나친다', result: '안전하게 지나쳤다.', effects: [] },
+      { label: '주사위로 자물쇠 번호를 맞힌다', result: '주사위가 맞는 숫자를 굴렸다. 상자가 다치지 않고 열렸다.', condition: { kind: 'relic', ids: ['lucky_die', 'loaded_die'] }, effects: [{ kind: 'add_card', rarity: 'rare' }, { kind: 'gold', amount: 20 }] },
     ],
   },
   {
@@ -171,6 +206,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '영혼을 판다 (최대 HP -8)', result: '거래를 마쳤다. 손에 묵직한 금화가 쥐어졌다.', effects: [{ kind: 'max_hp', amount: -8 }, { kind: 'gold', amount: 90 }] },
       { label: '거래는 하되 작게 (최대 HP -3)', result: '작은 거래라며 상인이 비웃었다.', effects: [{ kind: 'max_hp', amount: -3 }, { kind: 'gold', amount: 35 }] },
       { label: '거절한다', result: '뒤도 돌아보지 않고 자리를 떴다.', effects: [] },
+      { label: '저주를 팔아넘긴다', result: '상인이 저주를 사 갔다. 별걸 다 산다.', condition: { kind: 'curse' }, effects: [{ kind: 'remove_curse', count: 1 }, { kind: 'gold', amount: 30 }] },
     ],
   },
   {
@@ -219,6 +255,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '강하게 단련 (HP -7)', result: '화로의 열기에 살이 데였지만 두 장이 단련되었다.', effects: [{ kind: 'lose_hp', amount: 7 }, { kind: 'upgrade_random', count: 2 }] },
       { label: '돈으로 의뢰 (40골드)', result: '대장장이가 카드 한 장을 단단히 다듬어줬다.', condition: { kind: 'min_gold', amount: 40 }, effects: [{ kind: 'lose_gold', amount: 40 }, { kind: 'upgrade_random', count: 1 }] },
       { label: '구경만 한다', result: '대장장이가 미소 지으며 손을 흔들었다.', effects: [] },
+      { label: '숫돌을 꺼내 함께 단련한다', result: '대장장이가 좋은 숫돌이라며 공격 카드 셋을 벼려 주었다.', condition: { kind: 'relic', ids: ['whetstone', 'master_scabbard', 'iron_gauntlet'] }, effects: [{ kind: 'upgrade_type', type: 'attack', count: 3 }] },
     ],
   },
   {
@@ -231,6 +268,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '점을 본다 (30골드)', result: '예언자가 카드 한 장을 보여줬다.', condition: { kind: 'min_gold', amount: 30 }, effects: [{ kind: 'lose_gold', amount: 30 }, { kind: 'add_card', rarity: 'uncommon' }] },
       { label: '피로 점을 본다 (HP -10)', result: '피의 대가로 강한 운명을 받았다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'add_card', rarity: 'rare' }] },
       { label: '거절한다', result: '예언자가 가면 너머로 웃었다.', effects: [] },
+      { label: '시계를 보여 주며 앞날을 묻는다', result: '예언자가 시계 바늘을 읽더니, 갖고 있는 것과 짝이 맞는 물건을 일러 주었다.', condition: { kind: 'relic', ids: ['pocket_watch', 'hourglass', 'eternal_hourglass'] }, effects: [{ kind: 'add_synergy_relic' }] },
     ],
   },
   {
@@ -255,6 +293,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '기도한다', result: '몸이 따뜻해지며 회복되고 새 카드 영감을 얻었다.', effects: [{ kind: 'heal', amount: 15 }, { kind: 'add_card', rarity: 'common' }] },
       { label: '봉헌한다 (25골드)', result: '사당의 빛이 강해지며 두 장이 강화되었다.', condition: { kind: 'min_gold', amount: 25 }, effects: [{ kind: 'lose_gold', amount: 25 }, { kind: 'upgrade_random', count: 2 }] },
       { label: '사당을 부순다', result: '사당이 무너지자 안에서 유물이 굴러나왔다. 어딘가 불길하다.', effects: [{ kind: 'add_random_relic' }, { kind: 'add_curse', count: 2 }] },
+      { label: '사당에 저주를 내려놓는다', result: '사당의 빛이 저주를 거두어 갔다.', condition: { kind: 'curse' }, effects: [{ kind: 'remove_curse', count: 2 }] },
     ],
   },
   {
@@ -267,6 +306,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '거울에 손을 댄다', result: '거울 속의 자신과 힘을 나눴다. 최대 HP가 늘었다.', effects: [{ kind: 'max_hp', amount: 8 }, { kind: 'heal', amount: 8 }] },
       { label: '거울을 깬다 (HP -6)', result: '깨진 거울 조각에서 유물이 드러났다.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'add_random_relic' }] },
       { label: '뒤돌아 떠난다', result: '거울 속의 자신이 손을 내린다.', effects: [] },
+      { label: '거울 파편을 수면에 맞춘다', result: '파편이 연못에 꼭 맞았다. 거울 속 자신이 짝 맞는 물건을 건넸다.', condition: { kind: 'relic', ids: ['mirror_shard'] }, effects: [{ kind: 'add_synergy_relic' }] },
     ],
   },
   {
@@ -279,6 +319,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '뽑아든다', result: '검의 힘을 얻었지만 어두운 흔적이 덱에 새겨졌다.', effects: [{ kind: 'add_card', rarity: 'rare' }, { kind: 'add_curse', count: 1 }] },
       { label: '천으로 감싸 가져간다 (HP -3)', result: '저주를 막으며 검의 힘만 흡수했다.', effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'add_card', rarity: 'uncommon' }] },
       { label: '그대로 둔다', result: '현명한 판단이었다.', effects: [] },
+      { label: '검술로 저주를 베어 낸다', result: '익숙한 손놀림으로 저주만 잘라 내고 검을 손에 넣었다.', condition: { kind: 'cards', type: 'attack', min: 9 }, effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'add_card', rarity: 'rare' }] },
     ],
   },
   {
@@ -291,6 +332,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '기도를 올린다 (HP -5)', result: '샘의 축복이 덱에 깃들었다.', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'add_blessing', count: 2 }] },
       { label: '물을 마신다', result: '몸에 활력이 돈다.', effects: [{ kind: 'heal', amount: 15 }] },
       { label: '그냥 지나친다', result: '조용히 자리를 떴다.', effects: [] },
+      { label: '샘물에 저주를 씻는다', result: '빛나는 물이 덱의 어둠을 씻어 갔다.', condition: { kind: 'curse' }, effects: [{ kind: 'remove_curse', count: 1 }, { kind: 'add_blessing', count: 1 }] },
     ],
   },
   {
@@ -315,6 +357,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '50골드를 건다', result: '운이 좋았다! 큰 이익을 남겼다.', condition: { kind: 'min_gold', amount: 50 }, effects: [{ kind: 'lose_gold', amount: 50 }, { kind: 'gold', amount: 120 }] },
       { label: '소지금 전부를 건다 (HP -10)', result: '모 아니면 도. 유물 하나를 얻었지만 대가가 컸다.', effects: [{ kind: 'lose_all_gold' }, { kind: 'lose_hp', amount: 10 }, { kind: 'add_random_relic' }] },
       { label: '지나친다', result: '도박에는 관심 없다.', effects: [] },
+      { label: '내 주사위로 하자고 한다', result: '속임수 주사위가 연달아 같은 눈을 냈다. 남자가 이를 갈며 돈을 내놓았다.', condition: { kind: 'relic', ids: ['lucky_die', 'loaded_die', 'golden_chip', 'lucky_coin'] }, effects: [{ kind: 'gold', amount: 70 }] },
     ],
   },
   {
@@ -339,6 +382,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '노래를 듣는다', result: '아름다운 선율에 마음이 치유되었다.', effects: [{ kind: 'heal', amount: 20 }] },
       { label: '함께 노래한다 (15골드)', result: '시인이 감사하며 특별한 포션을 건넨다.', condition: { kind: 'min_gold', amount: 15 }, effects: [{ kind: 'lose_gold', amount: 15 }, { kind: 'add_potion' }, { kind: 'add_potion' }] },
       { label: '그냥 지나친다', result: '노래 소리가 점점 멀어진다.', effects: [] },
+      { label: '악기를 꺼내 합주한다', result: '두 가락이 어우러지자 지친 몸에 힘이 돌았다.', condition: { kind: 'relic', ids: ['old_lute', 'tuning_fork', 'metronome'] }, effects: [{ kind: 'heal', amount: 12 }, { kind: 'max_hp', amount: 4 }] },
     ],
   },
   {
@@ -351,6 +395,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '힘의 시련 (HP -12)', result: '시련을 통과했다. 수호자가 유물을 건넨다.', effects: [{ kind: 'lose_hp', amount: 12 }, { kind: 'add_random_relic' }] },
       { label: '지혜의 시련 (30골드)', result: '지식의 대가를 치르자 카드 두 장이 강화되었다.', condition: { kind: 'min_gold', amount: 30 }, effects: [{ kind: 'lose_gold', amount: 30 }, { kind: 'upgrade_random', count: 2 }, { kind: 'add_card', rarity: 'uncommon' }] },
       { label: '돌아간다', result: '다른 길을 찾는다.', effects: [] },
+      { label: '방패를 세우고 시련을 버틴다', result: '공격을 모두 막아 내자 수호자가 길을 열고 유물을 건넸다.', condition: { kind: 'cards', type: 'skill', min: 10 }, effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'add_random_relic' }] },
     ],
   },
   {
@@ -362,6 +407,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '서명한다 (최대HP -8)', result: '계약이 성립되었다. 강력한 힘이 밀려온다.', effects: [{ kind: 'max_hp', amount: -8 }, { kind: 'add_card', rarity: 'rare' }, { kind: 'add_random_relic' }] },
       { label: '찢어버린다', result: '계약서가 불꽃에 사라졌다. 마음이 편안해졌다.', effects: [{ kind: 'heal', amount: 10 }] },
+      { label: '피로 계약 조항을 고쳐 쓴다', result: '피 냄새에 익숙한 손이 계약의 독소 조항을 지웠다.', condition: { kind: 'relic', ids: ['blood_vial', 'blood_chalice', 'vampire_fang'] }, effects: [{ kind: 'max_hp', amount: -3 }, { kind: 'add_card', rarity: 'rare' }] },
     ],
   },
   {
@@ -386,6 +432,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '조심히 연다', result: '미믹이었다! 싸우다 다쳤지만 보물은 가져왔다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'gold', amount: 80 }, { kind: 'add_potion' }] },
       { label: '발로 걷어찬다 (HP -5)', result: '미믹이 도망갔다. 뱉어낸 카드를 주웠다.', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'add_card', rarity: 'uncommon' }] },
       { label: '무시한다', result: '상자가 뒤에서 이빨을 드러냈다. 지나치길 잘했다.', effects: [] },
+      { label: '먼저 두들겨 패서 기절시킨다', result: '미믹이 입을 벌리기도 전에 쓰러졌다. 뱃속 보물을 다 챙겼다.', condition: { kind: 'cards', type: 'attack', min: 9 }, effects: [{ kind: 'lose_hp', amount: 3 }, { kind: 'gold', amount: 70 }, { kind: 'add_potion' }] },
     ],
   },
   {
@@ -467,6 +514,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '검결서를 익힌다 (HP -6)', result: '고대 검술의 정수를 체득했다!', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'upgrade_random', count: 2 }] },
       { label: '수련한다', result: '잠시 수련하니 몸이 가벼워졌다.', effects: [{ kind: 'max_hp', amount: 5 }, { kind: 'heal', amount: 10 }] },
       { label: '그냥 지나친다', result: '조용히 자리를 떴다.', effects: [] },
+      { label: '기본기를 버리고 검결을 익힌다', result: '손에 익은 기본기 하나를 내려놓고 새 기술을 받아들였다.', condition: { kind: 'upgraded', min: 3 }, effects: [{ kind: 'remove_starter', count: 1 }, { kind: 'add_card', rarity: 'uncommon' }] },
     ],
   },
 
@@ -497,6 +545,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '챔피언에 도전한다 (HP -12)', result: '피투성이 승리! 챔피언의 비급과 상금을 손에 넣었다.', effects: [{ kind: 'lose_hp', amount: 12 }, { kind: 'gold', amount: 60 }, { kind: 'add_card', rarity: 'uncommon' }] },
       { label: '하급 시합에 참가한다 (HP -5)', result: '가벼운 시합으로 몸을 풀었다.', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'gold', amount: 30 }] },
       { label: '구경만 한다', result: '다른 격투가의 기술을 눈여겨봤다.', effects: [{ kind: 'upgrade_random', count: 1 }] },
+      { label: '단련한 기술로 챔피언을 상대한다', result: '갈고닦은 기술이 먹혔다. 크게 다치지 않고 이겼다.', condition: { kind: 'upgraded', min: 5 }, effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'gold', amount: 60 }, { kind: 'add_card', rarity: 'uncommon' }] },
     ],
   },
 
@@ -512,6 +561,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '금서를 읽는다 (HP -10)', result: '금단의 지식이 머릿속에 새겨졌다!', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'add_card', rarity: 'rare' }] },
       { label: '기초서를 탐독한다', result: '마법의 기초를 다시 다졌다.', effects: [{ kind: 'upgrade_random', count: 2 }] },
       { label: '서재를 뒤진다', result: '책 사이에서 물약을 발견했다.', effects: [{ kind: 'add_potion' }, { kind: 'add_potion' }] },
+      { label: '주문 구조를 읽어 낸다', result: '익힌 주문이 금서의 문장과 공명했다. 능력 카드가 한층 깊어졌다.', condition: { kind: 'cards', type: 'power', min: 3 }, effects: [{ kind: 'upgrade_type', type: 'power', count: 2 }, { kind: 'add_card', rarity: 'uncommon' }] },
     ],
   },
 
@@ -557,6 +607,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '장비를 분해한다', result: '유용한 부품을 확보했다!', effects: [{ kind: 'add_card', rarity: 'uncommon' }, { kind: 'add_card', rarity: 'common' }] },
       { label: '프로토타입을 완성한다 (HP -8)', result: '위험했지만 시제품이 완성되었다!', effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'add_card', rarity: 'rare' }] },
       { label: '설계도만 가져간다', result: '설계도를 참고해 기존 장비를 개량했다.', effects: [{ kind: 'upgrade_random', count: 2 }] },
+      { label: '가진 부품으로 시제품을 고친다', result: '맞는 부품이 있었다. 시제품이 덜컹거리며 깨어났다.', condition: { kind: 'relic', ids: ['prototype_chip', 'drone_core', 'energy_battery'] }, effects: [{ kind: 'add_random_relic' }] },
     ],
   },
 
@@ -613,6 +664,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '물약을 산다 (40골드)', result: '약제사가 병 두 개를 골라 건넸다.', condition: { kind: 'min_gold', amount: 40 }, effects: [{ kind: 'lose_gold', amount: 40 }, { kind: 'add_potion' }, { kind: 'add_potion' }] },
       { label: '시음해 본다 (HP -4)', result: '속이 뒤집혔지만, 약제사가 미안하다며 한 병을 쥐여 주었다.', effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'add_potion' }] },
       { label: '지나친다', result: '약제사는 다음 손님을 기다렸다.', effects: [] },
+      { label: '물약을 맡기고 바꿔 달라고 한다 (물약 -1)', result: '약제사가 물약을 섞어 두 병으로 늘려 주었다.', condition: { kind: 'potion' }, effects: [{ kind: 'lose_potion', count: 1 }, { kind: 'add_potion' }, { kind: 'add_potion' }] },
     ],
   },
   {
@@ -636,6 +688,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '사냥에 따라나선다 (HP -10)', result: '짐승을 쓰러뜨렸다. 사냥꾼들이 전리품을 나눠 주었다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'add_random_relic' }, { kind: 'gold', amount: 20 }] },
       { label: '구운 고기를 얻어먹는다', result: '배를 든든히 채우고 기운을 되찾았다.', effects: [{ kind: 'heal', amount: 15 }] },
       { label: '지나친다', result: '사냥꾼들에게 행운을 빌어 주고 떠났다.', effects: [] },
+      { label: '표식을 내보이고 선두에 선다', result: '사냥꾼들이 표식을 알아보고 길을 터 주었다. 짐승을 쉽게 잡았다.', condition: { kind: 'relic', ids: ['hunters_mark', 'trophy_necklace', 'vampire_fang'] }, effects: [{ kind: 'lose_hp', amount: 4 }, { kind: 'add_random_relic' }, { kind: 'gold', amount: 20 }] },
     ],
   },
   {
@@ -648,6 +701,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '옛 전투를 연구한다', result: '영웅들의 전술에서 배울 것이 많았다.', effects: [{ kind: 'upgrade_random', count: 2 }] },
       { label: '기록을 몰래 팔아넘긴다', result: '값은 꽤 받았지만, 영웅들의 원망이 따라붙는다.', effects: [{ kind: 'gold', amount: 70 }, { kind: 'add_curse', count: 1 }] },
       { label: '떠난다', result: '기록을 제자리에 두고 나왔다.', effects: [] },
+      { label: '연대기와 기록을 맞춰 본다', result: '빠진 장이 채워졌다. 옛 영웅의 전술이 손에 익었다.', condition: { kind: 'relic', ids: ['war_chronicle', 'war_drum', 'battle_horn', 'fury_banner'] }, effects: [{ kind: 'upgrade_random', count: 2 }, { kind: 'add_card', rarity: 'uncommon' }] },
     ],
   },
   {
@@ -660,6 +714,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '박자에 맞춰 춤춘다', result: '한참을 춤추고 나니 몸이 가벼워졌다.', effects: [{ kind: 'max_hp', amount: 4 }] },
       { label: '팁을 준다 (25골드)', result: '악사가 답례로 비장의 악보를 건넸다.', condition: { kind: 'min_gold', amount: 25 }, effects: [{ kind: 'lose_gold', amount: 25 }, { kind: 'add_card', rarity: 'uncommon' }] },
       { label: '지나친다', result: '박자가 멀어져 갔다.', effects: [] },
+      { label: '내 박자로 북을 맞춰 친다', result: '두 북소리가 하나가 되었다. 악사가 신나서 비법을 알려 주었다.', condition: { kind: 'relic', ids: ['war_drum', 'metronome', 'tuning_fork'] }, effects: [{ kind: 'max_hp', amount: 4 }, { kind: 'upgrade_random', count: 1 }] },
     ],
   },
   {
@@ -728,6 +783,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '손을 넣는다 (HP -10)', result: '살갗이 따끔했지만 유물을 건져 올렸다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'add_random_relic' }] },
       { label: '막대로 휘젓는다', result: '금화 몇 닢이 떠올랐다. 점액이 막대를 삼켜 버렸다.', effects: [{ kind: 'gold', amount: 30 }] },
       { label: '지나친다', result: '웅덩이가 아쉬운 듯 꿈틀거렸다.', effects: [] },
+      { label: '독에 익은 손으로 건진다', result: '점액이 독기에 움찔하며 물러났다. 다치지 않고 유물을 건졌다.', condition: { kind: 'relic', ids: ['toxic_vial', 'venom_fang', 'lethal_poison'] }, effects: [{ kind: 'add_random_relic' }] },
     ],
   },
   {
@@ -740,6 +796,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '장비를 맞춰 달라고 한다 (40골드)', result: '시계공이 카드 두 장을 째깍째깍 손봐 주었다.', condition: { kind: 'min_gold', amount: 40 }, effects: [{ kind: 'lose_gold', amount: 40 }, { kind: 'upgrade_random', count: 2 }] },
       { label: '고장 난 시계를 대신 고쳐 준다', result: '시계공이 고맙다며 수고비를 쥐여 주었다.', effects: [{ kind: 'gold', amount: 35 }] },
       { label: '지나친다', result: '째깍 소리가 멀어졌다.', effects: [] },
+      { label: '시계를 맡겨 맞춘다', result: '시계공이 째깍째깍 시계를 맞추며 카드 셋을 함께 손봐 주었다.', condition: { kind: 'relic', ids: ['pocket_watch', 'hourglass', 'eternal_hourglass'] }, effects: [{ kind: 'upgrade_random', count: 3 }] },
     ],
   },
   {
@@ -752,6 +809,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '약초 탕을 얻어 마신다', result: '쓴맛이 지나가고 몸이 한결 가벼워졌다.', effects: [{ kind: 'heal', amount: 20 }] },
       { label: '독초 실험을 돕는다 (HP -5)', result: '손이 저렸지만, 약초꾼이 비법과 약병을 나눠 주었다.', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'add_card', rarity: 'uncommon' }, { kind: 'add_potion' }] },
       { label: '떠난다', result: '풀 냄새를 뒤로하고 나왔다.', effects: [] },
+      { label: '약초 주머니를 채워 간다', result: '약초꾼이 주머니를 보고 반가워하며 귀한 풀을 나눠 주었다.', condition: { kind: 'relic', ids: ['herb_pouch', 'alchemist_kit', 'potion_belt'] }, effects: [{ kind: 'heal', amount: 10 }, { kind: 'add_potion' }, { kind: 'add_potion' }] },
     ],
   },
   {
@@ -764,6 +822,7 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '대련을 청한다 (HP -10)', result: '흠씬 두들겨 맞았지만 몸이 기억하는 것이 생겼다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'upgrade_random', count: 2 }] },
       { label: '옛이야기를 듣는다', result: '이야기를 듣는 사이 굳은 몸이 풀렸다.', effects: [{ kind: 'max_hp', amount: 4 }] },
       { label: '술 한 잔을 산다 (20골드)', result: '병사가 답례로 아껴 둔 물약을 내밀었다.', condition: { kind: 'min_gold', amount: 20 }, effects: [{ kind: 'lose_gold', amount: 20 }, { kind: 'add_potion' }, { kind: 'heal', amount: 10 }] },
+      { label: '익힌 기술을 보여 준다', result: '병사가 감탄하더니 자기 필살기를 가르쳐 주었다.', condition: { kind: 'upgraded', min: 5 }, effects: [{ kind: 'add_card', rarity: 'rare' }] },
     ],
   },
   // 방패기사 전용 (2026-12-08). 직업이 열려야 나오니 release.ts에는 적지 않는다.

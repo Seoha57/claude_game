@@ -8,7 +8,9 @@ import { isNativeApp } from './native';
 
 const STORAGE_KEY = 'dod_haptics';
 
-export type HapticKind = 'select' | 'confirm' | 'tap' | 'block' | 'hit' | 'kill' | 'boss_phase' | 'victory' | 'defeat';
+export type HapticKind = 'select' | 'confirm' | 'tap' | 'block' | 'hit' | 'kill' | 'boss_phase' | 'victory' | 'defeat'
+  /** 2026-12-18 전투 손맛: 큰 피해를 줬을 때·방어도가 깨질 때·엘리트/보스를 쓰러뜨렸을 때 */
+  | 'big_hit' | 'shield_break' | 'big_kill';
 
 interface HapticPrefs { off: boolean; strength: number }
 
@@ -62,6 +64,9 @@ const PATTERNS: Record<HapticKind, [number, number][]> = {
   block: [[0.3, 0]],
   hit: [[0.5, 0]],
   kill: [[0.45, 0]],
+  big_hit: [[0.5, 0]],
+  shield_break: [[0.35, 45], [0.2, 0]],
+  big_kill: [[0.75, 70], [0.45, 70], [0.25, 0]],
   boss_phase: [[0.8, 90], [0.8, 0]],
   victory: [[0.3, 80], [0.3, 80], [0.6, 0]],
   defeat: [[1, 120], [0.6, 0]],
@@ -112,7 +117,7 @@ export function haptic(kind: HapticKind, amount = 0): void {
   if (kind !== 'victory' && kind !== 'defeat' && now - lastAt < 70) return;
   lastAt = now;
   const beats = PATTERNS[kind].map(([b, gap]) => {
-    const base = kind === 'hit' ? Math.min(1, b + Math.min(amount, 30) / 60) : b;
+    const base = kind === 'hit' || kind === 'big_hit' ? Math.min(1, b + Math.min(amount, 30) / 60) : b;
     return [scaledIntensity(base), gap] as const;
   }).filter(([v]) => v >= 0.05);
   if (beats.length === 0) return;

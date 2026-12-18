@@ -21,7 +21,7 @@ import {
   BLOOD_MAGE_COMMON_CARDS, BLOOD_MAGE_UNCOMMON_CARDS, BLOOD_MAGE_RARE_CARDS,
   KNIGHT_COMMON_CARDS, KNIGHT_UNCOMMON_CARDS, KNIGHT_RARE_CARDS,
   BARD_COMMON_CARDS, BARD_UNCOMMON_CARDS, BARD_RARE_CARDS,
-  canUpgrade, getEffectiveDef,
+  canUpgrade, getEffectiveDef, CARD_DEFS,
 } from '../content/cards';
 import { pickableRelics, ELITE_RELICS, BOSS_RELICS, getActiveSynergies, synergyHintsFor } from '../content/relics';
 import { POTION_LIST, POTION_DEFS } from '../content/potions';
@@ -41,6 +41,7 @@ import { EVENT_DEFS } from '../content/events';
 import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
 import type { EventChoice, EventDef, EventEffect } from '../content/events';
+import { isRevealCondition } from '../content/events';
 import { makeCard, canAddCard } from '../state';
 import { towerHpMult, towerStrBonus } from '../tower';
 import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave, towerFloorHpMult, towerFloorStr, towerEffectiveKind, towerHasBranch } from '../tower-floors';
@@ -385,8 +386,36 @@ export function eventFor(run: RunState): EventDef {
 export function canPickEventChoice(run: RunState, choice: EventChoice): boolean {
   const cond = choice.condition;
   if (!cond) return true;
-  if (cond.kind === 'min_gold') return run.player.gold >= cond.amount;
+  const p = run.player;
+  switch (cond.kind) {
+    case 'min_gold': return p.gold >= cond.amount;
+    case 'relic': return cond.ids.some((id) => p.relics.includes(id));
+    case 'cards': return p.deck.filter((c) => cardDefType(c.defId) === cond.type && !isCurseCard(c.defId)).length >= cond.min;
+    case 'curse': return p.deck.some((c) => isCurseCard(c.defId));
+    case 'upgraded': return p.deck.filter((c) => (c.upgraded ?? 0) > 0).length >= cond.min;
+    case 'potion': return p.potions.length > 0;
+  }
   return true;
+}
+
+/** 화면에 보일 선택지인가 — 덱·유물에 반응하는 선택지는 조건이 맞을 때만 나타난다 */
+export function isEventChoiceVisible(run: RunState, choice: EventChoice): boolean {
+  return !isRevealCondition(choice.condition) || canPickEventChoice(run, choice);
+}
+
+function isCurseCard(defId: string): boolean {
+  return CURSE_POOL.includes(defId);
+}
+
+function cardDefType(defId: string): CardDef['type'] | undefined {
+  return CARD_DEFS[defId]?.type;
+}
+
+/** 시작 덱에서 온 기본 카드 중 두 장 이상 있는 것 (타격·수비 같은) — 하나만 있는 시작 카드(직업 고유)는 남긴다 */
+function duplicateStarters(deck: CardInstance[]): CardInstance[] {
+  const count = new Map<string, number>();
+  for (const c of deck) if (CARD_DEFS[c.defId]?.rarity === 'starter' && !isCurseCard(c.defId)) count.set(c.defId, (count.get(c.defId) ?? 0) + 1);
+  return deck.filter((c) => (count.get(c.defId) ?? 0) >= 2);
 }
 
 /** 이벤트 효과로 실제 덱·유물에 들어간 것들 — 도감 기록은 UI 몫이다. */
@@ -397,13 +426,15 @@ export interface EventGains {
   upgraded: { defId: string; level: number }[];
   /** UI가 낼 효과음 (중복 없이, 적용 순서대로) */
   sfx: string[];
+  /** 덱에서 없앤 카드 (저주·기본 카드) */
+  removed: string[];
 }
 
 /** 선택지 효과를 런에 적용한다. 효과음·도감·리렌더는 호출하는 쪽에서. */
 export function applyEventEffects(run: RunState, effects: EventEffect[]): EventGains {
   const rng = makeRng(run.seed * 53 + run.floor * 17 + 1 + chapterSalt(run));
   const p = run.player;
-  const gains: EventGains = { relicId: null, cardIds: [], upgraded: [], sfx: [] };
+  const gains: EventGains = { relicId: null, cardIds: [], upgraded: [], sfx: [], removed: [] };
   const sfx = (name: string) => { if (!gains.sfx.includes(name)) gains.sfx.push(name); };
 
   for (const effect of effects) {
@@ -491,6 +522,33 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
           sfx('potion');
         }
         break;
+      case 'remove_curse':
+      case 'remove_starter': {
+        for (let i = 0; i < effect.count; i++) {
+          const pool = effect.kind === 'remove_curse' ? p.deck.filter((c) => isCurseCard(c.defId)) : duplicateStarters(p.deck);
+          if (pool.length === 0) break;
+          const card = pick(rng, pool);
+          p.deck.splice(p.deck.indexOf(card), 1);
+          gains.removed.push(card.defId);
+        }
+        if (gains.removed.length) sfx('upgrade');
+        break;
+      }
+      case 'lose_potion':
+        p.potions.splice(0, effect.count);
+        break;
+      case 'upgrade_type': {
+        const ofType = p.deck.filter((c) => canUpgrade(c) && cardDefType(c.defId) === effect.type);
+        const fresh = ofType.filter((c) => !c.upgraded);
+        const plus = ofType.filter((c) => c.upgraded === 1);
+        const target = shuffle(rng, (fresh.length > 0 ? fresh : plus).slice()).slice(0, effect.count);
+        for (const card of target) {
+          card.upgraded = (card.upgraded ?? 0) + 1;
+          gains.upgraded.push({ defId: card.defId, level: card.upgraded });
+        }
+        if (target.length > 0) sfx('upgrade');
+        break;
+      }
     }
   }
   return gains;

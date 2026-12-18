@@ -44,7 +44,14 @@ export function dealDamage(
   // 화면 연출용 누계 — 적 공격을 방어도로 막았을 때 "막음"을 띄운다 (ui/combat-fx.ts)
   if (absorbed > 0 && target === state.player) state.flags.playerBlockAbsorbed = (state.flags.playerBlockAbsorbed ?? 0) + absorbed;
   const hpDmg = dmg - absorbed;
+  const hpBefore = target.hp;
   target.hp = Math.max(0, target.hp - hpDmg);
+  // 런 기록: 어느 적이 내 HP를 얼마나 깎았나 (run-chronicle.ts — 결과 화면의 "가장 아팠던 적")
+  const srcId = (attacker as { defId?: string }).defId;
+  if (target === state.player && hpDmg > 0 && srcId) {
+    const hurt = (state.flags.hurtBy ??= {});
+    hurt[srcId] = (hurt[srcId] ?? 0) + Math.min(hpDmg, hpBefore);
+  }
   if (target === state.player) cheatDeath(state);
 
   // 가시: 공격을 받기만 하면 발동 (블록으로 전부 막혀도 반사됨, STS 동작)
@@ -630,6 +637,8 @@ export function playCard(
   // 효과/에너지가 중복 적용되는 것을 막는다.
   if (idx < 0) return;
   p.hand.splice(idx, 1);
+  const plays = (state.flags.plays ??= {});
+  plays[card.defId] = (plays[card.defId] ?? 0) + 1;
 
   // Snapshot alive enemies before effects for on_kill scaling detection
   const beforeAlive = state.enemies.filter((e) => e.hp > 0).length;

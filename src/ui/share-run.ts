@@ -1,14 +1,39 @@
 import type { RunState } from '../types';
 import { CHAR_NAMES } from './art';
 import { relicDef } from '../content/relics';
-import { getEffectiveDef } from '../content/cards';
+import { getEffectiveDef, cardDef } from '../content/cards';
+import { CARD_ART } from './art-cards';
+import { ENEMY_SVG } from './art-enemies';
+import { enemyName } from '../content/enemies';
+import { chronicleSummary } from '../run-chronicle';
 import { isCurseLike } from './deck-overlay';
 import { calcEndlessScore } from '../run/rules';
 import { t } from '../i18n';
 
-function drawShareCard(run: RunState, won: boolean): HTMLCanvasElement {
+/** SVG 문자열을 그림으로 (공유 그림에 카드·적 그림을 넣는다). 못 그리면 null */
+function svgImage(svg: string | undefined): Promise<HTMLImageElement | null> {
+  if (!svg) return Promise.resolve(null);
+  const src = svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(null), 1500);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(src)}`;
+  });
+}
+
+export async function drawShareCard(run: RunState, won: boolean): Promise<HTMLCanvasElement> {
   const W = 600;
-  const H = 400;
+  // 런 기록(가장 많이 낸 카드·가장 아팠던 적)이 있으면 그 줄만큼 길게 (2026-12-18)
+  const chron = chronicleSummary(run);
+  const hasHighlights = !!(chron.mostPlayed || chron.cruelest);
+  const HL = hasHighlights ? 96 : 0;
+  const H = 400 + HL;
+  const [cardImg, enemyImg] = await Promise.all([
+    svgImage(chron.mostPlayed ? CARD_ART[chron.mostPlayed.id] : undefined),
+    svgImage(chron.cruelest ? ENEMY_SVG[chron.cruelest.id] : undefined),
+  ]);
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -58,9 +83,11 @@ function drawShareCard(run: RunState, won: boolean): HTMLCanvasElement {
   c.fillText(charName, 40, 110);
 
   if (run.ascension > 0) {
+    // 이름 폭은 이름을 쓴 굵은 18px로 잰다 — 예전엔 14px로 바꾼 뒤에 재서 "FighterA3"처럼 겹쳤다
+    const nameW = c.measureText(charName).width;
     c.font = '14px system-ui, sans-serif';
     c.fillStyle = '#d4a05b';
-    c.fillText(`A${run.ascension}`, 40 + c.measureText(charName).width + 12, 110);
+    c.fillText(`A${run.ascension}`, 40 + nameW + 10, 110);
   }
 
   // Chapter/Floor or Endless score
@@ -103,21 +130,58 @@ function drawShareCard(run: RunState, won: boolean): HTMLCanvasElement {
   c.fillStyle = '#8a7a82';
   c.fillText(`${t('공격')} ${attacks} · ${t('방어')} ${skills} · ${t('효과')} ${powers} · ${combats} ${t('전투')}`, 40, sy + 52);
 
+  // 런 기록 — 가장 많이 낸 카드 · 가장 아팠던 적 (두 칸)
+  if (hasHighlights) {
+    const by = sy + 66;
+    const bw = (W - 80 - 12) / 2;
+    const box = (x: number, label: string, name: string, num: string, img: HTMLImageElement | null, iw: number, ih: number, color: string) => {
+      c.fillStyle = '#2a2026';
+      c.beginPath();
+      if (c.roundRect) c.roundRect(x, by, bw, 84, 8); else c.rect(x, by, bw, 84);
+      c.fill();
+      c.strokeStyle = color;
+      c.lineWidth = 1.5;
+      c.stroke();
+      if (img) c.drawImage(img, x + 10, by + (84 - ih) / 2, iw, ih);
+      const tx = x + (img ? iw + 20 : 12);
+      c.textAlign = 'left';
+      c.font = '11px system-ui, sans-serif';
+      c.fillStyle = '#8a7a82';
+      c.fillText(label, tx, by + 24);
+      c.font = 'bold 15px system-ui, sans-serif';
+      c.fillStyle = '#e8dac8';
+      let n = name;
+      const maxW = x + bw - 8 - tx;
+      while (n.length > 1 && c.measureText(n).width > maxW) n = n.slice(0, -1);
+      c.fillText(n === name ? n : n + '…', tx, by + 46);
+      c.font = 'bold 13px system-ui, sans-serif';
+      c.fillStyle = color;
+      c.fillText(num, tx, by + 66);
+    };
+    if (chron.mostPlayed) {
+      box(40, t('가장 많이 낸 카드'), cardDef(chron.mostPlayed.id).name, t('{n}번').replace('{n}', String(chron.mostPlayed.n)), cardImg, 84, 42, '#d4a05b');
+    }
+    if (chron.cruelest) {
+      box(chron.mostPlayed ? 40 + bw + 12 : 40, t('가장 아팠던 적'), enemyName(chron.cruelest.id), t('피해 {n}').replace('{n}', String(chron.cruelest.n)), enemyImg, 54, 54, '#e07070');
+    }
+  }
+  const ry0 = sy + HL;
+
   // Relics
   c.strokeStyle = '#50404a';
   c.beginPath();
-  c.moveTo(40, sy + 68);
-  c.lineTo(W - 40, sy + 68);
+  c.moveTo(40, ry0 + 68);
+  c.lineTo(W - 40, ry0 + 68);
   c.stroke();
 
   c.font = 'bold 13px system-ui, sans-serif';
   c.fillStyle = '#d4a05b';
-  c.fillText(`${t('유물')} (${run.player.relics.length})`, 40, sy + 90);
+  c.fillText(`${t('유물')} (${run.player.relics.length})`, 40, ry0 + 90);
 
   c.font = '12px system-ui, sans-serif';
   c.fillStyle = '#e8dac8';
   let rx = 40;
-  let ry = sy + 110;
+  let ry = ry0 + 110;
   for (const id of run.player.relics) {
     const def = relicDef(id);
     if (!def) continue;
@@ -154,7 +218,7 @@ function drawShareCard(run: RunState, won: boolean): HTMLCanvasElement {
 }
 
 export async function shareRun(run: RunState, won: boolean): Promise<void> {
-  const canvas = drawShareCard(run, won);
+  const canvas = await drawShareCard(run, won);
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) return;
 

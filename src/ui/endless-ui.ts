@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { renderChronicle } from './end-ui';
 import { ic, CHARACTER_SVG, artEl } from './art';
 import { getRun, getRunOrNull, setScreen, setCombat, endRun, rerender } from '../state';
 import { cardArt } from './art-cards';
@@ -484,6 +485,9 @@ export function renderEndlessResult(): HTMLElement {
   })));
 
   if (run) {
+    // 런 기록 — 가장 많이 낸 카드·가장 아팠던 적·웨이브별 덱 변화 (2026-12-18)
+    const chron = renderChronicle(run);
+    if (chron) wrapper.appendChild(el('div', { class: 'run-summary' }, chron));
     wrapper.appendChild(el('button', {
       style: { background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)', fontSize: '13px', padding: '8px 16px', marginTop: '12px' },
       onClick: () => shareRun(run, false),
@@ -657,6 +661,8 @@ function renderTowerResult(run: RunState): HTMLElement {
   }
   // 덱 성장 — 이 덱으로 이 단계를 처음 깼을 때 (tower-growth.ts)
   if (tw.cleared && tw.growth) wrapper.appendChild(renderGrowthPanel(tw.deckId, tw.level, () => rerender()));
+  const towerChron = renderChronicle(run);
+  if (towerChron) wrapper.appendChild(el('div', { class: 'run-summary' }, towerChron));
   const deck = loadSavedDecks().find((d) => d?.id === tw.deckId);
   const nextLevel = tw.unlocked ?? tw.level;
   if (deck) {

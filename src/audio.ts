@@ -185,7 +185,11 @@ export type SfxName =
   | 'shop_buy'
   | 'map_node'
   | 'rest_select'
-  | 'block_hit';
+  | 'block_hit'
+  /** 2026-12-18 전투 손맛 */
+  | 'heavy_hit'
+  | 'enemy_death'
+  | 'shield_break';
 
 export function playSfx(name: SfxName): void {
   hapticForSfx(name);
@@ -211,6 +215,24 @@ export function playSfx(name: SfxName): void {
       playNoise({ duration: 0.07, filterFreq: 3200, q: 8, gain: 0.22 });
       playTone({ freq: 1500, freqEnd: 900, duration: 0.09, type: 'square', gain: 0.1 });
       playTone({ freq: 2300, duration: 0.14, type: 'sine', gain: 0.08 });
+      break;
+    case 'heavy_hit':
+      // 큰 피해 — 낮게 울리는 쿵
+      playNoise({ duration: 0.22, filterFreq: 260, q: 1, gain: 0.5 });
+      playTone({ freq: 95, freqEnd: 38, duration: 0.28, type: 'sine', gain: 0.45 });
+      playTone({ freq: 190, freqEnd: 70, duration: 0.12, type: 'sawtooth', gain: 0.16 });
+      break;
+    case 'enemy_death':
+      // 쓰러짐 — 무너지는 잡음과 내려가는 소리, 위로 빠져나가는 가는 소리(넋)
+      playNoise({ duration: 0.38, filterFreq: 700, q: 1, gain: 0.32 });
+      playTone({ freq: 260, freqEnd: 55, duration: 0.42, type: 'sawtooth', gain: 0.18 });
+      playTone({ freq: 880, freqEnd: 1760, duration: 0.35, type: 'sine', gain: 0.06, attack: 0.08 });
+      break;
+    case 'shield_break':
+      // 방어도가 깨질 때 — 유리처럼 갈라지는 소리
+      playNoise({ duration: 0.16, filterFreq: 4200, q: 2, gain: 0.3 });
+      playTone({ freq: 1900, freqEnd: 600, duration: 0.13, type: 'square', gain: 0.09 });
+      playTone({ freq: 2700, freqEnd: 1300, duration: 0.2, type: 'triangle', gain: 0.08 });
       break;
     case 'block_gain':
       playTone({ freq: 800, freqEnd: 1100, duration: 0.18, type: 'triangle', gain: 0.25 });

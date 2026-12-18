@@ -101,10 +101,14 @@
 //   A5에서 떨어진 둘을 시드 74000000으로 다시: 검사 33.0 → 33.0(잡음), 혈술사 33.1 → 29.1(진짜).
 //     혈술사만 나눠 보니 강한 엘리트만 29.4 · 물약만 30.6 · 특수 칸 둘 31.2 — 스스로 HP를 깎는 직업이라 HP 85%에서 들어간
 //     강한 엘리트가 비싸다(봇 기준). 아직 안 나온 직업(8주차)이고 범위 안이라 두었다 — 출시 전에 다시 볼 것.
+// 2026-12-18 덱·유물에 반응하는 이벤트 선택지 32개 (조건이 맞을 때만 보인다). EVENT_REVEAL=off면 예전처럼.
+//   처음 보는 시드 75000000, 직업당 2000판 (끔 → 켬): A0 57.3 → 57.6 · A5 33.3 → 34.0. 직업마다 -0.7 ~ +1.4,
+//   가장 큰 둘이 격투가·도적·음유시인(+1.0~+1.4, A5). 대부분 원래 선택지와 비슷한 값어치에 대가만 바꾼 것이라 작다 — 두었다.
 
 import { pad, pct, CLASS_NAME } from './shim';
 
-const { reportRuns, SIM_MAP_NODES } = await import('../src/sim/run-sim');
+const { reportRuns, SIM_MAP_NODES, SIM_EVENTS } = await import('../src/sim/run-sim');
+if (process.env.EVENT_REVEAL === 'off') SIM_EVENTS.reveal = false;
 // MAP_NODES=off: 지도 특수 칸(강한 엘리트·잠긴 상자)이 없던 때처럼 — 전후 비교용 (2026-12-18)
 if (process.env.MAP_NODES === 'off') SIM_MAP_NODES.on = false;
 if (process.env.MAP_STRONG === 'off') SIM_MAP_NODES.strong = false;

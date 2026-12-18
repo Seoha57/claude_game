@@ -158,6 +158,19 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['end-ui', 'renderTrueEndingChoice', () => {}],
     ['end-ui', 'renderTrueWin', () => {}],
     ['end-ui', 'renderLose', () => {}],
+    // 런 기록 (2026-12-18): 가장 많이 낸 카드·가장 아팠던 적·층별 덱 변화 (펼친 채로)
+    ['end-ui', 'renderLose', () => {
+      const r = state.getRun();
+      r.chronicle = { log: [{ ch: 1, fl: 0, add: ['strike'] }, { ch: 1, fl: 3, remove: ['defend'], up: ['bash'] }], snap: {}, plays: { strike: 9 }, hurt: { jaw_worm: 21 } };
+    }],
+    // 덱·유물에 반응해 열린 이벤트 선택지 (🔓 꼬리표)
+    ['event-ui', 'renderEvent', () => {
+      standOn('event');
+      const r = state.getRun();
+      r.player.relics.push('whetstone', 'pocket_watch', 'mirror_shard', 'old_lute', 'hunters_mark', 'prototype_chip', 'herb_pouch', 'toxic_vial', 'lucky_die', 'holy_chalice', 'war_drum', 'blood_vial', 'alchemist_kit', 'lucky_coin', 'blessed_water');
+      r.player.deck.push(state.makeCard('wound'));
+      r.player.potions = ['health'];
+    }],
     ['codex-ui', 'renderCodex', () => {}],
     ['achievements-ui', 'renderAchievements', () => {}],
     ['stats-ui', 'renderStats', () => {}],
@@ -205,7 +218,7 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
   });
 
   let state: typeof import('./state');
-  function standOn(kind: 'reward' | 'shop' | 'rest') {
+  function standOn(kind: 'reward' | 'shop' | 'rest' | 'event') {
     const run = state.getRun();
     const n = run.map.find((m) => m.kind === kind) ?? run.map[1];
     n.kind = kind;

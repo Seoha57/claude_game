@@ -1,4 +1,5 @@
 import type { CardInstance, CharacterClass, CombatState, Player, RunState, Screen } from './types';
+import { ensureChronicle, recordCombat, recordDeckChanges } from './run-chronicle';
 import { CARD_DEFS } from './content/cards';
 import { generateMap, startNode } from './map/map';
 import { uid } from './rng';
@@ -114,6 +115,8 @@ export function getCombatOrNull(): CombatState | null {
 }
 
 export function setCombat(c: CombatState | null): void {
+  // 전투를 떠날 때 그 전투에서 낸 카드·받은 피해를 런 기록에 더한다 (run-chronicle.ts)
+  if (combatState && runState && combatState !== c) recordCombat(runState, combatState);
   combatState = c;
 }
 
@@ -124,6 +127,11 @@ export function getScreen(): Screen {
 export function setScreen(s: Screen): void {
   const prevScreen = currentScreen;
   currentScreen = s;
+  // 런 기록: 화면이 바뀔 때마다 덱이 바뀐 것을 지금 층에 적는다 — 저장 전에 (run-chronicle.ts)
+  if (runState) {
+    if (combatState && s !== 'combat') recordCombat(runState, combatState);
+    recordDeckChanges(runState);
+  }
   // Auto-save when entering a stable state. Map / endless wave clear = checkpoint.
   if ((s === 'map' || s === 'endless_wave_clear') && runState) saveRun();
   // Stats — record run outcomes once on entry to terminal screens
@@ -596,6 +604,7 @@ export function startNewRun(
     }),
   };
   combatState = null;
+  ensureChronicle(runState);
   recordRunStart(characterClass);
   // Codex: starter deck + starting relics
   recordCards(deck.map((c) => c.defId));
