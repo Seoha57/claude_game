@@ -93,6 +93,7 @@ export function maybeTriggerPhase(state: CombatState, target: Partial<Enemy>): v
     if (def?.onHalfHp) {
       target.phaseTriggered = true;
       const flavor = def.onHalfHp(state, target as Enemy);
+      (target as Enemy).phaseLine = flavor;
       const id = target.defId;
       state.log.push(logLine(() => `⚡ ${enemyName(id)}: ${t(flavor)}`));
       playSfx('boss_phase');

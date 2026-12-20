@@ -5375,3 +5375,73 @@ button.relic-summary-btn {
 .event-gain-cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
 .card.card-face { cursor: default; }
 .card.card-face:hover { transform: none !important; box-shadow: none; }
+/* 손패 설명 속 실제 숫자 (card-live-desc.ts) — 힘·민첩·유물로 오르면 초록, 약화·쇠약으로 내리면 빨강 */
+.live-num { font-weight: 700; }
+.live-num.up { color: #5fe08a; text-shadow: 0 0 4px rgba(60, 220, 120, 0.45); }
+.live-num.down { color: #ff6b6b; text-shadow: 0 0 4px rgba(255, 80, 80, 0.45); }
+
+/* ── 보스 페이즈 (2026-12-21) — combat-fx.ts triggerPhaseBurst ──
+   깨어나기 전: HP 막대 가운데 눈금. 깨어나는 순간: 붉은 번쩍임·말풍선·적이 부풀었다 돌아옴. 깨어난 뒤: 붉은 숨결 빛. */
+.hp-bar .phase-tick {
+  position: absolute; top: -1px; bottom: -1px; left: 50%;
+  width: 2px; margin-left: -1px;
+  background: #ffd36a;
+  box-shadow: 0 0 4px rgba(255, 200, 80, 0.9);
+  z-index: 3;
+  pointer-events: none;
+}
+.phase-flash {
+  position: absolute; inset: 0; pointer-events: none; z-index: 70;
+  background: radial-gradient(ellipse at center, rgba(255, 40, 40, 0) 35%, rgba(200, 10, 30, 0.55) 100%);
+  animation: phase-flash 0.9s ease-out forwards;
+}
+@keyframes phase-flash {
+  0% { opacity: 0; } 12% { opacity: 1; } 35% { opacity: 0.55; } 50% { opacity: 0.9; } 100% { opacity: 0; }
+}
+.enemy.phase-wake .enemy-art { animation: phase-wake 0.9s ease-out; }
+@keyframes phase-wake {
+  0%   { transform: scale(1); filter: brightness(1); }
+  18%  { transform: scale(1.22); filter: brightness(2.2) saturate(1.6); }
+  45%  { transform: scale(1.08); filter: brightness(1.4) hue-rotate(-12deg); }
+  100% { transform: scale(1); filter: none; }
+}
+.enemy.enraged:not(.dead) .enemy-art > svg {
+  animation: enraged-glow 1.6s ease-in-out infinite;
+}
+@keyframes enraged-glow {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 50, 40, 0.55)); }
+  50%      { filter: drop-shadow(0 0 9px rgba(255, 60, 40, 0.95)); }
+}
+.phase-bubble {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  width: max-content; max-width: 190px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(36, 8, 12, 0.94);
+  border: 1.5px solid #ff5a4a;
+  box-shadow: 0 0 14px rgba(255, 60, 40, 0.55);
+  text-align: center;
+  pointer-events: none;
+  animation: phase-bubble-out 0.4s ease-in 2.8s forwards;
+}
+.phase-bubble.fresh { animation: phase-bubble-in 0.35s cubic-bezier(.2, 1.6, .4, 1), phase-bubble-out 0.4s ease-in 2.8s forwards; }
+.phase-say { font-size: 13px; font-weight: 700; color: #ffe2d8; line-height: 1.3; }
+.phase-detail { font-size: 11px; color: #ffb199; margin-top: 2px; line-height: 1.25; }
+@keyframes phase-bubble-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes phase-bubble-out { to { opacity: 0; } }
+@media (max-width: 600px) {
+  .phase-bubble { max-width: 150px; padding: 4px 7px; }
+  .phase-say { font-size: 12px; }
+  .phase-detail { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phase-flash, .enemy.phase-wake .enemy-art, .enemy.enraged:not(.dead) .enemy-art > svg { animation: none; }
+  .enemy.enraged:not(.dead) .enemy-art > svg { filter: drop-shadow(0 0 6px rgba(255, 60, 40, 0.8)); }
+  .phase-bubble, .phase-bubble.fresh { animation: phase-bubble-out 0.01s linear 3s forwards; }
+}

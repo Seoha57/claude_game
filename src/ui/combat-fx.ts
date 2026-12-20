@@ -21,17 +21,19 @@ type PendingFx =
   | { kind: 'player_heal'; amount: number }
   | { kind: 'enemy_died'; enemyUid: string }
   | { kind: 'energy_gain' }
-  | { kind: 'enemy_lunge'; enemyUid: string; delay: number };
+  | { kind: 'enemy_lunge'; enemyUid: string; delay: number }
+  | { kind: 'phase'; enemyUid: string; line: string };
 let pendingFx: PendingFx[] = [];
 
 /** 전투 사이에 남은 연출을 버린다 (resetCombatUiState에서 호출). */
 export function resetFx(): void {
   pendingFx = [];
+  phaseBubbles.clear();
 }
 
 export function snapshotFx(state: CombatState) {
   return {
-    enemies: state.enemies.map((e) => ({ uid: e.uid, total: e.hp + e.block, hp: e.hp, block: e.block, maxHp: e.maxHp })),
+    enemies: state.enemies.map((e) => ({ uid: e.uid, total: e.hp + e.block, hp: e.hp, block: e.block, maxHp: e.maxHp, phase: !!e.phaseTriggered })),
     playerBlock: state.player.block,
     playerHp: state.player.hp,
     playerEnergy: state.player.energy,
@@ -56,6 +58,7 @@ export function detectFx(state: CombatState, before: ReturnType<typeof snapshotF
       pendingFx.push({ kind: 'enemy_died', enemyUid: e.uid });
     }
   }
+  detectPhase(state, before);
   const blockGained = state.player.block - before.playerBlock;
   if (blockGained > 0) {
     pendingFx.push({ kind: 'block', amount: blockGained });
@@ -95,6 +98,7 @@ export function detectEnemyTurnFx(state: CombatState, before: ReturnType<typeof 
   if (blockGained > 0) {
     pendingFx.push({ kind: 'block', amount: blockGained });
   }
+  detectPhase(state, before);
   // Detect enemies that died during enemy turn (e.g., thorns/poison)
   for (const e of state.enemies) {
     const b = before.enemies.find((x) => x.uid === e.uid);
@@ -102,6 +106,14 @@ export function detectEnemyTurnFx(state: CombatState, before: ReturnType<typeof 
     if (b.hp > 0 && e.hp <= 0) {
       pendingFx.push({ kind: 'enemy_died', enemyUid: e.uid });
     }
+  }
+}
+
+/** 이번 행동으로 HP 절반 아래로 떨어져 강해진 적 (살아 있을 때만 — 한 방에 죽었으면 쓰러짐만 본다) */
+function detectPhase(state: CombatState, before: ReturnType<typeof snapshotFx>): void {
+  for (const e of state.enemies) {
+    const b = before.enemies.find((x) => x.uid === e.uid);
+    if (b && !b.phase && e.phaseTriggered && e.hp > 0 && e.phaseLine) pendingFx.push({ kind: 'phase', enemyUid: e.uid, line: e.phaseLine });
   }
 }
 
@@ -148,6 +160,9 @@ export function flushFx(): void {
     } else if (fx.kind === 'enemy_died') {
       const big = triggerEnemyDeath(fx.enemyUid, true);
       want(big ? 'big_kill' : 'kill', big ? 5 : 4);
+    } else if (fx.kind === 'phase') {
+      // 맞는 연출(번쩍·숫자)이 먼저 보이고 한 박자 뒤에 깨어난다
+      setTimeout(() => triggerPhaseBurst(fx.enemyUid, fx.line), 260);
     }
   }
   if (maxDamageThisFlush >= 25) triggerScreenShake('heavy');
@@ -169,6 +184,7 @@ export function flushEnemyTurnFx(): void {
   const blockedFx = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'player_blocked' }> => fx.kind === 'player_blocked');
   const deaths = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'enemy_died' }> => fx.kind === 'enemy_died');
   const shieldBroke = pendingFx.some((fx) => fx.kind === 'player_shield_break');
+  const phases = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'phase' }> => fx.kind === 'phase');
 
   const maxDelay = lunges.length > 0 ? Math.max(...lunges.map((l) => l.delay)) : 0;
 
@@ -210,8 +226,74 @@ export function flushEnemyTurnFx(): void {
   setTimeout(() => {
     for (const d of deaths) triggerEnemyDeath(d.enemyUid);
   }, maxDelay + 300);
+  // 적 턴(중독·화상·가시)에 절반을 넘었으면 치고 난 뒤에 깨어난다
+  for (const p of phases) setTimeout(() => triggerPhaseBurst(p.enemyUid, p.line), maxDelay + 360);
 
   pendingFx = [];
+}
+
+const PHASE_BUBBLE_MS = 3200;
+const phaseBubbles = new Map<string, { say: string; detail: string; until: number; top: number | null }>();
+
+function phaseBubbleEl(say: string, detail: string, fresh: boolean, top: number | null): HTMLElement {
+  const bubble = document.createElement('div');
+  bubble.className = `phase-bubble${fresh ? ' fresh' : ''}`;
+  // 그림 한가운데에 — 머리 위 행동 예고와 아래 이름·HP를 가리지 않게
+  if (top !== null) bubble.style.top = `${top}px`;
+  const sayEl = document.createElement('div');
+  sayEl.className = 'phase-say';
+  sayEl.textContent = say;
+  bubble.appendChild(sayEl);
+  if (detail) {
+    const d = document.createElement('div');
+    d.className = 'phase-detail';
+    d.textContent = detail;
+    bubble.appendChild(d);
+  }
+  return bubble;
+}
+
+/** 아직 떠 있어야 할 페이즈 말풍선 — renderEnemy가 다시 그릴 때 붙인다 */
+export function phaseBubbleFor(enemyUid: string): HTMLElement | null {
+  const b = phaseBubbles.get(enemyUid);
+  if (!b || b.until < performance.now()) return null;
+  return phaseBubbleEl(b.say, b.detail, false, b.top);
+}
+
+/**
+ * 보스 페이즈 전환 (2026-12-21): 예전엔 로그 한 줄과 소리뿐이라 보스가 강해진 걸 모르고 지나갔다.
+ * 화면 가장자리가 붉게 번쩍이고 크게 흔들리며, 보스 머리 위에 그 말을 말풍선으로 3초 띄운다.
+ * 괄호 안 수치("힘 +3, 의식 +1")는 말풍선 아래 작은 줄로. 소리·진동은 엔진(maybeTriggerPhase)이 이미 냈다.
+ */
+export function triggerPhaseBurst(enemyUid: string, lineKo: string): void {
+  const enemyEl = document.querySelector(`[data-enemy-uid="${enemyUid}"]`) as HTMLElement | null;
+  if (!enemyEl) return;
+  const text = t(lineKo);
+  const cut = text.lastIndexOf(' (');
+  const say = cut > 0 ? text.slice(0, cut) : text;
+  const detail = cut > 0 && text.endsWith(')') ? text.slice(cut + 2, -1) : '';
+  // 말풍선이 떠 있는 동안 카드를 내 화면을 다시 그려도 남도록 기억해 두고 renderEnemy가 다시 붙인다
+  const art = enemyEl.querySelector('.enemy-art') as HTMLElement | null;
+  const top = art && art.offsetHeight > 0 ? Math.round(art.offsetTop + art.offsetHeight / 2) : null;
+  phaseBubbles.set(enemyUid, { say, detail, until: performance.now() + PHASE_BUBBLE_MS, top });
+  enemyEl.querySelector('.phase-bubble')?.remove();
+  enemyEl.appendChild(phaseBubbleEl(say, detail, true, top));
+  setTimeout(() => {
+    phaseBubbles.delete(enemyUid);
+    document.querySelectorAll(`[data-enemy-uid="${enemyUid}"] .phase-bubble`).forEach((b) => b.remove());
+  }, PHASE_BUBBLE_MS);
+  enemyEl.classList.remove('phase-wake');
+  void enemyEl.offsetWidth;
+  enemyEl.classList.add('phase-wake');
+  setTimeout(() => enemyEl.classList.remove('phase-wake'), 900);
+  const root = document.querySelector('.combat-screen');
+  if (root) {
+    const flash = document.createElement('div');
+    flash.className = 'phase-flash';
+    root.appendChild(flash);
+    setTimeout(() => flash.remove(), 900);
+  }
+  triggerScreenShake('heavy');
 }
 
 function triggerEnemyLunge(enemyEl: HTMLElement): void {

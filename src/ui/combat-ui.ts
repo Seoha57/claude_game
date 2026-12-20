@@ -8,7 +8,8 @@ import { openDeckOverlay } from './deck-overlay';
 import { ENEMY_DEFS, enemyName } from '../content/enemies';
 import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus, BULWARK_MAX } from '../combat/statuses';
-import { kwDesc, STATUS_ICON } from './keywords';
+import { liveDesc } from './card-live-desc';
+import { STATUS_ICON } from './keywords';
 import { noteStatusSeen } from './status-intro';
 import { ENEMY_SVG, POTION_SVG, ic } from './art';
 import { renderRelicBar } from './relic-bar';
@@ -30,7 +31,7 @@ import { adsAvailable, showRewarded } from '../ads';
 import type { RunState } from '../types';
 import { getCardFrame } from '../card-frame';
 import { renderCombatVictory } from './combat-victory';
-import { snapshotFx, detectFx, detectEnemyTurnFx, flushFx, flushEnemyTurnFx, spawnCardPlayAnim, resetFx } from './combat-fx';
+import { snapshotFx, detectFx, detectEnemyTurnFx, flushFx, flushEnemyTurnFx, spawnCardPlayAnim, resetFx, phaseBubbleFor } from './combat-fx';
 import { getSettings } from '../game-settings';
 
 function playCost(baseCost: number): number {
@@ -403,9 +404,17 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const enemyHpPct = e.hp / e.maxHp;
   const hpFill = el('div', { class: 'fill', style: { width: `${enemyHpPct * 100}%` } });
   const enemyLowHp = e.hp > 0 && enemyHpPct <= 0.3;
+  // HP 절반에서 강해지는 적(보스 13종 등)은 막대에 절반 눈금 — 언제 깨어나는지 미리 보인다. 깨어난 뒤엔 지운다
+  const phaseDef = ENEMY_DEFS[e.defId]?.onHalfHp;
+  const phaseAhead = !!phaseDef && !e.phaseTriggered && !dead;
+  const enraged = !!phaseDef && !!e.phaseTriggered && !dead;
   const hpBar = el(
     'div',
-    { class: `hp-bar ${enemyLowHp ? 'low-hp' : ''}` },
+    {
+      class: `hp-bar ${enemyLowHp ? 'low-hp' : ''} ${phaseAhead ? 'has-phase' : ''}`,
+      ...(phaseAhead ? { 'data-tooltip': t('HP 절반 아래로 떨어지면 강해집니다') } : {}),
+    },
+    ...(phaseAhead ? [el('div', { class: 'phase-tick' })] : []),
     ...[hpTrailEl(`e:${e.uid}`, enemyHpPct)].filter((x): x is HTMLElement => !!x),
     hpFill,
     (() => { const d = el('div', { class: 'text' }); d.innerHTML = `${e.hp}/${e.maxHp}${e.block > 0 ? ` ${ic('shield')}${e.block}` : ''}`; return d; })(),
@@ -464,7 +473,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const enemyEl = el(
     'div',
     {
-      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''} ${e.affix ? `affix affix-${e.affix}` : ''}`,
+      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''} ${e.affix ? `affix affix-${e.affix}` : ''} ${enraged ? 'enraged' : ''}`,
       'data-enemy-uid': e.uid,
       onClick: () => {
         if (!targetable || dead) return;
@@ -485,6 +494,8 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
     hpBar,
     statuses,
   );
+  const bubble = dead ? null : phaseBubbleFor(e.uid);
+  if (bubble) enemyEl.appendChild(bubble);
 
   return enemyEl;
 }
@@ -866,6 +877,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
   const hitsEnemy = def.target === 'enemy' || def.target === 'all_enemies' || def.target === 'random_enemy';
   const firstAlive = state.enemies.find((e) => e.hp > 0);
   const dmgVsFirst = hitsEnemy && firstAlive ? computeCardDamageVsEnemy(c, state, firstAlive) : 0;
+  const live = liveDesc(def, state);
   const upLevel = c.upgraded ?? 0;
   const upgraded = upLevel >= 1;
   const upgradedPlus = upLevel >= 2;
@@ -914,8 +926,9 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
     el('div', { class: 'card-cost' }, cost < 0 ? 'X' : String(cost)),
     el('div', { class: 'card-name' }, def.name),
     cardArt(def.id),
-    el('div', { class: 'card-desc' }, kwDesc(def.description)),
-    dmgVsFirst > 0
+    el('div', { class: 'card-desc' }, live.node),
+    // 합계 "↦"는 여러 번 치거나 적 취약·조건 보너스로 설명 숫자와 달라질 때만 — 같으면 설명 숫자로 충분하다
+    dmgVsFirst > 0 && !(live.dmg.length === 1 && live.dmg[0] === dmgVsFirst)
       ? el('div', { class: 'card-dmg' }, `↦ ${dmgVsFirst}`)
       : el('div'),
     el('div', { class: 'card-type' }, typeLabel(def.type)),

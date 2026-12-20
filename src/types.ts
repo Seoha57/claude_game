@@ -184,6 +184,8 @@ export interface Enemy extends Combatant {
   intent: Intent;
   turn: number;
   phaseTriggered?: boolean;
+  /** 페이즈가 바뀔 때 한 말(onHalfHp가 돌려준 한국어) — 화면 말풍선이 쓴다 */
+  phaseLine?: string;
   freezeImmuneTurns?: number;
   /** 엘리트 변종 접두어 — 전투 화면이 이름 위에 꼬리표로 붙인다 */
   affix?: import('./content/elite-affixes').EliteAffix;
