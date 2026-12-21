@@ -330,7 +330,8 @@ export function renderLose(): HTMLElement {
   };
 
   // Try to identify the enemy that killed them
-  const enemyIds = run.combatEnemyDefIds ?? [];
+  // 보물 고블린은 치지 않는다 — "X에게 쓰러졌다"에서 뺀다
+  const enemyIds = (run.combatEnemyDefIds ?? []).filter((id) => id !== 'treasure_goblin');
   const enemyNames = enemyIds
     .map(enemyName)
     .filter(Boolean) as string[];
@@ -405,6 +406,11 @@ export function renderChronicle(run: RunState): HTMLElement | null {
     ));
   }
   if (tiles.childNodes.length) wrap.appendChild(tiles);
+  // 챕터 도전 과제 — 몇 개를 이뤘나 (2026-12-21). 과제가 붙기 전 저장이면 안 그린다
+  if (run.goal && !run.endless) {
+    const tried = Math.min(3, run.chapter);
+    wrap.appendChild(el('div', { class: 'chron-goals' }, `🎯 ${t('챕터 과제')} ${run.goalsDone ?? 0}/${tried}`));
+  }
 
   if (sum.log.length) {
     const list = el('div', { class: 'chron-log' });
@@ -485,6 +491,8 @@ function renderRunSummary(run: RunState): HTMLElement {
   const curses = run.player.deck.filter((c) => isCurseLike(getEffectiveDef(c).id)).length;
   const typeSummary = [`${t('공격')} ${attacks}`, `${t('방어')} ${skills}`, `${t('효과')} ${powers}`];
   if (curses > 0) typeSummary.push(`${t('저주')} ${curses}`);
+  const shinyN = run.player.deck.filter((c) => c.shiny).length;
+  if (shinyN > 0) typeSummary.push(`✦ ${t('반짝이')} ${shinyN}`);
   deckSection.appendChild(el('div', { class: 'run-summary-type-counts' }, typeSummary.join(' · ')));
 
   const sorted = [...run.player.deck].sort((a, b) => {
@@ -508,11 +516,11 @@ function renderRunSummary(run: RunState): HTMLElement {
     const upgradeMark = lvl >= 2 ? '++' : lvl === 1 ? '+' : '';
     deckGrid.appendChild(
       el('div', {
-        class: `run-summary-card ${typeClass}`,
+        class: `run-summary-card ${typeClass} ${card.shiny ? 'shiny' : ''}`,
         'data-tooltip': def.description,
       },
         el('span', { class: 'rsc-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-        el('span', {}, `${def.name}${upgradeMark}`),
+        el('span', {}, `${card.shiny ? '✦ ' : ''}${def.name}${upgradeMark}`),
       ),
     );
   }

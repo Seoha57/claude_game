@@ -111,6 +111,15 @@
 //   가시를 재생 6·8·10(33.4)으로 바꾸고 HP ×1.25·힘 1·2·3: 골드 +20 33.1 · +40 34.0 · (의식 1·힘 1·1·2·HP ×1.2 33.5)
 //   골드 +30으로 정했다. 처음 보는 시드 77000000, 직업당 2000판 (둘 다 끔 → 둘 다 켬):
 //     A0 57.8 → 58.1 (54.7~60.5) · A5 33.4 → 33.3 (27.6~38.3). 직업마다 -2.1 ~ +1.5 (격투가 A5 -2.1, 공학자 -1.9).
+// 2026-12-21 보물 고블린(GOBLIN=off, GOBLIN_CHANCE, GOBLIN_GOLD)·챕터 도전 과제(GOALS=off, GOAL_GOLD, GOAL_HOARD).
+//   고블린: 일반 전투 11.7%에 끼어든다. 봇은 고블린을 노려 치지 않아(목표 고르기가 그대로) 잡는 비율이 낮게 나온다 —
+//     시작 덱 60판씩: 1챕터 13~97% · 2챕터 0~42% · 3챕터 0~12%. 챕터당 HP +14로는 3챕터에서 거의 못 잡아 +10으로 낮췄다.
+//     실제 사람은 먼저 잡으려 할 테니 고블린 몫은 아래 숫자보다 크다.
+//   과제: 봇이 이루는 비율 35% (세 직업 150판, 1~3챕터). 유물 셋·골드 셋.
+//   처음 보는 시드 78000000, 직업당 2000판 (둘 다 끔 → 둘 다 켬):
+//     A0 58.3 → 60.8 (+2.5, 직업마다 +0.7 ~ +3.9) · A5 33.4 → 35.5 (+2.1, 성직자 -0.1 ~ 총잡이 +3.6). 1챕터 통과율은 그대로.
+//   지금까지의 "풍성하게, 승률은 그대로"와 달리 보상만 늘어 2%p쯤 오른다. 직업 편차는 A0 6.1 → 7.7%p · A5 10.0 → 10.5%p.
+//   나눠 재지는 않았다 — 깎는다면 과제 유물(챕터 보스마다 한 번)부터 볼 것.
 
 import { pad, pct, CLASS_NAME } from './shim';
 
@@ -130,6 +139,20 @@ if (process.env.AFFIX_ONLY) (await import('../src/map/map')).MAP_AFFIX.only = pr
   }
   if (process.env.AFFIX_GOLD) ELITE_AFFIX_TUNING.gold = Number(process.env.AFFIX_GOLD);
   if (process.env.AFFIX_GIANT) ELITE_AFFIX_TUNING.giantHpMult = Number(process.env.AFFIX_GIANT);
+}
+// GOALS=off: 챕터 도전 과제 없이 (2026-12-21). GOAL_GOLD·GOAL_HOARD로 손잡이
+if (process.env.GOALS === 'off') (await import('../src/run/chapter-goals')).CHAPTER_GOALS.on = false;
+{
+  const { GOAL_TUNING } = await import('../src/run/chapter-goals');
+  if (process.env.GOAL_GOLD) GOAL_TUNING.gold = Number(process.env.GOAL_GOLD);
+  if (process.env.GOAL_HOARD) GOAL_TUNING.hoard = Number(process.env.GOAL_HOARD);
+}
+// GOBLIN=off: 보물 고블린 없이 (2026-12-21). GOBLIN_CHANCE·GOBLIN_GOLD로 손잡이
+if (process.env.GOBLIN === 'off') (await import('../src/run/rules')).MAP_GOBLIN.on = false;
+{
+  const { TREASURE_GOBLIN } = await import('../src/content/enemies');
+  if (process.env.GOBLIN_CHANCE) TREASURE_GOBLIN.chance = Number(process.env.GOBLIN_CHANCE);
+  if (process.env.GOBLIN_GOLD) TREASURE_GOBLIN.gold = Number(process.env.GOBLIN_GOLD);
 }
 // MAP_NODES=off: 지도 특수 칸(강한 엘리트·잠긴 상자)이 없던 때처럼 — 전후 비교용 (2026-12-18)
 if (process.env.MAP_NODES === 'off') SIM_MAP_NODES.on = false;

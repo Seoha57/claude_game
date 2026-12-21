@@ -361,7 +361,7 @@ function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun
       el(
         'div',
         {
-          class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''}`,
+          class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''} ${card.shiny ? 'shiny' : ''}`,
           style: { cursor: 'pointer' },
           onClick: () => {
             const removal = shopItems!.find((i) => i.kind === 'removal')!;

@@ -5,10 +5,11 @@ import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
 import { getCombat, setScreen, rerender } from '../state';
 import { getEffectiveDef } from '../content/cards';
 import { openDeckOverlay } from './deck-overlay';
-import { ENEMY_DEFS, enemyName } from '../content/enemies';
+import { ENEMY_DEFS, enemyName, TREASURE_GOBLIN } from '../content/enemies';
 import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus, BULWARK_MAX } from '../combat/statuses';
 import { liveDesc } from './card-live-desc';
+import { shinyBits } from './shiny-ui';
 import { STATUS_ICON } from './keywords';
 import { noteStatusSeen } from './status-intro';
 import { ENEMY_SVG, POTION_SVG, ic } from './art';
@@ -473,7 +474,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const enemyEl = el(
     'div',
     {
-      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''} ${e.affix ? `affix affix-${e.affix}` : ''} ${enraged ? 'enraged' : ''}`,
+      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''} ${e.affix ? `affix affix-${e.affix}` : ''} ${enraged ? 'enraged' : ''} ${e.defId === 'treasure_goblin' ? 'is-goblin' : ''}`,
       'data-enemy-uid': e.uid,
       onClick: () => {
         if (!targetable || dead) return;
@@ -490,6 +491,8 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
     art,
     // 엘리트 변종 꼬리표 — 이름 위에 접두어, 누르면 무엇이 붙었나 (2026-12-18)
     ...(e.affix ? [el('div', { class: 'enemy-affix', 'data-tooltip': `${ELITE_AFFIXES[e.affix].name}\n${ELITE_AFFIXES[e.affix].desc(getRunOrNull()?.chapter ?? 1)}` }, ELITE_AFFIXES[e.affix].name)] : []),
+    // 보물 고블린 — 언제 달아나나 (2026-12-21)
+    ...(e.defId === 'treasure_goblin' && !dead ? [fleeTag(e)] : []),
     el('div', { class: 'enemy-name' }, enemyName(e.defId)),
     hpBar,
     statuses,
@@ -498,6 +501,15 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   if (bubble) enemyEl.appendChild(bubble);
 
   return enemyEl;
+}
+
+function fleeTag(e: Enemy): HTMLElement {
+  const left = TREASURE_GOBLIN.fleeTurn - e.turn + 1;
+  const text = left <= 1 ? t('이번 턴 끝에 달아난다!') : t('달아나기까지 {n}턴').replace('{n}', String(left));
+  return el('div', {
+    class: `enemy-flee ${left <= 1 ? 'last' : ''}`,
+    'data-tooltip': t('달아나기 전에 잡으면 자루(골드·물약)를 떨어뜨립니다. 치지는 않습니다.'),
+  }, `💨 ${text}`);
 }
 
 const prevStatusKeys = new Map<string, Set<string>>();
@@ -887,7 +899,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
   return el(
     'div',
     {
-      class: `card ${def.type} rarity-${def.rarity} ${melodyCls} ${curse ? 'curse' : ''} ${canPlay ? '' : 'disabled'} ${noEnergy ? 'no-energy' : ''} ${selected ? 'selected' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''} frame-${getCardFrame()}`,
+      class: `card ${def.type} rarity-${def.rarity} ${melodyCls} ${curse ? 'curse' : ''} ${canPlay ? '' : 'disabled'} ${noEnergy ? 'no-energy' : ''} ${selected ? 'selected' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''} frame-${getCardFrame()} ${c.shiny ? 'shiny' : ''}`,
       'data-card-uid': c.uid,
       onMouseEnter: () => onCardHover(c.uid),
       onMouseLeave: () => onCardHover(null),
@@ -932,6 +944,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
       ? el('div', { class: 'card-dmg' }, `↦ ${dmgVsFirst}`)
       : el('div'),
     el('div', { class: 'card-type' }, typeLabel(def.type)),
+    ...shinyBits(c.shiny),
   );
 }
 

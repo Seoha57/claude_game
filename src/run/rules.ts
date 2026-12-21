@@ -34,6 +34,7 @@ import {
   CH3_NORMAL_ENCOUNTERS, CH3_ELITE_ENCOUNTERS, CH3_BOSS_ENCOUNTERS,
   CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS,
   pickEncounter,
+  TREASURE_GOBLIN,
 } from '../content/enemies';
 import { applyStatus } from '../combat/statuses';
 import { drawCards, maybeTriggerPhase } from '../combat/effects';
@@ -150,6 +151,12 @@ export function nodeAt(run: RunState): MapNode | null {
 
 /** 강한 엘리트면 전투를 시작한 직후 적을 키운다 — 화면(map-ui)과 시뮬이 같이 쓴다 */
 export function applyNodeMods(node: MapNode | null, state: CombatState, ch = 1): void {
+  // 보물 고블린은 챕터가 깊을수록 단단하다
+  for (const e of state.enemies) {
+    if (e.defId !== 'treasure_goblin' || e.maxHp !== e.hp) continue;
+    e.maxHp += TREASURE_GOBLIN.hpPerCh * (ch - 1);
+    e.hp = e.maxHp;
+  }
   if (node?.kind === 'elite' && node.affix) {
     for (const e of state.enemies) applyEliteAffix(e, node.affix, ch, applyStatus);
     return;
@@ -282,7 +289,30 @@ export function encounterFor(run: RunState, node: MapNode): string[] {
   else if (node.kind === 'boss')
     table = ch === 4 ? CH4_BOSS_ENCOUNTERS : ch === 3 ? CH3_BOSS_ENCOUNTERS : ch === 2 ? CH2_BOSS_ENCOUNTERS : BOSS_ENCOUNTERS;
   else if (ch === 1 && node.y <= 3) table = EASY_ENCOUNTERS;
-  return pickEncounter(rng, releasedEncounters(table));
+  const enc = pickEncounter(rng, releasedEncounters(table));
+  // 보물 고블린 — 적 고르기와 다른 난수라 고블린이 없는 전투의 적 조합은 예전과 같다
+  if (node.kind === 'combat' && MAP_GOBLIN.on && enc.length <= 2 && !(ch === 1 && node.y <= 1)) {
+    const g = makeRng(run.seed * 389 + node.y * 47 + node.x * 13 + chapterSalt(run));
+    if (g() < TREASURE_GOBLIN.chance) return [...enc, 'treasure_goblin'];
+  }
+  return enc;
+}
+
+/** 시뮬 손잡이 — 끄면 보물 고블린이 안 나온다 (tools/level-sim.ts GOBLIN=off) */
+export const MAP_GOBLIN = { on: true };
+
+/** 보물 고블린을 달아나기 전에 잡았으면 자루 — 전투 승리 때 한 번 (combat-victory.ts, 시뮬) */
+export function goblinLoot(run: RunState, state: CombatState): { gold: number; potion: string | null } | null {
+  const gob = state.enemies.find((e) => e.defId === 'treasure_goblin');
+  if (!gob || gob.fled || gob.hp > 0) return null;
+  const gold = TREASURE_GOBLIN.gold + TREASURE_GOBLIN.goldPerCh * run.chapter;
+  run.player.gold += gold;
+  let potion: string | null = null;
+  if (run.player.potions.length < 3) {
+    potion = pick(makeRng(run.seed * 433 + run.floor * 17 + chapterSalt(run)), POTION_LIST).id;
+    run.player.potions.push(potion);
+  }
+  return { gold, potion };
 }
 
 /** 전투 시드 — 같은 노드를 다시 들어가도 같은 전투가 된다. */

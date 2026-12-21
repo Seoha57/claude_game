@@ -12,10 +12,12 @@ interface CodexData {
   relics: string[];  // relic ids ever seen
   enemies: Record<string, number>;  // enemy def id → 처치 횟수
   synergies: string[]; // 한 번이라도 완성한 시너지 세트 id (2026-11-30)
+  /** 반짝이로 손에 넣은 카드 id (2026-12-21) — 도감 "반짝이 모음" */
+  shiny?: string[];
 }
 
 function emptyData(): CodexData {
-  return { version: CODEX_VERSION, cards: [], relics: [], enemies: {}, synergies: [] };
+  return { version: CODEX_VERSION, cards: [], relics: [], enemies: {}, synergies: [], shiny: [] };
 }
 
 function load(): CodexData {
@@ -30,6 +32,7 @@ function load(): CodexData {
       relics: Array.isArray(data.relics) ? data.relics : [],
       enemies: (data.enemies && typeof data.enemies === 'object') ? data.enemies : {},
       synergies: Array.isArray(data.synergies) ? data.synergies : [],
+      shiny: Array.isArray(data.shiny) ? data.shiny : [],
     };
   } catch {
     return emptyData();
@@ -101,6 +104,19 @@ export function recordSynergies(ids: string[]): void {
     persist(d);
     checkCodexSynergies(d.synergies.length);
   }
+}
+
+/** 반짝이 카드를 덱에 넣었다 — 도감 반짝이 모음에 남긴다 */
+export function recordShiny(id: string): void {
+  const d = load();
+  d.shiny ??= [];
+  if (d.shiny.includes(id)) return;
+  d.shiny.push(id);
+  persist(d);
+}
+
+export function getShinyCards(): Set<string> {
+  return new Set(load().shiny ?? []);
 }
 
 export function getSeenSynergies(): Set<string> {

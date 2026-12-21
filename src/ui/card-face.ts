@@ -4,6 +4,7 @@ import { el } from './dom';
 import { t } from '../i18n';
 import { cardArt } from './art-cards';
 import { kwDesc } from './keywords';
+import { shinyBits } from './shiny-ui';
 import { getEffectiveDef } from '../content/cards';
 import type { CardInstance } from '../types';
 
@@ -15,12 +16,13 @@ export function cardFace(card: CardInstance): HTMLElement {
   const curse = CURSES.has(def.id);
   const type = curse ? t('저주') : def.type === 'attack' ? t('공격') : def.type === 'skill' ? t('방어') : t('효과');
   return el('div', {
-    class: `card card-face ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${lvl >= 2 ? 'upgraded upgraded-plus' : lvl === 1 ? 'upgraded' : ''}`,
+    class: `card card-face ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${lvl >= 2 ? 'upgraded upgraded-plus' : lvl === 1 ? 'upgraded' : ''} ${card.shiny ? 'shiny' : ''}`,
   },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
     el('div', { class: 'card-name' }, def.name),
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, type),
+    ...shinyBits(card.shiny),
   );
 }

@@ -125,6 +125,8 @@ export interface CardInstance {
   defId: string;
   upgraded?: number; // 0/undefined = base, 1 = +, 2 = ++ (이중 강화)
   bonusDamage?: number; // accumulated permanent scaling damage
+  /** 반짝이 카드 — 성능은 같고 금박 테두리만 (2026-12-21, src/shiny.ts) */
+  shiny?: boolean;
 }
 
 export type Statuses = Partial<Record<StatusKey, number>>;
@@ -157,6 +159,7 @@ export type IntentKind =
   | 'block'
   | 'buff'
   | 'debuff'
+  | 'flee'
   | 'unknown';
 
 export interface Intent {
@@ -187,6 +190,8 @@ export interface Enemy extends Combatant {
   /** 페이즈가 바뀔 때 한 말(onHalfHp가 돌려준 한국어) — 화면 말풍선이 쓴다 */
   phaseLine?: string;
   freezeImmuneTurns?: number;
+  /** 죽지 않고 달아났다 (보물 고블린) — hp는 0이지만 처치가 아니다 */
+  fled?: boolean;
   /** 엘리트 변종 접두어 — 전투 화면이 이름 위에 꼬리표로 붙인다 */
   affix?: import('./content/elite-affixes').EliteAffix;
 }
@@ -292,6 +297,10 @@ export interface RunState {
   chronicle?: RunChronicle;
   /** 이어지는 이야기 (2026-12-18) — 이벤트에서 건 이야기와 건 자리. firedAt은 뒷이벤트가 나온 칸("챕터_노드")이라 그 칸을 다시 그려도 같은 이벤트다 */
   threads?: { id: string; ch: number; floor: number; firedAt?: string }[];
+  /** 챕터 도전 과제 (run/chapter-goals.ts) */
+  goal?: import('./run/chapter-goals').ChapterGoal;
+  /** 이 런에서 이룬 챕터 과제 수 — 결과 화면 */
+  goalsDone?: number;
   reward?: RewardChoice;
   pendingNextScreen?: Screen;
   /** 이 런의 승리(챕터 3 보스 격파)를 통계에 이미 셌는가. 진엔딩 도전 중 다시 세지 않게. */

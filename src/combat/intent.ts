@@ -23,6 +23,8 @@ export function intentSymbol(intent: Intent): string {
       return '↑';
     case 'debuff':
       return '↓';
+    case 'flee':
+      return '💨';
     case 'unknown':
     default:
       return '?';

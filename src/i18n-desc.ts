@@ -366,6 +366,7 @@ const INTENT_WORDS: Record<string, string> = {
   '힘': 'Strength',
   // 10주차 새 적
   '도화선': 'Fuse',
+  '도망': 'Flee',
   '태엽 감기': 'Winding',
   '종소리': 'Bell Toll', '걸림': 'Jammed',
   '폭발': 'Explode',

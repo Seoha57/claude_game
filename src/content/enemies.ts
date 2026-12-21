@@ -4,6 +4,7 @@ import { spawnEnemy } from '../combat/combat';
 import { dealDamage, gainBlock } from '../combat/effects';
 import { applyStatus, getStatus } from '../combat/statuses';
 import { logLine } from '../combat/log';
+import { getRunOrNull } from '../state';
 
 /**
  * 흑요암 골렘의 가시는 쌓이지 않고 이 값으로 유지된다 (반피 각성 때 한 번 더 붙는다).
@@ -94,6 +95,24 @@ function curseToDiscard(state: CombatState, defId: 'wound' | 'decay', n: number)
   }
   const name = defId === 'wound' ? '상처' : '부식';
   state.log.push(logLine(() => t(`${name} ${n}장이 버린 카드 더미에 섞였다`)));
+}
+
+/** 보물 고블린 — HP는 챕터마다 hpPerCh씩 늘린다(rules.ts applyNodeMods). fleeTurn번째 적 턴에 달아난다(0부터) */
+export const TREASURE_GOBLIN = {
+  hp: [26, 30] as [number, number],
+  hpPerCh: 10,
+  block: 5,
+  blockPerCh: 2,
+  fleeTurn: 2,
+  /** 일반 전투에 끼어들 확률 (적이 둘 이하인 조합만) */
+  chance: 0.12,
+  /** 잡으면: 골드 gold + goldPerCh×챕터, 물약 칸이 비었으면 물약 하나 */
+  gold: 30,
+  goldPerCh: 15,
+};
+
+function goblinBlock(): number {
+  return TREASURE_GOBLIN.block + TREASURE_GOBLIN.blockPerCh * ((getRunOrNull()?.chapter ?? 1) - 1);
 }
 
 export const ENEMY_DEFS: Record<string, EnemyDef> = {
@@ -1827,6 +1846,30 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   },
 
   // 챕터 1 — 세 턴 뒤 스스로 터진다. 그 전에 잡거나 크게 막는다.
+  // 보물 고블린 (2026-12-21) — 일반 전투에 드물게 끼어든다. 치지 않고 자루를 움켜쥔 채 방어만 하다가
+  // 세 번째 적 턴에 달아난다(죽은 게 아니라 도망 — 도감·처치 기록에 안 남는다). 그 전에 잡으면 자루(골드·물약).
+  // 다른 적을 칠까 고블린을 쫓을까를 고르게 하려는 적. 숫자는 아래 TREASURE_GOBLIN(맞춘 값은 tools/level-sim.ts 머리 주석).
+  treasure_goblin: {
+    id: 'treasure_goblin',
+    name: '보물 고블린',
+    hpRange: [TREASURE_GOBLIN.hp[0], TREASURE_GOBLIN.hp[1]],
+    decideIntent(_state, _self, turn) {
+      if (turn >= TREASURE_GOBLIN.fleeTurn) return { kind: 'flee', label: '도망' };
+      const b = goblinBlock();
+      return { kind: 'block', block: b, label: `방어 ${b}` };
+    },
+    act(state, self) {
+      if (self.intent.kind === 'flee') {
+        self.fled = true;
+        self.hp = 0;
+        self.block = 0;
+        state.log.push(logLine(() => t('보물 고블린이 자루를 메고 달아났다!')));
+        return;
+      }
+      gainBlock(self, goblinBlock());
+    },
+  },
+
   powder_goblin: {
     id: 'powder_goblin',
     name: '화약 고블린',
@@ -2165,6 +2208,8 @@ export function pickEncounter(rng: () => number, table: string[][]): string[] {
 
 /** 조우 표에는 없고 전투 중에 불려 나오는 적 → 부르는 적. 도감 완성에 들어가므로 부르는 적이 표에 있어야 한다. */
 export const SUMMONED_BY: Record<string, string> = { slime_spawn: 'slime_lord' };
+/** 조우 표에 없이 일반 전투에 끼어드는 적 (run/rules.ts encounterFor) — 도감은 1챕터 일반 적으로 둔다 */
+export const SPECIAL_SPAWNS: string[] = ['treasure_goblin'];
 
 // ── 도감용 색인: 적 id → 등장 챕터 / 종류 ──
 export type EnemyKind = 'normal' | 'elite' | 'boss';
@@ -2197,6 +2242,7 @@ export const ENEMY_INDEX: Record<string, { chapter: number; kind: EnemyKind }> =
   for (const [id, parent] of Object.entries(SUMMONED_BY)) {
     if (!index[id] && index[parent]) index[id] = { chapter: index[parent].chapter, kind: 'normal' };
   }
+  for (const id of SPECIAL_SPAWNS) index[id] ??= { chapter: 1, kind: 'normal' };
   // 조우 테이블에 없는 적(소환수 등)은 보스 플래그로만 분류
   for (const [id, def] of Object.entries(ENEMY_DEFS)) {
     if (!index[id]) index[id] = { chapter: 0, kind: def.isBoss ? 'boss' : 'normal' };

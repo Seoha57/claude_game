@@ -6,16 +6,50 @@ import { el } from './dom';
 import { afterWaveCleared, isTowerTop } from '../run/rules';
 import { getRun, setCombat, setScreen } from '../state';
 import { bossDefeatFlavor } from '../content/lore';
-import { applyVictoryRewards } from '../run/rules';
-import { recordEnemyKills } from '../codex';
+import { applyVictoryRewards, goblinLoot } from '../run/rules';
+import { POTION_DEFS } from '../content/potions';
+import { relicDef } from '../content/relics';
+import { goalOnEliteWin, goalOnBossWin, GOAL_DEFS, type GoalReward } from '../run/chapter-goals';
+import { recordEnemyKills, recordRelic } from '../codex';
 import { ic } from './art';
 import { t } from '../i18n';
 import type { CombatState } from '../types';
 
 function applyVictoryRelics(run: any, _state: any): void {
-  recordEnemyKills(run.combatEnemyDefIds ?? []);
+  // 달아난 보물 고블린은 잡은 게 아니다 — 도감에 안 남긴다
+  const fled = (_state as CombatState).enemies?.some((e) => e.defId === 'treasure_goblin' && e.fled);
+  recordEnemyKills((run.combatEnemyDefIds ?? []).filter((id: string) => !(fled && id === 'treasure_goblin')));
+  (_state as any)._goblinLoot = goblinLoot(run, _state);
+  // 챕터 도전 과제 — 엘리트는 세고, 보스는 판정해 보상을 준다
+  const node = run.currentNodeId ? run.map.find((n: any) => n.id === run.currentNodeId) : null;
+  if (!run.endless && node?.kind === 'elite') goalOnEliteWin(run);
+  if (!run.endless && node?.kind === 'boss') (_state as any)._goalReward = goalOnBossWin(run);
+  const gr = (_state as any)._goalReward as GoalReward | null;
+  if (gr?.relic) recordRelic(gr.relic);
+  (_state as any)._goblinFled = fled;
   const cur = run.currentNodeId ? run.map.find((n: any) => n.id === run.currentNodeId) : null;
   applyVictoryRewards(run, cur ?? null);
+}
+
+/** 챕터 도전 과제를 이뤘으면 무엇을 받았나 */
+function goalLine(state: CombatState): HTMLElement[] {
+  const r = (state as any)._goalReward as GoalReward | null | undefined;
+  if (!r) return [];
+  const what = r.relic ? relicDef(r.relic).name : `${t('골드')} +${r.gold}`;
+  return [el('div', { class: 'goal-reward' }, `🎯 ${t('챕터 과제 달성')}: ${GOAL_DEFS[r.id].name} → ${what}`)];
+}
+
+/** 보물 고블린: 잡았으면 자루에서 나온 것, 놓쳤으면 한 줄 */
+function goblinLine(state: CombatState): HTMLElement[] {
+  const loot = (state as any)._goblinLoot as { gold: number; potion: string | null } | null;
+  if (loot) {
+    const d = el('div', { class: 'goblin-loot' });
+    const potion = loot.potion ? ` · ${POTION_DEFS[loot.potion]?.name ?? ''}` : '';
+    d.innerHTML = `${ic('gold')} ${t('보물 고블린의 자루')}: ${t('골드')} +${loot.gold}${potion}`;
+    return [d];
+  }
+  if ((state as any)._goblinFled) return [el('div', { class: 'goblin-fled' }, t('보물 고블린이 자루를 메고 달아났다…'))];
+  return [];
 }
 
 export function renderCombatVictory(_state: CombatState): HTMLElement {
@@ -127,6 +161,8 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
       ...(droppedKey
         ? [(() => { const d = el('div', { style: { color: 'var(--accent)', fontWeight: 'bold' } }); d.innerHTML = `${ic('key')} ${droppedKey} ${t('획득!')}`; return d; })()]
         : []),
+      ...goblinLine(_state),
+      ...goalLine(_state),
       el(
         'button',
         {

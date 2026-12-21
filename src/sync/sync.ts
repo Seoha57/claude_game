@@ -206,12 +206,14 @@ function mergeCodex(local: any, remote: any): any {
     enemies[id] = Math.max(enemies[id] ?? 0, n);
   }
   const synergies = new Set<string>([...(local?.synergies ?? []), ...(remote?.synergies ?? [])]);
+  const shiny = new Set<string>([...(local?.shiny ?? []), ...(remote?.shiny ?? [])]);
   return {
     version: Math.max(local?.version ?? 0, remote?.version ?? 0) || 1,
     cards: [...cards],
     relics: [...relics],
     enemies,
     synergies: [...synergies],
+    shiny: [...shiny],
   };
 }
 

@@ -5,10 +5,11 @@ import { playSfx } from '../audio';
 import { getRun, setScreen, setCombat, getScreen } from '../state';
 import { openDeckOverlay } from './deck-overlay';
 import { encounterFor, combatSeedFor, applyNodeMods, MAP_NODE_TUNING } from '../run/rules';
+import { ensureGoal, goalOnEnter, goalProgressText, GOAL_DEFS, GOAL_TUNING } from '../run/chapter-goals';
 import { nodeById } from '../map/map';
 import { startCombat } from '../combat/combat';
 import { BOSS_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_BOSS_ENCOUNTERS, CH4_BOSS_ENCOUNTERS, enemyName } from '../content/enemies';
-import type { MapNode } from '../types';
+import type { MapNode, RunState } from '../types';
 import { relicSummaryButton } from './relic-overlay';
 import { ENEMY_DEFS } from '../content/enemies';
 import { ENEMY_ART, resetCombatUiState } from './combat-ui';
@@ -50,6 +51,24 @@ const ROW_HEIGHT = 96;
 const COLS = 4;
 const PADDING_X = 60;
 const PADDING_Y = 60;
+
+/** 챕터 도전 과제 한 줄 (run/chapter-goals.ts) — 누르면 설명 */
+function goalBar(run: RunState): HTMLElement[] {
+  const g = ensureGoal(run);
+  if (!g) return [];
+  const def = GOAL_DEFS[g.id];
+  const reward = def.reward === 'relic' ? t('유물 하나') : `${t('골드')} +${GOAL_TUNING.gold}`;
+  const state = g.failed ? 'failed' : g.done ? 'done' : '';
+  return [el('div', {
+    class: `map-goal ${state}`,
+    'data-tooltip': t('챕터 도전 과제: 이루고 보스를 잡으면 보상을 더 받습니다. 못 해도 손해는 없습니다.'),
+  },
+    el('span', { class: 'mg-icon' }, '🎯'),
+    el('span', { class: 'mg-name' }, def.name),
+    el('span', { class: 'mg-prog' }, goalProgressText(g)),
+    el('span', { class: 'mg-reward' }, `→ ${reward}`),
+  )];
+}
 
 export function renderMap(): HTMLElement {
   const run = getRun();
@@ -190,7 +209,7 @@ export function renderMap(): HTMLElement {
   // 꾹 눌러야 했는데 자꾸 잊고 그냥 눌러 들어가 버렸다). 창의 "들어가기"나 같은 칸을 한 번 더 누르면 들어간다.
   // 마우스는 올리기만 해도 설명이 떠서 그대로 바로 들어간다.
   const preview = isTouchOnly();
-  const wrapper = el('div', { class: 'map-screen' }, header);
+  const wrapper = el('div', { class: 'map-screen' }, header, ...goalBar(run));
   let sheet: HTMLElement | null = null;
   let sheetFor: string | null = null;
   const closeSheet = () => {
@@ -466,6 +485,7 @@ function enterNode(n: MapNode): void {
   run.currentNodeId = n.id;
   run.floor = n.y;
   n.visited = true;
+  if (!(n.kind === 'shop' && run.dailyConfig?.noShop)) goalOnEnter(run, n.kind);
 
   if (n.kind === 'combat' || n.kind === 'elite' || n.kind === 'boss') {
     const ch = run.chapter;

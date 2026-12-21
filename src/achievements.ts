@@ -15,7 +15,7 @@ export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter'
  * 안 나온 적까지 세면 그 주차 전에는 도감 완성을 못 한다.
  * progression.test가 다 연 상태에서 ENEMY_DEFS 수와 같은지 본다.
  */
-const BASE_ENEMIES = 61;
+const BASE_ENEMIES = 62; // 2026-12-21 보물 고블린
 /** 지금 잡을 수 있는 적 도감 전체 수 */
 export function totalEnemies(): number { return BASE_ENEMIES + releasedScheduledEnemies().length; }
 /** 시너지 세트 수 (relics.ts는 순환이 없어 바로 센다). 출시 일정으로 아직 안 나온 시너지는 뺀다. */

@@ -8,6 +8,8 @@ import { restHealAmount } from '../run/rules';
 import { isCurseLike } from './deck-overlay';
 import { playSfx } from '../audio';
 import type { CardInstance } from '../types';
+import { shinyBits } from './shiny-ui';
+import { goalOnRest } from '../run/chapter-goals';
 import { kwDesc } from './keywords';
 import { ic } from './art';
 
@@ -78,6 +80,7 @@ function buildChoose(goTo: (m: RestMode) => void): HTMLElement {
       { class: 'rest-options' },
       restOption('heal', REST_ART.heal, t('휴식'), `HP +${healAmount} (${run.player.hp}/${run.player.maxHp})`, false, () => {
         run.player.hp = Math.min(run.player.maxHp, run.player.hp + healAmount);
+        goalOnRest(run);
         playSfx('heal');
         setScreen('map');
       }),
@@ -239,7 +242,7 @@ function renderCardChoice(card: CardInstance, onClick: () => void): HTMLElement 
   return el(
     'div',
     {
-      class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''}`,
+      class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${card.shiny ? 'shiny' : ''}`,
       style: { cursor: 'pointer' },
       onClick,
     },
@@ -248,6 +251,7 @@ function renderCardChoice(card: CardInstance, onClick: () => void): HTMLElement 
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),
+    ...shinyBits(card.shiny),
   );
 }
 
@@ -297,7 +301,7 @@ function buildSmithCard(card: CardInstance): HTMLElement {
   const cardEl = el(
     'div',
     {
-      class: `card ${baseDef.type} rarity-${baseDef.rarity} smith-card ${isDouble ? 'plusplus-target' : ''}`,
+      class: `card ${baseDef.type} rarity-${baseDef.rarity} smith-card ${isDouble ? 'plusplus-target' : ''} ${card.shiny ? 'shiny' : ''}`,
       style: { cursor: 'pointer' },
       onClick: () => {
         // 1st tap (touch) → preview. 2nd tap → confirm.

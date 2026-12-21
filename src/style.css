@@ -5445,3 +5445,97 @@ button.relic-summary-btn {
   .enemy.enraged:not(.dead) .enemy-art > svg { filter: drop-shadow(0 0 6px rgba(255, 60, 40, 0.8)); }
   .phase-bubble, .phase-bubble.fresh { animation: phase-bubble-out 0.01s linear 3s forwards; }
 }
+
+/* ── 보물 고블린 (2026-12-21) — 달아나기까지 남은 턴, 잡으면 금화, 놓치면 옆으로 뛰어 사라짐 ── */
+.enemy-flee {
+  font-size: 11px; font-weight: 700; line-height: 1.2;
+  padding: 1px 7px; margin-bottom: -2px; border-radius: 9px;
+  color: #ffe08a; border: 1px solid rgba(255, 210, 90, 0.6); background: rgba(44, 32, 8, 0.88);
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.enemy-flee.last { color: #fff; border-color: #ffb040; background: rgba(120, 60, 0, 0.9); animation: flee-warn 0.8s ease-in-out infinite; }
+@keyframes flee-warn { 50% { box-shadow: 0 0 8px rgba(255, 180, 60, 0.9); } }
+.enemy.is-goblin:not(.dead) .enemy-art > svg { filter: drop-shadow(0 0 5px rgba(255, 210, 80, 0.7)); }
+.enemy.flee-anim { animation: enemy-flee 0.7s ease-in forwards; pointer-events: none; }
+@keyframes enemy-flee {
+  0%   { opacity: 1; transform: translateX(0) scale(1); }
+  20%  { opacity: 1; transform: translateX(-10px) scale(1.04); }
+  100% { opacity: 0; transform: translateX(140px) scale(0.9); }
+}
+.flee-puff { position: absolute; left: 30%; top: 45%; font-size: 22px; animation: flee-puff 0.7s ease-out forwards; pointer-events: none; }
+@keyframes flee-puff { from { opacity: 1; transform: translate(0, 0) scale(0.6); } to { opacity: 0; transform: translate(-30px, -6px) scale(1.6); } }
+.goblin-coin {
+  position: fixed; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff4b0, #f0c040 55%, #a07010);
+  box-shadow: 0 0 4px rgba(255, 210, 80, 0.8);
+  z-index: 80; pointer-events: none;
+  animation: goblin-coin 0.9s cubic-bezier(.2, .7, .4, 1) forwards;
+}
+@keyframes goblin-coin {
+  0%   { transform: translate(0, 0) scale(0.6); opacity: 1; }
+  60%  { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 40px)) scale(0.8); opacity: 0; }
+}
+.goblin-loot { color: #f0c040; font-weight: 700; }
+.goblin-fled { color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .enemy.flee-anim { animation: enemy-death-calm 0.5s ease-in forwards; }
+  .enemy-flee.last, .flee-puff { animation: none; }
+  .flee-puff { display: none; }
+}
+
+/* ── 반짝이 카드 (2026-12-21, src/shiny.ts) — 금박 테두리, 비스듬한 빛줄기가 천천히 지나간다, 오른쪽 아래 ✦ ── */
+.card.shiny {
+  border-color: #f0c860 !important;
+  box-shadow: 0 0 0 1px rgba(255, 230, 150, 0.55), 0 0 12px rgba(255, 200, 80, 0.45);
+}
+.shiny-sheen {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: linear-gradient(115deg,
+    transparent 0%, transparent 38%,
+    rgba(255, 245, 200, 0.10) 42%, rgba(255, 255, 255, 0.38) 48%, rgba(255, 225, 140, 0.18) 53%,
+    transparent 58%, transparent 100%);
+  background-size: 300% 100%;
+  background-position: 120% 0;
+  mix-blend-mode: screen;
+  animation: shiny-sweep 3.6s ease-in-out infinite;
+}
+@keyframes shiny-sweep {
+  0%   { background-position: 120% 0; }
+  55%  { background-position: -20% 0; }
+  100% { background-position: -20% 0; }
+}
+.shiny-tag {
+  position: absolute; right: 5px; bottom: 3px; z-index: 4;
+  font-size: 13px; line-height: 1; color: #ffe27a;
+  text-shadow: 0 0 4px rgba(255, 200, 60, 0.9), 0 0 1px #5a3a00;
+}
+.codex-empty { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 24px 8px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .shiny-sheen { animation: none; background-position: 50% 0; opacity: 0.6; }
+}
+.run-summary-card.shiny { border-color: #f0c860; box-shadow: 0 0 6px rgba(255, 200, 80, 0.45); color: #ffe7a0; }
+
+/* ── 챕터 도전 과제 (2026-12-21, run/chapter-goals.ts) — 지도 머리 아래 한 줄, 승리 화면 한 줄 ── */
+.map-goal {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: -8px 0 12px; padding: 6px 12px;
+  border: 1px solid rgba(255, 200, 90, 0.45); border-radius: 8px;
+  background: rgba(60, 40, 10, 0.55);
+  font-size: 13px; line-height: 1.3;
+}
+.map-goal .mg-icon { font-size: 15px; }
+.map-goal .mg-name { color: #ffe2a0; font-weight: 700; }
+.map-goal .mg-prog { color: #fff; background: rgba(255, 200, 90, 0.22); border-radius: 9px; padding: 0 8px; font-weight: 700; }
+.map-goal .mg-reward { color: var(--muted); margin-left: auto; }
+.map-goal.done { border-color: rgba(120, 220, 140, 0.6); background: rgba(20, 60, 30, 0.55); }
+.map-goal.done .mg-prog { background: rgba(120, 220, 140, 0.3); }
+.map-goal.failed { opacity: 0.6; border-color: var(--border); background: transparent; }
+.map-goal.failed .mg-name { text-decoration: line-through; color: var(--muted); }
+.map-goal.failed .mg-prog { background: rgba(255, 90, 90, 0.25); color: #ffb0b0; }
+.goal-reward { color: #ffe2a0; font-weight: 700; text-align: center; }
+@media (max-width: 600px) {
+  .map-goal { margin: -6px 0 8px; padding: 4px 8px; gap: 6px; font-size: 12px; }
+  .map-goal .mg-reward { font-size: 11px; }
+}
+.chron-goals { text-align: center; color: #ffe2a0; font-weight: 700; margin: 6px 0; }

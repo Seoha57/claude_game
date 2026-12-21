@@ -4,6 +4,7 @@ import { getEffectiveDef } from '../content/cards';
 import { cardFlavor } from '../content/lore';
 import type { CardInstance } from '../types';
 import { kwDesc } from './keywords';
+import { shinyBits } from './shiny-ui';
 import { t } from '../i18n';
 
 export interface CardListOptions {
@@ -178,7 +179,7 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
       grid.appendChild(
         el('div',
           {
-            class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${lvl >= 2 ? 'upgraded upgraded-plus' : lvl === 1 ? 'upgraded' : ''}`,
+            class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${lvl >= 2 ? 'upgraded upgraded-plus' : lvl === 1 ? 'upgraded' : ''} ${card.shiny ? 'shiny' : ''}`,
             style: { cursor: 'default', outline },
           },
           el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
@@ -187,6 +188,7 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
           el('div', { class: 'card-desc' }, kwDesc(def.description)),
           ...(flavor ? [el('div', { class: 'card-flavor' }, flavor)] : []),
           el('div', { class: 'card-type' }, upgradeLabel ?? (curse ? t('저주') : typeLabel(def.type))),
+          ...shinyBits(card.shiny),
         ),
       );
     }

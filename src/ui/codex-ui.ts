@@ -4,7 +4,8 @@ import { cardArt } from './art-cards';
 import { setScreen } from '../state';
 import { CARD_DEFS, cardDef } from '../content/cards';
 import { RELIC_DEFS, releasedSynergies, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
-import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex } from '../codex';
+import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex, getShinyCards } from '../codex';
+import { shinyBits } from './shiny-ui';
 import { RELIC_SVG } from './art-relics';
 import { ENEMY_DEFS, ENEMY_INDEX, enemyName } from '../content/enemies';
 import { isEnemyReleased, isRelicReleased, isCardReleased } from '../release';
@@ -17,7 +18,7 @@ import { t, getLang } from '../i18n';
 
 type Tab = 'cards' | 'relics' | 'enemies' | 'synergies';
 type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight' | 'bard';
-type RarityFilter = 'all' | 'starter' | 'common' | 'uncommon' | 'rare' | 'boss';
+type RarityFilter = 'all' | 'starter' | 'common' | 'uncommon' | 'rare' | 'boss' | 'shiny';
 type ChapterFilter = 'all' | 1 | 2 | 3 | 4;
 
 
@@ -202,6 +203,8 @@ export function renderCodex(): HTMLElement {
       { key: 'common', label: t('커먼') },
       { key: 'uncommon', label: t('언커먼') },
       { key: 'rare', label: t('레어') },
+      // 반짝이 모음 (2026-12-21) — 반짝이로 손에 넣은 카드만
+      { key: 'shiny', label: `✦ ${t('반짝이')}` },
     ];
     for (const r of rarities) {
       rarityRow.appendChild(el('button', {
@@ -230,7 +233,10 @@ export function renderCodex(): HTMLElement {
       return !/^[gfmptsnbvkr]_/.test(c.id);
     });
 
-    if (rarityFilter !== 'all') {
+    const shinySet = getShinyCards();
+    if (rarityFilter === 'shiny') {
+      filtered = filtered.filter((c) => shinySet.has(c.id));
+    } else if (rarityFilter !== 'all') {
       filtered = filtered.filter((c) => c.rarity === rarityFilter);
     }
 
@@ -245,7 +251,9 @@ export function renderCodex(): HTMLElement {
     const unlockedInFilter = filtered.filter((c) => isCardUnlocked(c)).length;
 
     const cardStats = el('div', { class: 'codex-stats' });
-    cardStats.innerHTML = `${t('발견')} ${seenInFilter} / ${filtered.length}  ·  ${ic('unlock')} ${unlockedInFilter} / ${filtered.length}`;
+    cardStats.innerHTML = rarityFilter === 'shiny'
+      ? `✦ ${t('반짝이 모음')} ${filtered.length} / ${allCards.length}`
+      : `${t('발견')} ${seenInFilter} / ${filtered.length}  ·  ${ic('unlock')} ${unlockedInFilter} / ${filtered.length}  ·  ✦ ${filtered.filter((c) => shinySet.has(c.id)).length}`;
     wrapper.appendChild(cardStats);
 
     const rarityOrder: Record<string, number> = { starter: 0, common: 1, uncommon: 2, rare: 3 };
@@ -260,7 +268,10 @@ export function renderCodex(): HTMLElement {
 
     const grid = el('div', { class: 'codex-card-grid' });
     for (const def of sorted) {
-      grid.appendChild(renderCardSlot(def, seen.has(def.id)));
+      grid.appendChild(renderCardSlot(def, seen.has(def.id) || shinySet.has(def.id), shinySet.has(def.id)));
+    }
+    if (rarityFilter === 'shiny' && sorted.length === 0) {
+      grid.appendChild(el('div', { class: 'codex-empty' }, t('카드 보상에 드물게 반짝이 카드가 나옵니다. 덱에 넣으면 여기에 모입니다.')));
     }
     wrapper.appendChild(grid);
   };
@@ -435,7 +446,7 @@ function renderEnemySlot(def: EnemyDef, killCount: number): HTMLElement {
   );
 }
 
-function renderCardSlot(def: CardDef, isSeen: boolean): HTMLElement {
+function renderCardSlot(def: CardDef, isSeen: boolean, shiny = false): HTMLElement {
   const unlocked = isCardUnlocked(def);
   const lockText = unlocked ? '' : reqLabel(cardUnlockReq(def));
   const cls = `card ${def.type} rarity-${def.rarity} codex-card-slot ${isSeen ? '' : 'unseen'} ${unlocked ? '' : 'locked'}`;
@@ -447,12 +458,13 @@ function renderCardSlot(def: CardDef, isSeen: boolean): HTMLElement {
       (() => { const d = el('div', { class: 'card-type' }); d.innerHTML = unlocked ? '???' : ic('lock'); return d; })(),
     );
   }
-  return el('div', { class: cls, style: { cursor: 'default' } },
+  return el('div', { class: `${cls} ${shiny ? 'shiny' : ''}`, style: { cursor: 'default' } },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
     el('div', { class: 'card-name' }, def.name),
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     (() => { const d = el('div', { class: 'card-type' }); d.innerHTML = unlocked ? typeLabel(def.type) : ic('lock'); return d; })(),
+    ...shinyBits(shiny),
   );
 }
 

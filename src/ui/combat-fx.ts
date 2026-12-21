@@ -20,6 +20,7 @@ type PendingFx =
   | { kind: 'player_dmg'; amount: number }
   | { kind: 'player_heal'; amount: number }
   | { kind: 'enemy_died'; enemyUid: string }
+  | { kind: 'enemy_fled'; enemyUid: string }
   | { kind: 'energy_gain' }
   | { kind: 'enemy_lunge'; enemyUid: string; delay: number }
   | { kind: 'phase'; enemyUid: string; line: string };
@@ -89,6 +90,7 @@ export function detectEnemyTurnFx(state: CombatState, before: ReturnType<typeof 
   for (const e of state.enemies) {
     const b = before.enemies.find((x) => x.uid === e.uid);
     if (!b || b.hp <= 0) continue;
+    if (e.defId === 'treasure_goblin') continue; // 치지 않는다 — 웅크려 막기만
     pendingFx.push({ kind: 'enemy_lunge', enemyUid: e.uid, delay: lungeIdx * 200 });
     lungeIdx++;
   }
@@ -104,7 +106,7 @@ export function detectEnemyTurnFx(state: CombatState, before: ReturnType<typeof 
     const b = before.enemies.find((x) => x.uid === e.uid);
     if (!b) continue;
     if (b.hp > 0 && e.hp <= 0) {
-      pendingFx.push({ kind: 'enemy_died', enemyUid: e.uid });
+      pendingFx.push(e.fled ? { kind: 'enemy_fled', enemyUid: e.uid } : { kind: 'enemy_died', enemyUid: e.uid });
     }
   }
 }
@@ -158,6 +160,7 @@ export function flushFx(): void {
     } else if (fx.kind === 'energy_gain') {
       triggerEnergyPulse();
     } else if (fx.kind === 'enemy_died') {
+      spawnGoblinCoins(fx.enemyUid);
       const big = triggerEnemyDeath(fx.enemyUid, true);
       want(big ? 'big_kill' : 'kill', big ? 5 : 4);
     } else if (fx.kind === 'phase') {
@@ -183,6 +186,7 @@ export function flushEnemyTurnFx(): void {
   const blockFx = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'block' }> => fx.kind === 'block');
   const blockedFx = pendingFx.find((fx): fx is Extract<PendingFx, { kind: 'player_blocked' }> => fx.kind === 'player_blocked');
   const deaths = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'enemy_died' }> => fx.kind === 'enemy_died');
+  const fled = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'enemy_fled' }> => fx.kind === 'enemy_fled');
   const shieldBroke = pendingFx.some((fx) => fx.kind === 'player_shield_break');
   const phases = pendingFx.filter((fx): fx is Extract<PendingFx, { kind: 'phase' }> => fx.kind === 'phase');
 
@@ -226,6 +230,7 @@ export function flushEnemyTurnFx(): void {
   setTimeout(() => {
     for (const d of deaths) triggerEnemyDeath(d.enemyUid);
   }, maxDelay + 300);
+  for (const f of fled) setTimeout(() => triggerEnemyFlee(f.enemyUid), maxDelay + 200);
   // 적 턴(중독·화상·가시)에 절반을 넘었으면 치고 난 뒤에 깨어난다
   for (const p of phases) setTimeout(() => triggerPhaseBurst(p.enemyUid, p.line), maxDelay + 360);
 
@@ -294,6 +299,41 @@ export function triggerPhaseBurst(enemyUid: string, lineKo: string): void {
     setTimeout(() => flash.remove(), 900);
   }
   triggerScreenShake('heavy');
+}
+
+/** 보물 고블린을 잡으면 자루가 터져 금화가 튄다 */
+function spawnGoblinCoins(enemyUid: string): void {
+  const enemyEl = document.querySelector(`[data-enemy-uid="${enemyUid}"]`) as HTMLElement | null;
+  if (!enemyEl?.classList.contains('is-goblin')) return;
+  playSfx('gold');
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const r = enemyEl.getBoundingClientRect();
+  for (let i = 0; i < 14; i++) {
+    const c = document.createElement('div');
+    c.className = 'goblin-coin';
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+    const d = 50 + Math.random() * 60;
+    c.style.left = `${r.left + r.width / 2}px`;
+    c.style.top = `${r.top + r.height * 0.45}px`;
+    c.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+    c.style.setProperty('--dy', `${Math.sin(a) * d}px`);
+    c.style.animationDelay = `${Math.random() * 80}ms`;
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 1000);
+  }
+}
+
+/** 보물 고블린이 달아난다: 쓰러짐이 아니라 자루를 메고 옆으로 뛰어 사라진다. 먼지 한 줌 */
+function triggerEnemyFlee(enemyUid: string): void {
+  const enemyEl = document.querySelector(`[data-enemy-uid="${enemyUid}"]`) as HTMLElement | null;
+  if (!enemyEl || enemyEl.classList.contains('flee-anim')) return;
+  enemyEl.classList.remove('hit-flash', 'big-hit', 'enemy-lunge');
+  enemyEl.classList.add('flee-anim');
+  const puff = document.createElement('div');
+  puff.className = 'flee-puff';
+  puff.textContent = '💨';
+  enemyEl.appendChild(puff);
+  playSfx('card_draw');
 }
 
 function triggerEnemyLunge(enemyEl: HTMLElement): void {

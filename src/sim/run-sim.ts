@@ -12,6 +12,7 @@ import { startNewRun, getRun, makeCard, startNextChapter, canAddCard, enterEndle
 import { TOWER_FLOORS } from '../tower';
 import { towerHasBranch } from '../tower-floors';
 import type { SavedDeck } from '../tower';
+import { ensureGoal, goalOnEnter, goalOnRest, goalOnEliteWin, goalOnBossWin } from '../run/chapter-goals';
 import { ACHIEVEMENTS } from '../achievements';
 import { CARD_DEFS, canUpgrade, getEffectiveDef } from '../content/cards';
 import { startNode, nextNodes } from '../map/map';
@@ -23,13 +24,13 @@ import {
   isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed, towerEncounterIds, afterWaveCleared, hasWaveReward, chooseTowerPath,
   applyEndlessScaling, hasEndlessReward, endlessRewardChoices, applyEndlessReward,
   calcEndlessScore,
-  applyNodeMods, openVault, vaultCost,
+  applyNodeMods, openVault, vaultCost, goblinLoot,
 } from '../run/rules';
 import type { EndlessRewardId } from '../run/rules';
 import type { EventChoice, EventEffect } from '../content/events';
 import { isRevealCondition, EVENT_DEFS } from '../content/events';
 import { simulateCombat, hpLossOf } from './simulator';
-import type { CardDef, CardInstance, CharacterClass, MapNode, RunState } from '../types';
+import type { CardDef, CardInstance, CharacterClass, CombatState, MapNode, RunState } from '../types';
 
 const LAST_CHAPTER = 3;
 const RARITY_RANK: Record<string, number> = { common: 1, uncommon: 2, rare: 3 };
@@ -112,11 +113,12 @@ function doRest(run: RunState): void {
   // 반피 밑이면 회복, 아니면 강화 — 강화가 장기적으로 더 이득이다.
   if (run.player.hp / run.player.maxHp < 0.6) {
     run.player.hp = Math.min(run.player.maxHp, run.player.hp + heal);
+    goalOnRest(run);
     return;
   }
   const card = chooseUpgrade(run.player.deck);
   if (card) card.upgraded = (card.upgraded ?? 0) + 1;
-  else run.player.hp = Math.min(run.player.maxHp, run.player.hp + heal);
+  else { run.player.hp = Math.min(run.player.maxHp, run.player.hp + heal); goalOnRest(run); }
 }
 
 function takeReward(run: RunState, isElite: boolean, strong = false, affix = false): void {
@@ -274,6 +276,7 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
   for (let chapter = 1; chapter <= LAST_CHAPTER; chapter++) {
     let node = startNode(run.map);
     run.currentNodeId = node.id;
+    ensureGoal(run);
 
     // 맵은 13층짜리라 넉넉히 잡아도 이 안에서 끝난다
     for (let step = 0; step < 40; step++) {
@@ -294,8 +297,12 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
         const fightNode = node;
         // 강한 엘리트는 SIM_MAP_NODES로, 변종은 지도를 만들 때(map.ts MAP_AFFIX) 끈다
         const modNode: MapNode = SIM_MAP_NODES.on && SIM_MAP_NODES.strong ? fightNode : { ...fightNode, mod: undefined };
-        const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), (cs) => applyNodeMods(modNode, cs, run.chapter));
+        let fightState: CombatState | null = null;
+        const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), (cs) => { applyNodeMods(modNode, cs, run.chapter); fightState = cs; });
         if (result !== 'won') return outcome(result === 'lost' ? 'lost' : 'timeout');
+        if (fightState) goblinLoot(run, fightState);
+        if (node.kind === 'elite') goalOnEliteWin(run);
+        if (node.kind === 'boss') goalOnBossWin(run);
         applyVictoryRewards(run, node);
         takeReward(run, node.kind === 'elite', SIM_MAP_NODES.on && SIM_MAP_NODES.strong && node.mod === 'strong', !!node.affix);
       } else if (node.kind === 'rest') {
@@ -304,8 +311,10 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
         takeReward(run, false);
         if (SIM_MAP_NODES.on && SIM_MAP_NODES.vault && node.mod === 'vault' && run.player.hp - vaultCost(run) >= run.player.maxHp * SIM_MAP_NODES.vaultMinHp) openVault(run);
       } else if (node.kind === 'shop') {
+        goalOnEnter(run, 'shop');
         doShop(run);
       } else if (node.kind === 'event') {
+        goalOnEnter(run, 'event');
         doEvent(run);
       }
 

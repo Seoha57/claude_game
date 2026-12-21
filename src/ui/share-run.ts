@@ -128,7 +128,8 @@ export async function drawShareCard(run: RunState, won: boolean): Promise<HTMLCa
   // Deck composition + combats
   c.font = '13px system-ui, sans-serif';
   c.fillStyle = '#8a7a82';
-  c.fillText(`${t('공격')} ${attacks} · ${t('방어')} ${skills} · ${t('효과')} ${powers} · ${combats} ${t('전투')}`, 40, sy + 52);
+  const shinyN = run.player.deck.filter((cd) => cd.shiny).length;
+  c.fillText(`${t('공격')} ${attacks} · ${t('방어')} ${skills} · ${t('효과')} ${powers} · ${combats} ${t('전투')}${shinyN > 0 ? ` · ✦ ${t('반짝이')} ${shinyN}` : ''}`, 40, sy + 52);
 
   // 런 기록 — 가장 많이 낸 카드 · 가장 아팠던 적 (두 칸)
   if (hasHighlights) {
