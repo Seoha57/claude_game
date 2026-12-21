@@ -508,7 +508,7 @@ function fleeTag(e: Enemy): HTMLElement {
   const text = left <= 1 ? t('이번 턴 끝에 달아난다!') : t('달아나기까지 {n}턴').replace('{n}', String(left));
   return el('div', {
     class: `enemy-flee ${left <= 1 ? 'last' : ''}`,
-    'data-tooltip': t('달아나기 전에 잡으면 자루(골드·물약)를 떨어뜨립니다. 치지는 않습니다.'),
+    'data-tooltip': t('달아나기 전에 잡으면 골드 자루를 떨어뜨립니다. 치지는 않습니다.'),
   }, `💨 ${text}`);
 }
 

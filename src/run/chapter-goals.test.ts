@@ -14,7 +14,7 @@ function runWith(id: GoalId) {
 }
 
 beforeEach(() => { localStorage.clear(); setLang('ko'); });
-afterEach(() => setLang('ko'));
+afterEach(() => { setLang('ko'); GOAL_TUNING.relics = false; });
 
 describe('챕터 도전 과제', () => {
   it('같은 런·같은 챕터면 같은 과제, 챕터가 바뀌면 새로 정한다. 4챕터·무한 던전엔 없다', () => {
@@ -35,7 +35,12 @@ describe('챕터 도전 과제', () => {
     expect([...seen].sort()).toEqual([...GOAL_IDS].sort());
   });
 
-  it('엘리트 둘을 잡고 보스를 잡으면 유물', () => {
+  it('엘리트 둘을 잡고 보스를 잡으면 골드 (유물 보상을 켜면 유물)', () => {
+    const g = runWith('elites2');
+    goalOnEliteWin(g); goalOnEliteWin(g);
+    expect(goalOnBossWin(g)).toEqual({ id: 'elites2', gold: GOAL_TUNING.gold, relic: null });
+
+    GOAL_TUNING.relics = true;
     const run = runWith('elites2');
     goalOnEliteWin(run);
     expect(goalProgressText(run.goal!)).toBe('1/2');
@@ -46,6 +51,7 @@ describe('챕터 도전 과제', () => {
     expect(run.player.relics.length).toBe(relics + 1);
     expect(run.goalsDone).toBe(1);
     expect(goalOnBossWin(run)).toBeNull(); // 한 번만
+    GOAL_TUNING.relics = false;
   });
 
   it('엘리트 하나뿐이면 보상 없음', () => {

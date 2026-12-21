@@ -8,7 +8,7 @@ import { TREASURE_GOBLIN } from './enemies';
 import type { MapNode } from '../types';
 
 beforeEach(() => localStorage.clear());
-afterEach(() => { MAP_GOBLIN.on = true; });
+afterEach(() => { MAP_GOBLIN.on = true; TREASURE_GOBLIN.potion = false; });
 
 const node = (kind: MapNode['kind'], x: number, y: number): MapNode => ({ id: `n_${y}_${x}`, kind, x, y, next: [], visited: false });
 
@@ -76,7 +76,13 @@ describe('보물 고블린', () => {
     const loot = goblinLoot(run, cs)!;
     expect(loot.gold).toBe(TREASURE_GOBLIN.gold + TREASURE_GOBLIN.goldPerCh * 2);
     expect(run.player.gold).toBe(gold + loot.gold);
-    expect(loot.potion).toBeTruthy();
-    expect(run.player.potions).toEqual([loot.potion]);
+    expect(loot.potion).toBeNull(); // 물약은 꺼 두었다 (승률)
+    // 켜면 칸이 빈 만큼 물약도
+    TREASURE_GOBLIN.potion = true;
+    const cs2 = startCombat(run.player, ['treasure_goblin'], 3);
+    dealDamage(cs2, cs2.player, cs2.enemies[0], 999, false);
+    const loot2 = goblinLoot(run, cs2)!;
+    expect(loot2.potion).toBeTruthy();
+    expect(run.player.potions).toEqual([loot2.potion]);
   });
 });

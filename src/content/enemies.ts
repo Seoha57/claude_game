@@ -106,9 +106,11 @@ export const TREASURE_GOBLIN = {
   fleeTurn: 2,
   /** 일반 전투에 끼어들 확률 (적이 둘 이하인 조합만) */
   chance: 0.12,
-  /** 잡으면: 골드 gold + goldPerCh×챕터, 물약 칸이 비었으면 물약 하나 */
-  gold: 30,
-  goldPerCh: 15,
+  /** 잡으면: 골드 gold + goldPerCh×챕터 (2026-12-21 30+15×챕터·물약 → 10+10×챕터·물약 없음, tools/level-sim.ts) */
+  gold: 10,
+  goldPerCh: 10,
+  /** 물약 칸이 비었으면 물약 하나 — 승률을 원래대로 두려고 껐다 */
+  potion: false,
 };
 
 function goblinBlock(): number {

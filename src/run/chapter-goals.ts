@@ -33,21 +33,26 @@ export const GOAL_TUNING = {
   bossHp: 0.5,
   /** 보스 앞에서 가진 골드 (보스 처치 보상 받기 전) */
   hoard: 180,
-  /** 골드 보상 과제가 주는 골드 */
-  gold: 75,
+  /** 과제가 주는 골드 (2026-12-21 75 → 40) */
+  gold: 40,
+  /** true면 엘리트·보스 HP·상점 과제는 유물을 준다 — 승률이 2%p 올라 껐다 (tools/level-sim.ts 머리 주석) */
+  relics: false,
+  /** 과제 유물을 고르는 희귀도 */
+  relicRarity: ['common', 'uncommon'] as string[],
 };
 
 interface GoalDef {
   readonly name: string;
   /** 지도에 보이는 진행 (예: "1/2") — 세는 과제만 */
   target?: number;
-  reward: 'relic' | 'gold';
+  readonly reward: 'relic' | 'gold';
 }
+const relicGoal = () => (GOAL_TUNING.relics ? 'relic' : 'gold') as 'relic' | 'gold';
 
 export const GOAL_DEFS: Record<GoalId, GoalDef> = {
-  elites2: { get name() { return t('엘리트 {n}마리 처치').replace('{n}', String(GOAL_TUNING.elites)); }, target: GOAL_TUNING.elites, reward: 'relic' },
-  boss_healthy: { get name() { return t('HP 절반 이상 남기고 보스 처치'); }, reward: 'relic' },
-  no_shop: { get name() { return t('상점에 들르지 않고 보스 처치'); }, reward: 'relic' },
+  elites2: { get name() { return t('엘리트 {n}마리 처치').replace('{n}', String(GOAL_TUNING.elites)); }, target: GOAL_TUNING.elites, get reward() { return relicGoal(); } },
+  boss_healthy: { get name() { return t('HP 절반 이상 남기고 보스 처치'); }, get reward() { return relicGoal(); } },
+  no_shop: { get name() { return t('상점에 들르지 않고 보스 처치'); }, get reward() { return relicGoal(); } },
   no_rest: { get name() { return t('모닥불에서 쉬지 않고 보스 처치'); }, reward: 'gold' },
   events3: { get name() { return t('이벤트 {n}곳 들르기').replace('{n}', String(GOAL_TUNING.events)); }, target: GOAL_TUNING.events, reward: 'gold' },
   gold_hoard: { get name() { return t('골드 {n} 이상 모아 보스 처치').replace('{n}', String(GOAL_TUNING.hoard)); }, reward: 'gold' },
@@ -126,7 +131,7 @@ function goalRelic(run: RunState): string | null {
   const rng = makeRng(run.seed * 1559 + run.chapter * 7);
   const ignoreLocks = !!run.dailyConfig;
   const pool = pickableRelics().filter((r) =>
-    (r.rarity === 'common' || r.rarity === 'uncommon')
+    GOAL_TUNING.relicRarity.includes(r.rarity)
     && (!r.forClass || r.forClass === run.characterClass)
     && !run.player.relics.includes(r.id)
     && (ignoreLocks || isRelicUnlocked(r)));

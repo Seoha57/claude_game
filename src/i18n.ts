@@ -972,7 +972,7 @@ const EN: Record<string, string> = {
   '보물 고블린의 자루': "Treasure Goblin's sack",
   '이번 턴 끝에 달아난다!': 'Flees this turn!',
   '달아나기까지 {n}턴': 'Flees in {n} turns',
-  '달아나기 전에 잡으면 자루(골드·물약)를 떨어뜨립니다. 치지는 않습니다.': 'Catch it before it flees and it drops its sack (gold, potion). It never attacks.',
+  '달아나기 전에 잡으면 골드 자루를 떨어뜨립니다. 치지는 않습니다.': 'Catch it before it flees and it drops its sack of gold. It never attacks.',
   '상처 1장이 버린 카드 더미에 섞였다': 'A Wound was shuffled into your discard pile',
   '상처 2장이 버린 카드 더미에 섞였다': '2 Wounds were shuffled into your discard pile',
   '부식 1장이 버린 카드 더미에 섞였다': 'A Decay was shuffled into your discard pile',

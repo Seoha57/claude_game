@@ -308,7 +308,7 @@ export function goblinLoot(run: RunState, state: CombatState): { gold: number; p
   const gold = TREASURE_GOBLIN.gold + TREASURE_GOBLIN.goldPerCh * run.chapter;
   run.player.gold += gold;
   let potion: string | null = null;
-  if (run.player.potions.length < 3) {
+  if (TREASURE_GOBLIN.potion && run.player.potions.length < 3) {
     potion = pick(makeRng(run.seed * 433 + run.floor * 17 + chapterSalt(run)), POTION_LIST).id;
     run.player.potions.push(potion);
   }
