@@ -207,6 +207,7 @@ function mergeCodex(local: any, remote: any): any {
   }
   const synergies = new Set<string>([...(local?.synergies ?? []), ...(remote?.synergies ?? [])]);
   const shiny = new Set<string>([...(local?.shiny ?? []), ...(remote?.shiny ?? [])]);
+  const epilogues = new Set<string>([...(local?.epilogues ?? []), ...(remote?.epilogues ?? [])]);
   return {
     version: Math.max(local?.version ?? 0, remote?.version ?? 0) || 1,
     cards: [...cards],
@@ -214,6 +215,7 @@ function mergeCodex(local: any, remote: any): any {
     enemies,
     synergies: [...synergies],
     shiny: [...shiny],
+    epilogues: [...epilogues],
   };
 }
 
@@ -252,6 +254,9 @@ function mergeStats(local: any, remote: any): any {
       out[k] = remote[k] ?? local[k];
     }
   }
+  // 최고 한방 — 큰 쪽 (2026-12-21)
+  const lb = local.bestHit, rb = remote.bestHit;
+  if (lb || rb) out.bestHit = (rb?.n ?? 0) > (lb?.n ?? 0) ? rb : lb;
   // perCharacter merge — per-char max
   const lp = local.perCharacter ?? {};
   const rp = remote.perCharacter ?? {};

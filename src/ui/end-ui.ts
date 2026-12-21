@@ -2,12 +2,15 @@ import { el } from './dom';
 import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen, startNewRun } from '../state';
 import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
-import { recordRelics } from '../codex';
+import { recordRelics, recordEpilogue } from '../codex';
+import { epilogueText } from '../content/epilogues';
+import type { EpilogueKind } from '../content/epilogues';
 import { enemyName } from '../content/enemies';
 import { relicDef } from '../content/relics';
 import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { rarityTag } from './rarity';
-import { getEffectiveDef, cardDef } from '../content/cards';
+import { getEffectiveDef, cardDef, CARD_DEFS } from '../content/cards';
+const CARD_DEFS_HAS = (id: string) => id in CARD_DEFS;
 import { cardArt } from './art-cards';
 import { ENEMY_SVG } from './art-enemies';
 import { chronicleSummary } from '../run-chronicle';
@@ -17,6 +20,20 @@ import { CHARACTER_SVG, CHAR_NAMES, RELIC_SVG, artEl, ic } from './art';
 import { saveDeckButton } from './tower-ui';
 import { isModeUnlocked, modeLockText } from '../mode-unlocks';
 import type { GameMode } from '../mode-unlocks';
+
+/**
+ * 직업 에필로그 (2026-12-21) — 엔딩 화면 위쪽에 큰 초상화(움직임)와 두세 문장.
+ * 본 것은 도감에 남겨 캐릭터 선택에서 다시 읽는다. 무한 던전·탑 런에는 없다.
+ */
+export function epilogueBlock(run: RunState | null, kind: EpilogueKind): HTMLElement[] {
+  if (!run || run.endless) return [];
+  const text = epilogueText(run.characterClass, kind);
+  if (!text) return [];
+  recordEpilogue(run.characterClass, kind);
+  const art = el('div', { class: 'cs-big-emoji epilogue-art' });
+  art.innerHTML = CHARACTER_SVG[run.characterClass] ?? '';
+  return [el('div', { class: `epilogue ${kind}` }, art, el('p', { class: 'epilogue-text' }, text))];
+}
 
 /** 잠긴 모드 버튼 — 자물쇠와 열리는 조건 (mode-unlocks.ts) */
 function lockedModeButton(mode: GameMode, label: string): HTMLElement {
@@ -188,6 +205,7 @@ export function renderWin(): HTMLElement {
     'div',
     { class: 'end-screen' },
     el('h1', { class: 'win' }, t('승리!')),
+    ...epilogueBlock(run, 'normal'),
     ...(didUnlock && newMax > 0
       ? [(() => { const d = el('div', { style: { color: 'var(--good)', marginTop: '12px' } }); d.innerHTML = `${ic('unlock')} ${t('등반')} A${newMax} ${t('해금!')}`; return d; })()]
       : []),
@@ -286,6 +304,7 @@ export function renderTrueWin(): HTMLElement {
       { style: { color: 'var(--accent)', fontSize: '15px', maxWidth: '500px', textAlign: 'center', lineHeight: '1.8' } },
       t('차원의 지배자를 쓰러뜨렸다. 모든 균열이 닫히고, 세상은 평화를 되찾았다. 진정한 영웅으로서 그대의 이름이 영원히 기록될 것이다.'),
     ),
+    ...epilogueBlock(run, 'true'),
     ...(didUnlock && newMax > 0
       ? [(() => { const d = el('div', { style: { color: 'var(--good)', marginTop: '12px' } }); d.innerHTML = `${ic('unlock')} ${t('등반')} A${newMax} ${t('해금!')}`; return d; })()]
       : []),
@@ -382,7 +401,7 @@ export function renderLose(): HTMLElement {
  */
 export function renderChronicle(run: RunState): HTMLElement | null {
   const sum = chronicleSummary(run);
-  if (!sum.mostPlayed && !sum.cruelest && sum.log.length === 0) return null;
+  if (!sum.mostPlayed && !sum.cruelest && !sum.best && sum.log.length === 0) return null;
   const wrap = el('div', { class: 'run-chronicle' });
 
   const tiles = el('div', { class: 'chron-tiles' });
@@ -403,6 +422,16 @@ export function renderChronicle(run: RunState): HTMLElement | null {
       art,
       el('div', { class: 'chron-tile-name' }, enemyName(sum.cruelest.id)),
       el('div', { class: 'chron-tile-num' }, t('피해 {n}').replace('{n}', String(sum.cruelest.n))),
+    ));
+  }
+  if (sum.best) {
+    // 가장 큰 한방 (2026-12-21) — 어느 카드로 냈는지 모르면(예전 기록) 숫자만
+    const card = sum.best.card && CARD_DEFS_HAS(sum.best.card) ? sum.best.card : null;
+    tiles.appendChild(el('div', { class: 'chron-tile hit' },
+      el('div', { class: 'chron-tile-label' }, t('가장 큰 한방')),
+      card ? el('div', { class: 'chron-tile-art' }, cardArt(card)) : el('div', { class: 'chron-tile-art chron-hit-num' }, String(sum.best.n)),
+      ...(card ? [el('div', { class: 'chron-tile-name' }, cardDef(card).name)] : []),
+      el('div', { class: 'chron-tile-num' }, t('데미지 {n}').replace('{n}', String(sum.best.n))),
     ));
   }
   if (tiles.childNodes.length) wrap.appendChild(tiles);

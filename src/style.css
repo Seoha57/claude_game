@@ -5539,3 +5539,123 @@ button.relic-summary-btn {
   .map-goal .mg-reward { font-size: 11px; }
 }
 .chron-goals { text-align: center; color: #ffe2a0; font-weight: 700; margin: 6px 0; }
+
+/* ── 직업 에필로그 (2026-12-21, content/epilogues.ts) — 엔딩 화면 위쪽 ── */
+.epilogue {
+  display: flex; align-items: center; gap: 14px; max-width: 520px; margin: 10px auto 6px;
+  padding: 12px 16px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 210, 120, 0.08), rgba(255, 210, 120, 0.02));
+  border: 1px solid rgba(255, 210, 120, 0.25);
+  animation: epilogue-in 900ms ease-out both;
+}
+.epilogue.true { border-color: rgba(255, 210, 120, 0.55); box-shadow: 0 0 24px rgba(255, 200, 90, 0.18); }
+.epilogue .epilogue-art { width: 84px; height: 84px; background: radial-gradient(circle, rgba(255, 210, 120, 0.25) 0%, transparent 70%); }
+.epilogue-text { margin: 0; font-size: 14px; line-height: 1.75; color: var(--text); text-align: left; font-style: italic; }
+@keyframes epilogue-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .epilogue { animation: none; } }
+@media (max-width: 600px) {
+  .epilogue { flex-direction: column; gap: 6px; padding: 10px 12px; margin: 6px 4px; }
+  .epilogue .epilogue-art { width: 64px; height: 64px; }
+  .epilogue-text { font-size: 13px; text-align: center; }
+}
+.cs-epilogue-section { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+.cs-epilogue-head { cursor: pointer; color: #ffe2a0; font-weight: 700; font-size: 13px; user-select: none; }
+.cs-epilogue-list { display: none; margin-top: 6px; }
+.cs-epilogue-list.open { display: block; }
+.cs-epilogue { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: rgba(255, 210, 120, 0.06); }
+.cs-epilogue b { font-size: 12px; color: var(--accent); }
+.cs-epilogue p { margin: 4px 0 0; font-size: 13px; line-height: 1.65; font-style: italic; }
+.cs-epilogue.locked { opacity: 0.55; }
+.cs-epilogue.locked p { font-style: normal; color: var(--muted); }
+
+/* ── 도감 적 상세 (2026-12-21, codex-ui.ts openEnemyDetail) ── */
+.codex-enemy-slot { cursor: pointer; padding-left: 64px; min-height: 64px; }
+.codex-enemy-slot:hover, .codex-enemy-slot:focus-visible { border-color: var(--accent); }
+.codex-enemy-art { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; }
+.codex-enemy-art svg { width: 100%; height: 100%; }
+.enemy-detail-overlay {
+  position: fixed; inset: 0; z-index: 900; background: rgba(0, 0, 0, 0.72);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.enemy-detail {
+  position: relative; width: min(420px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 14px;
+  text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.enemy-detail.elite { border-color: rgba(255, 85, 170, 0.6); }
+.enemy-detail.boss { border-color: rgba(255, 128, 48, 0.7); box-shadow: 0 0 30px rgba(255, 128, 48, 0.25); }
+.enemy-detail-close { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 14px; background: transparent; border: 1px solid var(--border); }
+.enemy-detail .enemy-detail-art { width: 128px; height: 128px; margin: 0 auto 6px; }
+.enemy-detail-name { font-size: 20px; font-weight: 800; }
+.enemy-detail-meta { font-size: 12px; margin-top: 2px; }
+.enemy-detail-flavor { margin: 10px 0 0; font-style: italic; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.enemy-detail-sub { margin: 14px 0 6px; font-size: 12px; color: var(--muted); text-align: left; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.enemy-detail-moves { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.edm-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); font-size: 13px; }
+.edm-row.late { background: rgba(255, 90, 60, 0.1); }
+.edm-sym { min-width: 20px; display: inline-flex; gap: 1px; justify-content: center; flex-shrink: 0; white-space: nowrap; }
+.edm-sym svg { width: 18px; height: 18px; vertical-align: middle; }
+.edm-kind { color: var(--muted); font-size: 11px; min-width: 56px; flex-shrink: 0; }
+.edm-text { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
+.edm-late { font-size: 10px; color: #ff9a80; border: 1px solid rgba(255, 120, 90, 0.5); border-radius: 8px; padding: 0 6px; flex-shrink: 0; }
+.enemy-detail-phase { margin-top: 10px; font-size: 12px; color: #ffb070; }
+.enemy-detail-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
+
+/* ── 오버킬·최고 한방 경신 (2026-12-21, combat-fx.ts spawnTagFloat) ── */
+.tag-float {
+  position: fixed; z-index: 950; transform: translate(-50%, 0); pointer-events: none; white-space: nowrap;
+  font-weight: 900; letter-spacing: 0.02em; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 10px rgba(0, 0, 0, 0.6);
+  animation: tag-rise 1.3s ease-out forwards;
+}
+.overkill-float { color: #ff6a3d; font-size: 18px; font-style: italic; }
+.record-float {
+  color: #ffe08a; font-size: 17px; padding: 3px 10px; border-radius: 12px;
+  background: rgba(60, 40, 0, 0.75); border: 1px solid rgba(255, 210, 110, 0.7);
+  animation: tag-pop 1.8s ease-out forwards;
+}
+@keyframes tag-rise { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 30% { transform: translate(-50%, -4px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -34px); } }
+@keyframes tag-pop { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.12); } 22% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -18px); } }
+@media (prefers-reduced-motion: reduce) { .tag-float { animation: tag-fade 1.3s linear forwards; } }
+@keyframes tag-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 600px) { .overkill-float { font-size: 15px; } .record-float { font-size: 13px; } }
+/* 런 기록 셋째 칸 — 가장 큰 한방 (2026-12-21). 셋이면 휴대폰에서도 한 줄 */
+.chron-tile.hit { border-color: rgba(255, 120, 60, 0.55); background: linear-gradient(160deg, rgba(255, 110, 50, 0.14), var(--panel) 65%); }
+.chron-tile.hit .chron-tile-num { color: #ff9a60; }
+.chron-hit-num { font-size: 30px; font-weight: 900; color: #ff9a60; }
+@media (max-width: 600px) {
+  .chron-tiles { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+  .chron-tile { padding: 8px 4px 10px; }
+  .chron-tile-art { width: 88px; height: 44px; }
+  .chron-tile-name { font-size: 12px; }
+}
+.stats-box-sub { font-size: 10px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+
+/* ── 덱 통계 (2026-12-21, deck-overlay.ts deckStatsEl) ── */
+.deck-stats {
+  display: flex; gap: 16px; align-items: stretch; width: 100%; max-width: 900px; margin-bottom: 14px;
+  padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+}
+.deck-stats-curve { flex: 0 0 auto; }
+.deck-stats-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.deck-curve { display: flex; gap: 8px; align-items: flex-end; height: 64px; }
+.deck-curve-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; width: 26px; }
+.deck-curve-bar { width: 18px; min-height: 2px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #ffd27a, #d98a2b); }
+.deck-curve-n { font-size: 11px; font-weight: 700; }
+.deck-curve-cost { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.deck-stats-side { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+.deck-ratio { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
+.deck-ratio-seg.attack { background: #d9534f; }
+.deck-ratio-seg.skill { background: #4a8fd9; }
+.deck-ratio-seg.power { background: #c97be0; }
+.deck-ratio-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.deck-ratio-legend .attack { color: #f08080; }
+.deck-ratio-legend .skill { color: #8cb8f0; }
+.deck-ratio-legend .power { color: #d9a3ec; }
+.deck-stats-up { font-size: 12px; color: var(--muted); }
+@media (max-width: 600px) {
+  .deck-stats { gap: 10px; padding: 8px 10px; }
+  .deck-curve { height: 52px; gap: 5px; }
+  .deck-curve-col { width: 22px; }
+  .deck-curve-bar { width: 14px; }
+  .deck-ratio-legend { font-size: 11px; }
+}

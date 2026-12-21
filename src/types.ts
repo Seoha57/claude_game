@@ -214,6 +214,12 @@ export interface CombatState {
     /** 런 기록(run-chronicle.ts): 이번 전투에 낸 카드(defId별 횟수)·적별로 내 HP를 깎은 양 */
     plays?: Record<string, number>;
     hurtBy?: Record<string, number>;
+    /** 지금 내는 카드 (effects.ts playCard) — 한방 기록에 카드 이름을 붙인다 */
+    playingCard?: string;
+    /** 이 전투에서 가장 큰 한 대 (내 공격, 방어도에 막히기 전) — run-chronicle.ts가 런·통계 기록으로 옮긴다 */
+    bestHit?: { n: number; card?: string };
+    /** 적을 쓰러뜨리고 남은 데미지 (적 uid → 양) — 화면이 "오버킬"로 띄우고 비운다 (ui/combat-fx.ts) */
+    overkill?: Record<string, number>;
     /** 6주차 유물: 사슬 고리(이번 턴 공격 수)·불사조의 재(이번 전투에 썼나) */
     attacksThisTurn?: number;
     phoenixUsed?: boolean;
@@ -281,6 +287,8 @@ export interface RunChronicle {
   plays: Record<string, number>;
   /** 런 전체에서 적별로 내 HP를 깎은 양 (적 defId) */
   hurt: Record<string, number>;
+  /** 런에서 가장 큰 한 대 (2026-12-21) */
+  best?: { n: number; card?: string };
 }
 
 export interface RunState {

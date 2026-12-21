@@ -20,6 +20,8 @@ export interface AggregateStats {
   totalTrueWins: number;
   totalLosses: number;
   perCharacter: Record<CharacterClass, CharStats>;
+  /** 지금까지 가장 큰 한 대 (2026-12-21) — 카드·직업과 함께 */
+  bestHit?: { n: number; card?: string; cls?: CharacterClass };
 }
 
 const EMPTY_CHAR: CharStats = {
@@ -71,6 +73,7 @@ export function loadStats(): AggregateStats {
       totalWins: data.totalWins ?? 0,
       totalTrueWins: data.totalTrueWins ?? 0,
       totalLosses: data.totalLosses ?? 0,
+      ...(data.bestHit && typeof data.bestHit.n === 'number' ? { bestHit: data.bestHit } : {}),
     };
   } catch {
     return emptyStats();
@@ -84,6 +87,19 @@ function saveStats(s: AggregateStats): void {
     /* ignore */
   }
   markDirty();
+}
+
+/** 한 대의 데미지가 지금까지 가장 크면 남긴다. 새 기록이면 true */
+export function recordBestHit(n: number, card: string | undefined, cls: CharacterClass): boolean {
+  const s = loadStats();
+  if (s.bestHit && s.bestHit.n >= n) return false;
+  s.bestHit = { n, card, cls };
+  saveStats(s);
+  return true;
+}
+
+export function bestHitEver(): number {
+  return loadStats().bestHit?.n ?? 0;
 }
 
 export function recordRunStart(cls: CharacterClass): void {

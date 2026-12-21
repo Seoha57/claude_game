@@ -10,6 +10,7 @@ import { ic } from './art';
 import { t } from '../i18n';
 import type { CombatState } from '../types';
 import { nodeAt } from '../run/rules';
+import { bestHitEver } from '../stats';
 
 // ── Visual effects (attack hit marks, block gain, damage numbers) ──
 type PendingFx =
@@ -23,13 +24,22 @@ type PendingFx =
   | { kind: 'enemy_fled'; enemyUid: string }
   | { kind: 'energy_gain' }
   | { kind: 'enemy_lunge'; enemyUid: string; delay: number }
-  | { kind: 'phase'; enemyUid: string; line: string };
+  | { kind: 'phase'; enemyUid: string; line: string }
+  | { kind: 'overkill'; enemyUid: string; amount: number }
+  | { kind: 'record'; enemyUid: string; amount: number };
 let pendingFx: PendingFx[] = [];
+/** 이 전투에서 넘으면 "최고 한방 경신"을 띄울 값 — 전투를 시작할 때 통계에서 읽는다 (null이면 아직 안 읽음) */
+let recordToBeat: number | null = null;
+/** 오버킬은 이 이상만 띄운다 — 1·2 넘친 것까지 띄우면 매번 뜬다 */
+export const OVERKILL_MIN = 5;
+/** 최고 한방 경신은 이 이상부터 — 첫 런 첫 전투의 6 데미지마다 "경신!"이 뜨지 않게 */
+export const RECORD_MIN = 20;
 
 /** 전투 사이에 남은 연출을 버린다 (resetCombatUiState에서 호출). */
 export function resetFx(): void {
   pendingFx = [];
   phaseBubbles.clear();
+  recordToBeat = null;
 }
 
 export function snapshotFx(state: CombatState) {
@@ -57,6 +67,19 @@ export function detectFx(state: CombatState, before: ReturnType<typeof snapshotF
     }
     if (b.hp > 0 && e.hp <= 0) {
       pendingFx.push({ kind: 'enemy_died', enemyUid: e.uid });
+    }
+    const over = state.flags.overkill?.[e.uid] ?? 0;
+    if (over >= OVERKILL_MIN && e.hp <= 0) pendingFx.push({ kind: 'overkill', enemyUid: e.uid, amount: over });
+  }
+  state.flags.overkill = {};
+  // 최고 한방 경신 (2026-12-21) — 통계에 남는 건 전투를 떠날 때(run-chronicle.ts), 여기는 알림만
+  const hit = state.flags.bestHit;
+  if (hit && hit.n >= RECORD_MIN) {
+    recordToBeat ??= bestHitEver();
+    if (hit.n > recordToBeat) {
+      recordToBeat = hit.n;
+      const target = state.enemies.find((e) => before.enemies.some((x) => x.uid === e.uid && x.total > e.hp + e.block));
+      if (target) pendingFx.push({ kind: 'record', enemyUid: target.uid, amount: hit.n });
     }
   }
   detectPhase(state, before);
@@ -163,6 +186,13 @@ export function flushFx(): void {
       spawnGoblinCoins(fx.enemyUid);
       const big = triggerEnemyDeath(fx.enemyUid, true);
       want(big ? 'big_kill' : 'kill', big ? 5 : 4);
+    } else if (fx.kind === 'overkill') {
+      const enemyEl = document.querySelector(`[data-enemy-uid="${fx.enemyUid}"]`) as HTMLElement | null;
+      if (enemyEl) spawnTagFloat(enemyEl, 'overkill-float', t('오버킬 +{n}').replace('{n}', String(fx.amount)), 1300);
+    } else if (fx.kind === 'record') {
+      const enemyEl = document.querySelector(`[data-enemy-uid="${fx.enemyUid}"]`) as HTMLElement | null;
+      if (enemyEl) spawnTagFloat(enemyEl, 'record-float', `🏆 ${t('최고 한방 경신!')} ${fx.amount}`, 1800);
+      want('big_hit', 3, fx.amount);
     } else if (fx.kind === 'phase') {
       // 맞는 연출(번쩍·숫자)이 먼저 보이고 한 박자 뒤에 깨어난다
       setTimeout(() => triggerPhaseBurst(fx.enemyUid, fx.line), 260);
@@ -173,6 +203,19 @@ export function flushFx(): void {
   const b = buzz as { kind: Parameters<typeof haptic>[0]; amount: number } | null;
   if (b) haptic(b.kind, b.amount);
   pendingFx = [];
+}
+
+/** 적 위에 잠깐 뜨는 꼬리표 (오버킬·최고 한방) — 적 칸이 다시 그려져도 남게 몸통 위치에 붙인다 */
+function spawnTagFloat(enemyEl: HTMLElement, cls: string, text: string, ms: number): void {
+  const r = enemyEl.getBoundingClientRect();
+  const tag = document.createElement('div');
+  tag.className = `tag-float ${cls}`;
+  tag.textContent = text;
+  tag.style.left = `${r.left + r.width / 2}px`;
+  // 경신은 적 머리 위, 오버킬은 몸통 아래쪽 — 둘이 같이 떠도 겹치지 않게
+  tag.style.top = cls === 'record-float' ? `${Math.max(4, r.top - 30)}px` : `${r.top + r.height * 0.62}px`;
+  document.body.appendChild(tag);
+  setTimeout(() => tag.remove(), ms);
 }
 
 /** 큰 피해 — 20 이상이거나, 10 이상으로 최대 HP의 40%를 한 번에 깎았을 때 */

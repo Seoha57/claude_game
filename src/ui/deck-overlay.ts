@@ -17,6 +17,66 @@ export interface CardListOptions {
 type FilterType = 'all' | 'attack' | 'skill' | 'power' | 'curse';
 type SortType = 'type' | 'cost' | 'name';
 
+/** 덱 통계 한 줄의 숫자 — 저주·상태 카드는 비용에서 뺀다. X 비용은 따로 센다 */
+export function deckStats(deck: CardInstance[]): { curve: number[]; x: number; avg: number; upgraded: number; attack: number; skill: number; power: number } {
+  const curve = [0, 0, 0, 0];
+  let x = 0, sum = 0, n = 0, upgraded = 0, attack = 0, skill = 0, power = 0;
+  for (const c of deck) {
+    const def = getEffectiveDef(c);
+    if ((c.upgraded ?? 0) > 0) upgraded++;
+    if (isCurseLike(def.id)) continue;
+    if (def.type === 'attack') attack++;
+    else if (def.type === 'skill') skill++;
+    else if (def.type === 'power') power++;
+    if (def.cost < 0) { x++; continue; }
+    curve[Math.min(3, def.cost)]++;
+    sum += def.cost;
+    n++;
+  }
+  return { curve, x, avg: n ? Math.round((sum / n) * 10) / 10 : 0, upgraded, attack, skill, power };
+}
+
+/** 덱 통계 (2026-12-21) — 비용 곡선 막대·평균 비용·공격/스킬/파워 비율·강화 수 */
+function deckStatsEl(deck: CardInstance[]): HTMLElement {
+  const s = deckStats(deck);
+  const max = Math.max(1, ...s.curve, s.x);
+  const bars = el('div', { class: 'deck-curve' });
+  const cols: [string, number][] = [['0', s.curve[0]], ['1', s.curve[1]], ['2', s.curve[2]], ['3+', s.curve[3]]];
+  if (s.x) cols.push(['X', s.x]);
+  for (const [label, n] of cols) {
+    bars.appendChild(el('div', { class: 'deck-curve-col' },
+      el('span', { class: 'deck-curve-n' }, String(n)),
+      el('div', { class: 'deck-curve-bar', style: { height: `${Math.round((n / max) * 100)}%` } }),
+      el('span', { class: 'deck-curve-cost' }, label),
+    ));
+  }
+  const total = s.attack + s.skill + s.power || 1;
+  const ratio = el('div', { class: 'deck-ratio' });
+  for (const [k, n] of [['attack', s.attack], ['skill', s.skill], ['power', s.power]] as const) {
+    if (n) ratio.appendChild(el('div', { class: `deck-ratio-seg ${k}`, style: { flexGrow: String(n) }, title: `${typeLabelText(k)} ${n}` }));
+  }
+  const pct = (n: number) => `${Math.round((n / total) * 100)}%`;
+  return el('div', { class: 'deck-stats' },
+    el('div', { class: 'deck-stats-curve' },
+      el('div', { class: 'deck-stats-label' }, `${t('비용 곡선')} · ${t('평균')} ${s.avg}`),
+      bars,
+    ),
+    el('div', { class: 'deck-stats-side' },
+      ratio,
+      el('div', { class: 'deck-ratio-legend' },
+        el('span', { class: 'attack' }, `${typeLabelText('attack')} ${pct(s.attack)}`),
+        el('span', { class: 'skill' }, `${typeLabelText('skill')} ${pct(s.skill)}`),
+        ...(s.power ? [el('span', { class: 'power' }, `${typeLabelText('power')} ${pct(s.power)}`)] : []),
+      ),
+      el('div', { class: 'deck-stats-up' }, t('강화 {n}장').replace('{n}', String(s.upgraded))),
+    ),
+  );
+}
+
+function typeLabelText(k: 'attack' | 'skill' | 'power'): string {
+  return k === 'attack' ? t('공격') : k === 'skill' ? t('방어') : t('효과');
+}
+
 export function openDeckOverlay(deck: CardInstance[], options: CardListOptions = {}): void {
   const title = options.title ?? t('덱 보기');
   const showFilter = options.showFilter !== false;
@@ -61,6 +121,8 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
     });
     overlay.appendChild(controlsEl);
   }
+
+  if (showFilter && deck.length >= 3) overlay.appendChild(deckStatsEl(deck));
 
   const grid = el('div', {
     style: { display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', maxWidth: '900px' },

@@ -15,6 +15,12 @@ import { isCardUnlocked, isRelicUnlocked, cardUnlockReq, relicUnlockReq, reqLabe
 import { kwDesc } from './keywords';
 import { ic } from './art';
 import { t, getLang } from '../i18n';
+import { ENEMY_SVG } from './art-enemies';
+import { enemyMoves } from '../content/enemy-moves';
+import type { EnemyMove } from '../content/enemy-moves';
+import { intentSymbol } from '../combat/intent';
+import { tIntent } from '../i18n-desc';
+import { bossIntroFlavor } from '../content/lore';
 
 type Tab = 'cards' | 'relics' | 'enemies' | 'synergies';
 type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight' | 'bard';
@@ -438,12 +444,80 @@ function renderEnemySlot(def: EnemyDef, killCount: number): HTMLElement {
       el('div', { class: 'codex-relic-rarity', style: { color: kindColor } }, `${kindLabel} ${chapterLabel}`),
     );
   }
-  return el('div', { class: cls },
+  const art = el('div', { class: 'codex-enemy-art' });
+  art.innerHTML = ENEMY_SVG[def.id] ?? '';
+  return el('div', {
+    class: `${cls} codex-enemy-slot`, role: 'button', tabindex: '0',
+    onClick: () => openEnemyDetail(def, killCount),
+    onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnemyDetail(def, killCount); } },
+  },
+    art,
     el('div', { class: 'codex-relic-name' }, enemyName(def.id)),
     el('div', { class: 'codex-relic-desc', style: { whiteSpace: 'pre-line' } },
       `HP ${def.hpRange[0]}~${def.hpRange[1]}\n${t('처치')} ×${killCount}`),
     el('div', { class: 'codex-relic-rarity', style: { color: kindColor } }, `${kindLabel} ${chapterLabel}`),
   );
+}
+
+const INTENT_KIND_LABEL: Record<string, string> = {
+  attack: '공격', attack_block: '공격·막기', attack_buff: '공격·자기 강화', block: '막기', buff: '자기 강화', debuff: '약화 걸기', flee: '도망', unknown: '알 수 없음',
+};
+
+/** 행동 한 줄의 글자 — 공격은 숫자(×타수), 덧붙은 효과가 있으면 그 예고 문구 그대로 */
+function moveText(m: EnemyMove): string {
+  const isAttack = m.kind === 'attack' || m.kind === 'attack_block' || m.kind === 'attack_buff';
+  const label = m.label ?? '';
+  if (isAttack && m.damage !== undefined && !/[^\d×x\s]/.test(label)) {
+    const dmg = (m.hits ?? 1) > 1 ? `${m.damage}×${m.hits}` : `${m.damage}`;
+    return m.kind === 'attack_block' && m.block ? `${dmg} · ${tIntent(`방어 ${m.block}`)}` : dmg;
+  }
+  return tIntent(label) || (m.damage !== undefined ? String(m.damage) : '');
+}
+
+/**
+ * 도감 적 상세 (2026-12-21) — 큰 그림(움직임)·종류·챕터·하는 행동·페이즈·처치 수.
+ * 행동은 content/enemy-moves.ts가 예고만 돌려서 모은 것 (등반 보정 없는 숫자).
+ */
+export function openEnemyDetail(def: EnemyDef, killCount: number): void {
+  document.querySelector('.enemy-detail-overlay')?.remove();
+  const info = ENEMY_INDEX[def.id];
+  const kind = info?.kind ?? 'normal';
+  const close = () => { overlay.remove(); window.removeEventListener('keydown', onKey); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+  const overlay = el('div', {
+    class: 'enemy-detail-overlay',
+    onClick: (e: MouseEvent) => { if (e.target === overlay) close(); },
+  });
+  const art = el('div', { class: 'enemy-detail-art enemy-art' });
+  art.innerHTML = ENEMY_SVG[def.id] ?? '';
+  const moves = enemyMoves(def.id);
+  const list = el('div', { class: 'enemy-detail-moves' });
+  for (const m of moves) {
+    const sym = el('span', { class: `edm-sym ${m.kind}` });
+    sym.innerHTML = intentSymbol(m);
+    list.appendChild(el('div', { class: `edm-row ${m.late ? 'late' : ''}` },
+      sym,
+      el('span', { class: 'edm-kind' }, t(INTENT_KIND_LABEL[m.kind] ?? '알 수 없음')),
+      el('span', { class: 'edm-text' }, moveText(m)),
+      ...(m.late ? [el('span', { class: 'edm-late' }, t('HP 절반 아래'))] : []),
+    ));
+  }
+  const flavor = kind === 'boss' ? bossIntroFlavor(def.id, info?.chapter ?? 1) : '';
+  const box = el('div', { class: `enemy-detail ${kind}` },
+    el('button', { class: 'enemy-detail-close', 'aria-label': t('닫기'), onClick: close }, '✕'),
+    art,
+    el('div', { class: 'enemy-detail-name' }, enemyName(def.id)),
+    el('div', { class: 'enemy-detail-meta', style: { color: ENEMY_KIND_COLOR[kind] } },
+      `${t(ENEMY_KIND_LABEL[kind] ?? '일반')}${info && info.chapter > 0 ? ` · ${t('챕터')} ${info.chapter}` : ''} · HP ${def.hpRange[0]}~${def.hpRange[1]} · ${t('처치')} ×${killCount}`),
+    ...(flavor ? [el('div', { class: 'enemy-detail-flavor' }, flavor)] : []),
+    el('div', { class: 'enemy-detail-sub' }, t('하는 행동')),
+    list,
+    ...(def.onHalfHp ? [el('div', { class: 'enemy-detail-phase' }, `⚡ ${t('HP 절반 아래로 떨어지면 강해집니다')}`)] : []),
+    el('div', { class: 'enemy-detail-note' }, t('등반 단계에 따라 숫자가 커집니다')),
+  );
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  window.addEventListener('keydown', onKey);
 }
 
 function renderCardSlot(def: CardDef, isSeen: boolean, shiny = false): HTMLElement {

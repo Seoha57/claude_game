@@ -14,10 +14,12 @@ interface CodexData {
   synergies: string[]; // 한 번이라도 완성한 시너지 세트 id (2026-11-30)
   /** 반짝이로 손에 넣은 카드 id (2026-12-21) — 도감 "반짝이 모음" */
   shiny?: string[];
+  /** 본 엔딩 에필로그 — "직업:normal" · "직업:true" (content/epilogues.ts) */
+  epilogues?: string[];
 }
 
 function emptyData(): CodexData {
-  return { version: CODEX_VERSION, cards: [], relics: [], enemies: {}, synergies: [], shiny: [] };
+  return { version: CODEX_VERSION, cards: [], relics: [], enemies: {}, synergies: [], shiny: [], epilogues: [] };
 }
 
 function load(): CodexData {
@@ -33,6 +35,7 @@ function load(): CodexData {
       enemies: (data.enemies && typeof data.enemies === 'object') ? data.enemies : {},
       synergies: Array.isArray(data.synergies) ? data.synergies : [],
       shiny: Array.isArray(data.shiny) ? data.shiny : [],
+      epilogues: Array.isArray(data.epilogues) ? data.epilogues : [],
     };
   } catch {
     return emptyData();
@@ -117,6 +120,20 @@ export function recordShiny(id: string): void {
 
 export function getShinyCards(): Set<string> {
   return new Set(load().shiny ?? []);
+}
+
+/** 엔딩 에필로그를 봤다 — 캐릭터 선택에서 다시 읽는다 */
+export function recordEpilogue(cls: string, kind: 'normal' | 'true'): void {
+  const d = load();
+  d.epilogues ??= [];
+  const key = `${cls}:${kind}`;
+  if (d.epilogues.includes(key)) return;
+  d.epilogues.push(key);
+  persist(d);
+}
+
+export function getSeenEpilogues(): Set<string> {
+  return new Set(load().epilogues ?? []);
 }
 
 export function getSeenSynergies(): Set<string> {

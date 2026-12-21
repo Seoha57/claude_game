@@ -2,6 +2,7 @@ import { isClassReleased } from '../release';
 import { el } from './dom';
 import { setScreen } from '../state';
 import { loadStats, resetStats } from '../stats';
+import { CARD_DEFS, cardDef } from '../content/cards';
 import { getRunHistory } from '../run-history';
 import type { RunHistoryEntry } from '../run-history';
 import { getUnlockedMax } from '../ascension';
@@ -56,6 +57,12 @@ export function renderStats(): HTMLElement {
     summary.appendChild(statBox(t('패배'), stats.totalLosses, 'bad'));
     summary.appendChild(statBox(t('승률'), `${winRate}%`));
     summary.appendChild(statBox(t('최고 등반'), unlocked > 0 ? `A${unlocked}` : '-'));
+    // 최고 한방 (2026-12-21) — 카드 이름은 칸 아래 작게
+    if (stats.bestHit) {
+      const box = statBox(t('최고 한방'), stats.bestHit.n, 'accent');
+      if (stats.bestHit.card && CARD_DEFS[stats.bestHit.card]) box.appendChild(el('div', { class: 'stats-box-sub' }, cardDef(stats.bestHit.card).name));
+      summary.appendChild(box);
+    }
     wrapper.appendChild(summary);
 
     // ── 2. Recent run timeline (dot streak) ──

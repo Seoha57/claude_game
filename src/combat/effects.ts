@@ -53,6 +53,16 @@ export function dealDamage(
     hurt[srcId] = (hurt[srcId] ?? 0) + Math.min(hpDmg, hpBefore);
   }
   if (target === state.player) cheatDeath(state);
+  // 한방 기록·오버킬 (2026-12-21) — 내 공격이 적에게 들어간 한 대
+  if (fromAttack && attacker === state.player && target !== state.player && dmg > 0) {
+    const best = state.flags.bestHit;
+    if (!best || dmg > best.n) state.flags.bestHit = { n: dmg, card: state.flags.playingCard };
+    const uid = (target as Partial<Enemy>).uid;
+    if (uid && target.hp === 0 && hpDmg > hpBefore) {
+      const ok = (state.flags.overkill ??= {});
+      ok[uid] = (ok[uid] ?? 0) + (hpDmg - hpBefore);
+    }
+  }
 
   // 가시: 공격을 받기만 하면 발동 (블록으로 전부 막혀도 반사됨, STS 동작)
   if (fromAttack) {
@@ -623,6 +633,18 @@ export function shuffle<T>(rng: () => number, arr: T[]): T[] {
 
 // Resolve a played card (effects + post-play movement)
 export function playCard(
+  state: CombatState,
+  card: CardInstance,
+  targetEnemy: Enemy | null,
+  log: Log,
+): void {
+  // 이 카드가 낸 데미지에 카드 이름을 붙이려고 (dealDamage의 한방 기록)
+  const prev = state.flags.playingCard;
+  state.flags.playingCard = card.defId;
+  try { playCardInner(state, card, targetEnemy, log); } finally { state.flags.playingCard = prev; }
+}
+
+function playCardInner(
   state: CombatState,
   card: CardInstance,
   targetEnemy: Enemy | null,

@@ -3,6 +3,9 @@ import { startNewRun, setScreen, startingHp, starterDeck, STARTING_RELICS, SIGNA
 import { getEffectiveDef } from '../content/cards';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, CARD_TYPE_SVG, ic } from './art';
+import { getSeenEpilogues } from '../codex';
+import { epilogueText } from '../content/epilogues';
+import type { EpilogueKind } from '../content/epilogues';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
@@ -397,6 +400,26 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     const diffNote = el('div', { class: 'cs-diff-note' });
     diffNote.innerHTML = `${ic('tip')} ${ch.diffLabel}`;
     detail.appendChild(diffNote);
+
+    // 엔딩 이야기 (2026-12-21) — 이 직업으로 본 에필로그. 하나라도 봤을 때만 (content/epilogues.ts)
+    const seenEp = getSeenEpilogues();
+    const kinds: EpilogueKind[] = ['normal', 'true'];
+    const seenKinds = kinds.filter((k) => seenEp.has(`${ch.id}:${k}`));
+    if (seenKinds.length) {
+      const list = el('div', { class: 'cs-epilogue-list' });
+      const arrow = el('span', {}, '▶');
+      const head = el('div', {
+        class: 'cs-epilogue-head',
+        onClick: () => { const open = list.classList.toggle('open'); arrow.textContent = open ? '▼' : '▶'; },
+      }, arrow, ` 📜 ${t('엔딩 이야기')} ${seenKinds.length}/${kinds.length}`);
+      for (const k of kinds) {
+        const label = k === 'true' ? t('진엔딩') : t('일반 엔딩');
+        list.appendChild(seenEp.has(`${ch.id}:${k}`)
+          ? el('div', { class: `cs-epilogue ${k}` }, el('b', {}, label), el('p', {}, epilogueText(ch.id, k)))
+          : el('div', { class: 'cs-epilogue locked' }, el('b', {}, label), el('p', {}, k === 'true' ? t('진엔딩을 보면 열립니다') : t('일반 엔딩을 보면 열립니다'))));
+      }
+      detail.appendChild(el('div', { class: 'cs-epilogue-section' }, head, list));
+    }
 
     layout.appendChild(detail);
     wrapper.appendChild(layout);
