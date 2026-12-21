@@ -66,6 +66,8 @@ export interface EventDef {
   minKeys?: number;
   /** 이어지는 이야기의 뒷이벤트 — 평소 뽑기에는 안 나오고, 이 이야기를 건 런에만 나온다 (rules.ts eventFor) */
   thread?: string;
+  /** 계절 이벤트 (season.ts) — 평소 뽑기에는 안 나오고, 그 기간에 런마다 첫 이벤트 칸에 한 번 나온다 */
+  season?: import('../season').SeasonId;
   choices: EventChoice[];
 }
 
@@ -921,6 +923,20 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '팬들의 선물을 받는다', result: '사람들이 몰려와 먹을 것과 금화를 쥐여 주었다.', effects: [{ kind: 'gold', amount: 45 }, { kind: 'add_potion' }] },
       { label: '소문을 듣고 온 도전자와 겨룬다 (HP -8)', result: '도전자는 졌지만 아끼던 비급을 내밀었다. "노래 그대로군."', effects: [{ kind: 'lose_hp', amount: 8 }, { kind: 'add_card', rarity: 'rare' }] },
+    ],
+  },
+  // 겨울 축제 (2026-12-22, season.ts) — 기간에만, 런마다 첫 이벤트 칸에 한 번. 숫자는 tools/level-sim.ts 머리 주석 "겨울 축제".
+  {
+    id: 'winter_gift',
+    season: 'winter',
+    title: '눈 속의 선물 상자',
+    emoji: '🎁',
+    mood: 'warm',
+    description: '눈 덮인 갈림길에 리본 묶인 상자 세 개가 놓여 있다. 쪽지에 삐뚤빼뚤한 글씨로 "하나만 가져가세요"라고 적혀 있다.',
+    choices: [
+      { label: '빨간 상자를 연다', result: '반짝이는 금화 한 줌이 들어 있었다.', effects: [{ kind: 'gold', amount: 20 }] },
+      { label: '초록 상자를 연다', result: '따뜻한 차가 들어 있었다. 얼었던 몸이 녹는다.', effects: [{ kind: 'heal', amount: 8 }] },
+      { label: '금빛 상자를 연다 (골드 130을 두고 간다)', result: '상자 바닥에서 낯선 유물이 빛났다.', condition: { kind: 'min_gold', amount: 130 }, effects: [{ kind: 'lose_gold', amount: 130 }, { kind: 'add_random_relic' }] },
     ],
   },
 ];

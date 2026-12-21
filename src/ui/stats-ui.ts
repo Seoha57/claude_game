@@ -9,6 +9,7 @@ import { getUnlockedMax } from '../ascension';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, artEl } from './art';
 import { t, tNames, getLang } from '../i18n';
+import { isCurseLike } from './deck-overlay';
 
 const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   swordmaster: { name: '검사' },
@@ -92,6 +93,14 @@ export function renderStats(): HTMLElement {
         wrapper.appendChild(sectionTitle(t('사망 원인 TOP 5')));
         wrapper.appendChild(renderKillerChart(killers));
       }
+    }
+
+    // ── 5b. 카드별 기록 (2026-12-22) — 최종 덱에 자주 든 카드와 그 런의 승률 ──
+    const cardRows = topCards(stats.cards ?? {});
+    if (cardRows.length > 0) {
+      wrapper.appendChild(sectionTitle(t('자주 든 카드')));
+      wrapper.appendChild(renderCardChart(cardRows));
+      wrapper.appendChild(el('div', { class: 'stats-cards-note' }, t('런이 끝날 때 덱에 있던 카드 · 막대는 그 런들의 승률')));
     }
 
     // ── 6. Per character detail (collapsible) ──
@@ -264,6 +273,32 @@ function renderKillerChart(killers: { name: string; count: number }[]): HTMLElem
     container.appendChild(row);
   }
 
+  return container;
+}
+
+// ── 카드별 기록 ──
+
+/** 시작 카드·저주는 빼고, 든 런 수 → 승률 순으로 여덟 장 */
+export function topCards(cards: Record<string, [number, number]>, n = 8): { id: string; runs: number; wins: number }[] {
+  return Object.entries(cards)
+    .filter(([id]) => CARD_DEFS[id] && CARD_DEFS[id].rarity !== 'starter' && !isCurseLike(id))
+    .map(([id, [runs, wins]]) => ({ id, runs, wins }))
+    .sort((a, b) => b.runs - a.runs || b.wins / b.runs - a.wins / a.runs || a.id.localeCompare(b.id))
+    .slice(0, n);
+}
+
+function renderCardChart(rows: { id: string; runs: number; wins: number }[]): HTMLElement {
+  const container = el('div', { class: 'stats-killers stats-cards' });
+  for (const r of rows) {
+    const rate = Math.round((r.wins / r.runs) * 100);
+    const row = el('div', { class: 'stats-killer-row' });
+    row.appendChild(el('div', { class: 'stats-killer-name' }, cardDef(r.id).name));
+    const barBg = el('div', { class: 'stats-bar-bg' });
+    barBg.appendChild(el('div', { class: 'stats-bar-fill win', style: { width: `${rate}%` } }));
+    row.appendChild(barBg);
+    row.appendChild(el('div', { class: 'stats-killer-count stats-card-count' }, `${rate}% · ${r.runs === 1 ? t('1판') : t('{n}판').replace('{n}', String(r.runs))}`));
+    container.appendChild(row);
+  }
   return container;
 }
 

@@ -23,6 +23,12 @@ else {
   setReleaseOverride(Number(process.env.SIM_STAGE));
 }
 
+// 계절 이벤트(season.ts)는 날짜로 켜진다 — 시뮬이 돌리는 날에 따라 숫자가 바뀌지 않게 기본은 끈다. SEASON=winter로 켠다.
+{
+  const { setSeasonOverride } = await import('../src/season');
+  setSeasonOverride((process.env.SEASON as 'winter' | undefined) ?? 'off');
+}
+
 /** 한글은 터미널에서 두 칸을 먹는다. */
 export function pad(s: string, n: number): string {
   const width = [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x1100 ? 2 : 1), 0);

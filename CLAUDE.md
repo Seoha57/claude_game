@@ -65,6 +65,11 @@
 - 주차 넘김을 실제 화면으로 보려면 `npm run check:release`(`-- --lang en`). 가짜 출시 시각을 localhost에서만 읽는 `dod_launch_at`에 넣고 브라우저 시계를 주차마다 옮겨, 고인물·복귀·새 플레이어와 주차 경계 1분 전을 본다. 기대값은 RELEASES에서 읽는다. 일정(`RELEASES`)이나 잠긴 화면을 바꾸면 돌린다.
 - 개발 서버: `git push origin main:dev`로 dev 가지를 올리면 Cloudflare Pages가 https://dev.deck-of-dungeon.pages.dev 에 미리보기로 띄운다. 코드는 운영과 같고, 주소(`*.deck-of-dungeon.pages.dev`)를 보고 전부 열고(`isDevChannel`) 왼쪽 아래에 DEV를 붙인다. 리더보드에는 안 올라간다(화면은 안내만, 서버 submit은 403). 계정은 운영 Firebase를 같이 쓰지만 클라우드 저장은 하지 않는다(올리지도 받지도 않음 — 운영 계정에 개발 서버 기록이 섞이지 않게, src/sync/sync.ts). 첫 계정 화면도 건너뛴다. 구글 로그인을 쓰려면 Firebase 콘솔 → Authentication → 승인된 도메인에 이 주소를 넣는다.
 
+## 계절 장식
+
+- 기간 한정 장식은 src/season.ts의 `SEASONS`(한국 시간 날짜 범위)로 저절로 켜지고 꺼진다. 지금은 겨울 축제(12/22~1/1): 제목 화면 눈·배지, 보물 고블린 산타 모자(src/ui/season-ui.ts `enemySvg` — 적 그림은 ENEMY_SVG 대신 이걸로 그린다), 런마다 첫 이벤트 칸에 선물 상자 이벤트(`winter_gift`).
+- 날짜에 따라 이벤트 뽑기가 바뀌므로 테스트(test-setup.ts)와 시뮬(tools/shim.ts)은 기본으로 끈다. 시뮬은 `SEASON=winter`로 켜서 잰다. 기간이 아닐 때 화면으로 보려면 localhost·개발 서버에서 localStorage `dod_season`에 `winter`(끄려면 `off`).
+
 ## 번역
 
 - 한국어 문자열이 원본이자 키다. `t()`, `tName()`은 한국어 문장을 그대로 키로 영어 표(src/i18n.ts, src/i18n-events.ts)를 찾는다. 키가 없으면 에러 없이 한국어를 그대로 보여준다.

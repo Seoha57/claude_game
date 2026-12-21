@@ -9,9 +9,9 @@ import { unlockedModes, modeName } from './mode-unlocks';
 import { unlockedClasses } from './class-unlocks';
 import type { GameMode } from './mode-unlocks';
 import type { SavedDeck } from './tower';
-import { recordRunStart, recordWin, recordTrueWin, recordLoss } from './stats';
+import { recordRunStart, recordWin, recordTrueWin, recordLoss, recordDeckResult } from './stats';
 import { checkWin, checkTrueWin, getUnlockedCount } from './achievements';
-import { recordCards, recordRelic, getCodexCounts } from './codex';
+import { recordCards, recordRelic, getCodexCounts, recordPotions } from './codex';
 import { playBgm, stopBgm } from './audio';
 import type { BgmTrack } from './audio';
 import { markDirty } from './sync/sync';
@@ -48,6 +48,8 @@ export function saveRun(): void {
   try {
     const data: SaveData = { version: SAVE_VERSION, runState };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    // 물약 도감 — 물약을 얻는 곳이 열 군데가 넘어서 저장할 때 한 번에 남긴다 (2026-12-22)
+    recordPotions(runState.player.potions);
     markDirty();
   } catch (e) {
     console.warn('save failed', e);
@@ -265,7 +267,11 @@ function recordHistory(run: RunState, outcome: RunOutcome): void {
     killerName,
     // 챌린지도 dailyConfig로 제약을 싣지만 날짜가 'challenge'다. 데일리로 표시하지 않는다.
     daily: !!run.dailyConfig && run.dailyConfig.date !== 'challenge',
+    deck: run.player.deck.map((c) => (c.upgraded ? `${c.defId}+${c.upgraded}` : c.defId)),
+    relics: run.player.relics.slice(),
   });
+  // 카드별 기록 (통계 화면 "자주 든 카드") — 런마다 한 번, 여기서만 부른다
+  recordDeckResult(run.player.deck.map((c) => c.defId), outcome !== 'lost');
 }
 
 function maybeRecordDaily(run: RunState, outcome: DailyOutcome): void {

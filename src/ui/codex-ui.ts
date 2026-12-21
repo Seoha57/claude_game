@@ -4,25 +4,29 @@ import { cardArt } from './art-cards';
 import { setScreen } from '../state';
 import { CARD_DEFS, cardDef } from '../content/cards';
 import { RELIC_DEFS, releasedSynergies, localizeRelic, localizeSynergy, relicDef } from '../content/relics';
-import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex, getShinyCards } from '../codex';
+import { getSeenCards, getSeenRelics, getEnemyKills, getSeenSynergies, resetCodex, getShinyCards, getSeenEvents, getSeenPotions } from '../codex';
+import { EVENT_DEFS, type EventDef } from '../content/events';
+import { POTION_LIST, type PotionDef } from '../content/potions';
+import { POTION_SVG } from './art-potions';
+import { EVENT_SVG } from './art';
 import { shinyBits } from './shiny-ui';
 import { RELIC_SVG } from './art-relics';
 import { ENEMY_DEFS, ENEMY_INDEX, enemyName } from '../content/enemies';
-import { isEnemyReleased, isRelicReleased, isCardReleased } from '../release';
+import { isEnemyReleased, isRelicReleased, isCardReleased, isEventReleased } from '../release';
 import { isCurseLike } from './deck-overlay';
 import type { CardDef, RelicDef, EnemyDef } from '../types';
 import { isCardUnlocked, isRelicUnlocked, cardUnlockReq, relicUnlockReq, reqLabel } from '../unlocks';
 import { kwDesc } from './keywords';
 import { ic } from './art';
 import { t, getLang } from '../i18n';
-import { ENEMY_SVG } from './art-enemies';
+import { enemySvg } from './season-ui';
 import { enemyMoves } from '../content/enemy-moves';
 import type { EnemyMove } from '../content/enemy-moves';
 import { intentSymbol } from '../combat/intent';
 import { tIntent } from '../i18n-desc';
 import { bossIntroFlavor } from '../content/lore';
 
-type Tab = 'cards' | 'relics' | 'enemies' | 'synergies';
+type Tab = 'cards' | 'relics' | 'enemies' | 'synergies' | 'events' | 'potions';
 type CardFilter = 'all' | 'swordmaster' | 'gunner' | 'fighter' | 'magician' | 'priest' | 'thief' | 'summoner' | 'engineer' | 'gambler' | 'blood_mage' | 'knight' | 'bard';
 type RarityFilter = 'all' | 'starter' | 'common' | 'uncommon' | 'rare' | 'boss' | 'shiny';
 type ChapterFilter = 'all' | 1 | 2 | 3 | 4;
@@ -141,6 +145,15 @@ export function renderCodex(): HTMLElement {
       onClick: () => { tab = 'synergies'; rebuild(); },
     }, `⚡ ${t('시너지')}`);
     tabRow.appendChild(synTab);
+    // 이벤트·물약 (2026-12-22)
+    tabRow.appendChild(el('button', {
+      class: tab === 'events' ? 'codex-tab active' : 'codex-tab',
+      onClick: () => { tab = 'events'; rebuild(); },
+    }, `❓ ${t('이벤트')}`));
+    tabRow.appendChild(el('button', {
+      class: tab === 'potions' ? 'codex-tab active' : 'codex-tab',
+      onClick: () => { tab = 'potions'; rebuild(); },
+    }, `🧪 ${t('물약')}`));
     wrapper.appendChild(tabRow);
 
     if (tab === 'cards') {
@@ -149,6 +162,10 @@ export function renderCodex(): HTMLElement {
       appendRelicsTab();
     } else if (tab === 'synergies') {
       appendSynergiesTab();
+    } else if (tab === 'events') {
+      appendEventsTab();
+    } else if (tab === 'potions') {
+      appendPotionsTab();
     } else {
       appendEnemiesTab();
     }
@@ -423,9 +440,119 @@ export function renderCodex(): HTMLElement {
     wrapper.appendChild(grid);
   };
 
+  /** 이벤트 — 만난 이벤트는 그림·제목·고른 선택지 수, 누르면 내가 골랐던 선택지와 결과 (2026-12-22) */
+  const appendEventsTab = () => {
+    const seen = getSeenEvents();
+    // 계절 이벤트는 만났을 때만 보인다 (기간 한정이라 모두가 모을 수는 없다)
+    let entries = EVENT_DEFS.filter((e) => isEventReleased(e.id) && (!e.season || seen[e.id]));
+    if (searchText) {
+      const q = searchText.toLowerCase();
+      entries = entries.filter((e) => !!seen[e.id] && t(e.title).toLowerCase().includes(q));
+    }
+    const met = entries.filter((e) => seen[e.id]).length;
+    const picked = entries.reduce((n, e) => n + (seen[e.id]?.length ?? 0), 0);
+    const choices = entries.reduce((n, e) => n + e.choices.length, 0);
+    const stats = el('div', { class: 'codex-stats' });
+    stats.textContent = `${t('만남')} ${met} / ${entries.length}  ·  ${t('고른 선택지')} ${picked} / ${choices}`;
+    wrapper.appendChild(stats);
+    const grid = el('div', { class: 'codex-relic-grid' });
+    for (const def of entries) grid.appendChild(renderEventSlot(def, seen[def.id]));
+    wrapper.appendChild(grid);
+  };
+
+  /** 물약 — 손에 넣은 물약은 그림·이름·효과 */
+  const appendPotionsTab = () => {
+    const seen = getSeenPotions();
+    let entries = POTION_LIST;
+    if (searchText) {
+      const q = searchText.toLowerCase();
+      entries = entries.filter((p) => seen.has(p.id) && p.name.toLowerCase().includes(q));
+    }
+    const stats = el('div', { class: 'codex-stats' });
+    stats.textContent = `${t('발견')} ${entries.filter((p) => seen.has(p.id)).length} / ${entries.length}`;
+    wrapper.appendChild(stats);
+    const grid = el('div', { class: 'codex-relic-grid' });
+    for (const def of entries) grid.appendChild(renderPotionSlot(def, seen.has(def.id)));
+    wrapper.appendChild(grid);
+  };
+
   appendContent();
   fitCardNames(wrapper);
   return wrapper;
+}
+
+function renderEventSlot(def: EventDef, picks: number[] | undefined): HTMLElement {
+  if (!picks) {
+    return el('div', { class: 'codex-relic-slot unseen' },
+      el('div', { class: 'codex-relic-name' }, '???'),
+      el('div', { class: 'codex-relic-desc' }, t('아직 만나지 못했습니다')),
+    );
+  }
+  const art = el('div', { class: 'codex-event-art' });
+  art.innerHTML = EVENT_SVG[def.id] ?? def.emoji;
+  const open = () => openEventDetail(def, picks);
+  return el('div', {
+    class: `codex-relic-slot codex-event-slot ${picks.length >= def.choices.length ? 'complete' : ''}`, role: 'button', tabindex: '0',
+    onClick: open,
+    onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
+  },
+    art,
+    el('div', { class: 'codex-relic-name' }, t(def.title)),
+    el('div', { class: 'codex-relic-desc' }, `${t('고른 선택지')} ${picks.length}/${def.choices.length}`),
+    ...(def.thread ? [el('div', { class: 'codex-relic-rarity', style: { color: '#c8a0ff' } }, `📜 ${t('이어지는 이야기')}`)] : []),
+    ...(def.season ? [el('div', { class: 'codex-relic-rarity', style: { color: '#9ad0ff' } }, `❄ ${t('기간 한정')}`)] : []),
+  );
+}
+
+/** 이벤트 상세 — 그림·설명, 골랐던 선택지는 결과까지, 안 고른 것은 ??? */
+export function openEventDetail(def: EventDef, picks: number[]): void {
+  document.querySelector('.enemy-detail-overlay')?.remove();
+  const close = () => { overlay.remove(); window.removeEventListener('keydown', onKey); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+  const overlay = el('div', {
+    class: 'enemy-detail-overlay',
+    onClick: (e: MouseEvent) => { if (e.target === overlay) close(); },
+  });
+  const art = el('div', { class: 'enemy-detail-art event-detail-art' });
+  art.innerHTML = EVENT_SVG[def.id] ?? def.emoji;
+  const list = el('div', { class: 'enemy-detail-moves' });
+  def.choices.forEach((c, i) => {
+    const done = picks.includes(i);
+    list.appendChild(el('div', { class: `edm-row event-choice-row ${done ? 'picked' : 'unpicked'}` },
+      el('span', { class: 'edm-sym' }, done ? '✓' : '·'),
+      done
+        ? el('span', { class: 'edm-text' }, t(c.label), el('span', { class: 'event-choice-result' }, t(c.result)))
+        : el('span', { class: 'edm-text' }, '???'),
+    ));
+  });
+  const box = el('div', { class: 'enemy-detail event-detail' },
+    el('button', { class: 'enemy-detail-close', 'aria-label': t('닫기'), onClick: close }, '✕'),
+    art,
+    el('div', { class: 'enemy-detail-name' }, t(def.title)),
+    el('div', { class: 'enemy-detail-flavor' }, t(def.description)),
+    el('div', { class: 'enemy-detail-sub' }, `${t('고른 선택지')} ${picks.length}/${def.choices.length}`),
+    list,
+    ...(picks.length < def.choices.length ? [el('div', { class: 'enemy-detail-note' }, t('다음에 만나면 다른 선택지를 골라 보세요'))] : []),
+  );
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  window.addEventListener('keydown', onKey);
+}
+
+function renderPotionSlot(def: PotionDef, isSeen: boolean): HTMLElement {
+  if (!isSeen) {
+    return el('div', { class: 'codex-relic-slot unseen' },
+      el('div', { class: 'codex-relic-name' }, '???'),
+      el('div', { class: 'codex-relic-desc' }, t('미발견')),
+    );
+  }
+  const art = el('div', { class: 'codex-potion-art' });
+  art.innerHTML = POTION_SVG[def.id] ?? '';
+  return el('div', { class: 'codex-relic-slot codex-potion-slot' },
+    art,
+    el('div', { class: 'codex-relic-name' }, def.name),
+    el('div', { class: 'codex-relic-desc' }, def.description),
+  );
 }
 
 const ENEMY_KIND_LABEL: Record<string, string> = { normal: '일반', elite: '엘리트', boss: '보스' };
@@ -445,7 +572,7 @@ function renderEnemySlot(def: EnemyDef, killCount: number): HTMLElement {
     );
   }
   const art = el('div', { class: 'codex-enemy-art' });
-  art.innerHTML = ENEMY_SVG[def.id] ?? '';
+  art.innerHTML = enemySvg(def.id);
   return el('div', {
     class: `${cls} codex-enemy-slot`, role: 'button', tabindex: '0',
     onClick: () => openEnemyDetail(def, killCount),
@@ -489,7 +616,7 @@ export function openEnemyDetail(def: EnemyDef, killCount: number): void {
     onClick: (e: MouseEvent) => { if (e.target === overlay) close(); },
   });
   const art = el('div', { class: 'enemy-detail-art enemy-art' });
-  art.innerHTML = ENEMY_SVG[def.id] ?? '';
+  art.innerHTML = enemySvg(def.id);
   const moves = enemyMoves(def.id);
   const list = el('div', { class: 'enemy-detail-moves' });
   for (const m of moves) {

@@ -10,7 +10,7 @@ import { applyEventEffects, canPickEventChoice, closeThreadFor, eventFor, isEven
 import { getEffectiveDef, cardDef } from '../content/cards';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
-import { recordCard, recordRelic } from '../codex';
+import { recordCard, recordRelic, recordEvent } from '../codex';
 import { EVENT_SVG, ic } from './art';
 import { cardFace } from './card-face';
 
@@ -27,6 +27,7 @@ export function renderEvent(): HTMLElement {
   const eventDef = eventFor(run);
 
   const eventKey = `${run.seed}_${run.chapter}_${run.currentNodeId}`;
+  recordEvent(eventDef.id); // 도감 이벤트 칸 (2026-12-22)
   // 이미 해결된 이벤트면 결과 화면부터 시작
   let resultText: string | null = resolvedEventKey === eventKey ? resolvedEventText : null;
 
@@ -92,6 +93,7 @@ export function renderEvent(): HTMLElement {
           if (disabled) return;
           // 이미 해결된 이벤트면 재적용 방지
           if (resolvedEventKey === eventKey) return;
+          recordEvent(eventDef.id, eventDef.choices.indexOf(choice));
           resolvedEventGains = applyEffects(choice.effects);
           closeThreadFor(run, eventDef);
           resultText = t(choice.result);

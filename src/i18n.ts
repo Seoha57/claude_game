@@ -2371,6 +2371,19 @@ const EN: Record<string, string> = {
   '피의 단죄': 'Blood Verdict',
   '부동의 자세': 'Immovable Stance',
   '성문 부수기': 'Gatebreaker',
+  // 겨울 축제·도감 이벤트/물약·지난 런·카드별 기록 (2026-12-22)
+  '겨울 축제': 'Winter Festival',
+  '{m}월 {d}일까지': 'until {m}/{d}',
+  '런마다 선물 상자 하나': 'One gift box every run',
+  '만남': 'Met',
+  '고른 선택지': 'Choices tried',
+  '아직 만나지 못했습니다': 'Not met yet',
+  '기간 한정': 'Limited time',
+  '다음에 만나면 다른 선택지를 골라 보세요': 'Next time, try a different choice',
+  '자주 든 카드': 'Most-carried cards',
+  '{n}판': '{n} runs',
+  '1판': '1 run',
+  '런이 끝날 때 덱에 있던 카드 · 막대는 그 런들의 승률': 'Cards in your deck when a run ended · bar = win rate of those runs',
 };
 
 /**

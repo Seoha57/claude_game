@@ -208,6 +208,14 @@ function mergeCodex(local: any, remote: any): any {
   const synergies = new Set<string>([...(local?.synergies ?? []), ...(remote?.synergies ?? [])]);
   const shiny = new Set<string>([...(local?.shiny ?? []), ...(remote?.shiny ?? [])]);
   const epilogues = new Set<string>([...(local?.epilogues ?? []), ...(remote?.epilogues ?? [])]);
+  // 이벤트(고른 선택지 번호)·물약 도감 (2026-12-22)
+  const events: Record<string, number[]> = {};
+  for (const src of [local?.events ?? {}, remote?.events ?? {}] as Record<string, number[]>[]) {
+    for (const [id, picks] of Object.entries(src)) {
+      events[id] = [...new Set([...(events[id] ?? []), ...(Array.isArray(picks) ? picks : [])])].sort((a, b) => a - b);
+    }
+  }
+  const potions = new Set<string>([...(local?.potions ?? []), ...(remote?.potions ?? [])]);
   return {
     version: Math.max(local?.version ?? 0, remote?.version ?? 0) || 1,
     cards: [...cards],
@@ -216,6 +224,8 @@ function mergeCodex(local: any, remote: any): any {
     synergies: [...synergies],
     shiny: [...shiny],
     epilogues: [...epilogues],
+    events,
+    potions: [...potions],
   };
 }
 
@@ -257,6 +267,15 @@ function mergeStats(local: any, remote: any): any {
   // 최고 한방 — 큰 쪽 (2026-12-21)
   const lb = local.bestHit, rb = remote.bestHit;
   if (lb || rb) out.bestHit = (rb?.n ?? 0) > (lb?.n ?? 0) ? rb : lb;
+  // 카드별 기록 — 카드마다 런 수가 많은 쪽 (2026-12-22). 두 기기 기록을 더하면 같은 런을 두 번 셀 수 있다
+  if (local.cards || remote.cards) {
+    const cards: Record<string, [number, number]> = { ...(local.cards ?? {}) };
+    for (const [id, v] of Object.entries((remote.cards ?? {}) as Record<string, [number, number]>)) {
+      if (!Array.isArray(v)) continue;
+      if (!cards[id] || v[0] > cards[id][0]) cards[id] = v;
+    }
+    out.cards = cards;
+  }
   // perCharacter merge — per-char max
   const lp = local.perCharacter ?? {};
   const rp = remote.perCharacter ?? {};

@@ -31,6 +31,7 @@ import { visibleTitles, getSelectedTitle, setSelectedTitle, getEarnedCount } fro
 import { playSfx } from '../audio';
 import { checkAttendance } from '../daily-attendance';
 import { openFeedback } from './feedback';
+import { seasonTitleBits } from './season-ui';
 
 let pendingSeed = 0;
 let pendingAscension = 0;
@@ -179,6 +180,8 @@ export function renderTitle(): HTMLElement {
   const append = () => {
     wrapper.appendChild(el('h1', {}, t('덱 오브 던전')));
     wrapper.appendChild(el('div', { class: 'subtitle' }, t('덱빌더 로그라이트')));
+    // 기간 한정 계절 장식 (season.ts) — 눈과 배지
+    for (const bit of seasonTitleBits()) wrapper.appendChild(bit);
 
     // 앱 새 버전 (app-update.ts) — 앱에서만, 설치된 versionCode가 낮을 때
     loadAppBuild(() => { if (wrapper.isConnected) rebuild(); });

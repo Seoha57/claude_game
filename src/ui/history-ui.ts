@@ -5,6 +5,10 @@ import type { RunHistoryEntry } from '../run-history';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, artEl, ic } from './art';
 import { t, tNames } from '../i18n';
+import { CARD_DEFS, cardDef } from '../content/cards';
+import { RELIC_DEFS, relicDef } from '../content/relics';
+import { RELIC_SVG } from './art-relics';
+import { RARITY_COLOR } from './rarity';
 
 const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   swordmaster: { name: '검사' },
@@ -112,19 +116,95 @@ function renderEntry(e: RunHistoryEntry): HTMLElement {
     ...(e.killerName ? [(() => { const s = el('span', { style: { color: 'var(--bad)' } }); s.innerHTML = `${ic('poison')} ${tNames(e.killerName!)}`; return s; })()] : []),
   );
 
+  // 덱·유물을 남긴 런(2026-12-22부터)은 눌러서 자세히 본다
+  const canOpen = !!e.deck?.length;
+  if (canOpen) sub.appendChild(el('span', { class: 'history-open-hint' }, `${t('덱 보기')} ›`));
   return el(
     'div',
     {
+      class: `history-entry ${canOpen ? 'openable' : ''}`,
       style: {
         padding: '8px 12px',
         border: `1px solid ${borderColor}`,
         borderRadius: '8px',
         background: 'rgba(0,0,0,0.18)',
       },
+      ...(canOpen ? {
+        role: 'button', tabindex: '0',
+        onClick: () => openRunDetail(e),
+        onKeydown: (ev: KeyboardEvent) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openRunDetail(e); } },
+      } : {}),
     },
     main,
     sub,
   );
+}
+
+/** "카드id+2" → 카드 id와 강화 단계 */
+export function parseDeckEntry(s: string): { id: string; up: number } {
+  const m = /^(.*)\+(\d+)$/.exec(s);
+  return m ? { id: m[1], up: Number(m[2]) } : { id: s, up: 0 };
+}
+
+/** 같은 카드·같은 강화끼리 묶어 장수를 센다 — 희귀도 높은 것부터 */
+export function groupDeck(deck: string[]): { id: string; up: number; n: number }[] {
+  const map = new Map<string, { id: string; up: number; n: number }>();
+  for (const raw of deck) {
+    const { id, up } = parseDeckEntry(raw);
+    if (!CARD_DEFS[id]) continue;
+    const k = `${id}+${up}`;
+    const g = map.get(k);
+    if (g) g.n++; else map.set(k, { id, up, n: 1 });
+  }
+  const order: Record<string, number> = { boss: 0, rare: 1, elite: 2, uncommon: 3, common: 4, starter: 5 };
+  return [...map.values()].sort((a, b) =>
+    (order[CARD_DEFS[a.id].rarity] ?? 9) - (order[CARD_DEFS[b.id].rarity] ?? 9) || b.up - a.up || a.id.localeCompare(b.id));
+}
+
+/** 지난 런 자세히 — 최종 덱(묶어서)·유물 */
+function openRunDetail(e: RunHistoryEntry): void {
+  document.querySelector('.enemy-detail-overlay')?.remove();
+  const close = () => { overlay.remove(); window.removeEventListener('keydown', onKey); };
+  const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') close(); };
+  const overlay = el('div', {
+    class: 'enemy-detail-overlay',
+    onClick: (ev: MouseEvent) => { if (ev.target === overlay) close(); },
+  });
+  const info = CHAR_INFO[e.characterClass] ?? { name: e.characterClass };
+  const deck = el('div', { class: 'run-detail-deck' });
+  for (const g of groupDeck(e.deck ?? [])) {
+    const def = cardDef(g.id);
+    deck.appendChild(el('span', {
+      class: `run-detail-card type-${def.type}`,
+      style: { borderColor: RARITY_COLOR[def.rarity] ?? 'var(--border)' },
+    }, `${def.name}${g.up > 0 ? '+'.repeat(g.up) : ''}`, ...(g.n > 1 ? [el('b', {}, ` ×${g.n}`)] : [])));
+  }
+  const relics = el('div', { class: 'run-detail-relics' });
+  for (const id of e.relics ?? []) {
+    if (!RELIC_DEFS[id]) continue;
+    const icon = el('span', { class: 'run-detail-relic-icon' });
+    icon.innerHTML = RELIC_SVG[id] ?? '';
+    relics.appendChild(el('span', { class: 'run-detail-relic', title: relicDef(id).description }, icon, relicDef(id).name));
+  }
+  const isWin = e.outcome === 'won' || e.outcome === 'true_won';
+  const box = el('div', { class: 'enemy-detail run-detail' },
+    el('button', { class: 'enemy-detail-close', 'aria-label': t('닫기'), onClick: close }, '✕'),
+    el('div', { class: 'run-detail-head' },
+      artEl(CHARACTER_SVG[e.characterClass], 40),
+      el('div', {},
+        el('div', { class: 'enemy-detail-name' }, t(info.name)),
+        el('div', { class: 'enemy-detail-meta', style: { color: isWin ? 'var(--good)' : 'var(--bad)' } },
+          [e.outcome === 'true_won' ? t('진엔딩') : isWin ? t('승리') : `${t('챕터')} ${e.chapter} · ${e.floor}${t('층')}`,
+           e.ascension > 0 ? `A${e.ascension}` : '', formatTime(e.timestamp)].filter(Boolean).join(' · ')),
+      ),
+    ),
+    el('div', { class: 'enemy-detail-sub' }, `${t('최종 덱')} ${e.deck?.length ?? 0}${t('장')}`),
+    deck,
+    ...(e.relics?.length ? [el('div', { class: 'enemy-detail-sub' }, `${t('유물')} ${e.relics.length}`), relics] : []),
+  );
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  window.addEventListener('keydown', onKey);
 }
 
 function formatTime(ts: number): string {

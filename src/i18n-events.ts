@@ -520,4 +520,13 @@ export const EVENT_EN: Record<string, string> = {
   '사람들이 몰려와 먹을 것과 금화를 쥐여 주었다.': 'People crowd around, pressing food and gold into your hands.',
   '소문을 듣고 온 도전자와 겨룬다 (HP -8)': 'Duel a challenger drawn by the song (HP -8)',
   '도전자는 졌지만 아끼던 비급을 내밀었다. "노래 그대로군."': 'The challenger lost, but offered a treasured technique. "Just like the song."',
+  // 겨울 축제 (2026-12-22)
+  '눈 속의 선물 상자': 'Gifts in the Snow',
+  '눈 덮인 갈림길에 리본 묶인 상자 세 개가 놓여 있다. 쪽지에 삐뚤빼뚤한 글씨로 "하나만 가져가세요"라고 적혀 있다.': 'Three ribboned boxes sit at a snowy crossroads. A note in wobbly letters reads: "Take just one."',
+  '빨간 상자를 연다': 'Open the red box',
+  '반짝이는 금화 한 줌이 들어 있었다.': 'Inside: a handful of glittering gold.',
+  '초록 상자를 연다': 'Open the green box',
+  '따뜻한 차가 들어 있었다. 얼었던 몸이 녹는다.': 'Inside: a flask of warm tea. You thaw out.',
+  '금빛 상자를 연다 (골드 130을 두고 간다)': 'Open the golden box (leave 130 gold)',
+  '상자 바닥에서 낯선 유물이 빛났다.': 'A strange relic gleams at the bottom of the box.',
 };

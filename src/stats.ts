@@ -22,6 +22,8 @@ export interface AggregateStats {
   perCharacter: Record<CharacterClass, CharStats>;
   /** 지금까지 가장 큰 한 대 (2026-12-21) — 카드·직업과 함께 */
   bestHit?: { n: number; card?: string; cls?: CharacterClass };
+  /** 카드별 기록 (2026-12-22) — 카드 id → [그 카드를 최종 덱에 든 런 수, 그중 이긴 런 수] */
+  cards?: Record<string, [number, number]>;
 }
 
 const EMPTY_CHAR: CharStats = {
@@ -74,6 +76,7 @@ export function loadStats(): AggregateStats {
       totalTrueWins: data.totalTrueWins ?? 0,
       totalLosses: data.totalLosses ?? 0,
       ...(data.bestHit && typeof data.bestHit.n === 'number' ? { bestHit: data.bestHit } : {}),
+      ...(data.cards && typeof data.cards === 'object' ? { cards: data.cards } : {}),
     };
   } catch {
     return emptyStats();
@@ -100,6 +103,18 @@ export function recordBestHit(n: number, card: string | undefined, cls: Characte
 
 export function bestHitEver(): number {
   return loadStats().bestHit?.n ?? 0;
+}
+
+/** 런이 끝났다 — 최종 덱에 든 카드마다 런 수·승리 수를 센다 (같은 카드 여러 장이어도 한 번) */
+export function recordDeckResult(cardIds: string[], won: boolean): void {
+  if (cardIds.length === 0) return;
+  const s = loadStats();
+  s.cards ??= {};
+  for (const id of new Set(cardIds)) {
+    const [runs, wins] = s.cards[id] ?? [0, 0];
+    s.cards[id] = [runs + 1, wins + (won ? 1 : 0)];
+  }
+  saveStats(s);
 }
 
 export function recordRunStart(cls: CharacterClass): void {

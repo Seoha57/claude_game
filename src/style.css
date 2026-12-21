@@ -2642,6 +2642,7 @@ button:disabled {
 
 .codex-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   justify-content: center;
 }
@@ -5658,4 +5659,62 @@ button.relic-summary-btn {
   .deck-curve-col { width: 22px; }
   .deck-curve-bar { width: 14px; }
   .deck-ratio-legend { font-size: 11px; }
+}
+
+/* ── 겨울 축제 (2026-12-22, season.ts) ── */
+.season-snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; opacity: 0.8; }
+.season-flake {
+  position: absolute; top: -10px; width: var(--sz, 4px); height: var(--sz, 4px); border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 4px rgba(255, 255, 255, 0.6);
+  animation: season-fall linear infinite;
+}
+@keyframes season-fall {
+  from { transform: translate(0, -10px); }
+  to { transform: translate(var(--drift, 0), 105vh); }
+}
+@media (prefers-reduced-motion: reduce) { .season-snow { display: none; } }
+.season-badge {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  margin: 2px 0 8px; padding: 4px 14px; border-radius: 999px;
+  border: 1px solid rgba(154, 208, 255, 0.5); background: rgba(40, 70, 120, 0.35);
+  color: #cfe6ff; font-size: 12px; font-weight: 700; text-align: center;
+}
+.season-badge-sub { font-size: 10px; font-weight: 400; color: #9ab8d8; }
+
+/* ── 도감 이벤트·물약 (2026-12-22) ── */
+.codex-event-art, .codex-potion-art { width: 56px; height: 56px; margin: 0 auto 4px; }
+.codex-event-art svg, .codex-potion-art svg { width: 100%; height: 100%; display: block; border-radius: 8px; }
+.codex-event-slot { cursor: pointer; }
+.codex-event-slot:hover { border-color: var(--accent); }
+.codex-event-slot.complete { border-color: rgba(240, 200, 80, 0.6); }
+.event-detail .event-detail-art { width: 140px; height: 140px; }
+.event-detail .event-detail-art svg { width: 100%; height: 100%; border-radius: 10px; }
+.event-choice-row { align-items: flex-start; }
+.event-choice-row.picked .edm-sym { color: var(--good); font-weight: 800; }
+.event-choice-row.unpicked { opacity: 0.55; }
+.event-choice-result { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ── 지난 런 자세히 (2026-12-22) ── */
+.history-entry.openable { cursor: pointer; }
+.history-entry.openable:hover { background: rgba(255, 255, 255, 0.05) !important; }
+.history-open-hint { margin-left: auto; color: var(--accent); }
+.run-detail { text-align: left; }
+.run-detail-head { display: flex; align-items: center; gap: 12px; padding-right: 36px; }
+.run-detail-deck, .run-detail-relics { display: flex; flex-wrap: wrap; gap: 4px; }
+.run-detail-card {
+  font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+}
+.run-detail-card.type-attack { background: rgba(220, 80, 60, 0.12); }
+.run-detail-card.type-skill { background: rgba(70, 130, 220, 0.12); }
+.run-detail-card.type-power { background: rgba(170, 90, 220, 0.12); }
+.run-detail-relic { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px 2px 2px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); }
+.run-detail-relic-icon { width: 22px; height: 22px; display: inline-block; }
+.run-detail-relic-icon svg { width: 100%; height: 100%; }
+
+/* ── 통계 카드별 기록 (2026-12-22) ── */
+.stats-cards .stats-card-count { color: var(--good); min-width: 84px; white-space: nowrap; }
+.stats-cards-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 4px; }
+@media (max-width: 600px) {
+  .stats-cards .stats-killer-name { min-width: 84px; max-width: 110px; overflow-wrap: anywhere; }
 }

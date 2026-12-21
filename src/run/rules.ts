@@ -39,6 +39,7 @@ import {
 import { applyStatus } from '../combat/statuses';
 import { drawCards, maybeTriggerPhase } from '../combat/effects';
 import { EVENT_DEFS } from '../content/events';
+import { activeSeason } from '../season';
 import { applyEliteAffix, ELITE_AFFIX_TUNING } from '../content/elite-affixes';
 import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
@@ -432,15 +433,36 @@ export function closeThreadFor(run: RunState, ev: EventDef): void {
 export function eventFor(run: RunState): EventDef {
   const follow = threadEventFor(run);
   if (follow) return follow;
+  const gift = seasonEventFor(run);
+  if (gift) return gift;
   const rng = makeRng(run.seed * 53 + run.floor * 17 + chapterSalt(run));
   // 아직 안 나온 이벤트(release.ts의 events)는 뺀다. 새 이벤트는 목록 끝에 붙여서, 출시 전 단계에서는
   // 같은 시드가 예전과 같은 이벤트를 낸다.
   const pool = EVENT_DEFS.filter((e) =>
-    isEventReleased(e.id) && !e.thread &&
+    isEventReleased(e.id) && !e.thread && !e.season &&
     (!e.forClass || e.forClass === run.characterClass) &&
     (!e.minKeys || run.player.keys.length >= e.minKeys),
   );
   return pick(rng, pool);
+}
+
+/**
+ * 계절 이벤트 (season.ts) — 기간이면 런마다 첫 이벤트 칸이 그 이벤트다. 어느 칸이었는지 런에 적어 두어,
+ * 고른 뒤 화면을 다시 그려도 같은 이벤트가 나온다. 무한 던전·탑에는 없다.
+ */
+function seasonEventFor(run: RunState): EventDef | null {
+  if (run.endless) return null;
+  const key = `${run.chapter}:${run.currentNodeId ?? ''}`;
+  if (run.seasonGift) {
+    if (run.seasonGift.at !== key) return null;
+    return EVENT_DEFS.find((e) => e.id === run.seasonGift!.event) ?? null;
+  }
+  const season = activeSeason();
+  if (!season) return null;
+  const ev = EVENT_DEFS.find((e) => e.id === season.eventId);
+  if (!ev) return null;
+  run.seasonGift = { at: key, event: ev.id };
+  return ev;
 }
 
 /** 조건(소지금 등)을 만족해 고를 수 있는 선택지인가. */

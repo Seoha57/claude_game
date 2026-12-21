@@ -305,6 +305,8 @@ export interface RunState {
   chronicle?: RunChronicle;
   /** 이어지는 이야기 (2026-12-18) — 이벤트에서 건 이야기와 건 자리. firedAt은 뒷이벤트가 나온 칸("챕터_노드")이라 그 칸을 다시 그려도 같은 이벤트다 */
   threads?: { id: string; ch: number; floor: number; firedAt?: string }[];
+  /** 계절 이벤트가 나온 칸 "챕터:칸 id" (season.ts) — 런마다 한 번 */
+  seasonGift?: { at: string; event: string };
   /** 챕터 도전 과제 (run/chapter-goals.ts) */
   goal?: import('./run/chapter-goals').ChapterGoal;
   /** 이 런에서 이룬 챕터 과제 수 — 결과 화면 */

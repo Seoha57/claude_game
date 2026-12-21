@@ -129,6 +129,15 @@
 //   고블린 물약이 생각보다 컸다(+0.5%p쯤). 사람은 고블린을 노려 잡으니 시뮬에서 살짝 아래가 맞다고 봤다.
 //   처음 보는 시드 79000000, 직업당 2000판 (둘 다 끔 → 고른 값): A0 57.5 → 57.1 (직업마다 -1.2 ~ +1.7)
 //     · A5 33.6 → 33.2 (-1.7 ~ +1.3).
+//
+// 겨울 축제 선물 상자 (2026-12-22, season.ts · content/events.ts winter_gift) — 기간에 런마다 첫 이벤트 칸이 선물 상자다.
+//   SEASON=winter로 켠다(시뮬 기본은 끔). GIFT=v1|v3|v4|v5로 숫자를 바꿔 잰다. 시드 80000000, 직업당 2000판, A0 / A5:
+//     끔 57.5 / 33.2
+//     처음 안 (빨강 물약+골드 30 · 초록 HP 10+무작위 강화 · 금빛 골드 60→유물): 59.1 / 35.2 (+1.6 / +2.0)
+//     v1 (골드 20 · HP 8 · 골드 90→유물): 58.2 / 34.2     v3 (물약 · HP 10 · 골드 80→유물): 58.5 / 34.6
+//     v4 (골드 20 · HP 8 · 골드 130→유물): 57.5 / 33.0 ← 고름     v5 (골드 15 · HP 6 · 골드 40→언커먼 카드): 56.0 / 32.0
+//   평소 이벤트 하나를 밀어내고 들어오므로, 싼 유물이 있으면 그것만으로 +1%p쯤 오른다. 카드로 바꾸면 평소 이벤트보다 약해 내려간다.
+//   처음 보는 시드 81000000 (끔 → v4): A0 56.1 → 56.2 (직업마다 -1.6 ~ +2.2) · A5 32.4 → 31.9 (-2.0 ~ +1.9).
 
 import { pad, pct, CLASS_NAME } from './shim';
 
@@ -166,6 +175,23 @@ if (process.env.GOBLIN === 'off') (await import('../src/run/rules')).MAP_GOBLIN.
   if (process.env.GOBLIN_GOLD) TREASURE_GOBLIN.gold = Number(process.env.GOBLIN_GOLD);
   if (process.env.GOBLIN_PERCH) TREASURE_GOBLIN.goldPerCh = Number(process.env.GOBLIN_PERCH);
   if (process.env.GOBLIN_POTION) TREASURE_GOBLIN.potion = process.env.GOBLIN_POTION === 'on';
+}
+// GIFT=v1|v3: 겨울 축제 선물 상자(content/events.ts winter_gift)의 숫자를 바꿔 잰다. 켜는 건 SEASON=winter (2026-12-22)
+if (process.env.GIFT) {
+  const { EVENT_DEFS } = await import('../src/content/events');
+  const ev = EVENT_DEFS.find((e) => e.id === 'winter_gift')!;
+  const V: Record<string, [unknown[], unknown[], number]> = {
+    v1: [[{ kind: 'gold', amount: 20 }], [{ kind: 'heal', amount: 8 }], 90],
+    v3: [[{ kind: 'add_potion' }], [{ kind: 'heal', amount: 10 }], 80],
+    v4: [[{ kind: 'gold', amount: 20 }], [{ kind: 'heal', amount: 8 }], 130],
+    v5: [[{ kind: 'gold', amount: 15 }], [{ kind: 'heal', amount: 6 }], 40],
+  };
+  const [red, green, cost] = V[process.env.GIFT];
+  ev.choices[0].effects = red as never;
+  ev.choices[1].effects = green as never;
+  ev.choices[2].condition = { kind: 'min_gold', amount: cost };
+  // v5는 금빛 상자가 유물 대신 언커먼 카드
+  ev.choices[2].effects = [{ kind: 'lose_gold', amount: cost }, process.env.GIFT === 'v5' ? { kind: 'add_card', rarity: 'uncommon' } : { kind: 'add_random_relic' }];
 }
 // MAP_NODES=off: 지도 특수 칸(강한 엘리트·잠긴 상자)이 없던 때처럼 — 전후 비교용 (2026-12-18)
 if (process.env.MAP_NODES === 'off') SIM_MAP_NODES.on = false;

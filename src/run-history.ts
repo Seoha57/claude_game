@@ -24,6 +24,10 @@ export interface RunHistoryEntry {
   gold: number;
   killerName?: string;    // 패배 시 누구에게 죽었는지
   daily?: boolean;        // 데일리 챌린지였는지
+  /** 최종 덱 — "카드id" 또는 강화했으면 "카드id+N" (2026-12-22, 이전 기록에는 없다) */
+  deck?: string[];
+  /** 최종 유물 id */
+  relics?: string[];
 }
 
 interface HistoryStore {
