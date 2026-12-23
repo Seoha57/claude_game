@@ -1,11 +1,26 @@
 package com.deckofdungeon.game;
 
+import android.graphics.Color;
+import android.os.Bundle;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+
+    // 화면 끝까지 그리기를 명시한다 (2026-12-24 플레이 콘솔 "더 넓은 화면이 표시되지 않을 수 있습니다" 권고).
+    // targetSdk 36이라 안드로이드 15+에서는 원래 끝까지 그려지고, 가려지는 몫은 Capacitor SystemBars가
+    // --safe-area-inset-* 로 웹에 넘겨 style.css가 비켜 그린다. 이 호출은 그 동작을 안드로이드 14 이하까지 맞춘다.
+    // 막대 색은 투명 + dark 스타일(밝은 아이콘): 기본 auto는 폰이 밝은 모드면 어두운 아이콘이 되어
+    // 게임의 어두운 바탕 위에서 시계·배터리가 안 보인다 (capacitor.config.ts SystemBars.style 'DARK'와 같은 뜻).
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
+    }
 
     // 아래 내비게이션 줄(홈·뒤로 가기)을 숨긴다 (2026-12-08 테스터: 화면 아래 UI를 가렸다).
     // 화면 아래 가장자리를 쓸어 올리면 잠깐 나타났다가 저절로 다시 숨는다. 뒤로 가기 몸짓·버튼은 그대로 쓴다.

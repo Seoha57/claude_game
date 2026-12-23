@@ -52,6 +52,10 @@ ANDROID_HOME=~/.bubblewrap/android_sdk ./gradlew assembleRelease bundleRelease
 
 - 패키지 이름 `com.deckofdungeon.game` — Firebase·AdMob에 등록했고, 스토어에 처음 올리면 못 바꾼다.
 - AdMob 앱 ID는 `AndroidManifest.xml`, 보상형 광고 단위는 `src/ads.ts`. **정식 출시 전에 `ADS_TESTING`을 false로.**
+- 플레이 콘솔 "더 넓은 화면" 경고 둘(2026-12-24, 1.0.2): ① EdgeToEdge 미호출 → `MainActivity`에 `EdgeToEdge.enable`을 넣었다
+  (1.0.2 다음 빌드부터 들어간다. 막대는 투명·밝은 아이콘). 새 빌드를 올리기 전 실제 폰에서 위 상태 표시줄·아래 줄에 글자가 안 가리는지 본다.
+  ② 지원 중단 API(`setStatusBarColor` 등) → APK를 dexdump로 보니 부르는 곳이 모두 androidx(EdgeToEdgeApi23~29·SplashScreen·WindowCompat)의
+  옛 안드로이드용 분기였다. 우리 코드는 안 부른다 — 라이브러리가 바뀌기 전엔 없앨 수 없고 동작 문제도 없다.
 - 구글 로그인(앱): Firebase 안드로이드 앱에 업로드 키·**앱 서명 키** 지문(SHA-1·SHA-256 넷)을 다 넣었다(2026-12-04).
   앱은 `google-services.json`의 웹 클라이언트 ID(type 3)만 쓰고 지문을 넣어도 그 값은 그대로라 다시 빌드하지 않아도 된다.
   앱 서명 키 위치(2026-12 콘솔): Google Play로 보호됨(방패) → Play 스토어 보호 펼치기 → Play 앱 서명 → "기존 키".
