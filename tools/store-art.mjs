@@ -2,6 +2,7 @@
 //
 //   npm run store:art                  # 전부
 //   npm run store:art -- shots header  # 고른 것만: shots | feature | header | devicon
+//   npm run store:art -- --at 2026-12-25T09:00:00+09:00  # 그 날짜에 나와 있는 것으로 (출시 전에 미리 만들 때)
 //
 //  - shots    screenshots/{ko,en}-N-화면.png  휴대폰 스크린샷 1080×1920 (360×640 @3x, 플레이 비율 제한 2:1 안)
 //  - feature  feature-graphic-{ko,en}.png     대표 그래픽 1024×500
@@ -28,6 +29,8 @@ const URL = `http://127.0.0.1:${PORT}/`;
 const PARTS = ['shots', 'feature', 'header', 'devicon', 'og'];
 const want = process.argv.slice(2).filter((a) => PARTS.includes(a));
 const parts = want.length ? want : PARTS;
+const AT = process.argv.includes('--at') ? new Date(process.argv[process.argv.indexOf('--at') + 1]) : null;
+if (AT && Number.isNaN(AT.getTime())) throw new Error('--at 날짜를 못 읽는다');
 
 const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_knight', 'dod_tut_bard', 'dod_tut_rest', 'dod_tut_reward', 'dod_tut_map', 'dod_account_seen', 'dod_map_guide_done', 'dod_hand_swiped', 'dod_all_classes', 'dod_map_pin_hint'];
 // dod_all_content는 세우지 않는다 — 스토어 그림은 지금 나와 있는 것만 보여 준다(release.ts 주간 업데이트, 2026-12-04).
@@ -35,6 +38,7 @@ const SEEN = ['dod_rebrand_seen', 'dod_tut_combat', 'dod_tut_knight', 'dod_tut_b
 
 async function newPage(browser, opts, lang = 'ko', extra = {}) {
   const ctx = await browser.newContext(opts);
+  if (AT) await ctx.clock.setFixedTime(AT); // release.ts가 이 날짜 기준으로 연다
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('페이지 오류:', e.message));
   await page.addInitScript(({ lang, SEEN, extra }) => {
@@ -52,7 +56,12 @@ async function newPage(browser, opts, lang = 'ko', extra = {}) {
       const files = { gunner: 'gunner', fighter: 'fighter', magician: 'magician', priest: 'priest', thief: 'thief', summoner: 'summoner', engineer: 'engineer', gambler: 'gambler', blood_mage: 'blood-mage', knight: 'knight', bard: 'bard' };
       const out = [];
       for (const [cls, f] of Object.entries(files)) {
-        if (R.isClassReleased(cls)) continue;
+        if (R.isClassReleased(cls)) { // 나온 직업이라도 나중 주차에 여는 카드는 뺀다
+          const m = await import(`/src/content/${f}-cards.ts`);
+          const defs = Object.entries(m).find(([k]) => k.endsWith('CARD_DEFS'))?.[1] ?? {};
+          out.push(...Object.keys(defs).filter((id) => !R.isCardReleased(id)));
+          continue;
+        }
         const m = await import(`/src/content/${f}-cards.ts`);
         const defs = Object.entries(m).find(([k]) => k.endsWith('CARD_DEFS'))?.[1] ?? {};
         out.push(...Object.keys(defs));
@@ -76,8 +85,10 @@ async function readFacts(browser) {
     const classes = ALL_CLASSES.filter((c) => R.isClassReleased(c));
     return {
       classes,
-      cards: Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id) && !hidden.has(id)).length,
-      relics: Object.values(RELIC_DEFS).filter((r) => !r.forClass || classes.includes(r.forClass)).length,
+      cards: Object.keys(CARD_DEFS).filter((id) => !isCurseLike(id) && !hidden.has(id) && R.isCardReleased(id)).length,
+      relics: Object.values(RELIC_DEFS).filter((r) => (!r.forClass || classes.includes(r.forClass)) && R.isRelicReleased(r.id)).length,
+      maxAsc: R.releasedMaxAscension(),
+      modes: ['daily', 'challenge', 'leaderboard', 'endless', 'tower'].filter((m) => R.isModeReleased(m)),
       bigModes: R.isModeReleased('tower') && R.isModeReleased('endless'),
     };
   });
@@ -265,7 +276,7 @@ async function main() {
       await { shots, feature, header, devicon, og }[part](browser, facts);
       console.log(`✓ ${part}`);
     }
-    console.log(`\n지금 정의: 직업 ${facts.classes.length}개, 카드 ${facts.cards}장, 유물 ${facts.relics}개.`);
+    console.log(`\n${AT ? AT.toISOString() + ' 기준' : '지금'} 정의: 직업 ${facts.classes.length}개(${facts.classes.join(', ')}), 카드 ${facts.cards}장, 유물 ${facts.relics}개, 등반 A0~A${facts.maxAsc}, 모드 ${facts.modes.join(', ')}.`);
     console.log('play-store/README.md 설명 글의 직업 이름·숫자가 이와 맞는지 본다.');
   } finally {
     await browser.close();
