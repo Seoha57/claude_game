@@ -203,6 +203,7 @@ const FRAGMENTS: Record<string, string> = {
   '전투 시작 시 경량 드론 배치 ({n} 데미지).': 'At combat start, deploy a light drone ({n} damage).',
   '{n}턴째부터 매 턴 힘 +{n}.': 'From turn {n}, gain {n} Strength each turn.',
   '코스트 감소.': 'Costs less.',
+  '비용 {n} 감소.': 'Costs {n} less.',
   '전투 시작 시 민첩 +{n}.': 'At combat start, gain {n} Dexterity.',
   'HP를 잃는 카드 사용 시 잃은 HP의 {n}배 방어도 획득.': 'Whenever you play a card that costs HP, gain Block equal to {n}× the HP lost.',
   '공격 카드 {n}회 사용마다 힘 +{n}, 카드 {n}장 드로우.': 'Every {n} attack cards, gain {n} Strength and draw {n}.',

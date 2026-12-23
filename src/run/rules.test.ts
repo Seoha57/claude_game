@@ -109,7 +109,7 @@ describe('모닥불', () => {
 });
 
 describe('상점', () => {
-  it('카드 3장 + 유물 2개 + 포션 2개 + 제거 서비스를 낸다', () => {
+  it('카드 3장 + 유물 2개 + 포션 2개 + 제거 서비스 + 인장 새기기를 낸다', () => {
     startNewRun(1, 0, 'swordmaster');
     const items = buildShopItems(getRun());
     const count = (k: string) => items.filter((i) => i.kind === k).length;
@@ -117,6 +117,7 @@ describe('상점', () => {
     expect(count('relic')).toBe(2);
     expect(count('potion')).toBe(2);
     expect(count('removal')).toBe(1);
+    expect(count('seal')).toBe(1);
   });
 
   it('진열 카드는 서로 다르고 등급별 가격이 붙는다', () => {

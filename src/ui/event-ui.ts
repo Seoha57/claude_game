@@ -13,6 +13,7 @@ import { playSfx } from '../audio';
 import { recordCard, recordRelic, recordEvent } from '../codex';
 import { EVENT_SVG, ic } from './art';
 import { cardFace } from './card-face';
+import { SEAL_DEFS } from '../content/seals';
 
 // 이벤트 해결 상태를 모듈 레벨에 보존. 선택 도중 외부 render()
 // (예: 백그라운드 sync) 가 발생해도 선택지가 다시 떠서 효과가
@@ -127,6 +128,7 @@ export function renderEvent(): HTMLElement {
     for (const name of gains.sfx) playSfx(name as Parameters<typeof playSfx>[0]);
     if (gains.relicId) recordRelic(gains.relicId);
     for (const id of gains.cardIds) recordCard(id);
+    for (const tr of gains.transformed ?? []) recordCard(tr.to.defId);
     return gains;
   }
 
@@ -154,6 +156,19 @@ function renderGains(g: EventGains): HTMLElement | null {
   // 얻은 카드는 글 줄 없이 카드만. 예전 줄은 class가 'event-gain card'라 .card(140×190) 모양을 입고
   // 이름만 든 빈 카드 상자처럼 보였다.
   for (const id of g.cardIds) faces.push(cardFace({ uid: '', defId: id }));
+  for (const c of g.sealed ?? []) {
+    const seal = SEAL_DEFS[c.seal!];
+    const row = el('div', { class: 'event-gain upgrade' });
+    row.append(el('b', {}, `${seal.icon} ${seal.name} → ${getEffectiveDef({ ...c, seal: undefined }).name}`));
+    rows.push(row);
+    faces.push(cardFace(c));
+  }
+  for (const tr of g.transformed ?? []) {
+    const row = el('div', { class: 'event-gain upgrade' });
+    row.append(el('b', {}, `🔄 ${cardDef(tr.from).name} → ${getEffectiveDef(tr.to).name}`));
+    rows.push(row);
+    faces.push(cardFace(tr.to));
+  }
   if (faces.length) rows.push(el('div', { class: 'event-gain-cards' }, ...faces));
   for (const id of g.removed) {
     const row = el('div', { class: 'event-gain removed' });
@@ -242,6 +257,8 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'lose_potion':    label = `${ic('potion_small')} -${e.count}`;              cls += ' cost'; break;
     case 'upgrade_type':   label = `${ic('star')} ${t(TYPE_LABEL[e.type])} ${t('강화')} ×${e.count}`; cls += ' gain'; break;
     case 'start_thread':   label = `📜 ${t('나중에 다시 만난다')}`;                cls += ' thread'; break;
+    case 'seal_random':    label = `${SEAL_DEFS[e.seal].icon} ${SEAL_DEFS[e.seal].name}`; cls += ' gain'; break;
+    case 'transform_starter': label = `🔄 ${t('기본 카드 바꾸기')} ×${e.count}`;     cls += ' gain'; break;
     default: return null;
   }
   const chip = el('span', { class: cls });

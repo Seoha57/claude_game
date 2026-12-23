@@ -5,6 +5,7 @@ import { cardFlavor } from '../content/lore';
 import type { CardInstance } from '../types';
 import { kwDesc } from './keywords';
 import { shinyBits } from './shiny-ui';
+import { sealBits } from './seal-ui';
 import { t } from '../i18n';
 
 export interface CardListOptions {
@@ -250,7 +251,7 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
           el('div', { class: 'card-desc' }, kwDesc(def.description)),
           ...(flavor ? [el('div', { class: 'card-flavor' }, flavor)] : []),
           el('div', { class: 'card-type' }, upgradeLabel ?? (curse ? t('저주') : typeLabel(def.type))),
-          ...shinyBits(card.shiny),
+          ...shinyBits(card.shiny), ...sealBits(card),
         ),
       );
     }

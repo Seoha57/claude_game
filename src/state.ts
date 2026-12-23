@@ -25,6 +25,7 @@ import { ENEMY_DEFS } from './content/enemies';
 import { RELIC_LIST, PICKABLE_RELICS } from './content/relics';
 import { POTION_LIST } from './content/potions';
 import { makeRng } from './rng';
+import { rollCurrent } from './run/currents';
 import { isRelicScheduled } from './release';
 import { isCurseLike } from './ui/deck-overlay';
 import { showAchievementToast } from './ui/achievement-toast';
@@ -267,7 +268,8 @@ function recordHistory(run: RunState, outcome: RunOutcome): void {
     killerName,
     // 챌린지도 dailyConfig로 제약을 싣지만 날짜가 'challenge'다. 데일리로 표시하지 않는다.
     daily: !!run.dailyConfig && run.dailyConfig.date !== 'challenge',
-    deck: run.player.deck.map((c) => (c.upgraded ? `${c.defId}+${c.upgraded}` : c.defId)),
+    // "id", 강화면 "id+N", 인장이면 끝에 "@인장" (2026-12-23)
+    deck: run.player.deck.map((c) => `${c.defId}${c.upgraded ? `+${c.upgraded}` : ''}${c.seal ? `@${c.seal}` : ''}`),
     relics: run.player.relics.slice(),
   });
   // 카드별 기록 (통계 화면 "자주 든 카드") — 런마다 한 번, 여기서만 부른다
@@ -609,6 +611,7 @@ export function startNewRun(
       },
     }),
   };
+  rollCurrent(runState);
   combatState = null;
   ensureChronicle(runState);
   recordRunStart(characterClass);
@@ -780,6 +783,7 @@ export function startNextChapter(): void {
   runState.map = map;
   runState.currentNodeId = startNode(map).id;
   runState.floor = 0;
+  rollCurrent(runState);
   combatState = null;
   setScreen('map');
 }

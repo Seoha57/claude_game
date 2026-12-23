@@ -2,6 +2,7 @@ import type { CardDef } from '../types';
 import { t, tName } from '../i18n';
 import { tDesc } from '../i18n-desc';
 import { applyPlusPlus } from './plusplus';
+import { applySeal } from './seals';
 import { GUNNER_CARD_DEFS, gunnerGetEffectiveDef, canUpgradeGunner } from './gunner-cards';
 import { FIGHTER_CARD_DEFS, fighterGetEffectiveDef, canUpgradeFighter } from './fighter-cards';
 import { MAGICIAN_CARD_DEFS, magicianGetEffectiveDef, canUpgradeMagician } from './magician-cards';
@@ -656,7 +657,7 @@ export function getEffectiveDef(card: CardInstance): CardDef {
   if ((card.upgraded ?? 0) >= 2 && !card.defId.startsWith('b_') && !card.defId.startsWith('v_') && !card.defId.startsWith('k_') && !card.defId.startsWith('r_')) def = applyPlusPlus(def);
   // 언어 적용은 여기 한 곳에서. UI 56곳이 전부 이 함수를 거친다.
   def = { ...def, name: tName(def.name), description: tDesc(def.description) };
-  return applyScaling(card, def);
+  return applySeal(applyScaling(card, def), card.seal);
 }
 
 /**

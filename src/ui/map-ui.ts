@@ -5,6 +5,7 @@ import { playSfx } from '../audio';
 import { getRun, setScreen, setCombat, getScreen } from '../state';
 import { openDeckOverlay } from './deck-overlay';
 import { encounterFor, combatSeedFor, applyNodeMods, MAP_NODE_TUNING } from '../run/rules';
+import { activeCurrent, CURRENT_DEFS } from '../run/currents';
 import { ensureGoal, goalOnEnter, goalProgressText, GOAL_DEFS, GOAL_TUNING } from '../run/chapter-goals';
 import { nodeById } from '../map/map';
 import { startCombat } from '../combat/combat';
@@ -67,6 +68,21 @@ function goalBar(run: RunState): HTMLElement[] {
     el('span', { class: 'mg-name' }, def.name),
     el('span', { class: 'mg-prog' }, goalProgressText(g)),
     el('span', { class: 'mg-reward' }, `→ ${reward}`),
+  )];
+}
+
+/** 챕터 기류 한 줄 (run/currents.ts) — 이 챕터 내내 걸리는 조건 */
+function currentBar(run: RunState): HTMLElement[] {
+  const id = activeCurrent(run);
+  if (!id) return [];
+  const def = CURRENT_DEFS[id];
+  return [el('div', {
+    class: `map-current cur-${id}`,
+    'data-tooltip': t('챕터 기류: 이 챕터 내내 걸리는 조건입니다. 다음 챕터에서 바뀝니다.'),
+  },
+    el('span', { class: 'mc-icon' }, def.icon),
+    el('span', { class: 'mc-name' }, def.name),
+    el('span', { class: 'mc-desc' }, def.desc),
   )];
 }
 
@@ -209,7 +225,7 @@ export function renderMap(): HTMLElement {
   // 꾹 눌러야 했는데 자꾸 잊고 그냥 눌러 들어가 버렸다). 창의 "들어가기"나 같은 칸을 한 번 더 누르면 들어간다.
   // 마우스는 올리기만 해도 설명이 떠서 그대로 바로 들어간다.
   const preview = isTouchOnly();
-  const wrapper = el('div', { class: 'map-screen' }, header, ...goalBar(run));
+  const wrapper = el('div', { class: 'map-screen' }, header, ...currentBar(run), ...goalBar(run));
   let sheet: HTMLElement | null = null;
   let sheetFor: string | null = null;
   const closeSheet = () => {

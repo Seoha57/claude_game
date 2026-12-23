@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { cardArt } from './art-cards';
 import { kwDesc } from './keywords';
 import { shinyBits } from './shiny-ui';
+import { sealBits } from './seal-ui';
 import { getEffectiveDef } from '../content/cards';
 import type { CardInstance } from '../types';
 
@@ -23,6 +24,6 @@ export function cardFace(card: CardInstance): HTMLElement {
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, type),
-    ...shinyBits(card.shiny),
+    ...shinyBits(card.shiny), ...sealBits(card),
   );
 }

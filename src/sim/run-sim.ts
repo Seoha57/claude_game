@@ -23,13 +23,14 @@ import {
   neowChoices, applyNeowBlessing,
   isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed, towerEncounterIds, afterWaveCleared, hasWaveReward, chooseTowerPath,
   applyEndlessScaling, hasEndlessReward, endlessRewardChoices, applyEndlessReward,
-  calcEndlessScore,
+  calcEndlessScore, addMerchantCurse, canTransform, transformChoices, applyTransform,
   applyNodeMods, openVault, vaultCost, goblinLoot,
 } from '../run/rules';
 import type { EndlessRewardId } from '../run/rules';
 import type { EventChoice, EventEffect } from '../content/events';
 import { isRevealCondition, EVENT_DEFS } from '../content/events';
 import { simulateCombat, hpLossOf } from './simulator';
+import { canSeal, type SealId } from '../content/seals';
 import type { CardDef, CardInstance, CharacterClass, CombatState, MapNode, RunState } from '../types';
 
 const LAST_CHAPTER = 3;
@@ -132,25 +133,59 @@ function takeReward(run: RunState, isElite: boolean, strong = false, affix = fal
   if (reward.relicId2 && !run.player.relics.includes(reward.relicId2)) run.player.relics.push(reward.relicId2);
 }
 
+/** 시뮬 손잡이: 새 상점 물건(인장·카드 바꾸기·저주 상인)을 봇이 쓰나 — 끄면 안 산다 */
+export const SIM_SHOP = { seal: true, transform: true, cursed: true };
+
+const CURSE_IDS = ['wound', 'decay', 'parasite', 'doubt'];
+
+/** 인장 새길 카드 — 기본 카드가 아닌 것 중 등급 높고 비싼 쪽 */
+function chooseSealTarget(run: RunState, seal: SealId): CardInstance | null {
+  const ok = run.player.deck.filter((c) => canSeal(c, seal, getEffectiveDef(c)));
+  if (ok.length === 0) return null;
+  const rank = (c: CardInstance) => (RARITY_RANK[CARD_DEFS[c.defId]?.rarity ?? ''] ?? 0) * 10 + (CARD_DEFS[c.defId]?.cost ?? 0);
+  return ok.reduce((a, b) => (rank(a) >= rank(b) ? a : b));
+}
+
 function doShop(run: RunState): void {
-  // 유물 > 카드 > 저주 제거 순으로, 돈 되는 만큼 산다.
+  // 유물 > 카드 > 저주 제거 > 인장 > 카드 바꾸기 > 물약 순으로, 돈 되는 만큼 산다.
   const items = buildShopItems(run);
-  const order = { relic: 0, card: 1, removal: 2, potion: 3 } as const;
+  const order = { relic: 0, card: 1, removal: 2, seal: 3, transform: 4, potion: 5 } as const;
+  // 저주 상인에게서는 하나만 산다 (유물 먼저) — 다 사면 저주 넷이라 사람은 그렇게 안 산다
+  let cursedBought = 0;
   for (const item of items.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
     if (run.player.gold < item.price) continue;
+    if (item.curse && (!SIM_SHOP.cursed || cursedBought >= 1)) continue;
+    if (item.curse) cursedBought++;
     if (item.kind === 'relic' && item.id) {
       if (run.player.relics.includes(item.id)) continue;
       run.player.gold -= item.price;
       run.player.relics.push(item.id);
+      if (item.curse) addMerchantCurse(run);
     } else if (item.kind === 'card' && item.id) {
       if (!canAddCard(run.player.deck, item.id)) continue;
       run.player.gold -= item.price;
       run.player.deck.push(makeCard(item.id));
+      if (item.curse) addMerchantCurse(run);
     } else if (item.kind === 'removal') {
-      const idx = run.player.deck.findIndex((c) => c.defId === 'wound');
+      const idx = run.player.deck.findIndex((c) => CURSE_IDS.includes(c.defId));
       if (idx < 0) continue;
       run.player.gold -= item.price;
       run.player.deck.splice(idx, 1);
+    } else if (item.kind === 'seal' && item.id) {
+      if (!SIM_SHOP.seal) continue;
+      const card = chooseSealTarget(run, item.id as SealId);
+      if (!card) continue;
+      run.player.gold -= item.price;
+      card.seal = item.id as SealId;
+    } else if (item.kind === 'transform') {
+      if (!SIM_SHOP.transform) continue;
+      const starter = run.player.deck.find((c) => CARD_DEFS[c.defId]?.rarity === 'starter' && canTransform(run, c)
+        && run.player.deck.filter((d) => d.defId === c.defId).length >= 2);
+      if (!starter) continue;
+      const to = chooseCard(run, transformChoices(run, starter));
+      if (!to) continue;
+      run.player.gold -= item.price;
+      applyTransform(run, starter.uid, to);
     } else if (item.kind === 'potion' && item.id) {
       if (run.player.potions.length >= 3) continue;
       run.player.gold -= item.price;
@@ -212,6 +247,8 @@ function scoreEventEffect(run: RunState, e: EventEffect): number {
     case 'remove_starter':   return e.count * 8;
     case 'lose_potion':      return -e.count * 4;
     case 'upgrade_type':     return e.count * 7;
+    case 'seal_random':      return 8;
+    case 'transform_starter': return e.count * 5;
     // 이어지는 이야기: 뒷이벤트에서 가장 나은 선택지의 값을 조금 깎아 (나중이라 못 볼 수도 있다)
     case 'start_thread': {
       const follow = EVENT_DEFS.find((ev) => ev.thread === e.thread);

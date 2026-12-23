@@ -65,8 +65,8 @@ describe('상점 화면', () => {
     setScreen('shop');
     const items = buildShopItems(run);
     const node = renderShop();
-    // 카드 3 + 유물 2 + 포션 2 + 제거 1
-    expect(items).toHaveLength(8);
+    // 카드 3 + 유물 2 + 포션 2 + 제거 1 + 인장 새기기 1
+    expect(items).toHaveLength(9);
     expect(node.textContent).toContain('보유 골드');
   });
 
@@ -88,7 +88,7 @@ describe('상점 화면', () => {
 describe('이벤트 결과', () => {
   it('무작위 강화를 고르면 무엇이 강화됐는지 이름으로 보여 준다', async () => {
     const { renderEvent } = await import('./event-ui');
-    const { eventFor } = await import('../run/rules');
+    const { eventFor, isEventChoiceVisible } = await import('../run/rules');
     let found = false;
     for (let seed = 1; seed < 300 && !found; seed++) {
       startNewRun(seed, 0, 'swordmaster');
@@ -96,7 +96,9 @@ describe('이벤트 결과', () => {
       const n = run.map.find((m) => m.kind === 'event') ?? run.map[1];
       n.kind = 'event'; run.currentNodeId = n.id; run.floor = n.y;
       const ev = eventFor(run);
-      const idx = ev.choices.findIndex((c) => c.effects.length === 1 && c.effects[0].kind === 'upgrade_random');
+      // 덱에 반응해 숨는 선택지가 있으면 버튼 번호가 밀린다 — 보이는 선택지만 센다
+      const shown = ev.choices.filter((c) => isEventChoiceVisible(run, c));
+      const idx = shown.findIndex((c) => c.effects.length === 1 && c.effects[0].kind === 'upgrade_random');
       if (idx < 0) continue;
       found = true;
       setScreen('event');

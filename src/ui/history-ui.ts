@@ -1,3 +1,4 @@
+import { SEAL_DEFS, type SealId } from '../content/seals';
 import { el } from './dom';
 import { setScreen } from '../state';
 import { getRunHistory, clearRunHistory } from '../run-history';
@@ -141,20 +142,22 @@ function renderEntry(e: RunHistoryEntry): HTMLElement {
 }
 
 /** "카드id+2" → 카드 id와 강화 단계 */
-export function parseDeckEntry(s: string): { id: string; up: number } {
+export function parseDeckEntry(raw: string): { id: string; up: number; seal?: SealId } {
+  const [s, seal] = raw.split('@') as [string, SealId | undefined];
   const m = /^(.*)\+(\d+)$/.exec(s);
-  return m ? { id: m[1], up: Number(m[2]) } : { id: s, up: 0 };
+  const base = m ? { id: m[1], up: Number(m[2]) } : { id: s, up: 0 };
+  return seal && SEAL_DEFS[seal] ? { ...base, seal } : base;
 }
 
 /** 같은 카드·같은 강화끼리 묶어 장수를 센다 — 희귀도 높은 것부터 */
-export function groupDeck(deck: string[]): { id: string; up: number; n: number }[] {
-  const map = new Map<string, { id: string; up: number; n: number }>();
+export function groupDeck(deck: string[]): { id: string; up: number; n: number; seal?: SealId }[] {
+  const map = new Map<string, { id: string; up: number; n: number; seal?: SealId }>();
   for (const raw of deck) {
-    const { id, up } = parseDeckEntry(raw);
+    const { id, up, seal } = parseDeckEntry(raw);
     if (!CARD_DEFS[id]) continue;
-    const k = `${id}+${up}`;
+    const k = `${id}+${up}@${seal ?? ''}`;
     const g = map.get(k);
-    if (g) g.n++; else map.set(k, { id, up, n: 1 });
+    if (g) g.n++; else map.set(k, { id, up, n: 1, ...(seal ? { seal } : {}) });
   }
   const order: Record<string, number> = { boss: 0, rare: 1, elite: 2, uncommon: 3, common: 4, starter: 5 };
   return [...map.values()].sort((a, b) =>
@@ -177,7 +180,8 @@ function openRunDetail(e: RunHistoryEntry): void {
     deck.appendChild(el('span', {
       class: `run-detail-card type-${def.type}`,
       style: { borderColor: RARITY_COLOR[def.rarity] ?? 'var(--border)' },
-    }, `${def.name}${g.up > 0 ? '+'.repeat(g.up) : ''}`, ...(g.n > 1 ? [el('b', {}, ` ×${g.n}`)] : [])));
+      ...(g.seal ? { 'data-tooltip': `${SEAL_DEFS[g.seal].name} — ${SEAL_DEFS[g.seal].line}` } : {}),
+    }, `${g.seal ? `${SEAL_DEFS[g.seal].icon} ` : ''}${def.name}${g.up > 0 ? '+'.repeat(g.up) : ''}`, ...(g.n > 1 ? [el('b', {}, ` ×${g.n}`)] : [])));
   }
   const relics = el('div', { class: 'run-detail-relics' });
   for (const id of e.relics ?? []) {

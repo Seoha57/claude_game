@@ -9,6 +9,7 @@ import { isCurseLike } from './deck-overlay';
 import { playSfx } from '../audio';
 import type { CardInstance } from '../types';
 import { shinyBits } from './shiny-ui';
+import { sealBits } from './seal-ui';
 import { goalOnRest } from '../run/chapter-goals';
 import { kwDesc } from './keywords';
 import { ic } from './art';
@@ -251,7 +252,7 @@ function renderCardChoice(card: CardInstance, onClick: () => void): HTMLElement 
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),
-    ...shinyBits(card.shiny),
+    ...shinyBits(card.shiny), ...sealBits(card),
   );
 }
 

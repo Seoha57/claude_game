@@ -11,6 +11,7 @@ import { usePotion } from '../run/rules';
 import { STATUS_INFO, modifiedAttackDamage, getStatusValueLabel, getStatusTooltip, getStatus, BULWARK_MAX } from '../combat/statuses';
 import { liveDesc } from './card-live-desc';
 import { shinyBits } from './shiny-ui';
+import { sealBits } from './seal-ui';
 import { STATUS_ICON } from './keywords';
 import { noteStatusSeen } from './status-intro';
 import { ENEMY_SVG, POTION_SVG, ic } from './art';
@@ -945,7 +946,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
       ? el('div', { class: 'card-dmg' }, `↦ ${dmgVsFirst}`)
       : el('div'),
     el('div', { class: 'card-type' }, typeLabel(def.type)),
-    ...shinyBits(c.shiny),
+    ...shinyBits(c.shiny), ...sealBits(c),
   );
 }
 

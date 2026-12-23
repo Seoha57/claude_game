@@ -10,7 +10,11 @@ import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { POTION_DEFS } from '../content/potions';
 import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
-import { buildShopItems, type ShopItem } from '../run/rules';
+import { buildShopItems, shopVariant, addMerchantCurse, canTransform, transformChoices, applyTransform, type ShopItem, type ShopVariant } from '../run/rules';
+import { SEAL_DEFS, canSeal, type SealId } from '../content/seals';
+import { sealBits } from './seal-ui';
+import { shinyBits } from './shiny-ui';
+import type { CardInstance } from '../types';
 import { RELIC_SVG, POTION_SVG, ic } from './art';
 import { isCurseLike } from './deck-overlay';
 import { sortForRemoval } from './rest-ui';
@@ -53,9 +57,24 @@ function buildShop(): ShopItem[] {
   return items;
 }
 
-type RemovalState = 'none' | 'picking';
+// 덱에서 카드 한 장을 고르는 서비스 — 카드 제거·인장 새기기·카드 바꾸기 (바꾸기는 고른 뒤 후보 셋 중 하나를 또 고른다)
+type Picker = { mode: 'removal' | 'seal' | 'transform'; item: ShopItem; uid?: string } | null;
 let scrollBeforeRemoval = 0;
-let removalState: RemovalState = 'none';
+let picker: Picker = null;
+
+const VARIANT_TITLE: Record<ShopVariant, () => string> = {
+  normal: () => t('상점'),
+  trader: () => t('카드 교환상'),
+  apothecary: () => t('물약 상인'),
+  cursed: () => t('저주 상인'),
+};
+const VARIANT_ICON: Record<ShopVariant, string> = { normal: '', trader: '🔄', apothecary: '🧪', cursed: '🕯' };
+const VARIANT_SUB: Record<ShopVariant, () => string> = {
+  normal: () => '',
+  trader: () => t('카드를 내면 같은 등급의 다른 카드로 바꿔 줍니다.'),
+  apothecary: () => t('물약을 싸게, 많이 팝니다.'),
+  cursed: () => t('레어 카드와 유물이 반값입니다. 대신 하나 살 때마다 저주 한 장이 따라옵니다. 카드 제거도 반값.'),
+};
 
 export function renderShop(): HTMLElement {
   const run = getRun();
@@ -67,7 +86,7 @@ export function renderShop(): HTMLElement {
     lastShopKey = shopKey;
     undoers.clear();
     soldPotions = [];
-    removalState = 'none';
+    picker = null;
   }
 
   const wrapper = el('div', { class: 'reward-screen' });
@@ -81,15 +100,17 @@ export function renderShop(): HTMLElement {
 }
 
 function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>, rebuild: () => void): void {
+  const variant = shopVariant(run);
   const shopTitle = el('h2', {});
-  shopTitle.innerHTML = `${ic('cart')} ${t('상점')}`;
+  shopTitle.innerHTML = variant === 'normal' ? `${ic('cart')} ${t('상점')}` : `${VARIANT_ICON[variant]} ${VARIANT_TITLE[variant]()}`;
   wrapper.appendChild(shopTitle);
+  if (variant !== 'normal') wrapper.appendChild(el('div', { class: `shop-variant-sub shop-${variant}` }, VARIANT_SUB[variant]()));
   const goldLabel = el('div', { style: { color: 'var(--accent)', marginBottom: '8px' } });
   goldLabel.innerHTML = `${ic('gold')} ${t('보유 골드')}: ${run.player.gold}`;
   wrapper.appendChild(goldLabel);
 
-  if (removalState === 'picking') {
-    appendRemovalPicker(wrapper, run, rebuild);
+  if (picker) {
+    appendDeckPicker(wrapper, run, rebuild);
     return;
   }
 
@@ -126,7 +147,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
             // 제거 서비스는 상점 맨 아래에 있다. 고르는 목록은 위에서부터 보여주고,
             // 고르거나 취소하고 돌아오면 원래 보던 자리로 돌려놓는다 (맨 위로 튕겼다).
             scrollBeforeRemoval = wrapper.scrollTop;
-            removalState = 'picking';
+            picker = { mode: 'removal', item: removalItem };
             rebuild();
             wrapper.scrollTop = 0;
           },
@@ -136,6 +157,12 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
       ...(removalItem.sold && undoers.get(removalItem)?.can() ? [undoButton(removalItem, rebuild)] : []),
     ),
   );
+
+  // 인장 새기기 (보통 상점) · 카드 바꾸기 (교환상)
+  const sealItem = shopItems!.find((i) => i.kind === 'seal');
+  if (sealItem?.id) wrapper.appendChild(sealService(sealItem, run, rebuild, wrapper));
+  const transforms = shopItems!.filter((i) => i.kind === 'transform');
+  if (transforms.length) wrapper.appendChild(transformService(transforms, run, rebuild, wrapper));
 
   // 포션 되팔기 — 보유 포션을 절반 이하 가격에 판매
   if (run.player.potions.length > 0 || soldPotions.length > 0) {
@@ -191,7 +218,7 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
   }
 
   wrapper.appendChild(
-    el('button', { onClick: () => { shopItems = null; undoers.clear(); soldPotions = []; setScreen('map'); } }, t('상점 나가기')),
+    el('button', { onClick: () => { shopItems = null; undoers.clear(); soldPotions = []; picker = null; setScreen('map'); } }, t('상점 나가기')),
   );
 }
 
@@ -215,11 +242,13 @@ function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild:
           run.player.gold -= item.price;
           const bought = makeCard(def.id);
           run.player.deck.push(bought);
+          const curse = item.curse ? addMerchantCurse(run) : null;
           item.sold = true;
           undoers.set(item, {
-            can: () => run.player.deck.some((c) => c.uid === bought.uid),
+            can: () => run.player.deck.some((c) => c.uid === bought.uid) && (!curse || run.player.deck.some((c) => c.uid === curse.uid)),
             undo: () => {
               run.player.deck.splice(run.player.deck.findIndex((c) => c.uid === bought.uid), 1);
+              if (curse) run.player.deck.splice(run.player.deck.findIndex((c) => c.uid === curse.uid), 1);
               run.player.gold += item.price;
             },
           });
@@ -238,7 +267,13 @@ function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild:
       : atMax
         ? el('div', { style: { color: 'var(--bad)', fontSize: '13px' } }, t('최대 보유'))
         : (() => { const d = el('div', { style: { color: canAfford ? 'var(--accent)' : 'var(--bad)', fontWeight: 'bold' } }); d.innerHTML = `${ic('gold')} ${item.price}`; return d; })(),
+    ...(item.curse && !item.sold ? [curseTag()] : []),
   );
+}
+
+/** 저주 상인 물건 밑 "+ 저주 1장" */
+function curseTag(): HTMLElement {
+  return el('div', { class: 'shop-curse-tag' }, `🕯 + ${t('저주 1장')}`);
 }
 
 function renderRelicItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild: () => void): HTMLElement {
@@ -276,19 +311,22 @@ function renderRelicItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild
               run.player.gold -= item.price;
               const before = run.player.relics.slice();
               run.player.relics.push(def.id);
+              const curse = item.curse ? addMerchantCurse(run) : null;
               playSfx('relic');
               announceNewSynergies(before, run.player.relics);
               item.sold = true;
               undoers.set(item, {
-                can: () => run.player.relics.includes(def.id),
+                can: () => run.player.relics.includes(def.id) && (!curse || run.player.deck.some((c) => c.uid === curse.uid)),
                 undo: () => {
                   run.player.relics.splice(run.player.relics.lastIndexOf(def.id), 1);
+                  if (curse) run.player.deck.splice(run.player.deck.findIndex((c) => c.uid === curse.uid), 1);
                   run.player.gold += item.price;
                 },
               });
               rebuild();
             },
           }); b.innerHTML = `${ic('gold')} ${item.price}`; return b; })(),
+    ...(item.curse && !item.sold && !alreadyOwned ? [curseTag()] : []),
   );
 }
 
@@ -341,61 +379,158 @@ function renderPotionItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuil
   );
 }
 
-function appendRemovalPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun>, rebuild: () => void): void {
-  wrapper.appendChild(
-    el('div', { style: { color: 'var(--muted)', marginBottom: '12px' } }, t('제거할 카드를 선택하세요')),
+function sealService(item: ShopItem, run: ReturnType<typeof getRun>, rebuild: () => void, wrapper: HTMLElement): HTMLElement {
+  const seal = SEAL_DEFS[item.id as SealId];
+  const any = run.player.deck.some((c) => canSeal(c, seal.id, getEffectiveDef(c)));
+  const canAfford = run.player.gold >= item.price;
+  return el('div', { class: 'shop-service shop-seal' },
+    el('div', { class: 'ss-title' }, `${seal.icon} ${t('{seal} 새기기').replace('{seal}', seal.name)}`),
+    el('div', { class: 'ss-desc' }, `${t('카드 1장에 영구로')}: `, kwDesc(seal.line)),
+    item.sold
+      ? (undoers.get(item)?.can() ? undoButton(item, rebuild) : el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('이용 완료')))
+      : el('button', {
+          disabled: !canAfford || !any ? true : undefined,
+          onClick: () => {
+            scrollBeforeRemoval = wrapper.scrollTop;
+            picker = { mode: 'seal', item };
+            rebuild();
+            wrapper.scrollTop = 0;
+          },
+        }, any ? `${item.price} ${t('골드')}` : t('새길 카드 없음')),
   );
+}
 
+function transformService(items: ShopItem[], run: ReturnType<typeof getRun>, rebuild: () => void, wrapper: HTMLElement): HTMLElement {
+  const any = run.player.deck.some((c) => canTransform(run, c));
+  const next = items.find((i) => !i.sold);
+  const undoable = items.filter((i) => i.sold && undoers.get(i)?.can());
+  return el('div', { class: 'shop-service shop-transform' },
+    el('div', { class: 'ss-title' }, `🔄 ${t('카드 바꾸기')} (${items.filter((i) => i.sold).length}/${items.length})`),
+    el('div', { class: 'ss-desc' }, t('덱의 카드 1장을 같은 등급의 다른 카드 셋 중 하나로 바꿉니다. 강화는 따라갑니다.')),
+    el('div', { class: 'ss-buttons' },
+      ...(next ? [el('button', {
+        disabled: run.player.gold < next.price || !any ? true : undefined,
+        onClick: () => {
+          scrollBeforeRemoval = wrapper.scrollTop;
+          picker = { mode: 'transform', item: next };
+          rebuild();
+          wrapper.scrollTop = 0;
+        },
+      }, `${next.price} ${t('골드')}`)] : [el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('이용 완료'))]),
+      ...undoable.map((i) => undoButton(i, rebuild)),
+    ),
+  );
+}
+
+/** 덱 카드 한 장 (고르기 목록) */
+function pickCardEl(card: CardInstance, onClick: () => void): HTMLElement {
+  const def = getEffectiveDef(card);
+  const curse = isCurseLike(def.id);
+  const upgraded = (card.upgraded ?? 0) >= 1;
+  const upgradedPlus = (card.upgraded ?? 0) >= 2;
+  return el(
+    'div',
+    {
+      class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''} ${card.shiny ? 'shiny' : ''}`,
+      style: { cursor: 'pointer' },
+      onClick,
+    },
+    el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
+    el('div', { class: 'card-name' }, def.name),
+    cardArt(def.id),
+    el('div', { class: 'card-desc' }, kwDesc(def.description)),
+    el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),
+    ...shinyBits(card.shiny), ...sealBits(card),
+  );
+}
+
+function appendDeckPicker(wrapper: HTMLElement, run: ReturnType<typeof getRun>, rebuild: () => void): void {
+  const pk = picker!;
+  const done = () => { picker = null; rebuild(); wrapper.scrollTop = scrollBeforeRemoval; };
   const cardRow = el('div', {
     style: { display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', maxWidth: '800px', maxHeight: '380px', overflowY: 'auto', padding: '8px' },
   });
 
+  // 카드 바꾸기 둘째 단계 — 고른 카드 대신 받을 카드 셋
+  if (pk.mode === 'transform' && pk.uid) {
+    const from = run.player.deck.find((c) => c.uid === pk.uid);
+    if (!from) { done(); return; }
+    wrapper.appendChild(el('div', { class: 'shop-transform-from' }, `${getEffectiveDef(from).name} → ${t('무엇으로 바꿀까요?')}`));
+    for (const id of transformChoices(run, from)) {
+      const preview: CardInstance = { uid: '', defId: id, upgraded: (from.upgraded ?? 0) > 0 ? 1 : undefined };
+      cardRow.appendChild(pickCardEl(preview, () => {
+        const item = pk.item;
+        if (item.sold || run.player.gold < item.price) return;
+        const idx = run.player.deck.findIndex((c) => c.uid === from.uid);
+        const next = applyTransform(run, from.uid, id);
+        if (!next) return;
+        run.player.gold -= item.price;
+        recordCard(id);
+        item.sold = true;
+        undoers.set(item, {
+          can: () => run.player.deck.some((c) => c.uid === next.uid),
+          undo: () => {
+            const at = run.player.deck.findIndex((c) => c.uid === next.uid);
+            run.player.deck.splice(at >= 0 ? at : idx, 1, from);
+            run.player.gold += item.price;
+          },
+        });
+        playSfx('upgrade');
+        done();
+      }));
+    }
+    wrapper.appendChild(cardRow);
+    wrapper.appendChild(el('div', { style: { display: 'flex', gap: '8px', marginTop: '16px', flexWrap: 'wrap', justifyContent: 'center' } },
+      el('button', { onClick: () => { picker = { mode: 'transform', item: pk.item }; rebuild(); } }, t('← 다른 카드 고르기')),
+      el('button', { onClick: done }, t('← 취소')),
+    ));
+    return;
+  }
+
+  const prompt = pk.mode === 'removal' ? t('제거할 카드를 선택하세요')
+    : pk.mode === 'seal' ? `${SEAL_DEFS[pk.item.id as SealId].icon} ${t('인장을 새길 카드를 선택하세요')}`
+    : t('바꿀 카드를 선택하세요');
+  wrapper.appendChild(el('div', { style: { color: 'var(--muted)', marginBottom: '12px' } }, prompt));
+
   // 저주·상처를 맨 앞에, 저주로 그린다 — 모닥불(rest-ui)과 같게. 예전엔 덱 순서 그대로라 런 중에 받은 저주가
   // 안쪽 스크롤 맨 아래에 "방어" 카드처럼 숨어서, 상점에서는 못 지우는 줄 알았다 (2026-12-04 테스터 제보).
-  for (const card of sortForRemoval(run.player.deck)) {
-    const def = getEffectiveDef(card);
-    const curse = isCurseLike(def.id);
-    const upgraded = (card.upgraded ?? 0) >= 1;
-    const upgradedPlus = (card.upgraded ?? 0) >= 2;
-    cardRow.appendChild(
-      el(
-        'div',
-        {
-          class: `card ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${upgraded ? 'upgraded' : ''} ${upgradedPlus ? 'upgraded-plus' : ''} ${card.shiny ? 'shiny' : ''}`,
-          style: { cursor: 'pointer' },
-          onClick: () => {
-            const removal = shopItems!.find((i) => i.kind === 'removal')!;
-            if (removal.sold || removalState !== 'picking') return;
-            const idx = run.player.deck.findIndex((c) => c.uid === card.uid);
-            if (idx < 0) return;
-            if (run.player.gold < removal.price) return;
-            run.player.gold -= removal.price;
-            const [removed] = run.player.deck.splice(idx, 1);
-            removal.sold = true;
-            undoers.set(removal, {
-              can: () => !run.player.deck.some((c) => c.uid === removed.uid),
-              undo: () => {
-                run.player.deck.splice(Math.min(idx, run.player.deck.length), 0, removed);
-                run.player.gold += removal.price;
-              },
-            });
-            removalState = 'none';
-            rebuild();
-            wrapper.scrollTop = scrollBeforeRemoval;
+  const deck = pk.mode === 'removal' ? sortForRemoval(run.player.deck)
+    : pk.mode === 'seal' ? run.player.deck.filter((c) => canSeal(c, pk.item.id as SealId, getEffectiveDef(c)))
+    : run.player.deck.filter((c) => canTransform(run, c));
+  for (const card of deck) {
+    cardRow.appendChild(pickCardEl(card, () => {
+      const item = pk.item;
+      if (item.sold || picker !== pk || run.player.gold < item.price) return;
+      const idx = run.player.deck.findIndex((c) => c.uid === card.uid);
+      if (idx < 0) return;
+      if (pk.mode === 'transform') { picker = { ...pk, uid: card.uid }; rebuild(); wrapper.scrollTop = 0; return; }
+      run.player.gold -= item.price;
+      item.sold = true;
+      if (pk.mode === 'removal') {
+        const [removed] = run.player.deck.splice(idx, 1);
+        undoers.set(item, {
+          can: () => !run.player.deck.some((c) => c.uid === removed.uid),
+          undo: () => {
+            run.player.deck.splice(Math.min(idx, run.player.deck.length), 0, removed);
+            run.player.gold += item.price;
           },
-        },
-        el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-        el('div', { class: 'card-name' }, def.name),
-        cardArt(def.id),
-        el('div', { class: 'card-desc' }, kwDesc(def.description)),
-        el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),
-      ),
-    );
+        });
+      } else {
+        const seal = item.id as SealId;
+        card.seal = seal;
+        undoers.set(item, {
+          can: () => card.seal === seal && run.player.deck.includes(card),
+          undo: () => { card.seal = undefined; run.player.gold += item.price; },
+        });
+        playSfx('upgrade');
+      }
+      done();
+    }));
   }
 
   wrapper.appendChild(cardRow);
   wrapper.appendChild(
-    el('button', { style: { marginTop: '16px' }, onClick: () => { removalState = 'none'; rebuild(); wrapper.scrollTop = scrollBeforeRemoval; } }, t('← 취소')),
+    el('button', { style: { marginTop: '16px' }, onClick: done }, t('← 취소')),
   );
 }
 

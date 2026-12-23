@@ -70,6 +70,12 @@
 - 기간 한정 장식은 src/season.ts의 `SEASONS`(한국 시간 날짜 범위)로 저절로 켜지고 꺼진다. 지금은 겨울 축제(12/22~1/1): 제목 화면 눈·배지, 보물 고블린 산타 모자(src/ui/season-ui.ts `enemySvg` — 적 그림은 ENEMY_SVG 대신 이걸로 그린다), 런마다 첫 이벤트 칸에 선물 상자 이벤트(`winter_gift`).
 - 날짜에 따라 이벤트 뽑기가 바뀌므로 테스트(test-setup.ts)와 시뮬(tools/shim.ts)은 기본으로 끈다. 시뮬은 `SEASON=winter`로 켜서 잰다. 기간이 아닐 때 화면으로 보려면 localhost·개발 서버에서 localStorage `dod_season`에 `winter`(끄려면 `off`).
 
+## 인장·챕터 기류·상점 변종
+
+- 카드 인장(src/content/seals.ts)은 `CardInstance.seal`에 적히고 `getEffectiveDef`가 정의에 덧씌운다 — 전투·설명·시뮬이 따로 몰라도 된다. 카드를 그리는 곳은 `sealBits(card)`(src/ui/seal-ui.ts)를 `shinyBits` 옆에 넣는다.
+- 챕터 기류(src/run/currents.ts)는 일반 런 챕터 1~3에만, 상점 변종은 `shopVariant`(src/run/rules.ts). 둘 다 런마다 숫자를 바꾸므로 test-setup.ts가 끄고 src/variety.test.ts가 켜서 본다. 시뮬은 켠 채로 잰다.
+- 시뮬 손잡이 `CURRENTS=off`·`CUR_ONLY=<id>`·`SHOP_VARIANT=off`·`SHOP_ONLY=<변종>`·`SEAL=off`·`NEW_EVENTS=off`(tools/level-sim.ts). 넷 다 끄면 그 전과 같은 런이다. `CUR_ONLY`·`SHOP_ONLY`는 모든 챕터·모든 상점을 그것으로 만드는 극단 측정이라 실제 영향은 그 몇 분의 일이다.
+
 ## 번역
 
 - 한국어 문자열이 원본이자 키다. `t()`, `tName()`은 한국어 문장을 그대로 키로 영어 표(src/i18n.ts, src/i18n-events.ts)를 찾는다. 키가 없으면 에러 없이 한국어를 그대로 보여준다.

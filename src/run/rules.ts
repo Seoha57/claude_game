@@ -40,6 +40,8 @@ import { applyStatus } from '../combat/statuses';
 import { drawCards, maybeTriggerPhase } from '../combat/effects';
 import { EVENT_DEFS } from '../content/events';
 import { activeSeason } from '../season';
+import { activeCurrent, currentGoldMult, CURRENT_TUNING } from './currents';
+import { SEAL_IDS, canSeal } from '../content/seals';
 import { applyEliteAffix, ELITE_AFFIX_TUNING } from '../content/elite-affixes';
 import { rollBlessings } from '../content/neow';
 import type { NeowBlessing } from '../content/neow';
@@ -95,9 +97,9 @@ export function cardPools(run: RunState): CardPools {
 // ── 보상 ──
 
 /** 보상 카드 3장. 엘리트는 희귀 쪽으로 기운다. */
-export function rollRewardCards(rng: () => number, isElite: boolean, pools: CardPools): string[] {
+export function rollRewardCards(rng: () => number, isElite: boolean, pools: CardPools, count = 3): string[] {
   const choices: string[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < count; i++) {
     const r = rng();
     let pool = pools.common;
     if (isElite) {
@@ -130,8 +132,8 @@ export interface RolledReward {
 /** 보상 노드/전투 승리 보상. 같은 런·같은 층이면 항상 같은 값이 나온다. */
 export function rollReward(run: RunState, isElite: boolean, strong = false, affix = false): RolledReward {
   const rng = makeRng(run.seed * 7 + (run.floor + 1) * 91 + chapterSalt(run));
-  const cardChoices = rollRewardCards(rng, isElite, cardPools(run));
-  const gold = isElite ? 25 + Math.floor(rng() * 10) : 10 + Math.floor(rng() * 10);
+  const cardChoices = rollRewardCards(rng, isElite, cardPools(run), rewardCardCount(run));
+  const gold = Math.round((isElite ? 25 + Math.floor(rng() * 10) : 10 + Math.floor(rng() * 10)) * currentGoldMult(run));
   const relicId = isElite ? rollEliteRelic(run, rng) : null;
   // 강한 엘리트는 유물을 하나 더 (첫 유물과 다른 것)
   const relicId2 = isElite && strong && relicId ? rollEliteRelic(run, rng, [relicId]) : null;
@@ -194,7 +196,12 @@ export function openVault(run: RunState): string | null {
 /** 리롤한 보상 카드 (가격은 UI의 REROLL_COSTS가 본다). */
 export function rerollRewardCards(run: RunState, isElite: boolean, rerollCount: number): string[] {
   const rng = makeRng(run.seed * 13 + run.floor * 47 + rerollCount * 311 + chapterSalt(run));
-  return rollRewardCards(rng, isElite, cardPools(run));
+  return rollRewardCards(rng, isElite, cardPools(run), rewardCardCount(run));
+}
+
+/** 보상 카드 수 — 핏빛 달(챕터 기류)이면 넷 */
+export function rewardCardCount(run: RunState): number {
+  return activeCurrent(run) === 'blood_moon' ? CURRENT_TUNING.bloodMoonCards : 3;
 }
 
 function rollEliteRelic(run: RunState, rng: () => number, exclude: string[] = []): string | null {
@@ -214,8 +221,9 @@ function rollEliteRelic(run: RunState, rng: () => number, exclude: string[] = []
 /** 휴식으로 회복되는 HP. 등반 단계가 오르면 줄어든다. */
 export const FIELD_RATIONS_HEAL = 20;
 export function restHealAmount(run: RunState): number {
-  return Math.floor(run.player.maxHp * getModifiers(run.ascension).restHealMult)
+  const base = Math.floor(run.player.maxHp * getModifiers(run.ascension).restHealMult)
     + (run.player.relics.includes('field_rations') ? FIELD_RATIONS_HEAL : 0);
+  return activeCurrent(run) === 'tailwind' ? Math.floor(base * CURRENT_TUNING.tailwindRest) : base;
 }
 
 // ── 상점 ──
@@ -225,28 +233,67 @@ const BASE_RELIC_PRICE = 150;
 const BASE_REMOVAL_PRICE = 75;
 const BASE_POTION_PRICE = 55;
 
+/**
+ * 상점 변종 (2026-12-23) — 가끔 보통 상점 대신 다른 상인이 나온다. 숫자는 tools/level-sim.ts 머리 주석 "인장·챕터 기류·상점 변종".
+ *  trader 카드 교환상: 카드 바꾸기 두 번 · apothecary 물약 상인: 물약 다섯 개 싸게 · cursed 저주 상인: 레어·유물이 반값, 살 때마다 저주 한 장, 카드 제거도 반값.
+ */
+export type ShopVariant = 'normal' | 'trader' | 'apothecary' | 'cursed';
+export const SHOP_TUNING = {
+  /** 변종이 나올 확률 (셋이 나눠 가진다). 0이면 늘 보통 상점 */
+  variantChance: 0.45,
+  /** 시뮬: 변종이 나오면 늘 이것 (하나씩 재기) */
+  only: undefined as ShopVariant | undefined,
+  sealPrice: 80,
+  transformPrices: [60, 90],
+  potionMult: 0.6, potionCount: 5,
+  cursedMult: 0.5,
+  /** 저주 상인의 카드 제거 값 배수 — 산 저주를 바로 지울 수 있게 */
+  cursedRemovalMult: 0.5,
+};
+
 export interface ShopItem {
-  kind: 'card' | 'relic' | 'removal' | 'potion';
+  kind: 'card' | 'relic' | 'removal' | 'potion' | 'seal' | 'transform';
+  /** 카드·유물·물약 id, 인장이면 인장 id */
   id?: string;
   price: number;
   sold: boolean;
+  /** 저주 상인 물건 — 사면 저주 한 장 */
+  curse?: boolean;
 }
 
-/** 카드 3장(등급별 1장) + 유물 2개 + 포션 2개 + 카드 제거 서비스. */
+/** 이 상점의 상인. 같은 런·같은 칸이면 늘 같다. */
+export function shopVariant(run: RunState): ShopVariant {
+  if (SHOP_TUNING.variantChance <= 0 || run.endless) return 'normal';
+  const rng = makeRng(run.seed * 409 + run.floor * 61 + 3 + chapterSalt(run));
+  const r = rng();
+  if (r >= SHOP_TUNING.variantChance) return 'normal';
+  const k = Math.floor((r / SHOP_TUNING.variantChance) * 3);
+  return SHOP_TUNING.only ?? (['trader', 'apothecary', 'cursed'] as const)[Math.min(2, k)];
+}
+
+/** 상인마다 물건이 다르다. 보통: 카드 3장(등급별 1장) + 유물 2개 + 포션 2개 + 카드 제거 + 인장 새기기. */
 export function buildShopItems(run: RunState): ShopItem[] {
   const rng = makeRng(run.seed * 13 + run.floor * 37 + 1 + chapterSalt(run));
   const discount = run.player.relics.includes('regulars_token') ? 0.7 : 1; // 단골 증표
-  const mult = getModifiers(run.ascension).shopPriceMult * discount;
+  const market = activeCurrent(run) === 'market_day' ? CURRENT_TUNING.marketPrice : 1; // 장날 (챕터 기류)
+  const mult = getModifiers(run.ascension).shopPriceMult * discount * market;
   const price = (base: number) => Math.round(base * mult);
   const items: ShopItem[] = [];
+  const variant = shopVariant(run);
 
   const pools = cardPools(run);
   const picked = new Set<string>();
-  for (const pool of [pools.common, pools.uncommon, pools.rare]) {
+  const cardTiers = variant === 'cursed' ? [pools.rare, pools.rare]
+    : variant === 'apothecary' ? [pools.common, pools.uncommon]
+    : [pools.common, pools.uncommon, pools.rare];
+  for (const pool of cardTiers) {
     const card = shuffle(rng, pool.slice()).find((c) => !picked.has(c.id));
     if (card) {
       picked.add(card.id);
-      items.push({ kind: 'card', id: card.id, price: price(BASE_CARD_PRICE[card.rarity] ?? 50), sold: false });
+      const base = BASE_CARD_PRICE[card.rarity] ?? 50;
+      items.push(variant === 'cursed'
+        ? { kind: 'card', id: card.id, price: price(base * SHOP_TUNING.cursedMult), sold: false, curse: true }
+        : { kind: 'card', id: card.id, price: price(base), sold: false });
     }
   }
 
@@ -254,16 +301,69 @@ export function buildShopItems(run: RunState): ShopItem[] {
   const relicSource = ignoreLocks ? pickableRelics() : pickableRelics().filter((r) => isRelicUnlocked(r));
   const relicPool = (relicSource.length > 0 ? relicSource : pickableRelics())
     .filter((r) => !run.player.relics.includes(r.id));
-  for (const relic of shuffle(rng, relicPool.slice()).slice(0, 2)) {
-    items.push({ kind: 'relic', id: relic.id, price: price(BASE_RELIC_PRICE), sold: false });
+  const relicCount = variant === 'normal' || variant === 'cursed' ? 2 : 1;
+  for (const relic of shuffle(rng, relicPool.slice()).slice(0, relicCount)) {
+    items.push(variant === 'cursed'
+      ? { kind: 'relic', id: relic.id, price: price(BASE_RELIC_PRICE * SHOP_TUNING.cursedMult), sold: false, curse: true }
+      : { kind: 'relic', id: relic.id, price: price(BASE_RELIC_PRICE), sold: false });
   }
 
-  for (const pot of shuffle(rng, POTION_LIST.slice()).slice(0, 2)) {
-    items.push({ kind: 'potion', id: pot.id, price: price(BASE_POTION_PRICE), sold: false });
+  const potionCount = variant === 'apothecary' ? SHOP_TUNING.potionCount : variant === 'cursed' ? 0 : variant === 'trader' ? 1 : 2;
+  const potionBase = variant === 'apothecary' ? BASE_POTION_PRICE * SHOP_TUNING.potionMult : BASE_POTION_PRICE;
+  for (const pot of shuffle(rng, POTION_LIST.slice()).slice(0, potionCount)) {
+    items.push({ kind: 'potion', id: pot.id, price: price(potionBase), sold: false });
   }
 
-  items.push({ kind: 'removal', price: price(BASE_REMOVAL_PRICE), sold: false });
+  items.push({ kind: 'removal', price: price(BASE_REMOVAL_PRICE * (variant === 'cursed' ? SHOP_TUNING.cursedRemovalMult : 1)), sold: false });
+  if (variant === 'normal') {
+    // 인장 새기기 — 진열 난수와 따로 굴려서 예전 진열(카드·유물·물약)이 그대로다
+    const sr = makeRng(run.seed * 17 + run.floor * 43 + 5 + chapterSalt(run));
+    items.push({ kind: 'seal', id: SEAL_IDS[Math.floor(sr() * SEAL_IDS.length)], price: price(SHOP_TUNING.sealPrice), sold: false });
+  }
+  if (variant === 'trader') {
+    for (const p of SHOP_TUNING.transformPrices) items.push({ kind: 'transform', price: price(p), sold: false });
+  }
   return items;
+}
+
+/** 저주 상인 물건을 사면 받는 저주 한 장 — 덱에 넣고 id를 돌려준다 */
+export function addMerchantCurse(run: RunState): CardInstance {
+  const rng = makeRng(run.seed * 67 + run.floor * 19 + run.player.deck.length * 7 + chapterSalt(run));
+  const card = makeCard(CURSE_POOL[Math.floor(rng() * CURSE_POOL.length)]);
+  run.player.deck.push(card);
+  return card;
+}
+
+// ── 카드 바꾸기 (교환상·거울 연못) ──
+
+/** 바꿀 수 있는 카드 — 저주가 아니고 덱에 둘 이상 남을 때 */
+export function canTransform(run: RunState, card: CardInstance): boolean {
+  return !isCurseCard(card.defId) && run.player.deck.length > 1 && !!CARD_DEFS[card.defId];
+}
+
+/** 이 카드를 바꿀 때 고를 후보 셋 — 같은 희귀도(기본 카드는 커먼), 같은 런·같은 칸·같은 자리 카드면 늘 같다 */
+export function transformChoices(run: RunState, card: CardInstance, n = 3): string[] {
+  const rarity = CARD_DEFS[card.defId]?.rarity;
+  const pools = cardPools(run);
+  const pool = rarity === 'rare' ? pools.rare : rarity === 'uncommon' ? pools.uncommon : pools.common;
+  // uid는 전역 번호라 시뮬을 거듭 돌리면 바뀐다 — 덱 속 자리와 카드 id로 섞는다
+  let h = Math.max(0, run.player.deck.indexOf(card)) * 7919;
+  for (const ch of card.defId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const rng = makeRng(run.seed * 29 + run.floor * 83 + h % 100000 + chapterSalt(run));
+  return shuffle(rng, pool.filter((c) => c.id !== card.defId && canAddCard(run.player.deck, c.id)).slice())
+    .slice(0, n).map((c) => c.id);
+}
+
+/** 카드를 다른 카드로 바꾼다 — 같은 자리에, 강화했던 카드면 새 카드도 한 번 강화. 새 카드를 돌려준다 */
+export function applyTransform(run: RunState, uid: string, toId: string): CardInstance | null {
+  const deck = run.player.deck;
+  const idx = deck.findIndex((c) => c.uid === uid);
+  if (idx < 0 || !CARD_DEFS[toId]) return null;
+  const old = deck[idx];
+  const next = makeCard(toId);
+  if ((old.upgraded ?? 0) > 0 && canUpgrade(next)) next.upgraded = 1;
+  deck[idx] = next;
+  return next;
 }
 
 /**
@@ -336,6 +436,7 @@ export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
   if (p.relics.includes('rich_seal')) p.gold += 15;
   if (p.relics.includes('trophy_necklace')) { heal(8); p.gold += 12; }
   if (p.relics.includes('war_chronicle')) { p.maxHp += 1; p.hp += 1; }
+  if (activeCurrent(run) === 'sanctuary') heal(CURRENT_TUNING.sanctuaryHeal);
   for (const syn of getActiveSynergies(p.relics)) {
     if (syn.timing === 'combat_end' && syn.id === 'undying') heal(10);
     if (syn.timing === 'combat_end' && syn.id === 'blood_feast') heal(6);
@@ -513,6 +614,10 @@ export interface EventGains {
   sfx: string[];
   /** 덱에서 없앤 카드 (저주·기본 카드) */
   removed: string[];
+  /** 인장을 새긴 카드 (seal_random) */
+  sealed?: CardInstance[];
+  /** 바뀐 카드 (transform_starter) — 전 카드 id와 새 카드 */
+  transformed?: { from: string; to: CardInstance }[];
 }
 
 /** 선택지 효과를 런에 적용한다. 효과음·도감·리렌더는 호출하는 쪽에서. */
@@ -625,6 +730,32 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
       case 'start_thread': {
         run.threads ??= [];
         if (!run.threads.some((th) => th.id === effect.thread)) run.threads.push({ id: effect.thread, ch: run.chapter, floor: run.floor });
+        break;
+      }
+      case 'seal_random': {
+        // 기본 카드보다 고른 카드에 — 없으면 기본 카드에라도
+        const ok = p.deck.filter((c) => canSeal(c, effect.seal, getEffectiveDef(c)));
+        const chosen = ok.filter((c) => CARD_DEFS[c.defId]?.rarity !== 'starter');
+        const pool = chosen.length > 0 ? chosen : ok;
+        if (pool.length > 0) {
+          const card = pick(rng, pool);
+          card.seal = effect.seal;
+          (gains.sealed ??= []).push(card);
+          sfx('upgrade');
+        }
+        break;
+      }
+      case 'transform_starter': {
+        for (let i = 0; i < effect.count; i++) {
+          const pool = duplicateStarters(p.deck);
+          if (pool.length === 0) break;
+          const card = pick(rng, pool);
+          const to = transformChoices(run, card, 1)[0];
+          if (!to) break;
+          const next = applyTransform(run, card.uid, to);
+          if (next) (gains.transformed ??= []).push({ from: card.defId, to: next });
+        }
+        if (gains.transformed?.length) sfx('upgrade');
         break;
       }
       case 'upgrade_type': {

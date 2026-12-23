@@ -127,6 +127,8 @@ export interface CardInstance {
   bonusDamage?: number; // accumulated permanent scaling damage
   /** 반짝이 카드 — 성능은 같고 금박 테두리만 (2026-12-21, src/shiny.ts) */
   shiny?: boolean;
+  /** 카드 인장 (2026-12-23, src/content/seals.ts) — 영구 효과 하나 */
+  seal?: import('./content/seals').SealId;
 }
 
 export type Statuses = Partial<Record<StatusKey, number>>;
@@ -307,6 +309,8 @@ export interface RunState {
   threads?: { id: string; ch: number; floor: number; firedAt?: string }[];
   /** 계절 이벤트가 나온 칸 "챕터:칸 id" (season.ts) — 런마다 한 번 */
   seasonGift?: { at: string; event: string };
+  /** 챕터 기류 (run/currents.ts) — 이 챕터에 걸린 조건. ch가 지금 챕터와 같을 때만 건다 */
+  current?: { ch: number; id: import('./run/currents').CurrentId };
   /** 챕터 도전 과제 (run/chapter-goals.ts) */
   goal?: import('./run/chapter-goals').ChapterGoal;
   /** 이 런에서 이룬 챕터 과제 수 — 결과 화면 */

@@ -138,6 +138,27 @@
 //     v4 (골드 20 · HP 8 · 골드 130→유물): 57.5 / 33.0 ← 고름     v5 (골드 15 · HP 6 · 골드 40→언커먼 카드): 56.0 / 32.0
 //   평소 이벤트 하나를 밀어내고 들어오므로, 싼 유물이 있으면 그것만으로 +1%p쯤 오른다. 카드로 바꾸면 평소 이벤트보다 약해 내려간다.
 //   처음 보는 시드 81000000 (끔 → v4): A0 56.1 → 56.2 (직업마다 -1.6 ~ +2.2) · A5 32.4 → 31.9 (-2.0 ~ +1.9).
+//
+// 인장·챕터 기류·상점 변종·새 이벤트 둘 (2026-12-23, content/seals.ts · run/currents.ts · rules.ts shopVariant · events.ts wandering_engraver·mirror_pond).
+//   손잡이는 이 파일 아래 "인장·챕터 기류·상점 변종" 블록. 넷 다 끄면 그 전과 같은 런이다(끔 A5 33.2 = 겨울 축제 때 끔과 같음).
+//   시드 80000000, 직업당 2000판. 끔 A0 57.6 / A5 33.2. 처음 안을 다 켜니 55.1 / 31.1 — 나눠 쟀다 (A5, 나머지는 끔):
+//     기류만 31.7 · 상점 변종만 32.7 · 인장 새기기만 33.3 · 새 이벤트만 33.3
+//   기류 하나씩 (CUR_ONLY — 세 챕터 모두 그 기류라 실제 영향은 약 1/6), A5:
+//     황금 광맥 (골드 ×1.5 · 적 HP +8%) 27.5 → (골드 ×1.6 · 적 HP +3%) 32.9 ← 고름
+//     핏빛 달 (보상 카드 4 · 모든 적 힘 +1) 26.9 · (엘리트·보스만 힘 +1) 28.9 · (엘리트만) 33.3 ← 고름 · (힘 없이 카드 4만) 35.2
+//     순풍 (첫 턴 에너지 +1 · 휴식 회복 ×0.7) 38.6 · (×0.5) 37.9 · (×0.3) 36.8 — 첫 턴 에너지가 너무 세서 카드로 바꿈:
+//          (첫 턴 카드 +2 · ×0.7) 34.3 · (카드 +1 · ×0.85) 33.8 ← 고름
+//     장날 (상점 ×0.75 · 전투 골드 ×0.7) 34.9 · (골드 ×0.6) 34.4 · (골드 ×0.5) 33.9 → 마지막에 상점 ×0.8로 (따로 안 잼)
+//     피의 전장 (나·모든 적 취약 1) 34.1 — 그대로
+//     성역의 기운 (이기면 HP +4 · 적 HP +10%) 28.5 → (적 HP +5%) 33.2 ← 고름
+//   상점 변종 하나씩 (SHOP_ONLY — 모든 상점이 그 변종이라 실제는 약 15%), A5:
+//     교환상 34.6 · 물약 상인 32.6
+//     저주 상인 27.6 (봇이 다 사서 저주 넷) → 봇이 하나만 사게: 29.4 · 반값→×0.4: 30.0 · 제거 반값: 30.6 ← 고름 · 둘 다: 30.8
+//   고른 값 다 켜고: A0 58.1 / A5 34.0 (+0.5 / +0.8), 처음 보는 시드 82000000: 끔 57.7 / 33.0 → 58.6 / 33.6 (+0.9 / +0.6).
+//   조금 높아서 순풍 (카드 +2·×0.7) → (카드 +1·×0.85), 장날 상점 ×0.75 → ×0.8, 인장 70 → 80골드, 카드 바꾸기 40·70 → 60·90골드:
+//     시드 80000000: A0 57.6 → 57.6 (직업마다 -4.3 ~ +2.1) · A5 33.2 → 33.6 (-2.2 ~ +5.2)
+//     처음 보는 시드 82000000: A0 57.7 → 58.1 (-2.2 ~ +2.6) · A5 33.0 → 33.2 (-1.0 ~ +2.0)
+//   총잡이 A0이 두 시드 모두 내려갔다 (57.7 → 53.4, 56.7 → 54.5). A5는 +1.3 / -0.9라 잡음일 수 있다 — 다음에 볼 것.
 
 import { pad, pct, CLASS_NAME } from './shim';
 
@@ -194,6 +215,37 @@ if (process.env.GIFT) {
   ev.choices[2].effects = [{ kind: 'lose_gold', amount: cost }, process.env.GIFT === 'v5' ? { kind: 'add_card', rarity: 'uncommon' } : { kind: 'add_random_relic' }];
 }
 // MAP_NODES=off: 지도 특수 칸(강한 엘리트·잠긴 상자)이 없던 때처럼 — 전후 비교용 (2026-12-18)
+// 인장·챕터 기류·상점 변종 (2026-12-23). 넷 다 off면 그 전과 같은 런이다.
+//   CURRENTS=off · CUR_ONLY=<기류 id> · SHOP_VARIANT=off · SHOP_ONLY=trader|apothecary|cursed · SEAL=off · NEW_EVENTS=off
+//   CUR_<손잡이>=숫자 (CURRENT_TUNING), SHOP_<손잡이>=숫자 (SHOP_TUNING), SEAL_GUARD·SEAL_FLAME=숫자
+{
+  const { CURRENT_TUNING } = await import('../src/run/currents');
+  if (process.env.CURRENTS === 'off') CURRENT_TUNING.on = false;
+  if (process.env.CUR_ONLY) CURRENT_TUNING.only = process.env.CUR_ONLY as never;
+  for (const k of Object.keys(CURRENT_TUNING)) {
+    const v = process.env[`CUR_${k}`];
+    if (v !== undefined) (CURRENT_TUNING as Record<string, unknown>)[k] = Number(v);
+  }
+  const { SHOP_TUNING } = await import('../src/run/rules');
+  if (process.env.SHOP_VARIANT === 'off') SHOP_TUNING.variantChance = 0;
+  if (process.env.SHOP_ONLY) { SHOP_TUNING.only = process.env.SHOP_ONLY as never; SHOP_TUNING.variantChance = 1; }
+  for (const k of Object.keys(SHOP_TUNING)) {
+    const v = process.env[`SHOP_${k}`];
+    if (v !== undefined) (SHOP_TUNING as Record<string, unknown>)[k] = v.includes(',') ? v.split(',').map(Number) : Number(v);
+  }
+  const { SIM_SHOP } = await import('../src/sim/run-sim');
+  if (process.env.SEAL === 'off') SIM_SHOP.seal = false;
+  const { SEAL_TUNING } = await import('../src/content/seals');
+  if (process.env.SEAL_GUARD) SEAL_TUNING.guardBlock = Number(process.env.SEAL_GUARD);
+  if (process.env.SEAL_FLAME) SEAL_TUNING.flameBurn = Number(process.env.SEAL_FLAME);
+  if (process.env.NEW_EVENTS === 'off') {
+    const { EVENT_DEFS } = await import('../src/content/events');
+    for (const id of ['wandering_engraver', 'mirror_pond']) {
+      const i = EVENT_DEFS.findIndex((e) => e.id === id);
+      if (i >= 0) EVENT_DEFS.splice(i, 1);
+    }
+  }
+}
 if (process.env.MAP_NODES === 'off') SIM_MAP_NODES.on = false;
 if (process.env.MAP_STRONG === 'off') SIM_MAP_NODES.strong = false;
 if (process.env.MAP_VAULT === 'off') SIM_MAP_NODES.vault = false;

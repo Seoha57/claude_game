@@ -1,5 +1,5 @@
 import type { CombatState, Enemy, Player } from '../types';
-import { ENEMY_DEFS, enemyName, clockworkTurnStart } from '../content/enemies';
+import { ENEMY_DEFS, ENEMY_INDEX, enemyName, clockworkTurnStart } from '../content/enemies';
 import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus, dealDamage, cheatDeath } from './effects';
 import { applyStatus, getStatus, BULWARK_MAX } from './statuses';
 import { makeRng, randInt, uid } from '../rng';
@@ -12,6 +12,7 @@ import { POTION_LIST } from '../content/potions';
 import { t, tName, tTarget } from '../i18n';
 import { logLine } from './log';
 import { towerFloorRule } from '../tower-floors';
+import { activeCurrent, currentEnemyHpMult, CURRENT_DEFS, CURRENT_TUNING } from '../run/currents';
 
 const PLAYER_DRAW = 5;
 // 매 턴 2 회복으로 전환된 캐릭터 시작 유물
@@ -94,9 +95,18 @@ export function startCombat(player: Player, enemyDefIds: string[], seed: number)
   // 전투 시작 유물의 에너지(행운의 주사위·아드레날린·시간 초월·태엽 장치)는 첫 턴에 얹는다.
   // beginPlayerTurn이 에너지를 최대치로 채우면서 지워 버려, 2026-12-08까지 이 유물들의 에너지는 아무 일도 안 했다.
   const relicEnergy = state.player.energy - energyBefore;
+  // 챕터 기류 (run/currents.ts) — 나에게 취약(순풍의 첫 턴 카드는 아래). 적 쪽은 spawnEnemy가 건다
+  const cur = activeCurrent(run);
+  if (cur) {
+    const def = CURRENT_DEFS[cur];
+    state.log.push(logLine(() => `${def.icon} ${def.name} — ${def.desc}`));
+    if (cur === 'bloody_field') applyStatus(state.player, 'vulnerable', CURRENT_TUNING.bloodyVuln);
+  }
 
   beginPlayerTurn(state);
   if (relicEnergy > 0) state.player.energy += relicEnergy;
+  // 순풍: 첫 턴 카드 더 (첫 턴 에너지 +1은 A5 +5%p라 바꿨다)
+  if (cur === 'tailwind') drawCards(state, CURRENT_TUNING.tailwindDraw);
   return state;
 }
 
@@ -108,7 +118,7 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
   // 데일리 제약: 적 HP 배율
   const dailyMult = run?.dailyConfig?.enemyHpMult ?? 1;
   const floorRule = towerFloorRule(run);
-  const hp = Math.round(baseHp * mods.enemyHpMult * dailyMult * (floorRule?.enemyHpMult ?? 1));
+  const hp = Math.round(baseHp * mods.enemyHpMult * dailyMult * (floorRule?.enemyHpMult ?? 1) * currentEnemyHpMult(run));
   const enemy: Enemy = {
     uid: uid(),
     defId,
@@ -129,6 +139,11 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
   const dailyEnemy = run?.dailyConfig?.enemyStartStatus;
   if (dailyEnemy) applyStatus(enemy, dailyEnemy.status, dailyEnemy.amount);
   if (floorRule?.enemyStatus) applyStatus(enemy, floorRule.enemyStatus.status, floorRule.enemyStatus.amount);
+  // 챕터 기류 (run/currents.ts)
+  const cur = activeCurrent(run);
+  // 핏빛 달은 엘리트만 — 보스까지 세지면 A5 -4%p였다
+  if (cur === 'blood_moon' && ENEMY_INDEX[defId]?.kind === 'elite') applyStatus(enemy, 'strength', CURRENT_TUNING.bloodMoonStr);
+  if (cur === 'bloody_field') applyStatus(enemy, 'vulnerable', CURRENT_TUNING.bloodyVuln);
   return enemy;
 }
 

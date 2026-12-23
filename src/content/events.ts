@@ -23,7 +23,11 @@ export type EventEffect =
   /** 그 종류 카드만 골라 무작위 강화. */
   | { kind: 'upgrade_type'; type: import('../types').CardType; count: number }
   /** 이어지는 이야기를 건다 — 몇 층 뒤(또는 다음 챕터)의 이벤트 칸에서 그 이야기의 뒷이벤트가 나온다 (2026-12-18) */
-  | { kind: 'start_thread'; thread: string };
+  | { kind: 'start_thread'; thread: string }
+  /** 덱의 카드 한 장에 인장을 새긴다 (content/seals.ts) — 고른 카드(기본 카드 아닌 것)부터 (2026-12-23) */
+  | { kind: 'seal_random'; seal: import('./seals').SealId }
+  /** 두 장 이상 있는 기본 카드를 같은 직업의 다른 커먼 카드로 바꾼다 (2026-12-23) */
+  | { kind: 'transform_starter'; count: number };
 
 /**
  * 선택지가 열리는 조건. min_gold는 늘 보이고 모자라면 흐리게, 나머지는 "내 런에 반응하는" 선택지라
@@ -937,6 +941,31 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '빨간 상자를 연다', result: '반짝이는 금화 한 줌이 들어 있었다.', effects: [{ kind: 'gold', amount: 20 }] },
       { label: '초록 상자를 연다', result: '따뜻한 차가 들어 있었다. 얼었던 몸이 녹는다.', effects: [{ kind: 'heal', amount: 8 }] },
       { label: '금빛 상자를 연다 (골드 130을 두고 간다)', result: '상자 바닥에서 낯선 유물이 빛났다.', condition: { kind: 'min_gold', amount: 130 }, effects: [{ kind: 'lose_gold', amount: 130 }, { kind: 'add_random_relic' }] },
+    ],
+  },
+  // 인장·카드 바꾸기 (2026-12-23) — 숫자는 tools/level-sim.ts 머리 주석 "인장·챕터 기류·상점 변종".
+  {
+    id: 'wandering_engraver',
+    title: '떠돌이 각인사',
+    emoji: '🪨',
+    mood: 'mystic',
+    description: '모닥불 곁에서 노인이 작은 끌로 돌 조각을 다듬고 있다. "카드 한 장 빌려주게. 평생 가는 인장을 새겨 주지."',
+    choices: [
+      { label: '수호 인장을 부탁한다 (골드 40)', result: '노인이 카드 모서리에 방패 무늬를 새겼다. 손에 쥐니 묵직하다.', condition: { kind: 'min_gold', amount: 40 }, effects: [{ kind: 'lose_gold', amount: 40 }, { kind: 'seal_random', seal: 'guard' }] },
+      { label: '화염 인장을 부탁한다 (HP -6)', result: '노인이 피 한 방울을 받아 불꽃 무늬를 그렸다. 카드가 따뜻해졌다.', effects: [{ kind: 'lose_hp', amount: 6 }, { kind: 'seal_random', seal: 'flame' }] },
+      { label: '통찰 인장을 부탁한다 (골드 75)', result: '노인이 눈을 감고 한참을 새겼다. 카드를 볼 때마다 다음 수가 떠오른다.', condition: { kind: 'min_gold', amount: 75 }, effects: [{ kind: 'lose_gold', amount: 75 }, { kind: 'seal_random', seal: 'insight' }] },
+      { label: '정중히 사양한다', result: '노인은 고개를 끄덕이고 다시 돌을 깎았다.', effects: [] },
+    ],
+  },
+  {
+    id: 'mirror_pond',
+    title: '일렁이는 연못',
+    emoji: '🪞',
+    mood: 'mystic',
+    description: '물결 하나 없는 연못에 내 덱이 비친다. 그런데 물속의 카드는 조금씩 다른 모습이다.',
+    choices: [
+      { label: '손을 담근다', result: '물이 손가락을 감쌌다가 놓았다. 낡은 카드 두 장이 물속의 모습으로 바뀌어 있었다.', effects: [{ kind: 'transform_starter', count: 2 }] },
+      { label: '물을 마신다', result: '차갑고 맑은 물이 피로를 씻어 냈다.', effects: [{ kind: 'heal', amount: 10 }] },
     ],
   },
 ];
