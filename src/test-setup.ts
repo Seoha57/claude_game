@@ -13,3 +13,10 @@ import { CURRENT_TUNING } from './run/currents';
 import { SHOP_TUNING } from './run/rules';
 CURRENT_TUNING.on = false;
 SHOP_TUNING.variantChance = 0;
+// 전장 물체·동행 용병·카드 숙련 (2026-12-24)도 런·전투 숫자를 바꾸므로 끈다 — src/variety.test.ts가 켜서 본다
+import { FIELD_TUNING } from './content/field-objects';
+import { COMPANION_TUNING } from './content/companions';
+import { MASTERY_TUNING } from './content/mastery';
+FIELD_TUNING.on = false;
+COMPANION_TUNING.on = false;
+MASTERY_TUNING.on = false;

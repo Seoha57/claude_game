@@ -8,7 +8,8 @@ import type {
 } from '../types';
 import { modifiedAttackDamage, modifiedBlockGain, applyStatus, getStatus, STATUS_INFO } from './statuses';
 import { fireDrones } from './combat';
-import { getEffectiveDef } from '../content/cards';
+import { getEffectiveDef, cardDef } from '../content/cards';
+import { countPlay } from '../content/mastery';
 import { ENEMY_DEFS, enemyName, clockworkCardPlayed } from '../content/enemies';
 import { getRunOrNull } from '../state';
 import { playSfx } from '../audio';
@@ -97,6 +98,11 @@ export function cheatDeath(state: CombatState): boolean {
 // 직접 데미지(도트/유물)에서도 호출되도록 export.
 export function maybeTriggerPhase(state: CombatState, target: Partial<Enemy>): void {
   if (target.defId === undefined || target.hp === undefined || target.maxHp === undefined) return;
+  // 쓰러질 때 한 번 (전장 물체의 폭발·샘) — 데미지·도트·물약 모두 여기를 지난다
+  if (target.hp <= 0 && !target.deathFired) {
+    const onDeath = ENEMY_DEFS[target.defId]?.onDeath;
+    if (onDeath) { target.deathFired = true; onDeath(state, target as Enemy); }
+  }
   if (target.hp <= 0 || target.phaseTriggered) return;
   if (target.hp <= target.maxHp / 2) {
     const def = ENEMY_DEFS[target.defId];
@@ -662,6 +668,11 @@ function playCardInner(
   p.hand.splice(idx, 1);
   const plays = (state.flags.plays ??= {});
   plays[card.defId] = (plays[card.defId] ?? 0) + 1;
+  // 카드 숙련 (content/mastery.ts) — 덱에 있는 카드만 센다. 숙련은 다음에 낼 때부터
+  if (p.deck.some((c) => c.uid === card.uid) && countPlay(card, def)) {
+    const name = card.defId;
+    state.log.push(logLine(() => `★ ${cardDef(name).name} ${t('숙련!')}`));
+  }
 
   // Snapshot alive enemies before effects for on_kill scaling detection
   const beforeAlive = state.enemies.filter((e) => e.hp > 0).length;

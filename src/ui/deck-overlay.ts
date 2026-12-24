@@ -251,7 +251,7 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
           el('div', { class: 'card-desc' }, kwDesc(def.description)),
           ...(flavor ? [el('div', { class: 'card-flavor' }, flavor)] : []),
           el('div', { class: 'card-type' }, upgradeLabel ?? (curse ? t('저주') : typeLabel(def.type))),
-          ...shinyBits(card.shiny), ...sealBits(card),
+          ...shinyBits(card.shiny), ...sealBits(card, { progress: true }),
         ),
       );
     }

@@ -159,6 +159,19 @@
 //     시드 80000000: A0 57.6 → 57.6 (직업마다 -4.3 ~ +2.1) · A5 33.2 → 33.6 (-2.2 ~ +5.2)
 //     처음 보는 시드 82000000: A0 57.7 → 58.1 (-2.2 ~ +2.6) · A5 33.0 → 33.2 (-1.0 ~ +2.0)
 //   총잡이 A0이 두 시드 모두 내려갔다 (57.7 → 53.4, 56.7 → 54.5). A5는 +1.3 / -0.9라 잡음일 수 있다 — 다음에 볼 것.
+//
+// 전장 물체·동행 용병·카드 숙련 (2026-12-24, content/field-objects.ts · companions.ts · mastery.ts).
+//   손잡이는 이 파일 아래 "전장 물체·동행 용병·카드 숙련" 블록. 셋 다 끄면 그 전과 같은 런이다(끔 A0 57.6 = 12-23 고른 값과 같음).
+//   시드 80000000, 직업당 2000판. 끔 A0 57.6 / A5 33.6. 처음 안(물체 30% · 용병 4전투 70골드 · 숙련 8번 +2) 다 켜니 59.3 / 35.3.
+//   나눠 쟀다 (A0, 나머지는 끔): 물체만 56.8 (-0.8) · 용병만 57.7 (+0.1) · 숙련만 60.0 (+2.4, 방패기사 +4.8 · 마법사 +4.2)
+//   물체 하나씩 (FIELD_ONLY — 물체가 나오는 전투마다 그것, A5, 용병·숙련 끔): 샘 34.0 · 화약통 33.7 · 토템 31.3 · 깃발 31.4
+//     — 샘·화약통은 덤, 토템·깃발은 위협. 섞이면 조금 어려워진다.
+//   숙련 (다 켜고, A0): 8번 +1 58.2 · 10번 +2 58.5 · 10번 +1 57.8 · 12번 +2 58.0 (A5 34.0)
+//     12번 +2를 처음 보는 시드 82000000에서: 끔 58.1 / 33.2 / A10 7.6 → 58.7 / 34.0 / 7.4. 성직자가 두 시드 모두 +3~4.
+//   갬블러는 카드 40장 중 0장, 혈술사·정령술사는 흡혈 카드가 숙련이 안 됐다 — 주사위 카드(눈마다 +1)와 흡혈을 넣고 다시:
+//     12번 +2 58.2 / 34.3 · 막기만 +1 58.1 / 34.2 · 14번 +2 57.7 / 33.8 ← 고름 (성직자 A5는 여전히 +2.8 — 다음에 볼 것)
+//   고른 값(물체 30% · 용병 4전투 · 숙련 14번 +2) 처음 보는 시드 82000000: 끔 → 켬 A0 58.1 → 58.6 (직업마다 -1.0 ~ +3.2)
+//     · A5 33.2 → 33.6 (-1.0 ~ +2.4) · A10 7.6 → 7.3 (-1.7 ~ +1.2). 성직자가 가장 많이 오른다.
 
 import { pad, pct, CLASS_NAME } from './shim';
 
@@ -244,6 +257,32 @@ if (process.env.GIFT) {
       const i = EVENT_DEFS.findIndex((e) => e.id === id);
       if (i >= 0) EVENT_DEFS.splice(i, 1);
     }
+  }
+}
+// 전장 물체·동행 용병·카드 숙련 (2026-12-24). 셋 다 off면 그 전과 같은 런이다.
+//   FIELD=off · FIELD_ONLY=<물체 id> · FIELD_<손잡이>=숫자 (FIELD_TUNING)
+//   COMPANION=off · COMPANION_ONLY=<용병 id> · COMP_<손잡이>=숫자 (COMPANION_TUNING)
+//   MASTERY=off · MASTERY_<손잡이>=숫자 (MASTERY_TUNING)
+{
+  const { FIELD_TUNING } = await import('../src/content/field-objects');
+  if (process.env.FIELD === 'off') FIELD_TUNING.on = false;
+  if (process.env.FIELD_ONLY) { FIELD_TUNING.only = process.env.FIELD_ONLY as never; }
+  for (const k of Object.keys(FIELD_TUNING)) {
+    const v = process.env[`FIELD_${k}`];
+    if (v !== undefined) (FIELD_TUNING as Record<string, unknown>)[k] = Number(v);
+  }
+  const { COMPANION_TUNING } = await import('../src/content/companions');
+  if (process.env.COMPANION === 'off') COMPANION_TUNING.on = false;
+  if (process.env.COMPANION_ONLY) COMPANION_TUNING.only = process.env.COMPANION_ONLY as never;
+  for (const k of Object.keys(COMPANION_TUNING)) {
+    const v = process.env[`COMP_${k}`];
+    if (v !== undefined) (COMPANION_TUNING as Record<string, unknown>)[k] = Number(v);
+  }
+  const { MASTERY_TUNING } = await import('../src/content/mastery');
+  if (process.env.MASTERY === 'off') MASTERY_TUNING.on = false;
+  for (const k of Object.keys(MASTERY_TUNING)) {
+    const v = process.env[`MASTERY_${k}`];
+    if (v !== undefined) (MASTERY_TUNING as Record<string, unknown>)[k] = Number(v);
   }
 }
 if (process.env.MAP_NODES === 'off') SIM_MAP_NODES.on = false;

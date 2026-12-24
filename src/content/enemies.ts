@@ -5,6 +5,7 @@ import { dealDamage, gainBlock } from '../combat/effects';
 import { applyStatus, getStatus } from '../combat/statuses';
 import { logLine } from '../combat/log';
 import { getRunOrNull } from '../state';
+import { FIELD_TUNING, kegDamage, springHeal, totemHeal } from './field-objects';
 
 /**
  * 흑요암 골렘의 가시는 쌓이지 않고 이 값으로 유지된다 (반피 각성 때 한 번 더 붙는다).
@@ -1872,6 +1873,67 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     },
   },
 
+  // ── 전장 물체 (content/field-objects.ts) — 적이 아니라 전장에 놓인 것. 남아 있어도 전투는 이긴다 ──
+  powder_keg: {
+    id: 'powder_keg',
+    name: '화약통',
+    object: true,
+    hpRange: [FIELD_TUNING.kegHp, FIELD_TUNING.kegHp],
+    decideIntent: () => ({ kind: 'unknown', label: `부수면 폭발 ${kegDamage(getRunOrNull())}` }),
+    act() { /* 가만히 있다 */ },
+    onDeath(state, self) {
+      const n = kegDamage(getRunOrNull());
+      state.log.push(logLine(() => `💥 ${enemyName(self.defId)} — ${t('모든 적')} ${n} ${t('데미지')}`));
+      // 죽은 통이 공격자면 dealDamage가 0을 돌려주므로 따로 세운 불길로 친다 (방어도는 먼저 깎인다)
+      const blast = { statuses: {} };
+      for (const e of state.enemies) if (e !== self && e.hp > 0) dealDamage(state, blast, e, n, false);
+    },
+  },
+  healing_spring: {
+    id: 'healing_spring',
+    name: '치유의 샘',
+    object: true,
+    hpRange: [FIELD_TUNING.springHp, FIELD_TUNING.springHp],
+    decideIntent: () => ({ kind: 'unknown', label: `부수면 회복 ${springHeal(getRunOrNull())}` }),
+    act() { /* 가만히 있다 */ },
+    onDeath(state, self) {
+      const n = springHeal(getRunOrNull());
+      const p = state.player;
+      const got = Math.min(n, p.maxHp - p.hp);
+      p.hp += got;
+      state.log.push(logLine(() => `💧 ${enemyName(self.defId)} — HP +${got}`));
+    },
+  },
+  healing_totem: {
+    id: 'healing_totem',
+    name: '치유 토템',
+    object: true,
+    hpRange: [FIELD_TUNING.totemHp, FIELD_TUNING.totemHp],
+    decideIntent: () => ({ kind: 'buff', label: `적 회복 ${totemHeal(getRunOrNull())}` }),
+    act(state, self) {
+      const n = totemHeal(getRunOrNull());
+      for (const e of state.enemies) {
+        if (e === self || e.hp <= 0 || ENEMY_DEFS[e.defId]?.object) continue;
+        e.hp = Math.min(e.maxHp, e.hp + n);
+      }
+      state.log.push(logLine(() => `🌿 ${enemyName(self.defId)} — ${t('적 회복')} ${n}`));
+    },
+  },
+  war_banner: {
+    id: 'war_banner',
+    name: '전투 깃발',
+    object: true,
+    hpRange: [FIELD_TUNING.bannerHp, FIELD_TUNING.bannerHp],
+    decideIntent: () => ({ kind: 'buff', label: `적 힘 +${FIELD_TUNING.bannerStr}` }),
+    act(state, self) {
+      for (const e of state.enemies) {
+        if (e === self || e.hp <= 0 || ENEMY_DEFS[e.defId]?.object) continue;
+        applyStatus(e, 'strength', FIELD_TUNING.bannerStr);
+      }
+      state.log.push(logLine(() => `🚩 ${enemyName(self.defId)} — ${t('적 힘')} +${FIELD_TUNING.bannerStr}`));
+    },
+  },
+
   powder_goblin: {
     id: 'powder_goblin',
     name: '화약 고블린',
@@ -2211,7 +2273,7 @@ export function pickEncounter(rng: () => number, table: string[][]): string[] {
 /** 조우 표에는 없고 전투 중에 불려 나오는 적 → 부르는 적. 도감 완성에 들어가므로 부르는 적이 표에 있어야 한다. */
 export const SUMMONED_BY: Record<string, string> = { slime_spawn: 'slime_lord' };
 /** 조우 표에 없이 일반 전투에 끼어드는 적 (run/rules.ts encounterFor) — 도감은 1챕터 일반 적으로 둔다 */
-export const SPECIAL_SPAWNS: string[] = ['treasure_goblin'];
+export const SPECIAL_SPAWNS: string[] = ['treasure_goblin', 'powder_keg', 'healing_spring', 'healing_totem', 'war_banner'];
 
 // ── 도감용 색인: 적 id → 등장 챕터 / 종류 ──
 export type EnemyKind = 'normal' | 'elite' | 'boss';

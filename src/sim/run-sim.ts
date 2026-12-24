@@ -31,6 +31,7 @@ import type { EventChoice, EventEffect } from '../content/events';
 import { isRevealCondition, EVENT_DEFS } from '../content/events';
 import { simulateCombat, hpLossOf } from './simulator';
 import { canSeal, type SealId } from '../content/seals';
+import { hireCompanion, type CompanionId } from '../content/companions';
 import type { CardDef, CardInstance, CharacterClass, CombatState, MapNode, RunState } from '../types';
 
 const LAST_CHAPTER = 3;
@@ -134,7 +135,7 @@ function takeReward(run: RunState, isElite: boolean, strong = false, affix = fal
 }
 
 /** 시뮬 손잡이: 새 상점 물건(인장·카드 바꾸기·저주 상인)을 봇이 쓰나 — 끄면 안 산다 */
-export const SIM_SHOP = { seal: true, transform: true, cursed: true };
+export const SIM_SHOP = { seal: true, transform: true, cursed: true, companion: true };
 
 const CURSE_IDS = ['wound', 'decay', 'parasite', 'doubt'];
 
@@ -149,7 +150,7 @@ function chooseSealTarget(run: RunState, seal: SealId): CardInstance | null {
 function doShop(run: RunState): void {
   // 유물 > 카드 > 저주 제거 > 인장 > 카드 바꾸기 > 물약 순으로, 돈 되는 만큼 산다.
   const items = buildShopItems(run);
-  const order = { relic: 0, card: 1, removal: 2, seal: 3, transform: 4, potion: 5 } as const;
+  const order = { relic: 0, card: 1, removal: 2, seal: 3, companion: 4, transform: 5, potion: 6 } as const;
   // 저주 상인에게서는 하나만 산다 (유물 먼저) — 다 사면 저주 넷이라 사람은 그렇게 안 산다
   let cursedBought = 0;
   for (const item of items.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
@@ -186,6 +187,10 @@ function doShop(run: RunState): void {
       if (!to) continue;
       run.player.gold -= item.price;
       applyTransform(run, starter.uid, to);
+    } else if (item.kind === 'companion' && item.id) {
+      if (!SIM_SHOP.companion || run.companion?.left) continue;
+      run.player.gold -= item.price;
+      hireCompanion(run, item.id as CompanionId);
     } else if (item.kind === 'potion' && item.id) {
       if (run.player.potions.length >= 3) continue;
       run.player.gold -= item.price;
@@ -248,6 +253,7 @@ function scoreEventEffect(run: RunState, e: EventEffect): number {
     case 'lose_potion':      return -e.count * 4;
     case 'upgrade_type':     return e.count * 7;
     case 'seal_random':      return 8;
+    case 'hire':             return SIM_SHOP.companion ? 10 : -100;
     case 'transform_starter': return e.count * 5;
     // 이어지는 이야기: 뒷이벤트에서 가장 나은 선택지의 값을 조금 깎아 (나중이라 못 볼 수도 있다)
     case 'start_thread': {

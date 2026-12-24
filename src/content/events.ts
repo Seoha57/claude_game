@@ -26,6 +26,7 @@ export type EventEffect =
   | { kind: 'start_thread'; thread: string }
   /** 덱의 카드 한 장에 인장을 새긴다 (content/seals.ts) — 고른 카드(기본 카드 아닌 것)부터 (2026-12-23) */
   | { kind: 'seal_random'; seal: import('./seals').SealId }
+  | { kind: 'hire'; companion: import('./companions').CompanionId }
   /** 두 장 이상 있는 기본 카드를 같은 직업의 다른 커먼 카드로 바꾼다 (2026-12-23) */
   | { kind: 'transform_starter'; count: number };
 
@@ -966,6 +967,21 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       { label: '손을 담근다', result: '물이 손가락을 감쌌다가 놓았다. 낡은 카드 두 장이 물속의 모습으로 바뀌어 있었다.', effects: [{ kind: 'transform_starter', count: 2 }] },
       { label: '물을 마신다', result: '차갑고 맑은 물이 피로를 씻어 냈다.', effects: [{ kind: 'heal', amount: 10 }] },
+    ],
+  },
+  // 동행 용병 (2026-12-24, content/companions.ts) — 몇 전투 동안 같이 싸울 동료 하나를 고른다
+  {
+    id: 'mercenary_camp',
+    title: '용병 야영지',
+    emoji: '⛺',
+    mood: 'warm',
+    description: '모닥불 둘레에 창과 방패를 든 사람들이 앉아 있다. 대장이 일어선다. "길이 험하지? 몇 번 싸울 동안만 같이 가 주지. 물론 공짜는 아니고."',
+    choices: [
+      { label: '창병을 고용한다 (골드 45)', result: '창을 멘 청년이 말없이 뒤를 따른다.', condition: { kind: 'min_gold', amount: 45 }, effects: [{ kind: 'lose_gold', amount: 45 }, { kind: 'hire', companion: 'spearman' }] },
+      { label: '방패병을 고용한다 (골드 45)', result: '덩치 큰 방패병이 내 앞에 섰다. 든든하다.', condition: { kind: 'min_gold', amount: 45 }, effects: [{ kind: 'lose_gold', amount: 45 }, { kind: 'hire', companion: 'shieldbearer' }] },
+      { label: '궁수를 고용한다 (골드 45)', result: '궁수가 활시위를 한 번 튕겨 보고는 고개를 끄덕였다.', condition: { kind: 'min_gold', amount: 45 }, effects: [{ kind: 'lose_gold', amount: 45 }, { kind: 'hire', companion: 'archer' }] },
+      { label: '약초꾼을 고용한다 (HP -5)', result: '약초꾼이 상처를 보더니 혀를 찼다. "피로 값을 치르겠다고? 별난 사람이군."', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'hire', companion: 'herbalist' }] },
+      { label: '혼자 간다', result: '대장이 어깨를 으쓱하고 다시 불가에 앉았다.', effects: [] },
     ],
   },
 ];

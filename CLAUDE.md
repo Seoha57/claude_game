@@ -76,6 +76,13 @@
 - 챕터 기류(src/run/currents.ts)는 일반 런 챕터 1~3에만, 상점 변종은 `shopVariant`(src/run/rules.ts). 둘 다 런마다 숫자를 바꾸므로 test-setup.ts가 끄고 src/variety.test.ts가 켜서 본다. 시뮬은 켠 채로 잰다.
 - 시뮬 손잡이 `CURRENTS=off`·`CUR_ONLY=<id>`·`SHOP_VARIANT=off`·`SHOP_ONLY=<변종>`·`SEAL=off`·`NEW_EVENTS=off`(tools/level-sim.ts). 넷 다 끄면 그 전과 같은 런이다. `CUR_ONLY`·`SHOP_ONLY`는 모든 챕터·모든 상점을 그것으로 만드는 극단 측정이라 실제 영향은 그 몇 분의 일이다.
 
+
+## 전장 물체·동행 용병·카드 숙련
+
+- 전장 물체(src/content/field-objects.ts)는 적 목록 끝에 붙는 `object: true` 적이다(화약통·치유의 샘·치유 토템·전투 깃발). 남아 있어도 이기므로 승리 판정은 `every(hp<=0)` 대신 `foesDown()`(src/combat/foes.ts)을 쓴다. 쓰러질 때 효과는 적 정의의 `onDeath`(effects.ts `maybeTriggerPhase`가 한 번 부른다). 엘리트 접사·강한 엘리트는 물체에 안 붙는다.
+- 동행 용병(src/content/companions.ts)은 `run.companion = { id, left }`. 전투를 이길 때마다 `applyVictoryRewards`가 하나 줄인다. 얻는 곳은 이벤트 `mercenary_camp`(효과 `hire`)와 보통 상점의 용병 칸. 용병 피해는 공격이 아니고 물체를 노리지 않는다.
+- 카드 숙련(src/content/mastery.ts)은 `CardInstance.plays`를 세고(덱 카드만, 기본 카드 제외), 다 차면 `getEffectiveDef`가 인장 다음에 덧씌운다. 카드 모서리 ★는 `sealBits`가 같이 그린다(덱 보기는 `{ progress: true }`로 ☆n/8).
+- 셋 다 test-setup.ts가 끄고 src/field-companion-mastery.test.ts가 켜서 본다. 시뮬 손잡이 `FIELD=off`·`FIELD_ONLY=<id>`·`COMPANION=off`·`COMPANION_ONLY=<id>`·`MASTERY=off`(tools/level-sim.ts). 셋 다 끄면 그 전과 같은 런이다.
 ## 번역
 
 - 한국어 문자열이 원본이자 키다. `t()`, `tName()`은 한국어 문장을 그대로 키로 영어 표(src/i18n.ts, src/i18n-events.ts)를 찾는다. 키가 없으면 에러 없이 한국어를 그대로 보여준다.

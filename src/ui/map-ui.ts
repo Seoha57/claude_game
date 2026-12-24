@@ -6,6 +6,7 @@ import { getRun, setScreen, setCombat, getScreen } from '../state';
 import { openDeckOverlay } from './deck-overlay';
 import { encounterFor, combatSeedFor, applyNodeMods, MAP_NODE_TUNING } from '../run/rules';
 import { activeCurrent, CURRENT_DEFS } from '../run/currents';
+import { activeCompanion, COMPANION_DEFS } from '../content/companions';
 import { ensureGoal, goalOnEnter, goalProgressText, GOAL_DEFS, GOAL_TUNING } from '../run/chapter-goals';
 import { nodeById } from '../map/map';
 import { startCombat } from '../combat/combat';
@@ -83,6 +84,21 @@ function currentBar(run: RunState): HTMLElement[] {
     el('span', { class: 'mc-icon' }, def.icon),
     el('span', { class: 'mc-name' }, def.name),
     el('span', { class: 'mc-desc' }, def.desc),
+  )];
+}
+
+/** 동행 용병 한 줄 (content/companions.ts) */
+function companionBar(run: RunState): HTMLElement[] {
+  const id = activeCompanion(run);
+  if (!id || !run.companion) return [];
+  const def = COMPANION_DEFS[id];
+  return [el('div', {
+    class: `map-current map-companion comp-${id}`,
+    'data-tooltip': t('동행 용병: 정한 전투 수만큼 함께 싸우고 떠납니다. 새로 고용하면 바뀝니다.'),
+  },
+    el('span', { class: 'mc-icon' }, def.icon),
+    el('span', { class: 'mc-name' }, def.name),
+    el('span', { class: 'mc-desc' }, `${def.desc} · ${t('전투 {n}번 남음').replace('{n}', String(run.companion.left))}`),
   )];
 }
 
@@ -225,7 +241,7 @@ export function renderMap(): HTMLElement {
   // 꾹 눌러야 했는데 자꾸 잊고 그냥 눌러 들어가 버렸다). 창의 "들어가기"나 같은 칸을 한 번 더 누르면 들어간다.
   // 마우스는 올리기만 해도 설명이 떠서 그대로 바로 들어간다.
   const preview = isTouchOnly();
-  const wrapper = el('div', { class: 'map-screen' }, header, ...currentBar(run), ...goalBar(run));
+  const wrapper = el('div', { class: 'map-screen' }, header, ...currentBar(run), ...companionBar(run), ...goalBar(run));
   let sheet: HTMLElement | null = null;
   let sheetFor: string | null = null;
   const closeSheet = () => {

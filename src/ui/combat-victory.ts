@@ -14,11 +14,15 @@ import { recordEnemyKills, recordRelic } from '../codex';
 import { ic } from './art';
 import { t } from '../i18n';
 import type { CombatState } from '../types';
+import { isFieldObject } from '../content/field-objects';
+import { COMPANION_DEFS, type CompanionId } from '../content/companions';
 
 function applyVictoryRelics(run: any, _state: any): void {
   // 달아난 보물 고블린은 잡은 게 아니다 — 도감에 안 남긴다
   const fled = (_state as CombatState).enemies?.some((e) => e.defId === 'treasure_goblin' && e.fled);
-  recordEnemyKills((run.combatEnemyDefIds ?? []).filter((id: string) => !(fled && id === 'treasure_goblin')));
+  // 달아난 고블린, 부수지 않고 남긴 전장 물체는 처치가 아니다
+  const standing = new Set(((_state as CombatState).enemies ?? []).filter((e) => e.hp > 0).map((e) => e.defId));
+  recordEnemyKills((run.combatEnemyDefIds ?? []).filter((id: string) => !(fled && id === 'treasure_goblin') && !(isFieldObject(id) && standing.has(id))));
   (_state as any)._goblinLoot = goblinLoot(run, _state);
   // 챕터 도전 과제 — 엘리트는 세고, 보스는 판정해 보상을 준다
   const node = run.currentNodeId ? run.map.find((n: any) => n.id === run.currentNodeId) : null;
@@ -28,7 +32,7 @@ function applyVictoryRelics(run: any, _state: any): void {
   if (gr?.relic) recordRelic(gr.relic);
   (_state as any)._goblinFled = fled;
   const cur = run.currentNodeId ? run.map.find((n: any) => n.id === run.currentNodeId) : null;
-  applyVictoryRewards(run, cur ?? null);
+  (_state as any)._companion = applyVictoryRewards(run, cur ?? null);
 }
 
 /** 챕터 도전 과제를 이뤘으면 무엇을 받았나 */
@@ -50,6 +54,18 @@ function goblinLine(state: CombatState): HTMLElement[] {
   }
   if ((state as any)._goblinFled) return [el('div', { class: 'goblin-fled' }, t('보물 고블린이 자루를 메고 달아났다…'))];
   return [];
+}
+
+/** 동행 용병: 약초꾼이 회복한 것, 떠났으면 한 줄 (content/companions.ts) */
+function companionLine(state: CombatState): HTMLElement[] {
+  const c = (state as any)._companion as { companionHealed: number; companionLeft: CompanionId | null } | undefined;
+  const out: HTMLElement[] = [];
+  if (c?.companionHealed) out.push(el('div', { class: 'companion-note' }, `${COMPANION_DEFS.herbalist.icon} ${COMPANION_DEFS.herbalist.name} → HP +${c.companionHealed}`));
+  if (c?.companionLeft) {
+    const d = COMPANION_DEFS[c.companionLeft];
+    out.push(el('div', { class: 'companion-note left' }, `${d.icon} ${t('{name}이(가) 약속한 전투를 마치고 떠났다.').replace('{name}', d.name)}`));
+  }
+  return out;
 }
 
 export function renderCombatVictory(_state: CombatState): HTMLElement {
@@ -162,6 +178,7 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
         ? [(() => { const d = el('div', { style: { color: 'var(--accent)', fontWeight: 'bold' } }); d.innerHTML = `${ic('key')} ${droppedKey} ${t('획득!')}`; return d; })()]
         : []),
       ...goblinLine(_state),
+      ...companionLine(_state),
       ...goalLine(_state),
       el(
         'button',

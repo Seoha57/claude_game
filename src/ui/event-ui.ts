@@ -14,6 +14,7 @@ import { recordCard, recordRelic, recordEvent } from '../codex';
 import { EVENT_SVG, ic } from './art';
 import { cardFace } from './card-face';
 import { SEAL_DEFS } from '../content/seals';
+import { COMPANION_DEFS, COMPANION_TUNING } from '../content/companions';
 
 // 이벤트 해결 상태를 모듈 레벨에 보존. 선택 도중 외부 render()
 // (예: 백그라운드 sync) 가 발생해도 선택지가 다시 떠서 효과가
@@ -258,6 +259,7 @@ function effectChip(e: EventEffect): HTMLElement | null {
     case 'upgrade_type':   label = `${ic('star')} ${t(TYPE_LABEL[e.type])} ${t('강화')} ×${e.count}`; cls += ' gain'; break;
     case 'start_thread':   label = `📜 ${t('나중에 다시 만난다')}`;                cls += ' thread'; break;
     case 'seal_random':    label = `${SEAL_DEFS[e.seal].icon} ${SEAL_DEFS[e.seal].name}`; cls += ' gain'; break;
+    case 'hire':           label = `${COMPANION_DEFS[e.companion].icon} ${COMPANION_DEFS[e.companion].name} · ${t('전투 {n}번').replace('{n}', String(COMPANION_TUNING.fights))}`; cls += ' gain'; break;
     case 'transform_starter': label = `🔄 ${t('기본 카드 바꾸기')} ×${e.count}`;     cls += ' gain'; break;
     default: return null;
   }

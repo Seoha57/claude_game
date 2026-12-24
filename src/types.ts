@@ -129,6 +129,8 @@ export interface CardInstance {
   shiny?: boolean;
   /** 카드 인장 (2026-12-23, src/content/seals.ts) — 영구 효과 하나 */
   seal?: import('./content/seals').SealId;
+  /** 이 런에서 낸 횟수 — 카드 숙련 (2026-12-24, src/content/mastery.ts) */
+  plays?: number;
 }
 
 export type Statuses = Partial<Record<StatusKey, number>>;
@@ -181,6 +183,10 @@ export interface EnemyDef {
   act: (state: CombatState, self: Enemy) => void;
   // Phase change triggered once when HP drops to ≤ 50%
   onHalfHp?: (state: CombatState, self: Enemy) => string; // returns short flavor text
+  /** 쓰러질 때 한 번 (effects.ts maybeTriggerPhase) — 전장 물체의 폭발·샘 */
+  onDeath?: (state: CombatState, self: Enemy) => void;
+  /** 전장 물체 (content/field-objects.ts) — 적이 아니라 전장에 놓인 것. 남아 있어도 전투는 이긴다 */
+  object?: boolean;
 }
 
 export interface Enemy extends Combatant {
@@ -196,6 +202,8 @@ export interface Enemy extends Combatant {
   fled?: boolean;
   /** 엘리트 변종 접두어 — 전투 화면이 이름 위에 꼬리표로 붙인다 */
   affix?: import('./content/elite-affixes').EliteAffix;
+  /** onDeath를 이미 불렀다 */
+  deathFired?: boolean;
 }
 
 export interface CombatState {
@@ -268,6 +276,8 @@ export interface MapNode {
   mod?: 'strong' | 'vault';
   /** 엘리트 변종 (2026-12-18, src/content/elite-affixes.ts) — 보통 엘리트에 붙는 접두어 */
   affix?: import('./content/elite-affixes').EliteAffix;
+  /** onDeath를 이미 불렀다 */
+  deathFired?: boolean;
 }
 
 export type Screen = 'title' | 'character_select' | 'map' | 'combat' | 'reward' | 'rest' | 'shop' | 'chapter_clear' | 'win' | 'lose' | 'event' | 'true_ending_choice' | 'true_win' | 'stats' | 'help' | 'codex' | 'achievements' | 'neow_blessing' | 'sync' | 'daily' | 'history' | 'endless_wave_clear' | 'endless_result' | 'leaderboard' | 'settings' | 'challenge' | 'tower' | 'account';
@@ -311,6 +321,8 @@ export interface RunState {
   seasonGift?: { at: string; event: string };
   /** 챕터 기류 (run/currents.ts) — 이 챕터에 걸린 조건. ch가 지금 챕터와 같을 때만 건다 */
   current?: { ch: number; id: import('./run/currents').CurrentId };
+  /** 동행 용병 (content/companions.ts) — left는 남은 전투 수 */
+  companion?: { id: import('./content/companions').CompanionId; left: number };
   /** 챕터 도전 과제 (run/chapter-goals.ts) */
   goal?: import('./run/chapter-goals').ChapterGoal;
   /** 이 런에서 이룬 챕터 과제 수 — 결과 화면 */

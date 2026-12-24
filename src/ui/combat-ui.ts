@@ -43,6 +43,9 @@ function playCost(baseCost: number): number {
 }
 import { isTutorialDone, showTutorialOverlay, showClassHint, isClassHintDone, KNIGHT_HINT_KEY, BARD_HINT_KEY } from './tutorial-overlay';
 import { logLine, logText } from '../combat/log';
+import { foesDown } from '../combat/foes';
+import { isFieldObject, fieldObjectDesc } from '../content/field-objects';
+import { activeCompanion, COMPANION_DEFS } from '../content/companions';
 
 let selectedCardUid: string | null = null;
 let selectedPotionId: string | null = null;
@@ -217,7 +220,7 @@ export function renderCombat(): HTMLElement {
   const state = getCombat();
   // 턴 시작 직접 데미지(마탑의 결정/폭풍의 핵)나 도트로 마지막 적이
   // 플레이어 행동 없이 죽었을 수 있으니 렌더 전에 승리 판정을 한 번 더 한다.
-  if (state.phase === 'player' && state.enemies.every((e) => e.hp <= 0)) {
+  if (state.phase === 'player' && foesDown(state)) {
     state.phase = 'won';
   }
   // Achievement spot checks (idempotent)
@@ -476,7 +479,7 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
   const enemyEl = el(
     'div',
     {
-      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''} ${e.affix ? `affix affix-${e.affix}` : ''} ${enraged ? 'enraged' : ''} ${e.defId === 'treasure_goblin' ? 'is-goblin' : ''}`,
+      class: `enemy ${dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${kbTargeted ? 'kb-targeted' : ''} ${ENEMY_DEFS[e.defId]?.isBoss ? 'is-boss' : ''} ${e.affix ? `affix affix-${e.affix}` : ''} ${enraged ? 'enraged' : ''} ${e.defId === 'treasure_goblin' ? 'is-goblin' : ''} ${isFieldObject(e.defId) ? 'is-object' : ''}`,
       'data-enemy-uid': e.uid,
       onClick: () => {
         if (!targetable || dead) return;
@@ -495,6 +498,8 @@ function renderEnemy(state: CombatState, e: Enemy): HTMLElement {
     ...(e.affix ? [el('div', { class: 'enemy-affix', 'data-tooltip': `${ELITE_AFFIXES[e.affix].name}\n${ELITE_AFFIXES[e.affix].desc(getRunOrNull()?.chapter ?? 1)}` }, ELITE_AFFIXES[e.affix].name)] : []),
     // 보물 고블린 — 언제 달아나나 (2026-12-21)
     ...(e.defId === 'treasure_goblin' && !dead ? [fleeTag(e)] : []),
+    // 전장 물체 — 적이 아니라 놓인 것. 남겨도 이긴다 (2026-12-24)
+    ...(isFieldObject(e.defId) ? [el('div', { class: 'enemy-object-tag', 'data-tooltip': `${enemyName(e.defId)}\n${fieldObjectDesc(e.defId, getRunOrNull())}\n${t('남겨 두어도 다른 적을 모두 쓰러뜨리면 이긴다.')}` }, t('전장 물체'))] : []),
     el('div', { class: 'enemy-name' }, enemyName(e.defId)),
     hpBar,
     statuses,
@@ -605,11 +610,21 @@ function renderMid(state: CombatState): HTMLElement {
     : null;
 
   const melodyBadge = renderMelodyBadge(state);
+  // 동행 용병 (content/companions.ts) — 아이콘과 남은 전투 수, 누르면 하는 일
+  const compRun = getRunOrNull();
+  const compId = activeCompanion(compRun);
+  const companionBadge = compId && compRun?.companion
+    ? el('span', {
+        class: `companion-badge comp-${compId}`,
+        'data-tooltip': `${COMPANION_DEFS[compId].name} — ${COMPANION_DEFS[compId].desc}\n${t('함께할 전투')}: ${compRun.companion.left}`,
+      }, el('span', { class: 'cb-icon' }, COMPANION_DEFS[compId].icon), el('span', { class: 'cb-left' }, String(compRun.companion.left)))
+    : null;
   const playerStats = el(
     'div',
     { class: 'player-stats' },
     energy,
     ...(diceBadge ? [diceBadge] : []),
+    ...(companionBadge ? [companionBadge] : []),
     ...(melodyBadge ? [melodyBadge] : []),
     hpBar,
     blockBadge,
@@ -1127,7 +1142,7 @@ function checkCombatEnd(state: CombatState): void {
     state.phase = 'lost';
     return;
   }
-  if (state.enemies.every((e) => e.hp <= 0)) {
+  if (foesDown(state)) {
     state.phase = 'won';
   }
 }

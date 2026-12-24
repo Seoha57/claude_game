@@ -299,6 +299,11 @@ const FRAGMENTS: Record<string, string> = {
   '방어도를 얻는 카드를 낼 때마다 무작위 적에게 {n} 데미지.': 'Whenever you play a card that gains Block, deal {n} damage to a random enemy.',
   '전투 시작 시 견고 +{n} (턴이 넘어가도 방어도의 {n}%가 남는다).': 'At combat start, gain {n}% Bulwark (keep {n}% of your Block between turns).',
   '직전이 공격이면 에너지 +{n}.': 'If the previous card was an Attack, gain {n} Energy.',
+  // 카드 숙련 (2026-12-24, content/mastery.ts)
+  '숙련: 데미지 +{n}.': 'Mastered: +{n} damage.',
+  '숙련: 방어도 +{n}.': 'Mastered: +{n} Block.',
+  '숙련: 주사위 눈마다 데미지 +{n}.': 'Mastered: +{n} damage per die pip.',
+  '숙련: 주사위 눈마다 방어도 +{n}.': 'Mastered: +{n} Block per die pip.',
 };
 
 /** 숫자를 {n}으로 바꿔 조각 사전을 찾고, 번역문에 원래 숫자를 되꽂는다. */
@@ -376,6 +381,11 @@ const INTENT_WORDS: Record<string, string> = {
   '표식': 'Mark',
   '처형': 'Execute',
   '저주': 'Curse',
+  // 전장 물체 (2026-12-24)
+  '부수면 폭발': 'Explodes when broken',
+  '부수면 회복': 'Heals you when broken',
+  '적 회복': 'Heal allies',
+  '적 힘': 'Allies Strength',
 };
 const INTENT_WORD_RE = new RegExp(
   Object.keys(INTENT_WORDS).sort((a, b) => b.length - a.length).join('|'), 'g');

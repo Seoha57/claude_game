@@ -20,6 +20,7 @@ import {
   BOSS_ENCOUNTERS,
 } from '../content/enemies';
 import type { CardInstance, CharacterClass, CombatState, Enemy, Player } from '../types';
+import { foesDown } from '../combat/foes';
 
 const CURSE_IDS = new Set(['wound', 'decay', 'parasite', 'doubt']);
 const MAX_TURNS = 80;
@@ -186,7 +187,7 @@ function playTurn(state: CombatState): void {
 
     // 화면(combat-ui checkCombatEnd)과 같은 순서: 내가 쓰러졌으면 마지막 적을 같이 쓰러뜨렸어도 진다.
     if (state.player.hp <= 0) { state.phase = 'lost'; return; }
-    if (state.enemies.every((e) => e.hp <= 0)) { state.phase = 'won'; return; }
+    if (foesDown(state)) { state.phase = 'won'; return; }
   }
 }
 

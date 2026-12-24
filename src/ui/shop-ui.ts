@@ -12,6 +12,7 @@ import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
 import { buildShopItems, shopVariant, addMerchantCurse, canTransform, transformChoices, applyTransform, type ShopItem, type ShopVariant } from '../run/rules';
 import { SEAL_DEFS, canSeal, type SealId } from '../content/seals';
+import { COMPANION_DEFS, COMPANION_TUNING, hireCompanion, type CompanionId } from '../content/companions';
 import { sealBits } from './seal-ui';
 import { shinyBits } from './shiny-ui';
 import type { CardInstance } from '../types';
@@ -163,6 +164,8 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
   if (sealItem?.id) wrapper.appendChild(sealService(sealItem, run, rebuild, wrapper));
   const transforms = shopItems!.filter((i) => i.kind === 'transform');
   if (transforms.length) wrapper.appendChild(transformService(transforms, run, rebuild, wrapper));
+  const compItem = shopItems!.find((i) => i.kind === 'companion');
+  if (compItem?.id) wrapper.appendChild(companionService(compItem, run, rebuild));
 
   // 포션 되팔기 — 보유 포션을 절반 이하 가격에 판매
   if (run.player.potions.length > 0 || soldPotions.length > 0) {
@@ -397,6 +400,34 @@ function sealService(item: ShopItem, run: ReturnType<typeof getRun>, rebuild: ()
             wrapper.scrollTop = 0;
           },
         }, any ? `${item.price} ${t('골드')}` : t('새길 카드 없음')),
+  );
+}
+
+/** 용병 고용 (content/companions.ts) — 사면 바로 함께한다. 상점을 나가기 전까지 되돌린다 */
+function companionService(item: ShopItem, run: ReturnType<typeof getRun>, rebuild: () => void): HTMLElement {
+  const def = COMPANION_DEFS[item.id as CompanionId];
+  return el('div', { class: 'shop-service shop-companion' },
+    el('div', { class: 'ss-title' }, `${def.icon} ${t('{name} 고용').replace('{name}', def.name)}`),
+    el('div', { class: 'ss-desc' }, `${t('전투 {n}번 함께').replace('{n}', String(COMPANION_TUNING.fights))}: ${def.desc}`),
+    item.sold
+      ? (undoers.get(item)?.can() ? undoButton(item, rebuild) : el('div', { style: { color: 'var(--muted)', fontSize: '13px' } }, t('이용 완료')))
+      : el('button', {
+          disabled: run.player.gold < item.price ? true : undefined,
+          onClick: () => {
+            if (run.player.gold < item.price) return;
+            const before = run.companion ? { ...run.companion } : undefined;
+            run.player.gold -= item.price;
+            hireCompanion(run, def.id);
+            item.sold = true;
+            const hired = run.companion;
+            undoers.set(item, {
+              can: () => run.companion === hired,
+              undo: () => { run.companion = before; run.player.gold += item.price; },
+            });
+            playSfx('shop_buy');
+            rebuild();
+          },
+        }, `${item.price} ${t('골드')}`),
   );
 }
 

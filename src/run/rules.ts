@@ -35,6 +35,7 @@ import {
   CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS,
   pickEncounter,
   TREASURE_GOBLIN,
+  ENEMY_DEFS,
 } from '../content/enemies';
 import { applyStatus } from '../combat/statuses';
 import { drawCards, maybeTriggerPhase } from '../combat/effects';
@@ -51,6 +52,8 @@ import { makeCard, canAddCard } from '../state';
 import { towerHpMult, towerStrBonus } from '../tower';
 import { TOWER_FLOORS, TOWER_FLOOR_TUNING, towerFloorKind, hasTowerReward, towerEquivWave, towerFloorHpMult, towerFloorStr, towerEffectiveKind, towerHasBranch } from '../tower-floors';
 import type { CardDef, CardInstance, CombatState, Effect, Enemy, MapNode, RelicDef, RunState } from '../types';
+import { fieldObjectFor } from '../content/field-objects';
+import { activeCompanion, companionAfterWin, companionsApply, hireCompanion, COMPANION_IDS, COMPANION_TUNING, type CompanionId } from '../content/companions';
 
 // ── 카드 풀 ──
 
@@ -160,12 +163,14 @@ export function applyNodeMods(node: MapNode | null, state: CombatState, ch = 1):
     e.maxHp += TREASURE_GOBLIN.hpPerCh * (ch - 1);
     e.hp = e.maxHp;
   }
+  // 전장 물체는 엘리트 변종·강한 엘리트 보정을 받지 않는다
+  const foes = state.enemies.filter((e) => !ENEMY_DEFS[e.defId]?.object);
   if (node?.kind === 'elite' && node.affix) {
-    for (const e of state.enemies) applyEliteAffix(e, node.affix, ch, applyStatus);
+    for (const e of foes) applyEliteAffix(e, node.affix, ch, applyStatus);
     return;
   }
   if (node?.mod !== 'strong' || node.kind !== 'elite') return;
-  for (const e of state.enemies) {
+  for (const e of foes) {
     e.maxHp = Math.round(e.maxHp * MAP_NODE_TUNING.strongHpMult);
     e.hp = e.maxHp;
     applyStatus(e, 'strength', MAP_NODE_TUNING.strongStr);
@@ -252,8 +257,8 @@ export const SHOP_TUNING = {
 };
 
 export interface ShopItem {
-  kind: 'card' | 'relic' | 'removal' | 'potion' | 'seal' | 'transform';
-  /** 카드·유물·물약 id, 인장이면 인장 id */
+  kind: 'card' | 'relic' | 'removal' | 'potion' | 'seal' | 'transform' | 'companion';
+  /** 카드·유물·물약 id, 인장이면 인장 id, 용병이면 용병 id */
   id?: string;
   price: number;
   sold: boolean;
@@ -319,6 +324,11 @@ export function buildShopItems(run: RunState): ShopItem[] {
     // 인장 새기기 — 진열 난수와 따로 굴려서 예전 진열(카드·유물·물약)이 그대로다
     const sr = makeRng(run.seed * 17 + run.floor * 43 + 5 + chapterSalt(run));
     items.push({ kind: 'seal', id: SEAL_IDS[Math.floor(sr() * SEAL_IDS.length)], price: price(SHOP_TUNING.sealPrice), sold: false });
+    // 용병 고용 (content/companions.ts) — 데리고 있지 않을 때만, 이것도 따로 굴린다
+    const cr = makeRng(run.seed * 23 + run.floor * 71 + 9 + chapterSalt(run));
+    if (companionsApply(run) && !activeCompanion(run) && cr() < COMPANION_TUNING.shopChance) {
+      items.push({ kind: 'companion', id: COMPANION_IDS[Math.floor(cr() * COMPANION_IDS.length)], price: price(COMPANION_TUNING.shopPrice), sold: false });
+    }
   }
   if (variant === 'trader') {
     for (const p of SHOP_TUNING.transformPrices) items.push({ kind: 'transform', price: price(p), sold: false });
@@ -391,6 +401,9 @@ export function encounterFor(run: RunState, node: MapNode): string[] {
     table = ch === 4 ? CH4_BOSS_ENCOUNTERS : ch === 3 ? CH3_BOSS_ENCOUNTERS : ch === 2 ? CH2_BOSS_ENCOUNTERS : BOSS_ENCOUNTERS;
   else if (ch === 1 && node.y <= 3) table = EASY_ENCOUNTERS;
   const enc = pickEncounter(rng, releasedEncounters(table));
+  // 전장 물체 (content/field-objects.ts) — 적 고르기와 다른 난수라 물체가 없는 전투는 예전과 같다
+  const obj = fieldObjectFor(run, node.kind, node.x, node.y);
+  if (obj) return [...enc, obj];
   // 보물 고블린 — 적 고르기와 다른 난수라 고블린이 없는 전투의 적 조합은 예전과 같다
   if (node.kind === 'combat' && MAP_GOBLIN.on && enc.length <= 2 && !(ch === 1 && node.y <= 1)) {
     const g = makeRng(run.seed * 389 + node.y * 47 + node.x * 13 + chapterSalt(run));
@@ -424,8 +437,12 @@ export function combatSeedFor(run: RunState, node: MapNode): number {
 // ── 전투 승리 후 ──
 
 /** 승리 시 유물이 주는 회복·골드, 그리고 포션 드랍. 도감 기록은 호출하는 쪽에서 한다. */
-export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
+export function applyVictoryRewards(run: RunState, node: MapNode | null): { companionHealed: number; companionLeft: CompanionId | null } {
   const p = run.player;
+  // 동행 용병 (content/companions.ts) — 약초꾼 회복, 남은 전투 하나 줄이기
+  const compId = activeCompanion(run);
+  const comp = companionAfterWin(run);
+  const out = { companionHealed: comp.healed, companionLeft: comp.left ? compId : null };
   const heal = (n: number) => { p.hp = Math.min(p.maxHp, p.hp + n); };
 
   if (p.relics.includes('blood_vial')) heal(4);
@@ -452,6 +469,7 @@ export function applyVictoryRewards(run: RunState, node: MapNode | null): void {
     const rng = makeRng(run.seed * 71 + (run.endless?.wave ?? run.floor) * 13 + chapterSalt(run));
     if (rng() < (isElite ? 0.5 : 0.3)) p.potions.push(pick(rng, POTION_LIST).id);
   }
+  return out;
 }
 
 // ── 챕터 클리어 ──
@@ -541,6 +559,7 @@ export function eventFor(run: RunState): EventDef {
   // 같은 시드가 예전과 같은 이벤트를 낸다.
   const pool = EVENT_DEFS.filter((e) =>
     isEventReleased(e.id) && !e.thread && !e.season &&
+    (e.id !== 'mercenary_camp' || companionsApply(run)) &&
     (!e.forClass || e.forClass === run.characterClass) &&
     (!e.minKeys || run.player.keys.length >= e.minKeys),
   );
@@ -732,6 +751,10 @@ export function applyEventEffects(run: RunState, effects: EventEffect[]): EventG
         if (!run.threads.some((th) => th.id === effect.thread)) run.threads.push({ id: effect.thread, ch: run.chapter, floor: run.floor });
         break;
       }
+      case 'hire':
+        hireCompanion(run, effect.companion);
+        sfx('upgrade');
+        break;
       case 'seal_random': {
         // 기본 카드보다 고른 카드에 — 없으면 기본 카드에라도
         const ok = p.deck.filter((c) => canSeal(c, effect.seal, getEffectiveDef(c)));

@@ -13,6 +13,8 @@ import { t, tName, tTarget } from '../i18n';
 import { logLine } from './log';
 import { towerFloorRule } from '../tower-floors';
 import { activeCurrent, currentEnemyHpMult, CURRENT_DEFS, CURRENT_TUNING } from '../run/currents';
+import { foesDown } from './foes';
+import { activeCompanion, COMPANION_DEFS, COMPANION_TUNING } from '../content/companions';
 
 const PLAYER_DRAW = 5;
 // 매 턴 2 회복으로 전환된 캐릭터 시작 유물
@@ -129,6 +131,8 @@ export function spawnEnemy(defId: string, rng: () => number): Enemy {
     intent: { kind: 'unknown' },
     turn: 0,
   };
+  // 전장 물체는 등반·도전·기류 보정을 받지 않는다 — 숫자는 field-objects.ts 그대로
+  if (def.object) { enemy.hp = enemy.maxHp = baseHp; return enemy; }
   if (mods.enemyStrBonus > 0) {
     applyStatus(enemy, 'strength', mods.enemyStrBonus);
   }
@@ -203,6 +207,14 @@ export function beginPlayerTurn(state: CombatState): void {
 
   // Per-turn relic effects
   const run = getRunOrNull();
+  // 동행 용병 (content/companions.ts) — 방패병·궁수는 내 턴이 시작될 때
+  const comp = activeCompanion(run);
+  if (comp === 'shieldbearer') {
+    p.block += COMPANION_TUNING.shieldBlock;
+    state.log.push(logLine(() => `${COMPANION_DEFS.shieldbearer.icon} ${COMPANION_DEFS.shieldbearer.name} → ${t('방어도')} +${COMPANION_TUNING.shieldBlock}`));
+  } else if (comp === 'archer') {
+    companionStrike(state, 'archer', COMPANION_TUNING.archerDmg, true);
+  }
   if (run) {
     if (run.player.relics.includes('demon_seal') && state.turn % 2 === 0) applyStatus(p, 'strength', 1);
     if (run.player.relics.includes('mage_orb')) {
@@ -426,8 +438,20 @@ function applyStartOfTurnStatuses(c: any, state: CombatState, name: () => string
 export const POCKET_WATCH_DRAW = 2;
 export const TEMPERANCE_BLOCK = 8;
 
+/** 용병의 한 대 — 공격이 아니라 힘·약화가 안 붙고, 방어도는 깎는다. 전장 물체는 노리지 않는다 */
+function companionStrike(state: CombatState, id: 'spearman' | 'archer', n: number, random: boolean): void {
+  const foes = state.enemies.filter((e) => e.hp > 0 && !ENEMY_DEFS[e.defId]?.object);
+  if (foes.length === 0) return;
+  const target = random ? foes[Math.floor(state.rng() * foes.length)] : foes[0];
+  const hp = dealDamage(state, { statuses: {} }, target, n, false);
+  state.log.push(logLine(() => `${COMPANION_DEFS[id].icon} ${COMPANION_DEFS[id].name} → ${tTarget(enemyName(target.defId))} ${hp} ${t('데미지')}`));
+}
+
 export function endPlayerTurn(state: CombatState): void {
   const p = state.player;
+
+  // 창병 — 내 턴이 끝날 때 맨 앞 적에게 (적이 치기 전)
+  if (activeCompanion(getRunOrNull()) === 'spearman') companionStrike(state, 'spearman', COMPANION_TUNING.spearDmg, false);
 
   // 절제의 부적 — 남긴 에너지 1당 방어도 (적 턴을 막는다)
   if (p.energy > 0 && getRunOrNull()?.player.relics.includes('temperance_charm')) {
@@ -511,8 +535,8 @@ export function endPlayerTurn(state: CombatState): void {
   // 내 취약은 적 턴이 끝나고 줄어든다 (위 endOfTurnStatuses 주석)
   if (getStatus(p.statuses, 'vulnerable') > 0) applyStatus(p, 'vulnerable', -1);
 
-  // Check victory
-  if (state.enemies.every((e) => e.hp <= 0)) {
+  // Check victory (전장 물체는 남아 있어도 이긴다)
+  if (foesDown(state)) {
     state.phase = 'won';
     return;
   }

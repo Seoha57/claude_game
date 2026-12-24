@@ -545,4 +545,17 @@ export const EVENT_EN: Record<string, string> = {
   '손을 담근다': 'Dip your hand in',
   '물이 손가락을 감쌌다가 놓았다. 낡은 카드 두 장이 물속의 모습으로 바뀌어 있었다.': 'The water wraps around your fingers, then lets go. Two worn cards have become their reflections.',
   '차갑고 맑은 물이 피로를 씻어 냈다.': 'The cold, clear water washes your fatigue away.',
+  // 동행 용병 (2026-12-24)
+  '용병 야영지': 'Mercenary Camp',
+  '모닥불 둘레에 창과 방패를 든 사람들이 앉아 있다. 대장이 일어선다. "길이 험하지? 몇 번 싸울 동안만 같이 가 주지. 물론 공짜는 아니고."': 'Armed folk with spears and shields sit around a campfire. Their captain stands. "Rough road, eh? We\'ll walk with you for a few fights. Not for free, of course."',
+  '창병을 고용한다 (골드 45)': 'Hire a Spearman (45 gold)',
+  '창을 멘 청년이 말없이 뒤를 따른다.': 'A young man with a spear falls in behind you without a word.',
+  '방패병을 고용한다 (골드 45)': 'Hire a Shieldbearer (45 gold)',
+  '덩치 큰 방패병이 내 앞에 섰다. 든든하다.': 'A hulking shieldbearer takes his place in front of you. Reassuring.',
+  '궁수를 고용한다 (골드 45)': 'Hire an Archer (45 gold)',
+  '궁수가 활시위를 한 번 튕겨 보고는 고개를 끄덕였다.': 'The archer plucks her bowstring once and nods.',
+  '약초꾼을 고용한다 (HP -5)': 'Hire a Herbalist (HP -5)',
+  '약초꾼이 상처를 보더니 혀를 찼다. "피로 값을 치르겠다고? 별난 사람이군."': 'The herbalist looks at your wounds and clicks her tongue. "Paying in blood? Strange one, aren\'t you."',
+  '혼자 간다': 'Go alone',
+  '대장이 어깨를 으쓱하고 다시 불가에 앉았다.': 'The captain shrugs and sits back down by the fire.',
 };
