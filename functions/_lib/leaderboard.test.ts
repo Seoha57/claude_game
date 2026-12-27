@@ -1,7 +1,7 @@
 // 리더보드 제출 검사 — 진짜 기록은 통과하고 말이 안 되는 기록만 걸러지는지 본다.
 
 import { describe, it, expect } from 'vitest';
-import { validateSubmission, maxPlausibleScore, LB_CLASSES, MAX_WAVE, validateTowerSubmission, mergeTowerEntry } from './leaderboard';
+import { validateSubmission, maxPlausibleScore, LB_CLASSES, MAX_WAVE, validateTowerSubmission, mergeTowerEntry, lbKeys, ALL_LB_KEYS } from './leaderboard';
 import type { TowerEntry } from './leaderboard';
 import { ALL_CLASSES } from '../../src/sim/simulator';
 import { calcEndlessScore } from '../../src/run/rules';
@@ -113,5 +113,14 @@ describe('개발 서버', () => {
     expect(isDevHost('3f2a1b.deck-of-dungeon.pages.dev')).toBe(true);
     expect(isDevHost('deck-of-dungeon.pages.dev')).toBe(false);
     expect(isDevHost('localhost')).toBe(false);
+  });
+});
+
+describe('정식 출시에 새 판 (2026-12-28)', () => {
+  it('2027-01-01 0시(한국 시간)부터 v3 키, 그 전엔 테스트 판 v2 — 닉네임·계정 삭제는 둘 다', () => {
+    const at = Date.parse('2027-01-01T00:00:00+09:00');
+    expect(lbKeys(at - 1)).toEqual({ endless: 'leaderboard:v2:endless', tower: 'leaderboard:v2:tower' });
+    expect(lbKeys(at)).toEqual({ endless: 'leaderboard:v3:endless', tower: 'leaderboard:v3:tower' });
+    expect(ALL_LB_KEYS).toEqual(expect.arrayContaining([...Object.values(lbKeys(at - 1)), ...Object.values(lbKeys(at))]));
   });
 });

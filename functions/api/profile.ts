@@ -1,7 +1,7 @@
 import { Env, jsonResponse, errorResponse, checkKv } from '../_lib/sync';
 import { userFromRequest } from '../_lib/auth';
 import { getProfile, claimNickname, deleteAccountData } from '../_lib/profile';
-import { LB_KEYS } from './leaderboard/submit';
+import { ALL_LB_KEYS } from '../_lib/leaderboard';
 
 // GET  /api/profile            → { nickname: string | null }   (로그인 토큰 필요)
 // POST /api/profile {nickname} → { nickname } | { error }        한 번 정하면 고정
@@ -23,7 +23,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!user) return errorResponse('unauthorized', 401);
   let body: any;
   try { body = await request.json(); } catch { return errorResponse('invalid json'); }
-  const res = await claimNickname(env.SYNC_KV, user.uid, body?.nickname, Date.now(), Object.values(LB_KEYS));
+  const res = await claimNickname(env.SYNC_KV, user.uid, body?.nickname, Date.now(), ALL_LB_KEYS);
   if ('error' in res) return errorResponse(res.error, res.error === 'taken' || res.error === 'already_set' ? 409 : 400);
   return jsonResponse({ nickname: res.profile.nickname });
 };
@@ -33,6 +33,6 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
   if (kvErr) return kvErr;
   const user = await userFromRequest(request);
   if (!user) return errorResponse('unauthorized', 401);
-  const res = await deleteAccountData(env.SYNC_KV, user.uid, Object.values(LB_KEYS));
+  const res = await deleteAccountData(env.SYNC_KV, user.uid, ALL_LB_KEYS);
   return jsonResponse({ ok: true, removed: res.removed });
 };

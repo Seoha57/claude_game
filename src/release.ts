@@ -29,6 +29,9 @@ export const PRELAUNCH_OPENS: { stage: number; at: string }[] = [
   { stage: 2, at: '2026-12-18T00:00:00+09:00' },
   // 4주차(마법사·A8~A10) — 12-18 공개를 운영 서버에서 확인한 뒤 이어서 (2026-12-18)
   { stage: 3, at: '2026-12-25T00:00:00+09:00' },
+  // 5주차(도적·시련의 탑) — 12-25 공개를 운영 서버에서 확인한 뒤 이어서 (2026-12-28). 이날 플레이 스토어 정식 출시도 같이 —
+  // 리더보드 새 판(functions/_lib/leaderboard.ts LB_LAUNCH_AT)·실제 광고(ads.ts ADS_LIVE_AT)가 같은 시각에 바뀐다.
+  { stage: 4, at: '2027-01-01T00:00:00+09:00' },
 ];
 
 /** 출시 전 일정만 본 단계: PRELAUNCH_STAGE와 날짜가 지난 PRELAUNCH_OPENS 중 큰 것 */

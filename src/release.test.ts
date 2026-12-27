@@ -60,7 +60,18 @@ describe('출시 일정', () => {
       setReleaseOverride(2);
       expect(classReleaseLabel('magician', at - 86_400_000)).toBe('12월 25일 추가');
       expect(ascensionReleaseLabel(8, at - 86_400_000)).toBe('12월 25일 추가');
-      expect(classReleaseLabel('thief', at - 86_400_000)).toBe('곧 추가'); // 5주차는 아직 날짜 없음
+      expect(classReleaseLabel('thief', at - 86_400_000)).toBe('1월 1일 추가');
+    }
+    // 5주차(도적·시련의 탑)는 2027-01-01 0시 — 정식 출시와 같은 날 (2026-12-28)
+    expect(PRELAUNCH_OPENS).toContainEqual({ stage: 4, at: '2027-01-01T00:00:00+09:00' });
+    expect(RELEASES[4].classes).toContain('thief');
+    if (LAUNCH_AT === null) {
+      const at = Date.parse('2027-01-01T00:00:00+09:00');
+      expect(scheduledStage(at - 1)).toBe(3);
+      expect(scheduledStage(at)).toBe(4);
+      setReleaseOverride(3);
+      expect(classReleaseLabel('thief', at - 86_400_000)).toBe('1월 1일 추가');
+      expect(classReleaseLabel('summoner', at - 86_400_000)).toBe('곧 추가'); // 6주차는 아직 날짜 없음
     }
   });
 
@@ -94,7 +105,7 @@ describe('출시 일정', () => {
     setReleaseOverride(1);
     if (LAUNCH_AT === null) {
       expect(modeLockText('endless')).toBe('12월 18일 추가'); // PRELAUNCH_OPENS
-      expect(modeLockText('tower')).toBe('곧 추가');
+      expect(modeLockText('tower')).toBe('1월 1일 추가');
     }
     setReleaseOverride(4);
     expect(isModeUnlocked('tower')).toBe(true);
