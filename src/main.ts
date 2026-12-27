@@ -6,7 +6,7 @@ installErrorReporting();
 import { migrateStorage } from './migrate-storage';
 migrateStorage();
 import { setRenderer } from './state';
-import { initSwUpdate, maybeReloadForUpdate } from './sw-update';
+import { initSwUpdate, maybeReloadForUpdate, reloadForMissingChunk } from './sw-update';
 import { render } from './ui/router';
 import { setAchievementNotifier, reconcileAchievements } from './achievements';
 import { showAchievementToast } from './ui/achievement-toast';
@@ -49,6 +49,8 @@ if (getScreen() === 'title') playBgm('title');
 // 첫 화면을 그린 뒤에 무거운 그림과 동기화(파이어베이스)를 받는다. 예전엔 앱 코드·파이어베이스(와 그때의 광고 스크립트)를
 // 한꺼번에 받아 느린 4G 휴대폰에서 제목 화면이 4초 걸렸다 (2026-12-01).
 loadHeavyArt().then(() => render());
+// 배포 뒤 옛 페이지가 지워진 조각을 받으려다 실패하면 안전한 화면에서 새로 고친다 (sw-update.ts). 오류 기록에는 그대로 남는다.
+window.addEventListener('vite:preloadError', () => reloadForMissingChunk());
 afterFirstPaint(() => initializeSync());
 // 설치한 앱(TWA·홈 화면)에서 안드로이드 뒤로 가기가 앱을 끄지 않고 화면을 되돌린다
 initBackNav();

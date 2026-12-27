@@ -37,6 +37,14 @@ export function initSwUpdate(): void {
   });
 }
 
+/** 나중에 나눠 받는 조각(그림·파이어베이스)을 못 받았을 때 (main.ts의 vite:preloadError). 배포 뒤 옛 페이지가 열려 있으면
+ *  옛 조각 파일이 서버에서 사라져 이렇게 된다 — 2026-12-23 아이폰에서 그림 묶음(art-heavy)을 못 받아 그 세션 내내 그림이 없었다.
+ *  새 버전이 온 것과 같게 보고 안전한 화면에서 새로 고친다(30초 안 재시도는 막혀 있어 오프라인에서 돌지 않는다). */
+export function reloadForMissingChunk(): void {
+  pending = true;
+  maybeReloadForUpdate();
+}
+
 /** 새 버전이 기다리고 있고 지금 화면이 안전하면 새로 고친다. 화면을 그릴 때마다 부른다. */
 export function maybeReloadForUpdate(): boolean {
   if (!pending || !SAFE_SCREENS.includes(getScreen())) return false;

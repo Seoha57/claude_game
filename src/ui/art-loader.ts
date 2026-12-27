@@ -19,5 +19,9 @@ export function loadHeavyArt(): Promise<void> {
     Object.assign(RELIC_SVG, m.relics);
     Object.assign(ACHIEVEMENT_SVG, m.achievements);
     Object.assign(ENEMY_SVG, m.enemies);
+  }).catch((e) => {
+    // 못 받았으면 다음에 다시 받을 수 있게 비운다. 실패한 약속을 붙들고 있으면 그 세션 내내 그림이 없다.
+    loading = null;
+    throw e;
   }));
 }

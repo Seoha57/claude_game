@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setScreen } from './state';
-import { maybeReloadForUpdate, _setUpdatePendingForTest, initSwUpdate } from './sw-update';
+import { maybeReloadForUpdate, _setUpdatePendingForTest, initSwUpdate, reloadForMissingChunk } from './sw-update';
 
 describe('새 버전 받기 — 안전한 화면에서만 새로 고친다', () => {
   let reloads = 0;
@@ -32,6 +32,15 @@ describe('새 버전 받기 — 안전한 화면에서만 새로 고친다', () 
     sessionStorage.setItem('sw_reloaded_at', String(Date.now() - 60_000));
     expect(maybeReloadForUpdate()).toBe(true);
     expect(reloads).toBe(2);
+  });
+
+  it('배포 뒤 옛 조각을 못 받으면 새 버전처럼 — 전투 중이면 기다렸다가 지도에서 새로 고친다 (2026-12-28)', () => {
+    setScreen('combat');
+    reloadForMissingChunk();
+    expect(reloads).toBe(0);
+    setScreen('map');
+    expect(maybeReloadForUpdate()).toBe(true);
+    expect(reloads).toBe(1);
   });
 
   it('처음 들어온 기기에서 서비스워커가 처음 자리 잡는 건 새 버전이 아니다 — 그 뒤 바뀌면 새 버전 (2026-12-13)', () => {
