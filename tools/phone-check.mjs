@@ -269,7 +269,8 @@ async function gotoAndInspect(screen) {
   if (document.documentElement.scrollWidth > vw + 1) add(`옆으로 스크롤: ${document.documentElement.scrollWidth}px > ${vw}px`);
 
   for (const el of document.querySelectorAll('#app *, body > .relic-list-overlay *, body > .exit-confirm-overlay *')) {
-    if (el.closest('svg')) continue;
+    // 계절 장식 눈송이(season-ui.ts)는 화면 위아래로 흩어져 떨어지는 장식이라 화면 밖이 정상이다 (2026-12-28 폴드 커버에서 40건)
+    if (el.closest('svg') || el.classList.contains('season-flake')) continue;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || !visible(el)) continue;
     const cs = getComputedStyle(el);
