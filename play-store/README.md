@@ -42,23 +42,23 @@
 
 덱 오브 던전은 턴제 덱빌딩 로그라이트입니다. 전투에서 이길 때마다 새 카드와 유물을 고르고, 갈림길마다 전투·엘리트·상점·휴식·이벤트 중 어디로 갈지 정합니다. 같은 직업이라도 어떤 카드를 모았느냐에 따라 완전히 다른 덱이 됩니다.
 
-■ 6개 직업
-검사, 격투가, 성직자, 총잡이, 공학자, 마법사. 직업마다 전용 카드와 시작 유물, 플레이 방식이 다릅니다.
+■ 7개 직업
+검사, 격투가, 성직자, 총잡이, 공학자, 마법사, 도적. 직업마다 전용 카드와 시작 유물, 플레이 방식이 다릅니다.
 
 ■ 계속 업데이트
 새 직업과 더 높은 등반 단계, 새 게임 모드가 계속 추가될 예정입니다.
 
-■ 220장이 넘는 카드와 70개가 넘는 유물
+■ 260장이 넘는 카드와 80개의 유물
 카드는 강화하고 인장을 새기고, 유물과 시너지를 엮어 나만의 조합을 만드세요.
 
 ■ 런마다 달라지는 던전
-챕터마다 바뀌는 기류, 카드를 바꿔 주는 교환상과 저주를 파는 상인, 덱과 유물에 반응하는 이벤트. 같은 직업이라도 매번 다른 판이 펼쳐집니다.
+챕터마다 바뀌는 기류, 카드를 바꿔 주는 교환상과 저주를 파는 상인, 덱과 유물에 반응하는 이벤트. 전장에 놓인 화약통과 치유의 샘, 몇 전투를 함께 싸우는 용병, 자주 쓸수록 강해지는 카드 숙련까지. 같은 직업이라도 매번 다른 판이 펼쳐집니다.
 
 ■ 4개 챕터와 진엔딩
 세 챕터의 보스를 넘으면 숨겨진 마지막 챕터가 열립니다. 클리어할수록 오르는 등반 단계가 새 도전을 엽니다.
 
-■ 오늘의 도전 · 챌린지 모드 · 무한 던전 · 리더보드
-매일 같은 시드로 모두가 도전하는 오늘의 도전, 특별한 규칙의 챌린지 모드, 끝없이 이어지는 무한 던전, 다른 플레이어와 겨루는 리더보드.
+■ 오늘의 도전 · 챌린지 모드 · 무한 던전 · 시련의 탑 · 리더보드
+매일 같은 시드로 모두가 도전하는 오늘의 도전, 특별한 규칙의 챌린지 모드, 끝없이 이어지는 무한 던전, 다 깬 덱으로 층마다 다른 규칙에 맞서는 시련의 탑, 다른 플레이어와 겨루는 리더보드.
 
 ■ 도감 · 업적 · 카드 프레임
 만난 카드와 유물, 쓰러뜨린 적을 도감에 모으고 업적을 달성해 카드 프레임을 얻으세요.
@@ -79,23 +79,23 @@ Build your deck one card at a time and climb a dungeon that changes every run.
 
 Deck of Dungeon is a turn-based deckbuilding roguelite. Win a fight, pick a new card or relic, then choose your path: battles, elites, shops, rest sites and events. The same class becomes a completely different deck depending on what you collect.
 
-■ 6 classes
-Swordmaster, Fighter, Priest, Gunner, Engineer and Mage — each with its own cards, starting relic and play style.
+■ 7 classes
+Swordmaster, Fighter, Priest, Gunner, Engineer, Mage and Thief — each with its own cards, starting relic and play style.
 
 ■ More on the way
 New classes, higher ascension levels and new game modes are coming in future updates.
 
-■ 220+ cards and 70+ relics
+■ 260+ cards and 80 relics
 Upgrade cards, engrave seals on them, and chain relic synergies into your own combos.
 
 ■ A different dungeon every run
-Chapter currents that change the rules, a card trader and a cursed merchant, events that react to your deck and relics. The same class plays out differently every time.
+Chapter currents that change the rules, a card trader and a cursed merchant, events that react to your deck and relics. Powder kegs and healing springs on the battlefield, mercenaries who fight beside you for a few battles, and cards that grow stronger the more you play them. The same class plays out differently every time.
 
 ■ 4 chapters and a true ending
 Beat the third boss to open a hidden final chapter. Each clear unlocks a higher ascension level.
 
-■ Daily Challenge, Challenge Mode, Endless Dungeon and leaderboards
-Everyone gets the same seed each day, plus special-rule challenge runs, an Endless Dungeon that never stops, and leaderboards to compare with other players.
+■ Daily Challenge, Challenge Mode, Endless Dungeon, Trial Tower and leaderboards
+Everyone gets the same seed each day, plus special-rule challenge runs, an Endless Dungeon that never stops, a Trial Tower where your finished deck faces new rules on every floor, and leaderboards to compare with other players.
 
 ■ Codex, achievements and card frames
 Collect every card, relic and defeated enemy, and earn card frames from achievements.
