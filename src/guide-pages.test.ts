@@ -27,10 +27,12 @@ describe('안내서·사이트 설명이 게임과 맞는다', () => {
   });
 
   // 사이트 설명(링크 미리보기)은 출시 때 열린 직업만 말한다 — 안 나온 직업 수를 적으면 미리보기 그림과 어긋난다 (2026-12-07).
-  // 주차가 지나 직업이 열리면 index.html 숫자를 고치고 여기서 읽는 단계(RELEASES[0])도 그 주차까지 넓힌다.
-  it('index.html: 출시 때 열린 직업 수와 이름', () => {
+  // 주차가 지나 직업이 열리면 index.html 숫자를 고치고 여기서 읽는 단계(SITE_STAGE)도 그 주차까지 넓힌다.
+  // 2026-12-31 정식 출시(5주차)에 맞춰 0~4단계(직업 일곱)로 넓혔다.
+  const SITE_STAGE = 4;
+  it('index.html: 사이트 설명에 적은 단계까지 열린 직업 수와 이름', () => {
     const html = read('index.html');
-    const launch = RELEASES[0].classes ?? [];
+    const launch = RELEASES.slice(0, SITE_STAGE + 1).flatMap((r) => r.classes ?? []);
     expect(html).toContain(`${launch.length}개 직업`);
     expect(html).toContain(`${launch.length} classes`);
     const open = CHARACTERS.filter((c) => launch.includes(c.id));
