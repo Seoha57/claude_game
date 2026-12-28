@@ -78,6 +78,13 @@ export const SIM_KNOBS = {
   hpLossFloor: 0.25,
 };
 
+/** 초보 봇 (2026-12-28, tools/novice-sim.ts): 판단 하나하나를 이 확률로 아무렇게나 한다. 0이면 예전 봇 그대로(난수도 안 쓴다).
+ *  1이면 낼 수 있는 카드를 아무 순서로 아무 적에게 내고, 맞을 피해를 보지 않는다. */
+export const SIM_NOVICE = { p: 0, rng: Math.random as () => number };
+/** 이번 판단을 아무렇게나 하나 */
+export const blunder = (): boolean => SIM_NOVICE.p > 0 && SIM_NOVICE.rng() < SIM_NOVICE.p;
+export const anyOf = <T>(l: readonly T[]): T => l[Math.floor(SIM_NOVICE.rng() * l.length)];
+
 function scoreCard(card: CardInstance, state: CombatState): number {
   const def = getEffectiveDef(card);
   if (CURSE_IDS.has(def.id)) return -1;
@@ -145,6 +152,7 @@ const OFFENSIVE_POTIONS = new Set(['fire_potion', 'poison_potion', 'burn_potion'
 function maybeDrinkPotion(state: CombatState): void {
   const run = getRunOrNull();
   if (!run || run.player.potions.length === 0) return;
+  if (blunder()) return; // 초보는 물약이 있는 줄 잊는다
 
   const unblocked = incomingDamage(state) - state.player.block;
   const inDanger = unblocked >= state.player.hp * 0.5;
@@ -169,17 +177,18 @@ function playTurn(state: CombatState): void {
   // 더 낼 카드가 없을 때까지 반복
   for (let guard = 0; guard < 40; guard++) {
     if (state.phase !== 'player') return;
+    const careless = blunder();
     const playable = state.player.hand
       .filter((c) => {
         const def = getEffectiveDef(c);
-        return !CURSE_IDS.has(def.id) && def.cost >= 0 && state.player.energy >= def.cost && scoreCard(c, state) >= 0;
+        return !CURSE_IDS.has(def.id) && def.cost >= 0 && state.player.energy >= def.cost && (careless || scoreCard(c, state) >= 0);
       })
       .sort((a, b) => scoreCard(b, state) - scoreCard(a, state));
     if (playable.length === 0) return;
 
-    const card = playable[0];
+    const card = careless ? anyOf(playable) : playable[0];
     const def = getEffectiveDef(card);
-    const target = def.target === 'enemy' ? pickTarget(state) : null;
+    const target = def.target !== 'enemy' ? null : careless ? anyOf(state.enemies.filter((e) => e.hp > 0)) ?? null : pickTarget(state);
     if (def.target === 'enemy' && !target) return;
 
     state.player.energy -= def.cost;

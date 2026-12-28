@@ -29,7 +29,7 @@ import {
 import type { EndlessRewardId } from '../run/rules';
 import type { EventChoice, EventEffect } from '../content/events';
 import { isRevealCondition, EVENT_DEFS } from '../content/events';
-import { simulateCombat, hpLossOf } from './simulator';
+import { simulateCombat, hpLossOf, blunder, anyOf } from './simulator';
 import { canSeal, type SealId } from '../content/seals';
 import { hireCompanion, type CompanionId } from '../content/companions';
 import type { CardDef, CardInstance, CharacterClass, CombatState, MapNode, RunState } from '../types';
@@ -60,6 +60,7 @@ export const SIM_MAP_NODES = { on: true, strong: true, vault: true, strongMinHp:
 
 /** 다음에 밟을 노드. HP가 아쉬우면 모닥불, 넉넉하면 엘리트(유물)를 노린다. */
 function chooseNode(run: RunState, options: MapNode[]): MapNode {
+  if (blunder()) return anyOf(options);
   const hpPct = run.player.hp / run.player.maxHp;
   const weight = (n: MapNode): number => {
     switch (n.kind) {
@@ -86,6 +87,7 @@ function chooseCard(run: RunState, choices: string[]): string | null {
     .map((id) => CARD_DEFS[id])
     .filter((def) => def && canAddCard(run.player.deck, def.id));
   if (usable.length === 0) return null;
+  if (blunder()) return anyOf(usable).id;
   const payoff = run.player.deck.some((c) => HP_LOSS_PAYOFF.has(c.defId));
   const rank = (d: CardDef) => (RARITY_RANK[d.rarity] ?? 0) - (!payoff && hpLossOf(d) >= 3 ? 1 : 0);
   return usable.reduce((a, b) => {
@@ -100,6 +102,7 @@ function chooseCard(run: RunState, choices: string[]): string | null {
 function chooseUpgrade(deck: CardInstance[]): CardInstance | null {
   const up = deck.filter((c) => canUpgrade(c));
   if (up.length === 0) return null;
+  if (blunder()) return anyOf(up);
   return up.reduce((a, b) => {
     const la = a.upgraded ?? 0;
     const lb = b.upgraded ?? 0;
@@ -113,7 +116,7 @@ function chooseUpgrade(deck: CardInstance[]): CardInstance | null {
 function doRest(run: RunState): void {
   const heal = restHealAmount(run);
   // 반피 밑이면 회복, 아니면 강화 — 강화가 장기적으로 더 이득이다.
-  if (run.player.hp / run.player.maxHp < 0.6) {
+  if (blunder() ? anyOf([true, false]) : run.player.hp / run.player.maxHp < 0.6) {
     run.player.hp = Math.min(run.player.maxHp, run.player.hp + heal);
     goalOnRest(run);
     return;
@@ -166,6 +169,7 @@ function doShop(run: RunState): void {
   let cursedBought = 0;
   for (const item of items.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
     if (run.player.gold < item.price) continue;
+    if (blunder()) continue; // 초보는 살 수 있는 것도 지나친다
     if (item.curse && (!SIM_SHOP.cursed || cursedBought >= 1)) continue;
     if (item.curse) cursedBought++;
     if (item.kind === 'relic' && item.id) {
@@ -232,7 +236,7 @@ const NEOW_PREFERENCE = ['energy_blessing', 'dark_pact', 'relic_blessing',
 
 function takeNeowBlessing(run: RunState): void {
   const choices = neowChoices(run);
-  const best = choices.reduce((a, b) =>
+  const best = blunder() ? anyOf(choices) : choices.reduce((a, b) =>
     (NEOW_PREFERENCE.indexOf(a.id) <= NEOW_PREFERENCE.indexOf(b.id) ? a : b));
   applyNeowBlessing(run, best);
 }
@@ -290,9 +294,10 @@ function doEvent(run: RunState): void {
     && (SIM_EVENTS.reveal || !isRevealCondition(c.condition))
     && (SIM_EVENTS.threads || !c.effects.some((e) => e.kind === 'start_thread')));
   if (pickable.length === 0) return;
-  const best = pickable.reduce((a, b) => (scoreEventChoice(run, a) >= scoreEventChoice(run, b) ? a : b));
+  const careless = blunder();
+  const best = careless ? anyOf(pickable) : pickable.reduce((a, b) => (scoreEventChoice(run, a) >= scoreEventChoice(run, b) ? a : b));
   // 이어지는 이야기의 뒷이벤트는 지나칠 수 없다 (빚쟁이) — 화면처럼 하나를 꼭 고른다
-  if (!ev.thread && scoreEventChoice(run, best) <= 0) return;
+  if (!ev.thread && !careless && scoreEventChoice(run, best) <= 0) return;
   applyEventEffects(run, best.effects);
   closeThreadFor(run, ev);
 }
