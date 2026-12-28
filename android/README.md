@@ -51,7 +51,7 @@ ANDROID_HOME=~/.bubblewrap/android_sdk ./gradlew assembleRelease bundleRelease
 스토어 등록 자료(설명 글, 그림, 데이터 보안·콘텐츠 등급 답)는 `play-store/README.md`.
 
 - 패키지 이름 `com.deckofdungeon.game` — Firebase·AdMob에 등록했고, 스토어에 처음 올리면 못 바꾼다.
-- AdMob 앱 ID는 `AndroidManifest.xml`, 보상형 광고 단위는 `src/ads.ts`. 2027-01-01 0시에 테스트 광고에서 실제 광고로 저절로 바뀐다(`ADS_LIVE_AT`).
+- AdMob 앱 ID는 `AndroidManifest.xml`, 보상형 광고 단위는 `src/ads.ts`. 2026-12-31 0시에 테스트 광고에서 실제 광고로 저절로 바뀐다(`ADS_LIVE_AT`).
 - 플레이 콘솔 "더 넓은 화면" 경고 둘(2026-12-24, 1.0.2): ① EdgeToEdge 미호출 → `MainActivity`에 `EdgeToEdge.enable`을 넣었다
   (1.0.3부터. 안드로이드 15+에서만 부른다 — 14 이하에서 부르면 WebView 140 미만 폰은 여백이 안 들어가 상태 표시줄이 게임을 덮는다).
   새 빌드를 올리기 전 실제 폰에서 위 상태 표시줄·아래 줄에 글자가 안 가리는지 본다.

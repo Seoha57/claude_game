@@ -117,8 +117,8 @@ describe('개발 서버', () => {
 });
 
 describe('정식 출시에 새 판 (2026-12-28)', () => {
-  it('2027-01-01 0시(한국 시간)부터 v3 키, 그 전엔 테스트 판 v2 — 닉네임·계정 삭제는 둘 다', () => {
-    const at = Date.parse('2027-01-01T00:00:00+09:00');
+  it('2026-12-31 0시(한국 시간)부터 v3 키, 그 전엔 테스트 판 v2 — 닉네임·계정 삭제는 둘 다', () => {
+    const at = Date.parse('2026-12-31T00:00:00+09:00');
     expect(lbKeys(at - 1)).toEqual({ endless: 'leaderboard:v2:endless', tower: 'leaderboard:v2:tower' });
     expect(lbKeys(at)).toEqual({ endless: 'leaderboard:v3:endless', tower: 'leaderboard:v3:tower' });
     expect(ALL_LB_KEYS).toEqual(expect.arrayContaining([...Object.values(lbKeys(at - 1)), ...Object.values(lbKeys(at))]));

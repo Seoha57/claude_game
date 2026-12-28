@@ -23,10 +23,10 @@ export const LB_CLASSES = [
 
 export const MAX_WAVE = 500;
 
-/** 판을 담는 KV 키. 2026-12-02 계정 판 v2(비공개 테스트)를 시작했고, 정식 출시(2027-01-01 0시, 한국 시간)부터는 새 판 v3에
+/** 판을 담는 KV 키. 2026-12-02 계정 판 v2(비공개 테스트)를 시작했고, 정식 출시(2026-12-31 0시, 한국 시간)부터는 새 판 v3에
  *  쌓는다 — 출시 전에 테스트 기록을 비우기로 했는데(2026-12-04), 지우는 대신 키를 옮겨 테스트 판은 그대로 남긴다.
  *  닉네임 바꾸기·계정 삭제는 두 판 모두에 적용한다(ALL_LB_KEYS). 그 전 자유 닉네임 판(leaderboard:top 등)도 지우지 않고 두었다. */
-export const LB_LAUNCH_AT = Date.parse('2027-01-01T00:00:00+09:00');
+export const LB_LAUNCH_AT = Date.parse('2026-12-31T00:00:00+09:00');
 const LB_TEST_KEYS = { endless: 'leaderboard:v2:endless', tower: 'leaderboard:v2:tower' } as const;
 const LB_LAUNCH_KEYS = { endless: 'leaderboard:v3:endless', tower: 'leaderboard:v3:tower' } as const;
 export function lbKeys(now: number): { endless: string; tower: string } {
