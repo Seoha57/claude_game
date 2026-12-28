@@ -71,7 +71,17 @@ describe('출시 일정', () => {
       expect(scheduledStage(at)).toBe(4);
       setReleaseOverride(3);
       expect(classReleaseLabel('thief', at - 86_400_000)).toBe('12월 31일 추가');
-      expect(classReleaseLabel('summoner', at - 86_400_000)).toBe('곧 추가'); // 6주차는 아직 날짜 없음
+      expect(classReleaseLabel('summoner', at - 86_400_000)).toBe('1월 7일 추가');
+    }
+    // 6주차(정령술사·새 유물)는 2027-01-07 0시
+    expect(PRELAUNCH_OPENS).toContainEqual({ stage: 5, at: '2027-01-07T00:00:00+09:00' });
+    expect(RELEASES[5].classes).toContain('summoner');
+    if (LAUNCH_AT === null) {
+      const at = Date.parse('2027-01-07T00:00:00+09:00');
+      expect(scheduledStage(at - 1)).toBe(4);
+      expect(scheduledStage(at)).toBe(5);
+      setReleaseOverride(4);
+      expect(classReleaseLabel('gambler', at - 86_400_000)).toBe('곧 추가'); // 7주차는 아직 날짜 없음
     }
   });
 
