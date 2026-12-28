@@ -22,7 +22,7 @@ import { playBgm } from './audio';
 import { refreshAccount, accountSeen } from './account';
 import { openAccount } from './ui/account-ui';
 import { initBackNav } from './ui/back-nav';
-import { initAds } from './ads';
+import { warmAds } from './ads';
 import { t, getLang } from './i18n';
 import { isDevChannel } from './release';
 
@@ -54,8 +54,8 @@ window.addEventListener('vite:preloadError', () => reloadForMissingChunk());
 afterFirstPaint(() => initializeSync());
 // 설치한 앱(TWA·홈 화면)에서 안드로이드 뒤로 가기가 앱을 끄지 않고 화면을 되돌린다
 initBackNav();
-// 안드로이드 앱에서만: AdMob을 켜고(유럽 등은 동의 창) 리워드 광고를 쓸 수 있게 한다. 웹에서는 아무것도 안 한다.
-afterFirstPaint(() => { void initAds(); }, 1500);
+// 안드로이드 앱에서만: AdMob을 켜고(유럽 등은 동의 창) 리워드 광고를 하나 미리 받아 둔다. 웹에서는 아무것도 안 한다.
+afterFirstPaint(() => { warmAds(); }, 1500);
 // 계정 (2026-12-02): 로그인 상태·닉네임을 맞춰 둔다(파이어베이스는 늦게 불러온다).
 // 처음 실행이면 계정 화면을 한 번 띄운다 — 게스트·구글·이메일·나중에. 도전 링크로 들어왔으면 띄우지 않는다.
 afterFirstPaint(() => { void refreshAccount().catch(() => { /* 오프라인 */ }); }, 800);

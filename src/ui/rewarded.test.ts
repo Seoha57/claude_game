@@ -6,6 +6,7 @@ vi.mock('../ads', () => ({
   adsAvailable: () => ad.available,
   showRewarded: async () => { ad.shown++; return ad.result; },
   initAds: async () => ad.available,
+  warmAds: () => {},
 }));
 
 import { startNewRun, getRun, setScreen, getScreen, setCombat, getCombat, startTowerRun } from '../state';
@@ -136,6 +137,11 @@ describe('일반 던전에서 한 번 더 버티기 (2026-12-28)', () => {
     const root = renderCombat();
     expect(root.textContent).toContain('끝까지 보지 않았거나');
     expect(btn(root, '한 번 더 버티기')).toBeDefined();
+    // 광고가 없다고 알게 돼도(adsAvailable이 꺼져도) 이미 보인 제안은 남아 이유를 알려 준다
+    ad.available = false;
+    expect(renderCombat().textContent).toContain('끝까지 보지 않았거나');
+    await flush();
+    expect(getScreen()).toBe('combat');
   });
 
   it('웹, 오늘의 도전·챌린지에서는 제안 없이 바로 패배', async () => {

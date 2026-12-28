@@ -35,7 +35,7 @@ let soldPotions: string[] = [];
 let adReroll: 'ready' | 'loading' | 'failed' | 'used' = 'ready';
 
 function adRerollRow(run: ReturnType<typeof getRun>, rebuild: () => void): HTMLElement | null {
-  if (!adsAvailable() || run.dailyConfig || adReroll === 'used') return null;
+  if ((!adsAvailable() && adReroll === 'ready') || run.dailyConfig || adReroll === 'used') return null;
   if (!shopItems!.some((i) => i.kind === 'card' && !i.sold)) return null;
   const btn = el('button', {
     class: 'ad-reroll-btn',

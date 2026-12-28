@@ -30,7 +30,7 @@ import { playSfx, getMuted, setMuted, getVolume, setVolume, getBgmMuted, setBgmM
 import { haptic } from '../haptics';
 import { checkBlock, checkTurnCount, checkStrength, checkFreezeChain, checkPoison, checkGlassCannon, checkExhaust, checkVictoryFoes } from '../achievements';
 import { t } from '../i18n';
-import { adsAvailable, showRewarded } from '../ads';
+import { adsAvailable, showRewarded, warmAds } from '../ads';
 import type { RunState } from '../types';
 import { getCardFrame } from '../card-frame';
 import { renderCombatVictory } from './combat-victory';
@@ -249,10 +249,12 @@ export function renderCombat(): HTMLElement {
     // 한 번 더 버티기 (2026-12-02): 앱에서, 시련의 탑·무한 던전에서 쓰러지면 리워드 광고를 보고 런당 한 번
     // 최대 HP의 절반으로 그 웨이브를 처음부터 다시 싸운다. 웹(광고 없음)이나 이미 썼으면 바로 결과로.
     // 일반 런도 같다 (2026-12-28) — 오늘의 도전·챌린지는 모두 같은 조건이어야 해서 뺀다.
-    if (run && canRevive(run)) return renderReviveOffer(run);
+    // 한 번 보인 제안은 광고를 못 받아도 거두지 않는다 — 왜 안 됐는지 읽고 스스로 결과로 가게.
+    if (run && (reviveShownFor === state || canRevive(run))) { reviveShownFor = state; return renderReviveOffer(run); }
     setTimeout(() => setScreen(run?.endless ? 'endless_result' : 'lose'), 0);
     return el('div', { class: `combat-screen ch-${(run?.chapter ?? 1)}` });
   }
+  if (state.turn === 1) warmAds(); // 쓰러지거나 보상을 고를 때 바로 띄우게 (필요할 때만 받는다)
   // Reset for next combat
   if (state.phase === 'player' && lastPhasePlayed !== null) lastPhasePlayed = null;
 
@@ -1347,6 +1349,7 @@ function canRevive(run: RunState): boolean {
 
 /** 쓰러졌을 때 "광고 보고 한 번 더 버티기" — 끝까지 보면 HP 절반으로 그 전투(웨이브)를 다시, 아니면 결과로 */
 let reviveBusy = false;
+let reviveShownFor: CombatState | null = null;
 let reviveMsg = '';
 export function renderReviveOffer(run: RunState): HTMLElement {
   const wave = run.endless?.wave ?? 0;
