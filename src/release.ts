@@ -25,6 +25,10 @@ export const PRELAUNCH_STAGE = 1;
 /** 출시 시각을 정하기 전이라도 날짜가 되면 여는 단계 (2026-12-15) — 2주차를 12-11에 열었으니 일주일 뒤 12-18에 3주차
  *  (공학자·무한 던전). 정식 출시 전 비공개 테스트에서도 매주 하나씩 열리는 흐름을 이어 간다. LAUNCH_AT을 적은 뒤에도
  *  여기서 연 단계 아래로는 내려가지 않는다. 다음 주차를 미리 정하면 여기에 한 줄 더한다. */
+/** 정식 출시(플레이 스토어 프로덕션, 한국 시간). 실제 광고(ads.ts)·별점 부탁(rate-app.ts)이 이때부터.
+ *  서버는 따로 적는다 — functions/_lib/leaderboard.ts LB_LAUNCH_AT (같은지 lb-mine.test.ts가 본다) */
+export const OFFICIAL_LAUNCH_AT = Date.parse('2026-12-31T00:00:00+09:00');
+
 export const PRELAUNCH_OPENS: { stage: number; at: string }[] = [
   { stage: 2, at: '2026-12-18T00:00:00+09:00' },
   // 4주차(마법사·A8~A10) — 12-18 공개를 운영 서버에서 확인한 뒤 이어서 (2026-12-18)
@@ -34,6 +38,8 @@ export const PRELAUNCH_OPENS: { stage: number; at: string }[] = [
   { stage: 4, at: '2026-12-31T00:00:00+09:00' },
   // 6주차(정령술사·새 유물 여덟) — 매주 목요일 흐름대로 (2026-12-28에 정함)
   { stage: 5, at: '2027-01-07T00:00:00+09:00' },
+  // 7주차(갬블러·새 이벤트 여섯)
+  { stage: 6, at: '2027-01-14T00:00:00+09:00' },
 ];
 
 /** 출시 전 일정만 본 단계: PRELAUNCH_STAGE와 날짜가 지난 PRELAUNCH_OPENS 중 큰 것 */

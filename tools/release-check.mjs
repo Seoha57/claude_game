@@ -13,7 +13,7 @@
 //   새 플레이어  처음 켬 → 알림 없음, 런 조건 때문에 시작 셋만 열림
 // 주차 경계 1분 전·1시간 뒤도 본다. 화면은 .release-check/에 찍는다.
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,16 +22,18 @@ const OUT = resolve(ROOT, '.release-check');
 const PORT = 5178;
 const URL = `http://127.0.0.1:${PORT}/`;
 const LANG = process.argv.includes('--lang') ? process.argv[process.argv.indexOf('--lang') + 1] : 'ko';
-const LAUNCH = '2027-01-07T10:00:00+09:00'; // 가짜 출시 시각 (목요일 오전 10시)
 const WEEK = 7 * 86_400_000;
 const HOUR = 3_600_000;
+// 가짜 출시 시각 — 날짜로 정해 둔 마지막 단계(PRELAUNCH_OPENS) 일주일 뒤 오전 10시. 고정 날짜로 두면 일정에 줄을 더할 때마다
+// 정한 날짜가 가짜 출시 뒤로 넘어가 기대값이 꼬였다 (2026-12-28). 정해 둔 날짜 자체는 아래 "정한 날짜"에서 가짜 없이 본다.
+const LAUNCH = new Date(Math.max(...[...readFileSync(resolve(ROOT, 'src/release.ts'), 'utf8').matchAll(/\{ stage: \d+, at: '([^']+)' \}/g)].map((m) => Date.parse(m[1]))) + WEEK + 10 * HOUR).toISOString();
 
 const veteranStats = () => ({
   version: 1, totalWins: 40, totalLosses: 40,
   perCharacter: { swordmaster: { runs: 40, wins: 20, trueWins: 5, losses: 20, bestAscension: 10 }, fighter: { runs: 30, wins: 10, losses: 20, bestAscension: 4 }, priest: { runs: 10, wins: 2, losses: 8, bestAscension: 1 } },
 });
 
-async function openAt(browser, { at, seen, stats, ascension, seenPatch = null }) {
+async function openAt(browser, { at, seen, stats, ascension, seenPatch = null, launch = LAUNCH }) {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.addInitScript(({ lang, launch, seen, stats, ascension, seenPatch }) => {
     if (sessionStorage.getItem('__seeded')) return; // 새로 고침 때 다시 덮어쓰지 않는다
@@ -41,12 +43,12 @@ async function openAt(browser, { at, seen, stats, ascension, seenPatch = null })
     localStorage.setItem('dod_hand_swiped', '1');
     localStorage.setItem('dod_map_pin_hint', '1');
     localStorage.setItem('dod_lang', lang);
-    localStorage.setItem('dod_launch_at', launch);
+    if (launch) localStorage.setItem('dod_launch_at', launch);
     if (seen !== null) localStorage.setItem('dod_seen_stage', String(seen));
     if (seenPatch) localStorage.setItem('dod_seen_patch', seenPatch);
     if (stats) localStorage.setItem('dod_stats', JSON.stringify(stats));
     if (ascension) localStorage.setItem('dod_ascension', String(ascension));
-  }, { lang: LANG, launch: LAUNCH, seen, stats, ascension, seenPatch });
+  }, { lang: LANG, launch, seen, stats, ascension, seenPatch });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -123,6 +125,25 @@ async function main() {
     const ascAt = (s) => upTo(s).reduce((m, r) => r.maxAscension ?? m, 0);
     const launchMs = Date.parse(LAUNCH);
     const kstDate = (ms) => { const d = new Date(ms + 9 * HOUR); return LANG === 'en' ? null : `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+
+    // ── 정한 날짜(PRELAUNCH_OPENS): 가짜 출시 없이 1분 전과 1분 뒤 ──
+    await Promise.all(prelaunchOpens.flatMap((o) => [[-60_000, o.stage - 1], [60_000, o.stage]].map(async ([d, stage]) => {
+      const where = `정한 날짜 ${o.at.slice(5, 10)} ${d < 0 ? '1분 전' : '1분 뒤'}`;
+      const { ctx, page, errors } = await openAt(browser, { at: Date.parse(o.at) + d, seen: o.stage - 1, seenPatch: latestPatch, stats: veteranStats(), ascension: 10, launch: null });
+      const ti = await readTitle(page);
+      if (d < 0 && ti.news) bad(where, `아직인데 알림이 떴다: ${ti.news}`);
+      if (d > 0) for (const c of releases[o.stage].classes ?? []) if (!ti.news?.includes(names[c])) bad(where, `알림에 ${names[c]}가 없다`);
+      await page.click('.title-screen button:has-text("' + (LANG === 'en' ? 'New Game' : '새 게임 시작') + '")');
+      await page.waitForSelector('.character-select-screen');
+      const cs = await readSelect(page);
+      if ([...cs.released].sort().join() !== [...classesAt(stage)].sort().join()) bad(where, `나온 직업 ${cs.released.join(',')} ≠ 일정 ${classesAt(stage).join(',')}`);
+      const nextDate = prelaunchOpens.find((x) => x.stage === stage + 1);
+      const date = nextDate && kstDate(Date.parse(nextDate.at));
+      if (date && !cs.unreleasedLabels.some((l) => l.includes(date))) bad(where, `안 나온 직업에 다음 날짜(${date})가 없다`);
+      if (errors.length) bad(where, `페이지 오류: ${errors.join(' | ')}`);
+      await ctx.close();
+    })));
+    console.log(`정한 날짜 ${prelaunchOpens.length}개 앞뒤 1분`);
 
     // ── 고인물: 주차마다 ──
     for (let s = 0; s < releases.length; s++) {

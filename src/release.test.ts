@@ -81,7 +81,17 @@ describe('출시 일정', () => {
       expect(scheduledStage(at - 1)).toBe(4);
       expect(scheduledStage(at)).toBe(5);
       setReleaseOverride(4);
-      expect(classReleaseLabel('gambler', at - 86_400_000)).toBe('곧 추가'); // 7주차는 아직 날짜 없음
+      expect(classReleaseLabel('gambler', at - 86_400_000)).toBe('1월 14일 추가');
+    }
+    // 7주차(갬블러·새 이벤트)는 2027-01-14 0시
+    expect(PRELAUNCH_OPENS).toContainEqual({ stage: 6, at: '2027-01-14T00:00:00+09:00' });
+    expect(RELEASES[6].classes).toContain('gambler');
+    if (LAUNCH_AT === null) {
+      const at = Date.parse('2027-01-14T00:00:00+09:00');
+      expect(scheduledStage(at - 1)).toBe(5);
+      expect(scheduledStage(at)).toBe(6);
+      setReleaseOverride(5);
+      expect(classReleaseLabel('blood_mage', at - 86_400_000)).toBe('곧 추가'); // 8주차는 아직 날짜 없음
     }
   });
 
