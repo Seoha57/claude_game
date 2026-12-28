@@ -381,7 +381,7 @@ function renderTop(state: CombatState): HTMLElement {
 
   // 휴대폰에서는 적이 많으면 이 칸만 세로로 스크롤된다. 다시 그릴 때마다(카드 한 장마다) 맨 위로
   // 돌아가서 아래 적의 상태를 보려면 매번 다시 내려야 했다. 같은 전투 안에서는 자리를 지킨다.
-  const top = el('div', { class: 'combat-top' }, enemiesEl, log);
+  const top = el('div', { class: `combat-top${state.enemies.length >= 3 ? ' crowded' : ''}` }, enemiesEl, log);
   const ch = getRunOrNull()?.chapter ?? 1;
   const bg = combatBgUrl(COMBAT_BG, ch), bgNarrow = combatBgUrl(COMBAT_BG_NARROW, ch);
   if (bg) top.style.setProperty('--combat-bg', bg);

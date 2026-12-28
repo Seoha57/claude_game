@@ -4038,7 +4038,8 @@ button:disabled {
   .enemies { margin: auto; width: 100%; }
   .enemies > div { gap: 4px !important; flex-wrap: nowrap; justify-content: center; }
   .enemies .enemy { flex: 0 1 140px; min-width: 0; padding: 4px 2px; gap: 4px; }
-  .enemies .enemy .hp-bar { width: 100%; max-width: 120px; }
+  /* !important — 위의 .hp-bar 130px가 이겨서, 넷이 서면(적 셋 + 전장 물체) 막대가 서로 붙고 화면 밖으로 나갔다 (2026-12-28) */
+  .enemies .enemy .hp-bar { width: 100% !important; max-width: 120px; }
   .enemies .enemy .intent { max-width: 100%; padding: 3px 6px; font-size: 12px; }
   .enemies .enemy .enemy-name { max-width: 100%; text-align: center; line-height: 1.2; }
   .statuses { gap: 3px; }
@@ -5773,6 +5774,18 @@ button.relic-summary-btn {
   pointer-events: auto;
 }
 .mastery-tag.done { font-size: 13px; color: #ffd860; border-color: #e0b040; box-shadow: 0 0 5px rgba(255, 210, 90, 0.6); }
+/* 태블릿·좁은 노트북에서 셋 이상이 서면(전장 물체·소환까지) 줄이 화면 폭을 다 써서 왼쪽 위 로그가 첫 적의 예고를 덮었다.
+   휴대폰처럼 로그를 최근 두 줄로 접고 적을 그 아래에 세운다 (2026-12-28) */
+@media (min-width: 601px) and (max-width: 1200px) {
+  .combat-top.crowded { padding-top: 62px; }
+  .combat-top.crowded .enemies > div { gap: 8px !important; }
+  .combat-top.crowded .enemy { min-width: 0; }
+  .combat-top.crowded .combat-log { top: 8px; width: min(420px, 60%); max-height: none; overflow: hidden; padding: 4px 8px; }
+  .combat-top.crowded .combat-log .entry { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .combat-top.crowded .combat-log .entry:not(:nth-last-child(-n+2)) { display: none; }
+}
+/* 휴대폰 카드에 숙련 문장이 한 줄 더 붙으면 맨 아래 종류 글자("공격")가 카드 밖으로 밀렸다. 종류는 카드 색으로도 보인다 (2026-12-28) */
+@media (max-width: 600px) { .card:has(.mastery-tag.done) .card-type { display: none; } }
 @media (max-width: 600px) { .mastery-tag { height: 16px; min-width: 16px; font-size: 9px; } .mastery-tag.done { font-size: 11px; } }
 
 /* ── 카드 인장 (2026-12-23, content/seals.ts) — 카드 왼쪽 아래 모서리 ── */

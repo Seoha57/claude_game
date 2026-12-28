@@ -40,11 +40,12 @@ export function isMastered(card: Pick<CardInstance, 'plays'>): boolean {
   return MASTERY_TUNING.on && (card.plays ?? 0) >= MASTERY_TUNING.plays;
 }
 
-/** 숙련 문장 (화면 언어) — 설명 끝에 붙는다 */
+/** 숙련 문장 (화면 언어) — 설명 끝에 붙는다. 짧게: "★ 숙련: 데미지 +2"였는데 휴대폰 카드에서 한 줄을 더 먹어 예상 데미지가
+ *  카드 밖으로 밀렸다(2026-12-28). 숙련이라는 말은 모서리 ★ 배지의 설명이 한다. */
 function masteryLine(kind: string, n: number): string {
   const block = kind === 'block' || kind === 'block_dice';
-  if (isDice(kind)) return block ? tDesc(`숙련: 주사위 눈마다 방어도 +${n}.`) : tDesc(`숙련: 주사위 눈마다 데미지 +${n}.`);
-  return block ? tDesc(`숙련: 방어도 +${n}.`) : tDesc(`숙련: 데미지 +${n}.`);
+  if (isDice(kind)) return block ? tDesc(`★ 눈마다 방어도 +${n}.`) : tDesc(`★ 눈마다 데미지 +${n}.`);
+  return block ? tDesc(`★ 방어도 +${n}.`) : tDesc(`★ 데미지 +${n}.`);
 }
 
 /** getEffectiveDef 끝에서 — 숙련이면 첫 데미지·방어도를 키우고 설명에 한 줄 */
@@ -61,7 +62,7 @@ export function applyMastery(def: CardDef, card: Pick<CardInstance, 'plays'>): C
     n = (e.times ?? 1) > 1 ? MASTERY_TUNING.multiBonus : e.kind === 'block' ? MASTERY_TUNING.blockBonus : MASTERY_TUNING.bonus;
     effects[i] = { ...e, amount: (e.amount ?? 0) + n } as CardDef['effects'][number];
   }
-  return { ...def, effects, description: `${def.description} ★ ${masteryLine(e.kind, n)}` };
+  return { ...def, effects, description: `${def.description} ${masteryLine(e.kind, n)}` };
 }
 
 /** 카드를 낸 뒤 (effects.ts playCard) — 덱 카드의 횟수를 센다. 방금 숙련됐으면 true */

@@ -300,10 +300,10 @@ const FRAGMENTS: Record<string, string> = {
   '전투 시작 시 견고 +{n} (턴이 넘어가도 방어도의 {n}%가 남는다).': 'At combat start, gain {n}% Bulwark (keep {n}% of your Block between turns).',
   '직전이 공격이면 에너지 +{n}.': 'If the previous card was an Attack, gain {n} Energy.',
   // 카드 숙련 (2026-12-24, content/mastery.ts)
-  '숙련: 데미지 +{n}.': 'Mastered: +{n} damage.',
-  '숙련: 방어도 +{n}.': 'Mastered: +{n} Block.',
-  '숙련: 주사위 눈마다 데미지 +{n}.': 'Mastered: +{n} damage per die pip.',
-  '숙련: 주사위 눈마다 방어도 +{n}.': 'Mastered: +{n} Block per die pip.',
+  '★ 데미지 +{n}.': '★ +{n} damage.',
+  '★ 방어도 +{n}.': '★ +{n} Block.',
+  '★ 눈마다 데미지 +{n}.': '★ +{n} damage per pip.',
+  '★ 눈마다 방어도 +{n}.': '★ +{n} Block per pip.',
 };
 
 /** 숫자를 {n}으로 바꿔 조각 사전을 찾고, 번역문에 원래 숫자를 되꽂는다. */
