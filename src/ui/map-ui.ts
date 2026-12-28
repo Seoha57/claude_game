@@ -501,6 +501,15 @@ function nodeLabel(n: MapNode, chapter?: number): string {
 
 let enteringNode = false;
 
+/** 이 칸의 전투를 세워 전투 화면으로 — 칸에 들어갈 때, 광고로 다시 일어설 때(combat-ui.ts). 시드가 칸으로 정해져 같은 전투다 */
+export function startNodeBattle(run: RunState, n: MapNode, enemyIds: string[]): void {
+  resetCombatUiState();
+  const cs = startCombat(run.player, enemyIds, combatSeedFor(run, n));
+  applyNodeMods(n, cs, run.chapter); // 강한 엘리트·엘리트 변종
+  setCombat(cs);
+  setScreen('combat');
+}
+
 function enterNode(n: MapNode): void {
   // 더블클릭/분리된 DOM 재발동 방어: 노드 진입 처리 중이거나
   // 이미 맵을 떠났으면 무시 (전투 재생성/중복 진입 차단)
@@ -527,11 +536,7 @@ function enterNode(n: MapNode): void {
 
     const startBattle = () => {
       try {
-        resetCombatUiState();
-        const cs = startCombat(run.player, enemyIds, combatSeedFor(run, n));
-        applyNodeMods(n, cs, ch); // 강한 엘리트·엘리트 변종
-        setCombat(cs);
-        setScreen('combat');
+        startNodeBattle(run, n, enemyIds);
       } catch (e) {
         console.error('startBattle failed', e);
         setScreen('map');

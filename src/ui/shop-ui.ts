@@ -3,14 +3,15 @@ import { rarityTag } from './rarity';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
 import { kwDesc } from './keywords';
-import { getRun, makeCard, setScreen, canAddCard } from '../state';
+import { getRun, makeCard, setScreen, getScreen, rerender, canAddCard } from '../state';
+import { adsAvailable, showRewarded } from '../ads';
 import { cardDef, getEffectiveDef } from '../content/cards';
 import { relicDef } from '../content/relics';
 import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { POTION_DEFS } from '../content/potions';
 import { playSfx } from '../audio';
 import { recordCard, recordRelic } from '../codex';
-import { buildShopItems, shopVariant, addMerchantCurse, canTransform, transformChoices, applyTransform, type ShopItem, type ShopVariant } from '../run/rules';
+import { buildShopItems, rerollShopCards, shopVariant, addMerchantCurse, canTransform, transformChoices, applyTransform, type ShopItem, type ShopVariant } from '../run/rules';
 import { SEAL_DEFS, canSeal, type SealId } from '../content/seals';
 import { COMPANION_DEFS, COMPANION_TUNING, hireCompanion, type CompanionId } from '../content/companions';
 import { sealBits } from './seal-ui';
@@ -30,6 +31,34 @@ let lastShopKey: string | null = null;
 const undoers = new Map<ShopItem, { can: () => boolean; undo: () => void }>();
 // 되판 물약 — 산 것처럼 상점을 나가기 전까지 되돌린다(2026-12-13 제보: 물약 판매만 누르면 끝이었다).
 let soldPotions: string[] = [];
+// 광고 보고 카드 새로 뽑기 (2026-12-28, 앱에서만) — 상점마다 한 번. 오늘의 도전·챌린지에는 없다.
+let adReroll: 'ready' | 'loading' | 'failed' | 'used' = 'ready';
+
+function adRerollRow(run: ReturnType<typeof getRun>, rebuild: () => void): HTMLElement | null {
+  if (!adsAvailable() || run.dailyConfig || adReroll === 'used') return null;
+  if (!shopItems!.some((i) => i.kind === 'card' && !i.sold)) return null;
+  const btn = el('button', {
+    class: 'ad-reroll-btn',
+    disabled: adReroll === 'loading' ? true : undefined,
+    onClick: async () => {
+      if (adReroll === 'loading' || adReroll === 'used') return;
+      const items = shopItems;
+      adReroll = 'loading';
+      rebuild();
+      const ok = await showRewarded();
+      if (shopItems !== items || !items) return; // 광고를 기다리는 사이 상점을 나갔다
+      if (ok) {
+        rerollShopCards(run, items);
+        for (const i of items) if (i.kind === 'card' && i.id) recordCard(i.id);
+        playSfx('upgrade');
+      }
+      adReroll = ok ? 'used' : 'failed';
+      if (getScreen() === 'shop') rerender();
+    },
+  }, `📺 ${adReroll === 'loading' ? t('광고 불러오는 중...') : t('광고 보고 카드 새로 뽑기')}`);
+  return el('div', { class: 'shop-ad-reroll' }, btn,
+    ...(adReroll === 'failed' ? [el('div', { class: 'revive-msg' }, t('광고를 끝까지 보지 않았거나 지금은 광고가 없습니다.'))] : []));
+}
 
 function undoButton(item: ShopItem, rebuild: () => void): HTMLElement {
   const u = undoers.get(item);
@@ -88,6 +117,7 @@ export function renderShop(): HTMLElement {
     undoers.clear();
     soldPotions = [];
     picker = null;
+    adReroll = 'ready';
   }
 
   const wrapper = el('div', { class: 'reward-screen' });
@@ -126,6 +156,9 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
       itemRow.appendChild(renderPotionItem(item, run, rebuild));
     }
   }
+  // 새로 뽑기는 카드 바로 밑 한 줄 — 맨 아래 두면 휴대폰에서 유물·물약을 다 지나야 보인다
+  const adRow = adRerollRow(run, rebuild);
+  if (adRow) itemRow.insertBefore(adRow, itemRow.children[shopItems!.filter((i) => i.kind === 'card').length] ?? null);
   wrapper.appendChild(itemRow);
 
   // Removal service

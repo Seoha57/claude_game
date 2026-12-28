@@ -18,7 +18,7 @@ import { CARD_DEFS, canUpgrade, getEffectiveDef } from '../content/cards';
 import { startNode, nextNodes } from '../map/map';
 import {
   encounterFor, combatSeedFor, rollReward, restHealAmount,
-  buildShopItems, applyVictoryRewards, chapterClearHeal, bossRelicChoices,
+  buildShopItems, rerollShopCards, type ShopItem, applyVictoryRewards, chapterClearHeal, bossRelicChoices,
   applyBossRelicOnPickup, eventFor, canPickEventChoice, applyEventEffects, closeThreadFor, isEventChoiceVisible,
   neowChoices, applyNeowBlessing,
   isEndlessRestWave, applyEndlessRest, endlessEncounterIds, endlessCombatSeed, towerEncounterIds, afterWaveCleared, hasWaveReward, chooseTowerPath,
@@ -135,6 +135,8 @@ function takeReward(run: RunState, isElite: boolean, strong = false, affix = fal
 }
 
 /** 시뮬 손잡이: 새 상점 물건(인장·카드 바꾸기·저주 상인)을 봇이 쓰나 — 끄면 안 산다 */
+/** 앱의 광고 보상을 봇이 늘 쓴다고 치고 재는 손잡이 (tools/level-sim.ts AD_REVIVE·AD_SHOP). 기본은 끔 = 웹과 같은 런 */
+export const SIM_ADS = { revive: false, shop: false };
 export const SIM_SHOP = { seal: true, transform: true, cursed: true, companion: true };
 
 const CURSE_IDS = ['wound', 'decay', 'parasite', 'doubt'];
@@ -150,6 +152,15 @@ function chooseSealTarget(run: RunState, seal: SealId): CardInstance | null {
 function doShop(run: RunState): void {
   // 유물 > 카드 > 저주 제거 > 인장 > 카드 바꾸기 > 물약 순으로, 돈 되는 만큼 산다.
   const items = buildShopItems(run);
+  if (SIM_ADS.shop) {
+    // 새로 뽑은 쪽에 더 좋은 카드가 있을 때만 바꾼다 — 미리 보고 고르는 셈이라 실제보다 후한 상한이다
+    const next = items.map((i) => ({ ...i }));
+    if (rerollShopCards(run, next)) {
+      const ids = (l: ShopItem[]) => l.filter((i) => i.kind === 'card' && i.id).map((i) => i.id!);
+      const best = chooseCard(run, [...ids(items), ...ids(next)]);
+      if (best && ids(next).includes(best)) items.splice(0, items.length, ...next);
+    }
+  }
   const order = { relic: 0, card: 1, removal: 2, seal: 3, companion: 4, transform: 5, potion: 6 } as const;
   // 저주 상인에게서는 하나만 산다 (유물 먼저) — 다 사면 저주 넷이라 사람은 그렇게 안 산다
   let cursedBought = 0;
@@ -341,7 +352,12 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
         // 강한 엘리트는 SIM_MAP_NODES로, 변종은 지도를 만들 때(map.ts MAP_AFFIX) 끈다
         const modNode: MapNode = SIM_MAP_NODES.on && SIM_MAP_NODES.strong ? fightNode : { ...fightNode, mod: undefined };
         let fightState: CombatState | null = null;
-        const result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), (cs) => { applyNodeMods(modNode, cs, run.chapter); fightState = cs; });
+        let result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), (cs) => { applyNodeMods(modNode, cs, run.chapter); fightState = cs; });
+        if (result === 'lost' && SIM_ADS.revive && !run.revived) {
+          run.revived = true;
+          run.player.hp = Math.ceil(run.player.maxHp / 2);
+          result = simulateCombat(run.player, enemyIds, combatSeedFor(run, node), (cs) => { applyNodeMods(modNode, cs, run.chapter); fightState = cs; });
+        }
         if (result !== 'won') return outcome(result === 'lost' ? 'lost' : 'timeout');
         if (fightState) goblinLoot(run, fightState);
         if (node.kind === 'elite') goalOnEliteWin(run);

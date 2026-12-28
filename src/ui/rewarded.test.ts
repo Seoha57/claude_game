@@ -81,6 +81,153 @@ describe('한 번 더 버티기', () => {
   });
 });
 
+describe('일반 던전에서 한 번 더 버티기 (2026-12-28)', () => {
+  function fallen() {
+    startNewRun(21, 0, 'fighter');
+    const run = getRun();
+    const n = run.map.find((m) => m.kind === 'elite') ?? run.map[1];
+    n.kind = 'elite'; run.currentNodeId = n.id; run.floor = n.y; n.visited = true;
+    run.combatEnemyDefIds = ['jaw_worm', 'cultist'];
+    const cs = startCombat(run.player, run.combatEnemyDefIds, 1);
+    cs.phase = 'lost'; run.player.hp = 0;
+    setCombat(cs); setScreen('combat');
+    return run;
+  }
+  const losses = () => JSON.parse(localStorage.getItem('dod_stats') ?? '{}').totalLosses ?? 0;
+
+  it('끝까지 보면 HP 절반으로 같은 전투를 다시, 한 판에 한 번 — 되살아나는 동안 패배로 세지 않는다', async () => {
+    const { renderCombat } = await import('./combat-ui');
+    const run = fallen();
+    const root = renderCombat();
+    expect(root.textContent).toContain('이 전투를 처음부터');
+    expect(root.textContent).not.toContain('리더보드');
+    btn(root, '한 번 더 버티기')!.click();
+    await vi.waitFor(() => expect(getCombat().phase).toBe('player'));
+    expect(run.revived).toBe(true);
+    expect(getCombat().enemies.filter((e) => ['jaw_worm', 'cultist'].includes(e.defId)).map((e) => e.defId)).toEqual(['jaw_worm', 'cultist']);
+    expect(run.player.hp).toBeGreaterThanOrEqual(Math.ceil(run.player.maxHp / 2));
+    expect(run.player.hp).toBeLessThan(run.player.maxHp);
+    expect(getScreen()).toBe('combat');
+    expect(losses()).toBe(0);
+    // 다시 쓰러지면 제안 없이 패배로, 한 번만 센다
+    getCombat().phase = 'lost';
+    expect(btn(renderCombat(), '한 번 더 버티기')).toBeUndefined();
+    await flush();
+    expect(getScreen()).toBe('lose');
+    expect(losses()).toBe(1);
+  });
+
+  it('결과 보기를 누르면 패배 화면으로', async () => {
+    const { renderCombat } = await import('./combat-ui');
+    const run = fallen();
+    btn(renderCombat(), '결과 보기')!.click();
+    expect(getScreen()).toBe('lose');
+    expect(run.revived).toBeUndefined();
+    expect(ad.shown).toBe(0);
+  });
+
+  it('광고를 끝까지 안 보면 그대로 — 다시 볼 수 있다', async () => {
+    const { renderCombat } = await import('./combat-ui');
+    ad.result = false;
+    const run = fallen();
+    btn(renderCombat(), '한 번 더 버티기')!.click();
+    await flush(); await flush();
+    expect(run.revived).toBeUndefined();
+    const root = renderCombat();
+    expect(root.textContent).toContain('끝까지 보지 않았거나');
+    expect(btn(root, '한 번 더 버티기')).toBeDefined();
+  });
+
+  it('웹, 오늘의 도전·챌린지에서는 제안 없이 바로 패배', async () => {
+    const { renderCombat } = await import('./combat-ui');
+    ad.available = false;
+    fallen();
+    expect(btn(renderCombat(), '한 번 더 버티기')).toBeUndefined();
+    await flush();
+    expect(getScreen()).toBe('lose');
+    ad.available = true;
+    for (const date of ['2026-12-28', 'challenge']) {
+      fallen().dailyConfig = { date, constraintId: 'x' };
+      expect(btn(renderCombat(), '한 번 더 버티기')).toBeUndefined();
+      await flush();
+      expect(getScreen()).toBe('lose');
+    }
+  });
+});
+
+describe('상점 — 광고 보고 카드 새로 뽑기 (2026-12-28)', () => {
+  let seed = 300;
+  function inShop(gold = 0) {
+    startNewRun(seed++, 0, 'gunner'); // 상점 진열은 시드·칸으로 기억하므로 매번 다른 시드
+    const run = getRun();
+    const n = run.map.find((m) => m.kind === 'shop') ?? run.map[1];
+    n.kind = 'shop'; run.currentNodeId = n.id; run.floor = n.y;
+    run.player.gold = gold;
+    setScreen('shop');
+    return run;
+  }
+  const cards = (root: HTMLElement) => [...root.querySelectorAll('.card .card-name')].map((e) => e.textContent);
+  const LABEL = '광고 보고 카드 새로 뽑기';
+
+  it('카드만 모두 바뀌고 골드·유물·물약은 그대로, 상점마다 한 번', async () => {
+    const { renderShop } = await import('./shop-ui');
+    const run = inShop(0);
+    let root = renderShop();
+    const before = cards(root);
+    const rest = (r: HTMLElement) => [...r.querySelectorAll('button')].map((b) => b.textContent).filter((x) => !x!.includes('광고'));
+    const restBefore = rest(root);
+    btn(root, LABEL)!.click();
+    await flush(); await flush();
+    root = renderShop();
+    expect(cards(root)).toHaveLength(before.length);
+    for (const c of cards(root)) expect(before).not.toContain(c);
+    expect(rest(root)).toEqual(restBefore);
+    expect(run.player.gold).toBe(0);
+    expect(btn(root, LABEL)).toBeUndefined();
+    inShop(0);
+    expect(btn(renderShop(), LABEL)).toBeDefined(); // 다음 상점에서는 다시
+  });
+
+  it('산 카드는 남고 되돌릴 수 있다', async () => {
+    const { renderShop } = await import('./shop-ui');
+    const run = inShop(9999);
+    let root = renderShop();
+    const deck = run.player.deck.length;
+    const first = cards(root)[0];
+    root.querySelector<HTMLElement>('.card')!.click();
+    btn(root, LABEL)!.click();
+    await flush(); await flush();
+    root = renderShop();
+    expect(cards(root)[0]).toBe(first);
+    btn(root, '되돌리기')!.click();
+    expect(run.player.deck).toHaveLength(deck);
+    expect(run.player.gold).toBe(9999);
+  });
+
+  it('광고를 끝까지 안 보면 진열 그대로, 다시 볼 수 있다', async () => {
+    const { renderShop } = await import('./shop-ui');
+    ad.result = false;
+    inShop();
+    const before = cards(renderShop());
+    btn(renderShop(), LABEL)!.click();
+    await flush(); await flush();
+    const root = renderShop();
+    expect(cards(root)).toEqual(before);
+    expect(root.textContent).toContain('끝까지 보지 않았거나');
+    expect(btn(root, LABEL)).toBeDefined();
+  });
+
+  it('웹, 오늘의 도전에는 없다', async () => {
+    const { renderShop } = await import('./shop-ui');
+    ad.available = false;
+    inShop();
+    expect(btn(renderShop(), LABEL)).toBeUndefined();
+    ad.available = true;
+    inShop().dailyConfig = { date: '2026-12-28', constraintId: 'x' };
+    expect(btn(renderShop(), LABEL)).toBeUndefined();
+  });
+});
+
 describe('광고 보고 리롤', () => {
   function onReward(gold: number) {
     startNewRun(11, 0, 'thief');

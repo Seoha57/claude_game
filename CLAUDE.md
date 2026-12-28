@@ -49,6 +49,11 @@
 - 처음 실행이면 계정 화면이 먼저 뜬다. e2e는 e2e/storage-state.json, 봇·휴대폰 점검은 init 스크립트에서 `dod_account_seen`을 세워 건너뛴다. 새 자동 점검을 만들면 같이 세운다.
 - 처음엔 직업 셋만 열려 있다(src/class-unlocks.ts, 런을 끝낼수록 하나씩). 자동 점검(e2e·봇·휴대폰 점검·스토어 그림)은 `dod_all_classes`와 `dod_all_content`를 세워 열두 직업·모든 모드·A10까지 쓴다. 새 자동 점검도 같이 세운다.
 
+## 광고 (앱에서만)
+
+- 보상형만 쓴다(src/ads.ts). 자리는 넷: 무한·탑에서 다시 버티기(`endless.revived`), 일반 던전에서 다시 버티기(`run.revived`, combat-ui.ts `canRevive`), 골드가 모자랄 때 보상 리롤(reward-ui.ts), 상점 카드 새로 뽑기(shop-ui.ts `adRerollRow`). 뒤의 부활·상점은 오늘의 도전·챌린지에서 뺀다.
+- 자리를 늘리거나 바꾸면 public/privacy.html(한·영)과 play-store/README.md 설명 글의 광고 문장도 고친다. 시뮬은 `AD_REVIVE=1`·`AD_SHOP=1`(tools/level-sim.ts), 기본은 끔. 화면은 check:phones의 `combat_revive`·`shop_ad`가 앱인 척하고 찍는다.
+
 ## 의견·오류 기록
 
 - 제목 메뉴·설정의 "의견·버그 보내기"(src/ui/feedback.ts)는 글과 버전·기기·화면·런·최근 오류를 /api/feedback으로 바로 보내고 "전달되었습니다" 창을 띄운다(functions/_lib/feedback.ts, KV 글마다 키 `feedback:YYYY-MM-DD:…`, 90일, 계정·IP 없음, 서버 하루 300건). 읽기는 관리자 계정으로 계정 화면 → "의견함". 개발 서버에서 온 글도 DEV 표시로 받고, localhost·자동 점검에서는 보내지 않고 창만 띄운다. 답장을 원하는 사람용으로 "메일로 보내기"(ksh1994kr@gmail.com)·"내용 복사"가 아래에 남아 있다.

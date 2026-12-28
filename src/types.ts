@@ -331,6 +331,8 @@ export interface RunState {
   pendingNextScreen?: Screen;
   /** 이 런의 승리(챕터 3 보스 격파)를 통계에 이미 셌는가. 진엔딩 도전 중 다시 세지 않게. */
   winRecorded?: boolean;
+  /** 일반 런에서 리워드 광고로 한 번 다시 일어섰다 (런당 한 번, combat-ui.ts). 무한·탑은 endless.revived가 따로 센다 */
+  revived?: boolean;
   /** 이 런의 승리로 새로 연 등반 단계 (승리·진엔딩·진엔딩 도전 패배 화면에 보인다) */
   unlockedAscension?: number;
   // 데일리 챌린지 진행 중일 때 부여 (제약 ID + 날짜 + 적용된 modifier)

@@ -142,7 +142,7 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
   // 유물 시너지 이름은 번역 경로 자체가 없었다.
 
 
-  const SCREENS: [string, string, (node?: 'reward' | 'shop' | 'rest') => void][] = [
+  const SCREENS: [string, string, (node?: 'reward' | 'shop' | 'rest') => void | Promise<void>][] = [
     ['title-ui', 'renderTitle', () => {}],
     ['map-ui', 'renderMap', () => {}],
     ['neow-ui', 'renderNeowBlessing', () => {}],
@@ -152,6 +152,13 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     ['reward-ui', 'renderReward', () => { standOn('reward'); const r = state.getRun(); const n = r.map.find((m) => m.id === r.currentNodeId)!; n.kind = 'elite'; n.mod = 'strong'; }],
     ['map-ui', 'renderMap', () => { const r = state.getRun(); r.map[1].kind = 'elite'; r.map[1].mod = 'strong'; r.map[2].kind = 'reward'; r.map[2].mod = 'vault'; }],
     ['shop-ui', 'renderShop', () => standOn('shop')],
+    // 앱에서만 보이는 광고 버튼·다시 일어서기 (2026-12-28)
+    ['shop-ui', 'renderShop', () => { standOn('shop'); state.getRun().seed = 4321; asApp(); }],
+    ['combat-ui', 'renderCombat', async () => {
+      const { startCombat } = await import('./combat/combat');
+      const r = state.getRun(); standOn('reward'); r.combatEnemyDefIds = ['jaw_worm'];
+      state.setCombat({ ...startCombat(r.player, ['jaw_worm'], 1), phase: 'lost' }); asApp();
+    }],
     ['rest-ui', 'renderRest', () => standOn('rest')],
     ['end-ui', 'renderChapterClear', () => {}],
     ['end-ui', 'renderWin', () => {}],
@@ -226,14 +233,17 @@ describe('영어 모드의 모든 화면에 한국어가 남지 않는다', () =
     run.floor = n.y;
   }
 
+  function asApp() { (window as unknown as { Capacitor?: unknown }).Capacitor = { isNativePlatform: () => true }; }
+
   for (const [file, fn, setup] of SCREENS) {
     it(fn, async () => {
       state = await import('./state');
       document.body.innerHTML = '<div id="app"></div>';
       state.startNewRun(1234, 0, 'swordmaster');
-      setup();
+      await setup();
       const mod = await import(`./ui/${file}.ts`) as Record<string, () => HTMLElement>;
       const root = mod[fn]();
+      delete (window as unknown as { Capacitor?: unknown }).Capacitor;
       document.getElementById('app')!.appendChild(root);
       const found = hangulIn(root);
       // 도감은 탭마다 다른 목록을 그린다.

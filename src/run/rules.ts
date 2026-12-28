@@ -336,6 +336,26 @@ export function buildShopItems(run: RunState): ShopItem[] {
   return items;
 }
 
+/** 진열된 카드 중 안 산 것을 같은 등급의 다른 카드로 바꾼다 (앱에서 광고 보고 새로 뽑기, 2026-12-28).
+ *  값·저주 꼬리표는 그대로. 방금 진열돼 있던 카드와 더 못 넣는 카드는 빼고 뽑는다. 바꾼 장수를 돌려준다. */
+export function rerollShopCards(run: RunState, items: ShopItem[]): number {
+  const rng = makeRng(run.seed * 31 + run.floor * 59 + 11 + chapterSalt(run));
+  const pools = cardPools(run);
+  const seen = new Set(items.filter((i) => i.kind === 'card').map((i) => i.id));
+  let n = 0;
+  items.forEach((item, idx) => {
+    if (item.kind !== 'card' || item.sold || !item.id) return;
+    const rarity = CARD_DEFS[item.id].rarity;
+    const pool = rarity === 'rare' ? pools.rare : rarity === 'uncommon' ? pools.uncommon : pools.common;
+    const next = shuffle(rng, pool.slice()).find((c) => !seen.has(c.id) && canAddCard(run.player.deck, c.id));
+    if (!next) return;
+    seen.add(next.id);
+    items[idx] = { ...item, id: next.id };
+    n++;
+  });
+  return n;
+}
+
 /** 저주 상인 물건을 사면 받는 저주 한 장 — 덱에 넣고 id를 돌려준다 */
 export function addMerchantCurse(run: RunState): CardInstance {
   const rng = makeRng(run.seed * 67 + run.floor * 19 + run.player.deck.length * 7 + chapterSalt(run));

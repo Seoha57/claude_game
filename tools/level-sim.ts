@@ -177,6 +177,11 @@
 //   카드 쪽 버그는 아니었다(성직자 숙련 가능 카드 21/37로 다른 직업과 비슷, 시작 덱에 숙련되는 카드 하나는 원래 여섯 직업이 다 같다).
 //   숙련 전부터 A5·A10 1위였으므로 숙련을 건드리지 않고 등반 HP 보정만 [-1,-10] → [-4,-15](state.ts ASC_HP_ADJ 주석).
 //   처음 보는 시드 88000000, 바꾸기 전과 나란히: A5 38.6 → 36.0 · A7 25.4 → 23.3 · A10 11.4 → 9.3.
+// 2026-12-28 앱의 광고 보상(일반 던전 부활·상점 카드 새로 뽑기)을 봇이 늘 쓴다고 칠 때. 시드 92000000, 출시 일곱 직업 평균, 직업당 2000판:
+//     광고 없음 A0 56.8 · A5 32.9 · A10 7.3
+//     AD_SHOP=1   57.2 · 33.1 · 7.4   (직업별 -0.4~+1.4, 잡음 폭. 새로 뽑은 쪽이 좋을 때만 쓰는 후한 상한)
+//     AD_REVIVE=1 58.9 · 34.9 · 8.2   (직업별 A0 +1.7~+2.8 · A5 +1.3~+2.9 · A10 +0.5~+1.3)
+//   한 판에 한 번 HP 절반이라 승률은 2%p쯤만 오른다. 직업 쏠림도 없어 손잡이는 그대로 두었다.
 
 import { pad, pct, CLASS_NAME } from './shim';
 
@@ -311,6 +316,12 @@ if (process.env.NEW_POTIONS === 'off') {
   const { POTION_LIST } = await import('../src/content/potions');
   const added = ['iron_potion', 'vampire_potion', 'fury_potion', 'giant_potion', 'toxic_mist', 'ember_mist', 'stoneskin_potion', 'shatter_potion', 'clarity_potion', 'echo_potion'];
   for (let i = POTION_LIST.length - 1; i >= 0; i--) if (added.includes(POTION_LIST[i].id)) POTION_LIST.splice(i, 1);
+}
+// 앱의 광고 보상 (2026-12-28) — 봇이 늘 쓴다고 치고 잰다. AD_REVIVE=1 쓰러지면 한 번 HP 절반으로 다시, AD_SHOP=1 상점마다 카드 새로 뽑기
+{
+  const { SIM_ADS } = await import('../src/sim/run-sim');
+  if (process.env.AD_REVIVE) SIM_ADS.revive = true;
+  if (process.env.AD_SHOP) SIM_ADS.shop = true;
 }
 const { ALL_CLASSES } = await import('../src/sim/simulator');
 

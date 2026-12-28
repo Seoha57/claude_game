@@ -68,7 +68,7 @@
 게스트로 바로 시작하고, 나중에 구글이나 이메일 계정에 이어 다른 기기에서도 이어서 할 수 있습니다.
 
 ■ 광고는 원할 때만
-광고는 보고 싶을 때만 누르는 보상형 광고뿐입니다(무한 모드에서 한 번 더 버티기, 골드가 모자랄 때 리롤). 광고를 보지 않아도 게임 전체를 즐길 수 있고, 유료 아이템은 없습니다.
+광고는 보고 싶을 때만 누르는 보상형 광고뿐입니다(쓰러졌을 때 한 번 더 버티기, 골드가 모자랄 때 리롤, 상점 카드 새로 뽑기). 광고를 보지 않아도 게임 전체를 즐길 수 있고, 유료 아이템은 없습니다.
 
 한국어와 영어를 지원합니다. 웹(deck-of-dungeon.pages.dev)과 진행을 이어서 할 수 있습니다.
 ```
@@ -105,7 +105,7 @@ Collect every card, relic and defeated enemy, and earn card frames from achievem
 Start as a guest, link a Google or email account later, and continue on another device.
 
 ■ Ads only when you want them
-The only ads are optional rewarded ads you choose to watch (keep going once more in endless modes, reroll when short on gold). You can play the whole game without watching any, and there are no paid items.
+The only ads are optional rewarded ads you choose to watch (keep going once more after a defeat, reroll when short on gold, new cards in the shop). You can play the whole game without watching any, and there are no paid items.
 
 Available in Korean and English. Progress carries over with the web version (deck-of-dungeon.pages.dev).
 ```
@@ -121,6 +121,8 @@ Available in Korean and English. Progress carries over with the web version (dec
 **모든 기능을 특별한 액세스 권한 없이 이용 가능** — 로그인은 선택이고 게스트로도 모든 기능이 된다.
 
 ### 광고
+2026-12-28에 광고 자리를 늘렸다(일반 던전 부활·상점 카드 새로 뽑기). 위 설명 글은 고쳤지만 콘솔에는 예전 문장(무한 모드·리롤만)이 승인돼 있다 — 출시한 뒤 이 문장을 바꿔 올린다.
+
 **예, 광고가 포함되어 있음** (AdMob 보상형).
 
 ### 광고 ID

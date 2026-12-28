@@ -84,6 +84,8 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   // 전장 물체·동행 용병·카드 숙련 (2026-12-28): 적 셋에 물체까지 넷이 선 전투(폭발 예고·꼬리표·용병·★ 카드), 소환수 옆 토템,
   // 용병 줄이 붙은 지도, 용병 칸이 있는 상점, 용병 야영지 이벤트. 12-24에 넣고도 점검에 장면이 없어 아무도 안 본 채였다.
   'combat_field', 'combat_field_totem', 'map_companion', 'shop_companion', 'event_camp',
+  // 앱에서만 보이는 광고 자리 (2026-12-28): 쓰러졌을 때 다시 일어서기, 상점 카드 새로 뽑기 — 앱인 척하고 찍는다
+  'combat_revive', 'shop_ad',
   // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
   // 지도 유물 목록 팝업(#app 밖 body에 붙는다). 팝업이 다음 화면에 남지 않게 맨 끝에 둔다.
   'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics',
@@ -153,6 +155,7 @@ async function gotoAndInspect(screen) {
   // daily_new가 바꿔 둔 시계·출시 시각을 되돌린다
   if (window.__RealDate) { window.Date = window.__RealDate; delete window.__RealDate; }
   localStorage.removeItem('dod_launch_at');
+  if (screen === 'combat_revive' || screen === 'shop_ad') window.Capacitor = { isNativePlatform: () => true }; else delete window.Capacitor;
   const cls = screen.endsWith('_knight') ? 'knight' : screen.endsWith('_bard') ? 'bard' : null;
   if (cls) localStorage.setItem('dod_last_class', cls); else localStorage.removeItem('dod_last_class');
   state.startNewRun(1234, 0, cls ?? 'swordmaster');
@@ -242,6 +245,14 @@ async function gotoAndInspect(screen) {
     let f = 1; for (; f < 400; f++) { if (shop) run.seed = 5000 + f; else run.floor = f; if (hit()) break; }
     if (f >= 400) throw new Error(`${screen}: 용병이 나오는 층을 못 찾았다`);
   }
+  if (screen === 'shop_ad') { stand('shop'); run.seed = 7777; run.player.gold = 60; }
+  if (screen === 'combat_revive') {
+    stand('combat');
+    run.combatEnemyDefIds = ['jaw_worm'];
+    const cs = combat.startCombat(run.player, ['jaw_worm'], 7);
+    cs.phase = 'lost'; run.player.hp = 0;
+    state.setCombat(cs);
+  }
   if (screen === 'reward_knight' || screen === 'reward_bard') stand('reward');
   if (screen === 'reward_selected') stand('reward');
   if (screen === 'map_relics') {
@@ -269,7 +280,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { combat_field: 'combat', combat_field_totem: 'combat', map_companion: 'map', shop_companion: 'shop', event_camp: 'event', event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
+  const REAL_SCREEN = { combat_revive: 'combat', shop_ad: 'shop', combat_field: 'combat', combat_field_totem: 'combat', map_companion: 'map', shop_companion: 'shop', event_camp: 'event', event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));

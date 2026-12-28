@@ -248,7 +248,8 @@ export function renderCombat(): HTMLElement {
     const run = getRunOrNull();
     // 한 번 더 버티기 (2026-12-02): 앱에서, 시련의 탑·무한 던전에서 쓰러지면 리워드 광고를 보고 런당 한 번
     // 최대 HP의 절반으로 그 웨이브를 처음부터 다시 싸운다. 웹(광고 없음)이나 이미 썼으면 바로 결과로.
-    if (run?.endless && !run.endless.revived && adsAvailable()) return renderReviveOffer(run);
+    // 일반 런도 같다 (2026-12-28) — 오늘의 도전·챌린지는 모두 같은 조건이어야 해서 뺀다.
+    if (run && canRevive(run)) return renderReviveOffer(run);
     setTimeout(() => setScreen(run?.endless ? 'endless_result' : 'lose'), 0);
     return el('div', { class: `combat-screen ch-${(run?.chapter ?? 1)}` });
   }
@@ -1337,18 +1338,26 @@ export function getKeyboardTargetedEnemyUid(state: CombatState): string | null {
 }
 
 
-/** 쓰러졌을 때 "광고 보고 한 번 더 버티기" — 끝까지 보면 HP 절반으로 그 웨이브를 다시, 아니면 결과로 */
+/** 광고로 다시 일어설 수 있나 — 앱에서만, 런당 한 번. 오늘의 도전·챌린지(dailyConfig)는 안 된다 */
+function canRevive(run: RunState): boolean {
+  if (!adsAvailable()) return false;
+  if (run.endless) return !run.endless.revived;
+  return !run.revived && !run.dailyConfig && !!run.currentNodeId && !!run.combatEnemyDefIds?.length;
+}
+
+/** 쓰러졌을 때 "광고 보고 한 번 더 버티기" — 끝까지 보면 HP 절반으로 그 전투(웨이브)를 다시, 아니면 결과로 */
 let reviveBusy = false;
 let reviveMsg = '';
 export function renderReviveOffer(run: RunState): HTMLElement {
-  const wave = run.endless!.wave;
+  const wave = run.endless?.wave ?? 0;
   const box = el('div', { class: `combat-screen revive-screen ch-${run.chapter ?? 1}` });
   const inner = el('div', { class: 'revive-box' });
   inner.appendChild(el('h2', { class: 'lose' }, t('쓰러졌다...')));
   inner.appendChild(el('div', { class: 'revive-desc' },
-    (run.endless?.tower ? t('광고를 보면 최대 HP의 절반으로 {w}층을 처음부터 다시 싸웁니다. 한 판에 한 번.')
+    (!run.endless ? t('광고를 보면 최대 HP의 절반으로 이 전투를 처음부터 다시 싸웁니다. 한 판에 한 번.')
+      : run.endless.tower ? t('광고를 보면 최대 HP의 절반으로 {w}층을 처음부터 다시 싸웁니다. 한 판에 한 번.')
       : t('광고를 보면 최대 HP의 절반으로 웨이브 {w}을(를) 처음부터 다시 싸웁니다. 한 판에 한 번.')).replace('{w}', String(wave))));
-  inner.appendChild(el('div', { class: 'revive-note' }, t('되살아난 판은 리더보드에 올라가지 않습니다.')));
+  inner.appendChild(el('div', { class: 'revive-note' }, run.endless ? t('되살아난 판은 리더보드에 올라가지 않습니다.') : t('쓴 물약은 돌아오지 않습니다.')));
   const watch = el('button', {
     class: 'revive-btn',
     onClick: async () => {
@@ -1357,9 +1366,15 @@ export function renderReviveOffer(run: RunState): HTMLElement {
       const ok = await showRewarded();
       reviveBusy = false;
       if (!ok) { reviveMsg = t('광고를 끝까지 보지 않았거나 지금은 광고가 없습니다.'); rerender(); return; }
-      const end = run.endless!;
-      end.revived = true;
       run.player.hp = Math.max(1, Math.ceil(run.player.maxHp / 2));
+      const end = run.endless;
+      if (!end) {
+        run.revived = true;
+        const { startNodeBattle } = await import('./map-ui');
+        startNodeBattle(run, run.map.find((n) => n.id === run.currentNodeId)!, run.combatEnemyDefIds!.slice());
+        return;
+      }
+      end.revived = true;
       end.wave = wave - 1; // startNextWave가 하나 올려 같은 웨이브를 다시 세운다(같은 적·같은 시드)
       const { startNextWave } = await import('./endless-ui');
       startNextWave();
@@ -1369,7 +1384,7 @@ export function renderReviveOffer(run: RunState): HTMLElement {
   if (reviveBusy) watch.setAttribute('disabled', '');
   inner.appendChild(watch);
   if (reviveMsg) inner.appendChild(el('div', { class: 'revive-msg' }, reviveMsg));
-  inner.appendChild(el('button', { class: 'revive-skip', onClick: () => { reviveMsg = ''; setScreen('endless_result'); } }, t('결과 보기')));
+  inner.appendChild(el('button', { class: 'revive-skip', onClick: () => { reviveMsg = ''; setScreen(run.endless ? 'endless_result' : 'lose'); } }, t('결과 보기')));
   box.appendChild(inner);
   return box;
 }
