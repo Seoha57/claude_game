@@ -6,6 +6,8 @@
 //   - 서버 호출에 로그인 토큰을 붙인다
 // 로그인 없이도 게임은 다 된다(오프라인). 리더보드 등록에만 계정과 닉네임이 필요하다.
 
+import { rememberSubmission } from './lb-mine';
+
 export type AccountKind = 'anonymous' | 'google.com' | 'password' | 'unknown';
 
 export interface AccountInfo {
@@ -144,8 +146,10 @@ export async function signOutAccount(): Promise<void> {
 export async function submitLeaderboard(body: Record<string, unknown>): Promise<{ rank?: number; nickname?: string } | { error: string }> {
   try {
     const res = await authedFetch('/api/leaderboard/submit', { method: 'POST', body: JSON.stringify(body) });
-    const data = await res.json() as { rank?: number; nickname?: string; error?: string };
+    const data = await res.json() as { rank?: number; nickname?: string; improved?: boolean; error?: string };
     if (!res.ok) return { error: data.error ?? `http ${res.status}` };
+    const uid = cachedAccount()?.uid;
+    if (uid) rememberSubmission(uid, body, data.improved !== false);
     return data;
   } catch {
     return { error: 'network' };

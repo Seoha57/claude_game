@@ -1,6 +1,7 @@
 import { el } from './dom';
 import type { CharacterClass } from '../types';
 import { loadAppBuild, needsAppUpdate, dismissAppUpdate, openStore } from '../app-update';
+import { shouldAskRating, markRatingAsked } from '../rate-app';
 import { setScreen, hasSave, loadRun, getRunOrNull, startingHp } from '../state';
 import { getUnlockedMax } from '../ascension';
 import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased, pendingUpdateNews, markUpdateSeen, type UpdateNews } from '../release';
@@ -43,6 +44,20 @@ export function getPendingRunParams(): { seed: number; ascension: number } {
 export function setPendingRunParams(seed: number, ascension: number): void {
   pendingSeed = seed;
   pendingAscension = ascension;
+}
+
+/** 별점 부탁 (rate-app.ts) — 어느 쪽을 눌러도 다시 묻지 않는다 */
+function rateCard(rebuild: () => void): HTMLElement {
+  const card = el('div', { class: 'update-news app-update rate-app' });
+  const head = el('div', { class: 'update-news-head' });
+  head.innerHTML = `${ic('trophy')} ${t('첫 던전 클리어를 축하합니다!')}`;
+  card.appendChild(head);
+  card.appendChild(el('div', { class: 'app-update-desc' }, t('플레이 스토어에 별점과 한마디를 남겨 주시면 다음 업데이트를 만드는 데 큰 도움이 됩니다.')));
+  card.appendChild(el('div', { class: 'app-update-actions' },
+    el('button', { class: 'app-update-later', onClick: () => { playSfx('click'); markRatingAsked(); rebuild(); } }, t('괜찮아요')),
+    el('button', { class: 'update-news-ok app-update-go', onClick: () => { playSfx('click'); markRatingAsked(); rebuild(); openStore(); } }, t('별점 남기기')),
+  ));
+  return card;
 }
 
 /** "새 업데이트" 카드 — 새 직업(그림·이름, 아직 잠겼으면 여는 조건), 새 모드, 새 등반 단계. 숫자·이름은 정의에서 읽는다. */
@@ -190,6 +205,7 @@ export function renderTitle(): HTMLElement {
     // 주간 업데이트로 새로 열린 것 (release.ts) — 지난번에 본 뒤로 열린 걸 한 번 알린다
     const news = pendingUpdateNews();
     if (news) wrapper.appendChild(updateNewsCard(news, () => { playSfx('click'); markUpdateSeen(); rebuild(); }));
+    else if (!needsAppUpdate() && shouldAskRating()) wrapper.appendChild(rateCard(rebuild));
 
     // Daily attendance
     const att = checkAttendance();

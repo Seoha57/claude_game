@@ -29,6 +29,7 @@ import { loadSavedDecks, TOWER_LEVELS } from '../tower';
 import { startTowerRun } from '../state';
 import { renderGrowthPanel } from './tower-ui';
 import { cachedAccount, submitLeaderboard } from '../account';
+import { missingMine } from '../lb-mine';
 import { isDevChannel } from '../release';
 import { openAccount } from './account-ui';
 import { getScreen } from '../state';
@@ -546,11 +547,18 @@ export function renderLeaderboard(): HTMLElement {
   wrapper.appendChild(listEl);
   listEl.textContent = t('로딩 중...');
 
-  fetch(lbBoard === 'tower' ? '/api/leaderboard/top?board=tower' : '/api/leaderboard/top')
+  const board = lbBoard;
+  fetch(board === 'tower' ? '/api/leaderboard/top?board=tower' : '/api/leaderboard/top')
     .then((r) => r.json())
     .then((data: any) => {
       listEl.textContent = '';
       const entries: any[] = data.entries ?? [];
+      // 거의 동시에 올린 사람이 있어 내 기록이 빠졌으면 다시 올린다 (lb-mine.ts)
+      const lost = missingMine(board, entries, cachedAccount());
+      if (lost) void submitLeaderboard(lost).then((res) => {
+        if ('error' in res) return;
+        wrapper.insertBefore(el('div', { class: 'lb-restored' }, `${t('빠져 있던 내 기록을 다시 올렸습니다')}${res.rank ? ` · #${res.rank}` : ''}`), listEl);
+      });
       if (entries.length === 0) {
         listEl.appendChild(el('div', { style: { color: 'var(--muted)', textAlign: 'center', padding: '24px' } }, t('아직 기록이 없습니다.')));
         return;
