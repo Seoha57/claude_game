@@ -41,8 +41,10 @@ describe('의견함', () => {
 
   it('하루 한도를 넘으면 더 적지 않는다', async () => {
     const kv = fakeKv();
-    kv.m.set('feedback-count:2027-01-10', String(MAX_FEEDBACK_PER_DAY));
+    for (let i = 0; i < MAX_FEEDBACK_PER_DAY; i++) kv.m.set(`feedback:2027-01-10:${i}`, '{}');
     expect(await recordFeedback(kv, sanitizeFeedback({ message: 'hi' }, NOW, false)!)).toBe(false);
-    expect([...kv.m.keys()].some((k) => k.startsWith('feedback:'))).toBe(false);
+    expect(kv.m.size).toBe(MAX_FEEDBACK_PER_DAY);
+    expect(await recordFeedback(kv, sanitizeFeedback({ message: '다음 날' }, NOW + 86_400_000, false)!)).toBe(true);
+    expect(kv.m.size).toBe(MAX_FEEDBACK_PER_DAY + 1); // 글 하나에 쓰기 하나
   });
 });

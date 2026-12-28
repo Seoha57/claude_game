@@ -51,7 +51,7 @@ export function saveRun(): void {
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     // 물약 도감 — 물약을 얻는 곳이 열 군데가 넘어서 저장할 때 한 번에 남긴다 (2026-12-22)
     recordPotions(runState.player.potions);
-    markDirty();
+    markDirty(runState.floor === 0); // 새 판의 첫 저장은 바로 — 클라우드에 남은 옛 판이 더 멀리 갔다고 되돌아오지 않게
   } catch (e) {
     console.warn('save failed', e);
   }
@@ -88,7 +88,7 @@ export function hasSave(): boolean {
 
 export function clearSave(): void {
   try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
-  markDirty();
+  markDirty(true); // 끝난 판이 다른 기기·다음 실행에서 되살아나지 않게 바로 올린다
 }
 
 export function setRenderer(fn: () => void): void {

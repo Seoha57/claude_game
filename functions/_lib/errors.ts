@@ -1,12 +1,15 @@
 // 오류 기록 (2026-12-04) — 게임이 보낸 오류(src/error-report.ts)를 날짜별로 묶어 둔다.
 //
 // 키 errors:YYYY-MM-DD 하나에 그날 오류를 같은 표시(fp)끼리 묶어 횟수와 예시 셋만 남긴다.
-// 보고 하나 = KV 읽기 1 + 쓰기 1. 하루 MAX_REPORTS를 넘으면 더 적지 않는다(쓰기 한도를 오류 폭주가 먹지 않게,
-// 동기화·리더보드가 같은 KV를 쓴다). 30일 뒤 저절로 지워진다.
+// 보고 하나 = KV 읽기 1 + 쓰기 1. KV 무료 한도는 하루 쓰기 1000번이고 닉네임·리더보드가 같이 쓴다 — 오류 폭주가 다 먹지 않게
+// 하루 MAX_REPORTS, 같은 오류는 MAX_PER_GROUP까지만 적는다(2026-12-28, 전에는 하루 1000건이라 한도 전부였다).
+// 30일 뒤 저절로 지워진다.
 // 계정·IP는 적지 않는다(개인정보처리방침 1항). 동시에 들어온 보고는 횟수가 하나쯤 빠질 수 있다 — 대략이면 된다.
 
 export const ERROR_TTL_SECONDS = 30 * 86_400;
-export const MAX_REPORTS = 1000;
+export const MAX_REPORTS = 300;
+/** 같은 오류는 이만큼이면 흔한 줄 안다. 나머지 자리는 다른 오류에 남긴다 */
+export const MAX_PER_GROUP = 50;
 export const MAX_GROUPS = 100;
 const MAX_SAMPLES = 3;
 
@@ -47,8 +50,9 @@ export function sanitizeReport(body: any, now: number): ErrorReport | null {
 export function mergeReport(day: ErrorDay | null, r: ErrorReport, now: number): ErrorDay | null {
   const cur: ErrorDay = day ?? { date: dayOf(now), total: 0, groups: [] };
   if (cur.total >= MAX_REPORTS) return null;
-  cur.total += 1;
   let g = cur.groups.find((x) => x.fp === r.fp);
+  if (g && g.count >= MAX_PER_GROUP) return null;
+  cur.total += 1;
   if (!g) {
     if (cur.groups.length >= MAX_GROUPS) {
       // 묶음이 꽉 찼으면 가장 적게 난 것을 밀어낸다

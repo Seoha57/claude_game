@@ -6,7 +6,7 @@
 //
 // 페어링 후: localStorage에 credentials({userId, secret}) 저장.
 //           앱 시작 시 pull → merge → push.
-//           이벤트(코덱·도전과제·통계·세이브 변경) 시 debounced push.
+//           이벤트(코덱·도전과제·통계·세이브 변경) 시 1분에 한 번으로 묶어 push.
 //           visibilitychange 'visible' 시 pull.
 // ─────────────────────────────────────────────────────────────────
 import { isDevChannel } from '../release';
@@ -508,23 +508,38 @@ export function cancelPendingPush(): void {
   if (pushTimer != null) { clearTimeout(pushTimer); pushTimer = null; }
 }
 
-export function markDirty(): void {
-  if (!isAnyLinked() || isDevChannel()) return;
-  if (pushTimer != null) clearTimeout(pushTimer);
-  pushTimer = window.setTimeout(() => {
-    pushTimer = null;
-    if (_fbLinked) void pushFirebase();
-    else if (isLinked()) void pushSync();
-  }, 3000);
+/** 클라우드에 올리는 사이 (2026-12-28). 전에는 바뀔 때마다 3초 뒤에 올려서 첫 패배까지 한 판(15~25분)에 30~37번이었다 —
+ *  Firebase 무료 한도가 하루 2만 번이라 550판쯤이면 찬다. 1분에 한 번으로 묶으면 9~11번이다.
+ *  화면을 내리거나 닫을 때, 판이 끝났을 때는 기다리지 않는다 — 다른 기기에서 옛 판이 되살아나지 않게. */
+export const PUSH_GAP_MS = 60_000;
+const PUSH_SOON_MS = 3000;
+let pushDueAt = 0;
+let lastPushAt = -PUSH_GAP_MS;
+let pushing: Promise<unknown> = Promise.resolve();
+
+function pushNow(): Promise<unknown> {
+  cancelPendingPush();
+  lastPushAt = Date.now();
+  pushing = _fbLinked ? pushFirebase() : isLinked() ? pushSync() : Promise.resolve();
+  return pushing;
 }
 
-export async function flushDirty(): Promise<void> {
+export function markDirty(soon = false): void {
+  if (!isAnyLinked() || isDevChannel()) return;
+  const now = Date.now();
+  // lastPushAt이 앞날이면(기기 시계를 뒤로 돌림) 지금부터 센다
+  const due = soon ? now + PUSH_SOON_MS : Math.max(now + PUSH_SOON_MS, Math.min(lastPushAt, now) + PUSH_GAP_MS);
   if (pushTimer != null) {
+    if (pushDueAt <= due) return; // 이미 그 전에 올릴 참이다
     clearTimeout(pushTimer);
-    pushTimer = null;
   }
-  if (_fbLinked) await pushFirebase();
-  else if (isLinked()) await pushSync();
+  pushDueAt = due;
+  pushTimer = window.setTimeout(() => { void pushNow(); }, due - now);
+}
+
+/** 올리려고 기다리던 것이 있으면 지금 올린다 */
+export async function flushDirty(): Promise<void> {
+  if (pushTimer != null) await pushNow();
 }
 
 export function initializeSync(): void {
@@ -539,17 +554,21 @@ export function initializeSync(): void {
     });
     window.addEventListener('dod:auth-changed', () => {
       _fbLinked = mod.isFirebaseLinked();
-      if (_fbLinked) void pullFirebase();
+      // 받아서 합친 뒤 한 번 올린다 — 이 기기에만 있던 기록도 로그인하면 올라가게
+      if (_fbLinked) void pullFirebase().then((r) => { if (!('error' in r)) markDirty(); });
     });
   });
 
   if (isLinked()) void pullSync();
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
+    // 앱은 닫힐 때 pagehide가 안 오기도 한다 — 화면을 내릴 때 올려 둔다
+    if (document.visibilityState !== 'visible') { void flushDirty(); return; }
+    // 내리면서 올리던 것이 끝난 뒤에 받는다. 먼저 받으면 방금 끝낸 판이 옛 저장에서 되살아난다
+    void pushing.then(() => {
       if (_fbLinked) void pullFirebase();
       else if (isLinked()) void pullSync();
-    }
+    });
   });
   window.addEventListener('pagehide', () => { void flushDirty(); });
 }

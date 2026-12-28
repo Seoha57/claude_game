@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeReport, mergeReport, recordError, readErrorDays, errorKey, MAX_REPORTS, MAX_GROUPS, ERROR_TTL_SECONDS, type ErrorDay } from './errors';
+import { sanitizeReport, mergeReport, recordError, readErrorDays, errorKey, MAX_REPORTS, MAX_PER_GROUP, MAX_GROUPS, ERROR_TTL_SECONDS, type ErrorDay } from './errors';
 
 const NOW = Date.UTC(2027, 0, 10, 12);
 const body = (fp = 'abc123', message = 'TypeError: x is undefined') => ({
@@ -35,6 +35,14 @@ describe('오류 기록', () => {
     expect(day!.total).toBe(6);
     expect(day!.groups.map((g) => [g.fp, g.count])).toEqual([['abc123', 5], ['zzz', 1]]);
     expect(day!.groups[0].samples).toHaveLength(3);
+  });
+
+  it('같은 오류가 쏟아져도 정해진 만큼만 적고 다른 오류 자리는 남는다', () => {
+    let day: ErrorDay | null = null;
+    for (let i = 0; i < MAX_PER_GROUP; i++) day = mergeReport(day, sanitizeReport(body(), NOW)!, NOW);
+    expect(mergeReport(day, sanitizeReport(body(), NOW)!, NOW)).toBeNull();
+    expect(day!.total).toBe(MAX_PER_GROUP);
+    expect(mergeReport(day, sanitizeReport(body('zzz', 'other'), NOW)!, NOW)!.total).toBe(MAX_PER_GROUP + 1);
   });
 
   it('하루 한도를 넘으면 더 적지 않고, 묶음이 꽉 차면 가장 적은 것을 밀어낸다', () => {

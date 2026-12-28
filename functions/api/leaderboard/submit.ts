@@ -33,8 +33,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     if ('error' in checked) return errorResponse(checked.error);
     const raw = await env.SYNC_KV.get(keys.tower);
     const entries: TowerEntry[] = raw ? JSON.parse(raw) : [];
-    const { list, kept } = mergeBest(entries, { ...checked.entry, uid: user.uid }, MAX_ENTRIES);
-    await env.SYNC_KV.put(keys.tower, JSON.stringify(list));
+    const mine = { ...checked.entry, uid: user.uid };
+    const { list, kept } = mergeBest(entries, mine, MAX_ENTRIES);
+    if (list.includes(mine)) await env.SYNC_KV.put(keys.tower, JSON.stringify(list)); // 기록이 안 바뀌었으면 쓰지 않는다 (KV 쓰기 한도)
     return jsonResponse({ ok: true, rank: list.indexOf(kept) + 1, nickname: profile.nickname, improved: kept.uid === user.uid && kept.timestamp === checked.entry.timestamp });
   }
 
@@ -43,7 +44,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if ('error' in checked) return errorResponse(checked.error);
   const raw = await env.SYNC_KV.get(keys.endless);
   const entries: LeaderboardEntry[] = raw ? JSON.parse(raw) : [];
-  const { list, kept } = mergeBest(entries, { ...checked.entry, uid: user.uid }, MAX_ENTRIES);
-  await env.SYNC_KV.put(keys.endless, JSON.stringify(list));
+  const mine = { ...checked.entry, uid: user.uid };
+  const { list, kept } = mergeBest(entries, mine, MAX_ENTRIES);
+  if (list.includes(mine)) await env.SYNC_KV.put(keys.endless, JSON.stringify(list));
   return jsonResponse({ ok: true, rank: list.indexOf(kept) + 1, nickname: profile.nickname, improved: kept.timestamp === checked.entry.timestamp });
 };
