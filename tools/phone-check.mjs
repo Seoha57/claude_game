@@ -4,6 +4,7 @@
 //   npm run check:phones -- android # 안드로이드만 (Chromium)
 //   npm run check:phones -- iphone  # 아이폰만 (WebKit)
 //   npm run check:phones -- tablet ipad  # 안드로이드 태블릿·1024px 노트북 (Chromium), 아이패드 (WebKit)
+//   npm run check:phones -- android --only=combat_field,shop_companion  # 장면만 골라
 //   npm run check:phones -- fold    # 갤럭시 Z 폴드 펼침·펼침 가로·커버 (Chromium, 기본 실행에도 들어 있다)
 //
 // 결과는 .phone-check/ 에 남는다: 화면별 스크린샷, 기기·언어별 모아 보기(sheet-*.png),
@@ -80,11 +81,24 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   'character_select_bard', 'combat_bard', 'reward_bard',
   // 6~10주차 새 콘텐츠 (2026-12-09): 선택지 셋에 영어가 긴 새 이벤트(퇴역 병사), 점액 군주가 새끼 둘을 부른 전투
   'event_new', 'combat_new_foes', 'combat_boss_new', 'daily_new',
+  // 전장 물체·동행 용병·카드 숙련 (2026-12-28): 적 셋에 물체까지 넷이 선 전투(폭발 예고·꼬리표·용병·★ 카드), 소환수 옆 토템,
+  // 용병 줄이 붙은 지도, 용병 칸이 있는 상점, 용병 야영지 이벤트. 12-24에 넣고도 점검에 장면이 없어 아무도 안 본 채였다.
+  'combat_field', 'combat_field_totem', 'map_companion', 'shop_companion', 'event_camp',
   // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
   // 지도 유물 목록 팝업(#app 밖 body에 붙는다). 팝업이 다음 화면에 남지 않게 맨 끝에 둔다.
   'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics',
   // 2026-12-10: 의견 창(글을 적은 상태)·보낸 뒤 감사 창, 제목에서 뒤로 가기 → 종료 확인 창, 도감을 내린 채 위에 붙은 "← 제목으로"
   'feedback', 'feedback_done', 'exit_confirm', 'codex_scrolled'];
+
+/** --only=combat_field,shop_companion 처럼 장면을 골라 찍는다 (컨테이너에는 환경 변수로 넘긴다) */
+function screensToRun() {
+  const only = process.env.PHONE_ONLY ?? process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+  if (!only) return SCREENS;
+  const want = only.split(',');
+  const bad = want.filter((w) => !SCREENS.includes(w));
+  if (bad.length) throw new Error(`없는 장면: ${bad.join(', ')}`);
+  return SCREENS.filter((x) => want.includes(x));
+}
 
 const slug = (s) => s.replace(/[^A-Za-z0-9]/g, '');
 
@@ -92,8 +106,8 @@ const slug = (s) => s.replace(/[^A-Za-z0-9]/g, '');
 async function worker(engineName, devices, url) {
   const pw = await import('@playwright/test');
   const browser = await pw[engineName].launch();
-  const report = [];
-  for (const lang of ['ko', 'en']) for (const dev of devices) {
+  const one = async (lang, dev) => {
+    const report = [];
     const cfg = deviceConfig(pw, dev);
     const ctx = await browser.newContext({ ...cfg });
     const page = await ctx.newPage();
@@ -106,7 +120,7 @@ async function worker(engineName, devices, url) {
     }, lang);
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForTimeout(1500);
-    for (const screen of SCREENS) {
+    for (const screen of screensToRun()) {
       const res = await page.evaluate(gotoAndInspect, screen).catch((e) => ({ error: String(e).slice(0, 160) }));
       await page.screenshot({ path: `${OUT}/${lang}-${slug(dev)}-${screen}.png`, fullPage: true }).catch(() => {});
       if (['combat', 'combat_crowded', 'combat_knight', 'combat_bard'].includes(screen) && cfg.hasTouch) res.touch = await touchPlay(page);
@@ -116,9 +130,17 @@ async function worker(engineName, devices, url) {
     await ctx.close();
     // 가로 안내는 폰에만 뜬다 (높이 500px 이하). 태블릿 가로는 그냥 쓴다.
     if (lang === 'ko' && isPhone(dev) && pw.devices[`${dev} landscape`]) report.push({ engine: engineName, device: dev, lang, screen: 'landscape', ...(await landscapeCheck(browser, pw.devices[`${dev} landscape`], url)) });
-  }
+    return report;
+  };
+  // 기기·언어 조합을 넷씩 동시에 (2026-12-28). 조합마다 컨텍스트(저장소)가 따로라 서로 안 섞인다. 결과 순서는 그대로다.
+  const jobs = ['ko', 'en'].flatMap((lang) => devices.map((dev) => [lang, dev]));
+  const out = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, async () => {
+    while (next < jobs.length) { const i = next++; out[i] = await one(...jobs[i]); }
+  }));
   await browser.close();
-  return report;
+  return out.flat();
 }
 
 // 브라우저 안에서 돈다: 런을 만들고 화면을 바꾼 뒤 기계로 잡히는 문제를 모은다.
@@ -167,6 +189,16 @@ async function gotoAndInspect(screen) {
     Object.assign(cs.enemies[0].statuses, { strength: 2, poison: 6 });
     state.setCombat(cs);
   }
+  if (screen === 'combat_field' || screen === 'combat_field_totem') {
+    const foes = screen === 'combat_field' ? ['cultist', 'jaw_worm', 'fungi_beast', 'powder_keg'] : ['jaw_worm', 'healing_totem'];
+    run.companion = { id: screen === 'combat_field' ? 'shieldbearer' : 'herbalist', left: 4 };
+    const cs = combat.startCombat(run.player, foes, 7);
+    Object.assign(cs.enemies[0].statuses, { strength: 5, poison: 12, vulnerable: 3 });
+    // 숙련된 카드(★과 설명 한 줄이 더 붙는다)
+    cs.player.hand = ['final_flash', 'quick_draw', 'second_wind', 'bash', 'final_flash']
+      .map((defId, i) => ({ uid: `fh${i}`, defId, upgraded: i % 2, plays: 99 }));
+    state.setCombat(cs);
+  }
   if (screen === 'combat_boss_new') {
     // 시계탑 파수꾼: 톱니가 걸린 종소리(가장 긴 예고)·힘, 손패는 설명이 긴 11주차 카드
     const cs = combat.startCombat(run.player, ['clockwork_warden'], 7);
@@ -193,8 +225,22 @@ async function gotoAndInspect(screen) {
     // 이벤트는 층으로 정해진다 — 퇴역 병사가 나오는 층을 찾아 선다
     const rules = await import('/src/run/rules.ts');
     stand('event');
+    run.seasonGift = { at: '', event: '' }; // 겨울 축제의 선물 상자 말고
     for (let f = 1; f < 400 && rules.eventFor(run).id !== 'old_veteran'; f++) run.floor = f;
     run.player.gold = 99;
+  }
+  if (screen === 'map_companion') { run.companion = { id: 'herbalist', left: 4 }; localStorage.setItem('dod_map_guide_done', '1'); }
+  if (screen === 'shop_companion' || screen === 'event_camp') {
+    // 용병 칸·야영지는 층으로 정해진다 — 나오는 층을 찾아 선다. 못 찾으면 빈 화면을 통과로 치지 않게 던진다
+    run.seasonGift = { at: '', event: '' }; // 겨울 축제 기간엔 런의 첫 이벤트가 늘 선물 상자라 이미 받은 것으로
+    const rules = await import('/src/run/rules.ts');
+    const shop = screen === 'shop_companion';
+    stand(shop ? 'shop' : 'event');
+    run.player.gold = 999;
+    const hit = () => (shop ? rules.buildShopItems(run).some((i) => i.kind === 'companion') : rules.eventFor(run).id === 'mercenary_camp');
+    // 상점은 시드·칸이 같으면 앞 장면('shop')의 물건을 그대로 쓴다(shop-ui.ts shopKey) — 상점은 시드를 바꿔 찾는다
+    let f = 1; for (; f < 400; f++) { if (shop) run.seed = 5000 + f; else run.floor = f; if (hit()) break; }
+    if (f >= 400) throw new Error(`${screen}: 용병이 나오는 층을 못 찾았다`);
   }
   if (screen === 'reward_knight' || screen === 'reward_bard') stand('reward');
   if (screen === 'reward_selected') stand('reward');
@@ -223,7 +269,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
+  const REAL_SCREEN = { combat_field: 'combat', combat_field_totem: 'combat', map_companion: 'map', shop_companion: 'shop', event_camp: 'event', event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));
@@ -368,7 +414,7 @@ function runInContainer(tool, devices) {
   const version = lock.packages['node_modules/@playwright/test'].version;
   const image = `mcr.microsoft.com/playwright:v${version}-noble`;
   const args = ['run', '--rm', '--network', 'host', ...(tool === 'podman' ? ['--userns', 'keep-id'] : ['-u', `${process.getuid()}:${process.getgid()}`]),
-    '-e', 'HOME=/tmp', '-v', `${ROOT}:${ROOT}`, '-w', ROOT, image,
+    '-e', 'HOME=/tmp', ...(screensToRun() === SCREENS ? [] : ['-e', `PHONE_ONLY=${screensToRun().join(',')}`]), '-v', `${ROOT}:${ROOT}`, '-w', ROOT, image,
     'node', 'tools/phone-check.mjs', '--worker', 'webkit', URL, ...devices];
   console.log(`WebKit을 여기서 못 띄워서 ${tool} 컨테이너(${image})에서 돌린다...`);
   const r = spawnSync(tool, args, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -387,8 +433,8 @@ async function contactSheets(report) {
   const combos = [...new Set(report.filter((r) => r.screen).map((r) => `${r.lang}|${r.device}`))];
   for (const combo of combos) {
     const [lang, dev] = combo.split('|');
-    for (let i = 0; i < SCREENS.length; i += 7) {
-      const chunk = SCREENS.slice(i, i + 7);
+    for (let i = 0; i < screensToRun().length; i += 7) {
+      const chunk = screensToRun().slice(i, i + 7);
       const html = `<body style="margin:0;background:#fff;display:flex;gap:8px;font:12px sans-serif">${chunk.map((s) =>
         `<div style="width:220px"><div>${s}</div><div style="width:220px;height:452px;overflow:hidden;border:1px solid #888"><img src="${lang}-${slug(dev)}-${s}.png" style="width:220px"></div></div>`).join('')}</body>`;
       writeFileSync(`${OUT}/sheet.html`, html);
@@ -425,8 +471,12 @@ async function main() {
       vite.on('exit', (c) => fail(new Error(`dev 서버 종료 (exit ${c})`)));
     });
     let report = [];
-    for (const kind of which) {
-      const { engine, devices } = DEVICES[kind];
+    // 엔진이 같은 묶음은 합친다 — iphone·ipad를 따로 돌리면 컨테이너 이미지(2.9GB)를 두 번 받았다
+    const groups = new Map();
+    for (const k of which) groups.set(DEVICES[k].engine, [...(groups.get(DEVICES[k].engine) ?? []), k]);
+    for (const [engine, kinds] of groups) {
+      const kind = kinds.join('·');
+      const devices = kinds.flatMap((k) => DEVICES[k].devices);
       if (await canLaunch(engine)) { report = report.concat(await worker(engine, devices, URL)); continue; }
       const tool = engine === 'webkit' ? containerTool() : null;
       if (!tool) { console.log(`${kind}: ${engine}을 못 띄운다 — npx playwright install ${engine} (webkit은 podman/docker도 된다)`); continue; }
