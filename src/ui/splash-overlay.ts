@@ -1,15 +1,9 @@
 import { el } from './dom';
-import { makeRng } from '../rng';
 import { getRunOrNull } from '../state';
 import { t } from '../i18n';
-import {
-  BOSS_ENCOUNTERS,
-  CH2_BOSS_ENCOUNTERS,
-  CH3_BOSS_ENCOUNTERS,
-  CH4_BOSS_ENCOUNTERS,
-  ENEMY_DEFS,
-  enemyName,
-} from '../content/enemies';
+import { ENEMY_DEFS, enemyName } from '../content/enemies';
+import { encounterFor } from '../run/rules';
+import type { RunState } from '../types';
 import { ENEMY_ART } from './combat-ui';
 import { chapterLore } from '../content/lore';
 import { CHAPTER_SVG } from './art';
@@ -111,42 +105,25 @@ const CHAPTER_INFO: Record<number, { title: string; subtitle: string; emoji: str
   4: { get title() { return t('차원의 문 너머'); }, get subtitle() { return `✦ Chapter 4 — ${t('진엔딩')} ✦`; }, emoji: CHAPTER_SVG[4], get flavor() { return chapterLore(4); } },
 };
 
-// Compute which boss the player will face for the given chapter.
-// Boss selection is deterministic based on run seed + boss-node position.
-function getBossForChapter(seed: number, chapter: number): { id: string; name: string; emoji: string } | null {
-  let table: string[][];
-  let bossX: number, bossY: number;
-  if (chapter === 4) {
-    table = CH4_BOSS_ENCOUNTERS;
-    bossX = 1;
-    bossY = 2;
-  } else {
-    bossX = 0;
-    bossY = 7;
-    table =
-      chapter === 3 ? CH3_BOSS_ENCOUNTERS :
-      chapter === 2 ? CH2_BOSS_ENCOUNTERS :
-      BOSS_ENCOUNTERS;
-  }
-  const rng = makeRng(seed + bossY * 31 + bossX);
-  const idx = Math.floor(rng() * table.length);
-  const bossId = table[idx][0];
-  const def = ENEMY_DEFS[bossId];
-  if (!def) return null;
-  return { id: bossId, name: def.name, emoji: ENEMY_ART[bossId] ?? '👑' };
+/** 이 챕터에서 만날 보스 — 전투가 실제로 쓰는 encounterFor로 읽는다. 전에는 여기서 따로 계산하면서 보스 칸을 8층으로,
+ *  챕터 보정 없이 잡아 두어 예고한 보스와 다른 보스가 나왔다 (2026-12-28). */
+export function bossPreviewFor(run: RunState): NextBossInfo | null {
+  const node = run.map.find((n) => n.kind === 'boss');
+  const id = node && encounterFor(run, node)[0];
+  if (!id || !ENEMY_DEFS[id]) return null;
+  return { name: enemyName(id), emoji: ENEMY_ART[id] ?? '👑' };
 }
 
 export function showChapterIntro(chapter: number, onDismiss?: () => void): void {
   const info = CHAPTER_INFO[chapter] ?? { title: `Chapter ${chapter}`, subtitle: '', emoji: '🗺' };
   const run = getRunOrNull();
-  const bossPreview = run ? getBossForChapter(run.seed, chapter) : null;
   showSplash({
     variant: 'chapter',
     title: info.title,
     subtitle: info.subtitle,
     emoji: info.emoji,
     flavor: info.flavor,
-    nextBoss: bossPreview ? { name: enemyName(bossPreview.id), emoji: bossPreview.emoji } : undefined,
+    nextBoss: (run && bossPreviewFor(run)) ?? undefined,
     duration: 2600, // slightly longer so player has time to read the boss preview
     onDismiss,
   });

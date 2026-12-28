@@ -16,7 +16,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 
 const HANGUL = /[가-힣]/;
 // 언어 선택 버튼의 '한국어'만 일부러 남는다.
-const ALLOWED = new Set(['한국어']);
+const ALLOWED = new Set(['🌐 한국어', '한국어']);
 
 /** 화면 하나를 그려 한글이 남은 글자 조각과 속성을 모은다. */
 function hangulIn(root: HTMLElement): string[] {

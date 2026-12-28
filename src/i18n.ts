@@ -3,12 +3,23 @@ const STORAGE_KEY = 'dod_lang';
 
 export type Lang = 'ko' | 'en';
 
-let currentLang: Lang = 'ko';
+/** 고른 언어가 없을 때 무엇으로 시작하나 (2026-12-28). 그전엔 언제나 한국어라, 영어 폰에서 처음 켜면 계정 화면부터
+ *  한국어였고 거기엔 언어를 바꿀 곳도 없었다. 처음 켠 사람만 폰 언어를 본다 — 목록에 한국어가 있으면 한국어, 아니면 영어.
+ *  이미 하던 사람(저장된 것이 있음)은 언어를 고른 적이 없어도 지금까지처럼 한국어다. */
+export function detectLang(): Lang {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'en' || saved === 'ko') return saved;
+    for (let i = 0; i < localStorage.length; i++) if (/^(dod|dungeoncard)_/.test(localStorage.key(i) ?? '')) return 'ko';
+    if (typeof navigator === 'undefined') return 'ko'; // 시뮬
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language ?? 'ko'];
+    const lang: Lang = langs.some((l) => /^ko\b/i.test(l)) ? 'ko' : 'en';
+    localStorage.setItem(STORAGE_KEY, lang); // 다음에 켤 때는 "이미 하던 사람"이라 지금 적어 둔다
+    return lang;
+  } catch { return 'ko'; }
+}
 
-try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === 'en') currentLang = 'en';
-} catch { /* ignore */ }
+let currentLang: Lang = detectLang();
 
 export function getLang(): Lang { return currentLang; }
 

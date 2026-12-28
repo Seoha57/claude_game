@@ -34,3 +34,19 @@ test('처음 실행: 계정 화면 → 나중에 → 제목, 계정 버튼으로
   await page.getByRole('button', { name: '나중에' }).click();
   await expect(page.locator('.title-account-btn')).toContainText('로그인');
 });
+
+test.describe('영어 폰', () => {
+  test.use({ locale: 'en-US' });
+  test('처음 켜면 영어로 시작하고, 첫 화면에서 한국어로 바꿀 수 있다', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'load' });
+    await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 20_000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole('button', { name: 'Later' })).toBeVisible();
+    // 남는 한글은 언어 바꾸기 버튼의 "한국어"뿐
+    expect((await page.locator('.account-screen').innerText()).replace('한국어', '')).not.toMatch(/[가-힣]/);
+    await page.locator('.account-lang').click();
+    await expect(page.getByRole('button', { name: '나중에' })).toBeVisible();
+    await page.reload({ waitUntil: 'load' });
+    await expect(page.getByRole('button', { name: '나중에' })).toBeVisible();
+  });
+});

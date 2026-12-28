@@ -5,7 +5,8 @@
 import { el } from './dom';
 import { ic } from './art';
 import { setScreen, getScreen } from '../state';
-import { t } from '../i18n';
+import { t, getLang, setLang } from '../i18n';
+import { applyRarityLabels } from './rarity';
 import { playSfx } from '../audio';
 import {
   cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount, checkNicknameAvailable,
@@ -198,6 +199,10 @@ export function renderAccount(): HTMLElement {
       wrapper.appendChild(el('div', { class: 'account-warn' }, t('계정을 지우려면 먼저 그 계정으로 로그인하세요. 게스트였다면 그 기기·브라우저에서 이 화면을 여세요.')));
     }
     wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, t('나중에')));
+    // 처음 켜면 이 화면이 먼저라 설정에 못 간다 — 폰 언어와 다른 말로 하고 싶은 사람이 여기서 바꾼다. 글자는 바뀔 언어로 적는다
+    const other = getLang() === 'ko' ? 'en' : 'ko';
+    wrapper.appendChild(el('button', { class: 'account-lang', lang: other, onClick: () => { playSfx('click'); setLang(other); applyRarityLabels(); rerender(); } },
+      other === 'en' ? '🌐 English' : '🌐 한국어'));
     return wrapper;
   }
 
