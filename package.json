@@ -21,6 +21,7 @@
     "check:phones": "node tools/phone-check.mjs",
     "check:playthrough": "node tools/ui-playthrough.mjs",
     "check:release": "node tools/release-check.mjs",
+    "check:newcomer": "node tools/newcomer-play.mjs",
     "store:art": "node tools/store-art.mjs"
   },
   "devDependencies": {

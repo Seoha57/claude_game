@@ -61,3 +61,4 @@ playwright-report/
 play-store/*.aab
 play-store/*.apk
 play-store/*.zip
+.newcomer/

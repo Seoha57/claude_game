@@ -334,7 +334,7 @@ async function gotoAndInspect(screen) {
     const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
     if (!el.children.length && cs.position !== 'fixed' && (r.right > vw + 2 || r.left < -2) && !inScrollerX(el)) add(`화면 밖: ${label(el)}`);
     if (ownText && /(hidden|clip)/.test(cs.overflow + cs.overflowX) && el.scrollWidth > el.clientWidth + 2) add(`글자 잘림: ${label(el)}`);
-    if (lang === 'en' && /[가-힣]/.test(ownText) && ownText !== '한국어') add(`영어 화면에 한글: ${label(el)}`);
+    if (lang === 'en' && /[가-힣]/.test(ownText) && !['한국어', '🌐 한국어'].includes(ownText.trim())) add(`영어 화면에 한글: ${label(el)}`);
   }
   for (const card of document.querySelectorAll('#app .card')) {
     const cr = card.getBoundingClientRect(); if (!cr.width) continue;
