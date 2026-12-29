@@ -322,13 +322,24 @@ button:disabled {
   background: linear-gradient(to bottom, transparent, var(--bg) 16px);
 }
 .action-bar > * { flex: 0 1 auto; min-width: 0; }
+.action-bar > :empty { display: none; } /* 다시 하기가 없는 판(오늘의 도전 등) */
+.reward-screen > .action-bar { margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; }
+.shop-gold { color: var(--accent); }
+.action-bar > .shop-gold { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.action-bar > .shop-leave { padding: 12px 24px; }
+.lose-tip {
+  display: flex; align-items: flex-start; gap: 8px; max-width: 440px; box-sizing: border-box; padding: 10px 14px;
+  border: 1px solid rgba(212,160,91,0.45); border-radius: 8px; background: rgba(212,160,91,0.08);
+  font-size: 13px; line-height: 1.5; word-break: keep-all;
+}
+.lose-tip > svg, .lose-tip > .ic { flex-shrink: 0; margin-top: 2px; }
 .action-bar > .action-secondary { background: var(--bg); color: var(--muted); border: 1px solid var(--border); font-size: 14px; padding: 10px 16px; flex-shrink: 0; }
 .action-bar > .cs-start-locked { display: flex; align-items: center; justify-content: center; gap: 6px; }
 @media (max-width: 600px) {
-  .action-bar > .cs-start-btn, .action-bar > .again-btn { flex: 1 1 auto; padding: 12px 10px; }
+  .action-bar > .shop-leave, .action-bar > .cs-start-btn, .action-bar > .again-btn { flex: 1 1 auto; padding: 12px 10px; }
   .action-bar { margin-top: auto; } /* 내용이 짧아도 늘 같은 자리(화면 맨 아래) */
 }
-.character-select-screen:has(> .action-bar), .end-screen:has(> .action-bar) { padding-bottom: 0; }
+.character-select-screen:has(> .action-bar), .end-screen:has(> .action-bar), .reward-screen:has(> .action-bar) { padding-bottom: 0; }
 /* 첫 패배 때 뜨는 해금·도전과제 알림이 버튼을 덮지 않게 그 위로 */
 body:has(.action-bar) .achievement-toast.at-bottom { bottom: calc(84px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--stack, 0px)); }
 .cs-start-btn { font-size: 18px; padding: 14px 40px; border-radius: 10px; font-weight: bold; color: #fff; border: 2px solid; }

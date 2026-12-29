@@ -71,6 +71,8 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   'tower_plan', 'tower_floor', 'tower_floor_boss',
   // 저장 칸 셋이 꽉 찬 채 승리 화면에서 덱 저장 → 덮어쓸 칸 고르기
   'win_save_full',
+  // 한 번도 못 깬 사람의 패배 화면 — 조언 한 줄 (2026-12-29)
+  'lose_tip',
   // 계정 (2026-12-02): 로그인 전(이메일 칸 펼침), 게스트 닉네임 정하기, 게스트(잇기 칸)
   'account', 'account_nick', 'account_guest',
   // 방패기사 (2026-12-08): 설명이 긴 카드(반격 태세·짓누르는 방패·집결·창 돌격·앙갚음)를 손에 쥐고 견고·방패 광휘·
@@ -151,6 +153,8 @@ async function gotoAndInspect(screen) {
   const combat = await import('/src/combat/combat.ts');
   const i18n = await import('/src/i18n.ts');
   const lang0 = i18n.getLang();
+  const release = await import('/src/release.ts');
+  release.setReleaseOverride(null); localStorage.setItem('dod_all_classes', '1');
   document.querySelectorAll('body > .relic-list-overlay, body > .exit-confirm-overlay').forEach((e) => e.remove());
   // daily_new가 바꿔 둔 시계·출시 시각을 되돌린다
   if (window.__RealDate) { window.Date = window.__RealDate; delete window.__RealDate; }
@@ -251,6 +255,9 @@ async function gotoAndInspect(screen) {
     window.Date = class extends RD { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return at; } };
     const st = JSON.parse(localStorage.getItem('dod_stats') ?? 'null') ?? { version: 1, perCharacter: {} }; window.__stats = localStorage.getItem('dod_stats');
     localStorage.setItem('dod_stats', JSON.stringify({ ...st, totalWins: 1, totalRuns: 3, totalLosses: 2 })); localStorage.removeItem('dod_rate_asked');
+  } else if (screen === 'lose_tip') { // 아직 못 깬 사람의 패배 — 조언 한 줄 (lose-tips.ts)
+    window.__stats = localStorage.getItem('dod_stats'); localStorage.removeItem('dod_stats'); localStorage.removeItem('dod_all_classes'); release.setReleaseOverride(5);
+    stand('boss'); run.combatEnemyDefIds = ['jaw_worm'];
   } else if (window.__stats !== undefined) { if (window.__stats === null) localStorage.removeItem('dod_stats'); else localStorage.setItem('dod_stats', window.__stats); delete window.__stats; }
   // 패배: 이름이 긴 적 여럿과 물체, 가장 긴 버튼 글자(A10)
   if (screen === 'lose') { run.ascension = 10; run.combatEnemyDefIds = ['sentinel', 'sentinel', 'fungi_beast', 'powder_keg']; }
@@ -289,7 +296,7 @@ async function gotoAndInspect(screen) {
     if (screen === 'win_save_full') { state.startNewRun(20, 3, 'priest'); state.getRun().chapter = 3; }
   }
   // 이 함수는 브라우저 안에서 돌아서 바깥 상수를 못 본다 — 화면 이름 바꾸기는 여기 둔다
-  const REAL_SCREEN = { title_rate: 'title', combat_revive: 'combat', shop_ad: 'shop', combat_field: 'combat', combat_field_totem: 'combat', map_companion: 'map', shop_companion: 'shop', event_camp: 'event', event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
+  const REAL_SCREEN = { lose_tip: 'lose', title_rate: 'title', combat_revive: 'combat', shop_ad: 'shop', combat_field: 'combat', combat_field_totem: 'combat', map_companion: 'map', shop_companion: 'shop', event_camp: 'event', event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
   if (screen.startsWith('account')) {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));
@@ -317,6 +324,7 @@ async function gotoAndInspect(screen) {
   if (screen === 'exit_confirm') { (await import('/src/ui/back-nav.ts')).handleBack(); await new Promise((r) => setTimeout(r, 200)); }
   if (screen === 'codex_scrolled') { const c = document.querySelector('.codex-screen'); if (c) c.scrollTop = 1500; await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'leaderboard_tower') { document.querySelectorAll('.lb-tab')[1]?.click(); await new Promise((r) => setTimeout(r, 300)); }
+  if (!document.getElementById('no-toast')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'no-toast', textContent: '.achievement-toast { display: none !important }' })); // 하나씩 차례로 뜨므로 지워도 다음 것이 나온다
   document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast').forEach((e) => e.remove());
   // 들어오는 애니메이션(손패 card-draw-in 등)은 끝난 자리로 넘긴다. 화면 없이 도는 WebKit은 그리지 않는 동안
   // 애니메이션이 2초 넘게 멈춰 있기도 해서, 아직 올라오는 중인 카드를 "화면 아래로 밀림"으로 잡았다 (2026-12-01).

@@ -1,4 +1,4 @@
-import { el, holdTaps } from './dom';
+import { el, holdTaps, actionBar } from './dom';
 import { rarityTag } from './rarity';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
@@ -136,11 +136,11 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
   shopTitle.innerHTML = variant === 'normal' ? `${ic('cart')} ${t('상점')}` : `${VARIANT_ICON[variant]} ${VARIANT_TITLE[variant]()}`;
   wrapper.appendChild(shopTitle);
   if (variant !== 'normal') wrapper.appendChild(el('div', { class: `shop-variant-sub shop-${variant}` }, VARIANT_SUB[variant]()));
-  const goldLabel = el('div', { style: { color: 'var(--accent)', marginBottom: '8px' } });
+  const goldLabel = el('div', { class: 'shop-gold' });
   goldLabel.innerHTML = `${ic('gold')} ${t('보유 골드')}: ${run.player.gold}`;
-  wrapper.appendChild(goldLabel);
 
   if (picker) {
+    wrapper.appendChild(goldLabel);
     appendDeckPicker(wrapper, run, rebuild);
     return;
   }
@@ -253,9 +253,11 @@ function appendShopContent(wrapper: HTMLElement, run: ReturnType<typeof getRun>,
     wrapper.appendChild(sellRow);
   }
 
-  wrapper.appendChild(
-    el('button', { onClick: () => { shopItems = null; undoers.clear(); soldPotions = []; picker = null; setScreen('map'); } }, t('상점 나가기')),
-  );
+  // 골드와 나가기는 화면 아래에 붙인다 — 작은 폰에서 나가기가 1440px 자리(화면 두 개 아래)였고, 내려 보는 동안
+  // 남은 골드도 안 보였다 (2026-12-29)
+  wrapper.appendChild(actionBar(goldLabel,
+    el('button', { class: 'shop-leave', onClick: () => { shopItems = null; undoers.clear(); soldPotions = []; picker = null; setScreen('map'); } }, t('상점 나가기')),
+  ));
 }
 
 function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild: () => void): HTMLElement {

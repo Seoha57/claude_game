@@ -12,7 +12,7 @@
 // 상점 물약이 영어로 남았다. 예전 이 테스트는 영어로 바꾼 뒤 불러와서 못 봤다.
 
 import { saveRunDeck } from './tower';
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 
 const HANGUL = /[가-힣]/;
 // 언어 선택 버튼의 '한국어'만 일부러 남는다.
@@ -333,10 +333,20 @@ describe('화면 밖에 뜨는 것', () => {
     const { showAchievementToast } = await import('./ui/achievement-toast');
     const { ACHIEVEMENTS } = await import('./achievements');
     document.body.innerHTML = '<div id="app"></div>';
+    // 전투 밖에서는 하나씩 차례로 뜬다
+    vi.useFakeTimers();
+    const seen = new Set<string>(), leaked: string[] = [];
     for (const def of ACHIEVEMENTS.slice(0, 5)) showAchievementToast(def);
-    const toasts = [...document.querySelectorAll<HTMLElement>('.achievement-toast')];
-    expect(toasts.length).toBe(5);
-    expect(toasts.flatMap((el) => hangulIn(el))).toEqual([]);
+    for (let i = 0; i < 150; i++) {
+      const up = [...document.querySelectorAll<HTMLElement>('.achievement-toast:not(.fade-out)')];
+      expect(up.length).toBeLessThanOrEqual(1);
+      for (const el of up) { seen.add(el.textContent!); leaked.push(...hangulIn(el)); }
+      vi.advanceTimersByTime(100);
+    }
+    vi.useRealTimers();
+    expect(seen.size).toBe(5);
+    expect(document.querySelector('.achievement-toast')).toBeNull();
+    expect(leaked).toEqual([]);
   });
 });
 

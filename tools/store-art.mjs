@@ -150,6 +150,7 @@ async function stageScreen(screen) {
   if (screen === 'reward') { const n = run.map.find((m) => m.kind === 'combat') ?? run.map[1]; run.currentNodeId = n.id; run.floor = n.y; }
   state.setScreen(screen);
   await new Promise((r) => setTimeout(r, 1200));
+  if (!document.getElementById('no-toast')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'no-toast', textContent: '.achievement-toast { display: none !important }' })); // 하나씩 차례로 뜨므로 지워도 다음 것이 나온다
   document.querySelectorAll('.tutorial-overlay, .mini-tutorial, .achievement-toast, .synergy-toast, .toast').forEach((e) => e.remove());
   for (const a of document.getAnimations()) { if (Number.isFinite(a.effect?.getComputedTiming?.().endTime)) try { a.finish(); } catch { /* 무한 반복 */ } }
   window.scrollTo(0, 0);

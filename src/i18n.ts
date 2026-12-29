@@ -425,6 +425,11 @@ const EN: Record<string, string> = {
 
   // ── 패배 화면 ──
   '{names}에게 쓰러졌다': '{names} defeated you',
+  '물약이 {n}개 남아 있었습니다. 위험할 때 아끼지 말고 쓰세요. 물약은 에너지가 들지 않습니다.': 'Unused potions: {n}. Drink them when you are in danger — they cost no energy.',
+  '엘리트는 유물을 주는 대신 훨씬 강합니다. HP가 적으면 지도에서 다른 길로 돌아가세요.': 'Elites give a relic but hit much harder. When your HP is low, take another path on the map.',
+  '보스 바로 앞은 대개 모닥불입니다. HP가 적으면 쉬고, 넉넉하면 카드를 강화하세요.': 'There is usually a campfire right before the boss. Rest if your HP is low, or upgrade a card if it is high.',
+  '덱이 {n}장이었습니다. 안 어울리는 카드는 건너뛰어야 좋은 카드가 자주 나옵니다.': 'Your deck had {n} cards. Skip cards that do not fit so you draw your best ones more often.',
+  '적 위의 숫자가 이번 턴에 받을 공격입니다. 크게 때리는 턴에는 방어 카드부터 내 보세요.': 'The number above an enemy is the attack coming this turn. When it is big, play your block cards first.',
   '유물': 'Relics',
   '최종 덱': 'Final Deck',
 

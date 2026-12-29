@@ -1,5 +1,6 @@
 import { el, actionBar } from './dom';
 import { killerNames } from '../combat/foes';
+import { loseTip } from '../lose-tips';
 import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen, startNewRun } from '../state';
 import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
@@ -224,8 +225,7 @@ export function renderWin(): HTMLElement {
     }, t('결과 공유'))] : []),
     endlessButton({ background: 'var(--accent-2)', color: 'white' }),
     saveDeckButton(run),
-    againButton(run),
-    el('button', { onClick: () => endRun() }, t('제목 화면으로')),
+    resultActions(run),
   );
 }
 
@@ -320,8 +320,7 @@ export function renderTrueWin(): HTMLElement {
     }, t('결과 공유'))] : []),
     endlessButton({ marginTop: '20px', background: 'var(--accent-2)', color: 'white' }),
     saveDeckButton(run),
-    againButton(run),
-    el('button', { style: { marginTop: '8px' }, onClick: () => endRun() }, t('제목 화면으로')),
+    resultActions(run),
   );
 }
 
@@ -332,8 +331,7 @@ export function renderLose(): HTMLElement {
       'div',
       { class: 'end-screen' },
       el('h1', { class: 'lose' }, t('패배...')),
-      againButton(run),
-    el('button', { onClick: () => endRun() }, t('제목 화면으로')),
+      resultActions(run),
     );
   }
 
@@ -350,6 +348,7 @@ export function renderLose(): HTMLElement {
   };
 
   const killers = killerNames(run.combatEnemyDefIds ?? [], enemyName);
+  const tip = loseTip(run);
 
   // Death location
   const locLabel = curNode
@@ -368,6 +367,7 @@ export function renderLose(): HTMLElement {
     killers
       ? el('div', { class: 'lose-killer' }, t('{names}에게 쓰러졌다').replace('{names}', killers))
       : el('div'),
+    ...(tip ? [(() => { const d = el('div', { class: 'lose-tip' }); d.innerHTML = ic('tip'); d.appendChild(el('span', {}, tip)); return d; })()] : []),
     // Run summary
     el(
       'div',
@@ -386,8 +386,7 @@ export function renderLose(): HTMLElement {
       onClick: () => shareRun(run, false),
     }, t('결과 공유')),
     saveDeckButton(run),
-    // 기록·유물·덱 목록 아래에 있어 작은 폰에서는 내려야 보였다 — 화면 아래에 붙인다 (2026-12-29)
-    actionBar(el('button', { class: 'action-secondary', onClick: () => endRun() }, t('제목 화면으로')), againButton(run)),
+    resultActions(run),
   );
 }
 
@@ -553,6 +552,12 @@ function renderRunSummary(run: RunState): HTMLElement {
   deckSection.appendChild(deckGrid);
   wrapper.appendChild(deckSection);
   return wrapper;
+}
+
+/** 승리·진엔딩·패배 화면의 마지막 줄. 기록·유물·덱 목록 아래에 있어 작은 폰에서는 내려야 보였다(진엔딩 884px) —
+ *  화면 아래에 붙인다 (2026-12-29) */
+function resultActions(run: ReturnType<typeof getRunOrNull>): HTMLElement {
+  return actionBar(el('button', { class: 'action-secondary', onClick: () => endRun() }, t('제목 화면으로')), againButton(run));
 }
 
 /** 같은 직업·같은 등반으로 바로 새 런 — 제목과 캐릭터 선택을 건너뛴다 (2026-12-01 편의 패치).
