@@ -1071,7 +1071,9 @@ const EN: Record<string, string> = {
   '랜덤 배팅형': 'Random Bettor',
 
   // ── 캐릭터 선택 · 난이도 설명 ──
-  '직관적인 공격 스타일, 입문용으로 추천': 'Straightforward attack style, recommended for beginners',
+  '직관적인 공격 스타일, 막을 때를 놓치면 아프다': 'Straightforward attack style, but forgetting to block hurts',
+  '처음이라면 추천': 'Best for your first run',
+  '추천': 'Start here',
   '디버프와 콤보 시너지 활용이 핵심': 'Leveraging debuffs and combo synergies is key',
   '높은 체력과 힘 버프로 안정적인 플레이': 'Stable play with high HP and Strength buffs',
   '카드 순서와 콤보 관리 필요': 'Requires careful card order and combo management',

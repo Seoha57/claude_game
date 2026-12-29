@@ -101,6 +101,11 @@ async function play(browser, p) {
         await shoot(`select-${losses}패`);
         // 둘째 판은 첫 판을 끝내고 새로 열린 직업으로
         const fresh = losses ? classesOpen[1].find((c) => !classesOpen[0]?.includes(c)) : null;
+        // 첫 판은 추천 직업이 맨 앞에 골라져 있어야 한다 (class-unlocks.ts RECOMMENDED_CLASS)
+        if (!losses) {
+          const top = await page.locator('.cs-item').first().evaluate((e) => ({ cls: e.dataset.class, on: e.classList.contains('cs-item--active'), rec: !!e.querySelector('.cs-rec') }));
+          if (!top.on || !top.rec) issues.push(`맨 앞 직업이 추천으로 골라져 있지 않다: ${JSON.stringify(top)}`);
+        }
         if (fresh) { await tap(`.cs-item[data-class="${fresh}"]`); await page.waitForTimeout(400); await shoot(`select-new-${fresh}`); }
         await tap('.cs-start-btn'); break;
       }
@@ -124,7 +129,10 @@ async function play(browser, p) {
         await shoot(`combat-${st.kind}`);
         // 챕터 시작 때 예고한 보스가 정말 나오는지
         if (st.kind === 'boss' && told && st.foeNames.length) { if (!st.foeNames.some((n) => n.includes(told))) issues.push(`예고한 보스는 ${told}, 나온 적은 ${st.foeNames}`); else if (!path.includes('보스=예고')) path.push('보스=예고'); told = null; }
-        const hit = await tap('.hand-cards .card:not(.disabled):not(.no-energy)');
+        // 첫 판은 져야 다음(부활 제안·첫 패배·직업 해금)을 본다. 운 좋게 이겨 나가면 시간 안에 못 졌다(2026-12-29) —
+        // 1챕터를 넘겼거나 100초가 지나면 카드를 내지 않고 턴만 넘긴다
+        const giveUp = !losses && (st.ch >= 2 || Date.now() - t0 > 100_000);
+        const hit = !giveUp && await tap('.hand-cards .card:not(.disabled):not(.no-energy)');
         await page.waitForTimeout(150);
         if (await page.locator('.hand-cards .card.selected').count()) await tap('[data-enemy-uid]:not(.dead)');
         await page.waitForTimeout(150);

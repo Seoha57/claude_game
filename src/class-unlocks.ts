@@ -8,10 +8,21 @@
 import { loadStats } from './stats';
 import { t } from './i18n';
 import type { CharacterClass } from './types';
-import { isClassReleased, isDevChannel } from './release';
+import { isAllContent, isClassReleased, isDevChannel } from './release';
 
 /** 처음부터 열린 직업 — 캐릭터 선택의 난이도 ★ 셋 */
 export const STARTER_CLASSES: readonly CharacterClass[] = ['swordmaster', 'fighter', 'priest'];
+
+/** 처음 온 사람에게 권하는 직업 (2026-12-29). 판단의 절반·4분의 3을 아무렇게나 하는 봇이 1챕터를 넘긴 비율이
+ *  성직자 68.7·57.9%, 격투가 58.7·40.2%, 검사 40.2·24.4%였다(직업당 2000판, tools/novice-sim.ts).
+ *  시작 HP를 바꾸면 `npm run sim:novice`로 다시 잰다. */
+export const RECOMMENDED_CLASS: CharacterClass = 'priest';
+
+/** 아직 던전을 한 번도 못 깬 사람 — 캐릭터 선택이 권하는 직업을 맨 앞에 두고 표시한다. 전부 연 상태(개발 서버·자동 점검)는 뺀다 */
+export function isBeginner(): boolean {
+  if (isAllContent()) return false;
+  try { return localStorage.getItem(ALL_CLASSES_KEY) !== '1' && loadStats().totalWins === 0; } catch { return false; }
+}
 
 /** 이만큼 런을 끝내면 열린다. 쉬운(★★) 직업부터 */
 export const CLASS_UNLOCK_RUNS: Partial<Record<CharacterClass, number>> = {

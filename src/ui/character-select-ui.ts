@@ -10,7 +10,7 @@ import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
 import { getMastery, MASTERY_TIERS, loadStats, type Mastery } from '../stats';
-import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS } from '../class-unlocks';
+import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS, RECOMMENDED_CLASS, isBeginner } from '../class-unlocks';
 import { isClassReleased, classReleaseLabel, RELEASES, isAllContent, classReleaseStage } from '../release';
 
 /** 숙련 점수를 어떻게 얻는지 — 테스터가 "레벨은 뭐람" 하고 물었다(2026-12-04). 점수 셈은 stats.ts getMastery와
@@ -75,7 +75,7 @@ export const CHARACTERS: CharacterInfo[] = [
     get description() { return t('강력한 근접 검술로 적을 압도한다.'); },
     emoji: '⚔️',
     difficulty: 1,
-    get diffLabel() { return t('직관적인 공격 스타일, 입문용으로 추천'); },
+    get diffLabel() { return t('직관적인 공격 스타일, 막을 때를 놓치면 아프다'); },
     color: '#e85040',
     get playstyle() { return t('근접 공격형'); },
   },
@@ -215,7 +215,7 @@ function lastClass(): CharacterClass {
     const v = localStorage.getItem(LAST_CLASS_KEY) as CharacterClass | null;
     if (v && CHARACTERS.some((c) => c.id === v) && isClassUnlocked(v)) return v;
   } catch { /* ignore */ }
-  return 'swordmaster';
+  return isBeginner() ? RECOMMENDED_CLASS : 'swordmaster';
 }
 
 /** 주간 업데이트로 나온 직업인데 아직 한 판도 안 해 봤으면 NEW (출시 때부터 있던 셋·잠긴 직업·전부 연 상태는 빼고) */
@@ -223,6 +223,9 @@ function isNewClass(cls: CharacterClass, locked: boolean): boolean {
   if (locked || isAllContent() || classReleaseStage(cls) === 0) return false;
   try { return (loadStats().perCharacter[cls]?.runs ?? 0) === 0; } catch { return false; }
 }
+
+/** 처음 온 사람에게만 붙는 "추천" (class-unlocks.ts RECOMMENDED_CLASS) */
+function isRecommended(cls: CharacterClass): boolean { return cls === RECOMMENDED_CLASS && isBeginner(); }
 
 export function renderCharacterSelect(seed: number, ascension: number): HTMLElement {
   let selected: CharacterClass = lastClass();
@@ -271,7 +274,9 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
         },
         (() => { const s = el('span', { class: 'cs-item-emoji' }); s.innerHTML = CHARACTER_SVG[ch.id] ?? ch.emoji; return s; })(),
         el('div', { class: 'cs-item-info' },
-          el('div', { class: 'cs-item-name' }, ch.name, ...(isNewClass(ch.id, locked) ? [el('span', { class: 'cs-new' }, 'NEW')] : [])),
+          el('div', { class: 'cs-item-name' }, ch.name,
+            ...(isNewClass(ch.id, locked) ? [el('span', { class: 'cs-new' }, 'NEW')] : []),
+            ...(isRecommended(ch.id) ? [el('span', { class: 'cs-new cs-rec' }, t('추천'))] : [])),
           locked
             ? (() => { const d = el('div', { class: 'cs-item-sub cs-item-lock' }); d.innerHTML = `${ic('lock')} ${CLASS_UNLOCK_RUNS[ch.id]}${t('판')}`; return d; })()
             : el('div', { class: 'cs-item-sub' }, ch.playstyle),
@@ -321,6 +326,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     headerText.appendChild(el('div', { class: 'cs-char-name' }, ch.name));
     headerText.appendChild(el('div', { class: 'cs-char-sub' }, ch.subname));
     const tags = el('div', { class: 'cs-tags' });
+    if (isRecommended(ch.id)) tags.appendChild(el('span', { class: 'cs-tag cs-tag-rec' }, t('처음이라면 추천')));
     tags.appendChild(el('span', { class: 'cs-tag', style: { background: `${ch.color}25`, color: ch.textColor ?? ch.color, border: `1px solid ${ch.color}50` } }, ch.playstyle));
     tags.appendChild(el('span', {
       class: 'cs-tag',
@@ -463,12 +469,18 @@ function backButton(): HTMLElement {
   }, t('← 뒤로'));
 }
 
-/** 나온 직업 먼저(원래 순서), 안 나온 직업은 나오는 순서대로 뒤에 */
+/** 나온 직업 먼저(원래 순서), 안 나온 직업은 나오는 순서대로 뒤에.
+ *  처음 온 사람에게는 추천 직업 → 열린 직업 → 잠긴 직업. 휴대폰 목록은 한 번에 둘 반만 보여서, 원래 순서로는
+ *  성직자가 다섯 번째라 추천 표시가 화면 밖에 있었다 (2026-12-29) */
 function listOrder(): typeof CHARACTERS {
   const released = CHARACTERS.filter((c) => isClassReleased(c.id));
   const order = RELEASES.flatMap((r) => r.classes ?? []);
   const rest = CHARACTERS.filter((c) => !isClassReleased(c.id))
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  if (isBeginner()) {
+    const rank = (c: CharacterInfo) => (c.id === RECOMMENDED_CLASS ? 0 : isClassUnlocked(c.id) ? 1 : 2);
+    released.sort((a, b) => rank(a) - rank(b));
+  }
   return [...released, ...rest];
 }
 
