@@ -70,6 +70,10 @@
 - 광고는 앱을 켤 때와 전투가 시작될 때 미리 받아 둔다(`warmAds`). 받아 봤더니 없으면 `adsAvailable()`이 false가 되어 버튼이 사라지고, 1분이 지난 뒤의 전투에서 다시 받아 본다 — 앱인데 광고 버튼이 안 보이면 이 때문이다.
 - 자리를 늘리거나 바꾸면 public/privacy.html(한·영)과 play-store/README.md 설명 글의 광고 문장도 고친다. 시뮬은 `AD_REVIVE=1`·`AD_SHOP=1`(tools/level-sim.ts), 기본은 끔. 화면은 check:phones의 `combat_revive`·`shop_ad`가 앱인 척하고 찍는다.
 
+## 웹에서 앱으로
+
+- 안드로이드 브라우저의 제목 화면과 도전 링크로 들어온 캐릭터 선택에 "플레이 스토어에서 앱 받기"(src/ui/store-link.ts). 앱 안·홈 화면에 설치한 웹·아이폰·PC와 유럽 시간대(스토어 출시 국가에서 뺐다)에서는 숨긴다. 이 버튼이 보이는 곳에서는 "홈 화면에 추가" 안내(src/ui/pwa-install.ts)를 띄우지 않는다. 유럽에 출시하면 `inEurope`를 뺀다.
+
 ## 의견·오류 기록
 
 - 제목 메뉴·설정의 "의견·버그 보내기"(src/ui/feedback.ts)는 글과 버전·기기·화면·런·최근 오류를 /api/feedback으로 바로 보내고 "전달되었습니다" 창을 띄운다(functions/_lib/feedback.ts, KV 글마다 키 `feedback:YYYY-MM-DD:…`, 90일, 계정·IP 없음, 서버 하루 200건). 읽기는 관리자 계정으로 계정 화면 → "의견함". 개발 서버에서 온 글도 DEV 표시로 받고, localhost·자동 점검에서는 보내지 않고 창만 띄운다. 답장을 원하는 사람용으로 "메일로 보내기"(ksh1994kr@gmail.com)·"내용 복사"가 아래에 남아 있다.

@@ -5876,3 +5876,9 @@ button.relic-summary-btn {
 .next-goal-top { display: flex; justify-content: space-between; gap: 8px; }
 .next-goal-top > span:last-child { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .next-goal-how { color: var(--muted); font-size: 11px; word-break: keep-all; }
+
+/* 웹 → 플레이 스토어 앱 (ui/store-link.ts) — 안드로이드 브라우저의 제목 화면, 도전 링크로 들어온 캐릭터 선택 */
+.store-link { text-align: center; margin: 10px 0 2px; }
+.store-link-btn { display: inline-block; padding: 9px 16px; border: 1px solid var(--good); border-radius: 8px; color: var(--good); font-size: 13px; font-weight: bold; text-decoration: none; }
+.store-link-note { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.character-select-screen .store-link { margin: -8px 0 12px; }

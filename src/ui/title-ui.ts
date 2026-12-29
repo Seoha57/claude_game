@@ -34,6 +34,7 @@ import { checkAttendance } from '../daily-attendance';
 import { openFeedback } from './feedback';
 import { seasonTitleBits } from './season-ui';
 import { questPanel } from './goals-ui';
+import { storeLink } from './store-link';
 
 let pendingSeed = 0;
 let pendingAscension = 0;
@@ -338,6 +339,10 @@ export function renderTitle(): HTMLElement {
         selectedAscension > 0 ? `${t('새 게임 시작')} (A${selectedAscension})` : t('새 게임 시작'),
       ),
     );
+
+    // 안드로이드 브라우저에서만. 모드 버튼 아래에 두면 영어 작은 폰에서 화면 밖이다
+    const store = storeLink();
+    if (store) wrapper.appendChild(store);
 
     // 던전을 처음 깰 때까지 (first-quests.ts)
     wrapper.append(...questPanel());

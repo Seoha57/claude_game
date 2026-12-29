@@ -1,4 +1,5 @@
-import { isNativeApp } from '../native';
+import { isStandalone } from './standalone';
+import { storeOffered } from './store-link';
 import { el } from './dom';
 import { t } from '../i18n';
 import { getScreen } from '../state';
@@ -27,14 +28,6 @@ window.addEventListener('beforeinstallprompt', (e) => {
   showInstallBanner();
 });
 
-function isStandalone(): boolean {
-  // 안드로이드 앱(Capacitor)에서는 설치 안내가 필요 없다 (2026-12-02)
-  return isNativeApp()
-    || window.matchMedia('(display-mode: standalone)').matches
-    || (navigator as any).standalone === true
-    || document.referrer.startsWith('android-app://');
-}
-
 function isDismissed(): boolean {
   try {
     const ts = localStorage.getItem(DISMISS_KEY);
@@ -45,6 +38,7 @@ function isDismissed(): boolean {
 
 function showInstallBanner(): void {
   if (isStandalone() || isDismissed() || !deferredPrompt || !onTitle()) return;
+  if (storeOffered()) return; // 안드로이드는 스토어 앱을 권한다 — 설치 권유가 둘이면 헷갈린다
   hideInstallBanners();
 
   const banner = el('div', {

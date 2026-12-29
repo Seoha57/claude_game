@@ -116,6 +116,8 @@ const EN: Record<string, string> = {
   '{n}판 더 하면 열립니다': 'Unlocks after {n} more runs',
   '한 판만 더 하면 열립니다': 'Just one more run to unlock',
   '등반 A{n}을 깨면 A{m}이 열립니다': 'Clear A{n} to unlock A{m}',
+  '플레이 스토어에서 앱 받기': 'Get the app on Google Play',
+  '구글·이메일로 로그인해 두면 앱에서도 기록이 이어집니다': 'Sign in with Google or email to keep your progress in the app',
   '빠져 있던 내 기록을 다시 올렸습니다': 'Your missing record has been restored',
   '앱 새 버전이 나왔습니다': 'A new app version is available',
   '플레이 스토어에서 업데이트해 주세요. 새 기능과 고친 것들이 들어 있습니다.': 'Update from the Play Store to get new features and fixes.',
