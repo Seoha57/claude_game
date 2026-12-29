@@ -21,6 +21,11 @@ export function el(tag: string, props?: Record<string, any>, ...children: (Node 
   return e;
 }
 
+/** 화면 아래에 붙어 있는 버튼 줄 — 내용이 길어 스크롤해도 늘 보인다. 스크롤되는 화면의 마지막 자식으로 넣는다. */
+export function actionBar(...buttons: HTMLElement[]): HTMLElement {
+  return el('div', { class: 'action-bar' }, ...buttons);
+}
+
 export function clear(e: HTMLElement): void {
   while (e.firstChild) e.removeChild(e.firstChild);
 }

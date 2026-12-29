@@ -22,6 +22,7 @@ import { loadStats } from './stats';
 import { recordRunHistory } from './run-history';
 import type { RunOutcome } from './run-history';
 import { ENEMY_DEFS } from './content/enemies';
+import { killerNames } from './combat/foes';
 import { RELIC_LIST, PICKABLE_RELICS } from './content/relics';
 import { POTION_LIST } from './content/potions';
 import { makeRng } from './rng';
@@ -252,9 +253,7 @@ function maybeShowUnlockToast(prev: { wins: number; trueWins: number }): void {
 function recordHistory(run: RunState, outcome: RunOutcome): void {
   let killerName: string | undefined;
   if (outcome === 'lost') {
-    const ids = run.combatEnemyDefIds ?? [];
-    const names = ids.map((id) => ENEMY_DEFS[id]?.name).filter(Boolean) as string[];
-    if (names.length > 0) killerName = names.join(' · ');
+    killerName = killerNames(run.combatEnemyDefIds ?? [], (id) => ENEMY_DEFS[id]?.name) || undefined;
   }
   recordRunHistory({
     timestamp: Date.now(),

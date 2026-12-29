@@ -77,7 +77,7 @@ async function readSelect(page) {
   return page.evaluate(() => ({
     released: [...document.querySelectorAll('.cs-item:not(.cs-item--unreleased)')].map((i) => i.getAttribute('data-class')),
     locked: [...document.querySelectorAll('.cs-item--locked')].map((i) => i.getAttribute('data-class')),
-    newBadges: [...document.querySelectorAll('.cs-item .cs-new')].map((n) => n.closest('.cs-item').getAttribute('data-class')),
+    newBadges: [...document.querySelectorAll('.cs-item .cs-new:not(.cs-rec)')].map((n) => n.closest('.cs-item').getAttribute('data-class')),
     unreleasedLabels: [...document.querySelectorAll('.cs-item--unreleased')].map((i) => i.textContent),
     hscroll: document.documentElement.scrollWidth > innerWidth + 1,
   }));

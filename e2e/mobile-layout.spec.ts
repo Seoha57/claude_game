@@ -347,3 +347,23 @@ test('[en 944×656] 세로가 짧은 넓은 화면에서도 손패가 다 보인
   expect(m.maxBottom, `손패 아래 끝 ${m.maxBottom}px, 화면 ${m.vh}px`).toBeLessThanOrEqual(m.vh + 1);
   expect(m.end).toBeLessThanOrEqual(m.vh);
 });
+
+// 2026-12-29: 시작 버튼이 직업 설명 끝에 있어 처음 온 사람이 내려야 찾았다(805px 자리). 스크롤하지 않아도 통째로 보여야 한다.
+for (const lang of ['ko', 'en'] as const) {
+  test(`[${lang}] 캐릭터 선택의 시작 버튼이 스크롤 없이 보인다`, async ({ page }) => {
+    await page.addInitScript((l) => {
+      localStorage.setItem('dod_lang', l);
+      localStorage.setItem('dod_rebrand_seen', '1');
+      localStorage.setItem('dod_pwa_dismiss', String(Date.now()));
+    }, lang);
+    await page.goto('/', { waitUntil: 'load' });
+    await page.waitForTimeout(900);
+    await page.getByRole('button', { name: /^(새 게임 시작|New Game)/ }).click();
+    const start = page.locator('button.cs-start-btn');
+    await expect(start).toBeInViewport({ ratio: 0.99 });
+    expect(await page.locator('.character-select-screen').evaluate((e) => e.scrollHeight - e.clientHeight), '설명이 화면보다 길다 (테스트 전제)').toBeGreaterThan(0);
+    await page.locator('.character-select-screen').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    await expect(start).toBeInViewport({ ratio: 0.99 });
+    expect(await sideScroll(page)).toBeLessThanOrEqual(1);
+  });
+}

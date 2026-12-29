@@ -5,7 +5,7 @@ import { shouldAskRating, markRatingAsked } from '../rate-app';
 import { setScreen, hasSave, loadRun, getRunOrNull, startingHp } from '../state';
 import { getUnlockedMax } from '../ascension';
 import { releasedMaxAscension, ascensionReleaseLabel, isModeReleased, pendingUpdateNews, markUpdateSeen, type UpdateNews } from '../release';
-import { isClassUnlocked, classLockText } from '../class-unlocks';
+import { isClassUnlocked, classLockText, STARTER_CLASSES } from '../class-unlocks';
 import { CHARACTER_SVG, CHAR_NAMES } from './art';
 import { ENEMY_SVG } from './art-enemies';
 import { ENEMY_INDEX, SUMMONED_BY } from '../content/enemies';
@@ -225,7 +225,12 @@ export function renderTitle(): HTMLElement {
       const partLabel: Partial<Record<ContentPart, string>> = { classes: t('직업'), modes: t('모드'), ascension: t('등반') };
       const detail = (Object.keys(partLabel) as ContentPart[])
         .filter((k) => prog.parts[k].total > 0)
-        .map((k) => `${partLabel[k]!} ${prog.parts[k].unlocked}/${prog.parts[k].total}`)
+        .map((k) => {
+          // 처음부터 열린 직업 셋은 퍼센트에는 안 들어가지만(unlocks.ts), 여기 적는 수에는 넣는다 —
+          // 네 직업을 쓸 수 있는데 "직업 1/4"로 나왔다 (2026-12-29)
+          const free = k === 'classes' ? STARTER_CLASSES.length : 0;
+          return `${partLabel[k]!} ${prog.parts[k].unlocked + free}/${prog.parts[k].total + free}`;
+        })
         .join(' · ');
       const box = el('div', {
         className: 'title-progress',

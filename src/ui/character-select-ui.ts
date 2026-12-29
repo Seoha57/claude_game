@@ -1,4 +1,4 @@
-import { el } from './dom';
+import { el, actionBar } from './dom';
 import { startNewRun, setScreen, startingHp, starterDeck, STARTING_RELICS, SIGNATURE_RELICS } from '../state';
 import { getEffectiveDef } from '../content/cards';
 import type { CharacterClass } from '../types';
@@ -308,8 +308,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
       wrapper.appendChild(layout);
       const lock = el('div', { class: 'cs-start-btn cs-start-locked' });
       lock.innerHTML = `${ic('sparkle')} ${classReleaseLabel(ch.id)}`;
-      wrapper.appendChild(lock);
-      wrapper.appendChild(backButton());
+      wrapper.appendChild(actionBar(backButton(), lock));
       return;
     }
     const detail = el('div', { class: 'cs-detail' });
@@ -430,13 +429,14 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     layout.appendChild(detail);
     wrapper.appendChild(layout);
 
-    // Start button — 잠긴 직업이면 대신 여는 조건 (class-unlocks.ts)
+    // Start button — 잠긴 직업이면 대신 여는 조건 (class-unlocks.ts).
+    // 화면 아래에 붙어 있다: 설명 끝에 두면 작은 폰(375×667)에서 805px 자리라 내려야 보였다 (2026-12-29)
+    let start: HTMLElement;
     if (!isClassUnlocked(ch.id)) {
-      const lock = el('div', { class: 'cs-start-btn cs-start-locked' });
-      lock.innerHTML = `${ic('lock')} ${classLockText(ch.id)}`;
-      wrapper.appendChild(lock);
-    } else wrapper.appendChild(
-      el('button', {
+      start = el('div', { class: 'cs-start-btn cs-start-locked' });
+      start.innerHTML = `${ic('lock')} ${classLockText(ch.id)}`;
+    } else {
+      start = el('button', {
         class: 'cs-start-btn',
         style: { background: ch.color, borderColor: ch.color },
         onClick: () => {
@@ -444,10 +444,9 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
           try { localStorage.setItem(LAST_CLASS_KEY, selected); } catch { /* ignore */ }
           startNewRun(seed, ascension, selected, { goToScreen: 'neow_blessing' });
         },
-      }, `${ch.name} ${t('시작')}`),
-    );
-
-    wrapper.appendChild(backButton());
+      }, `${ch.name} ${t('시작')}`);
+    }
+    wrapper.appendChild(actionBar(backButton(), start));
   };
 
   append();
@@ -464,7 +463,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
 
 function backButton(): HTMLElement {
   return el('button', {
-    style: { marginTop: '8px', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)' },
+    class: 'action-secondary',
     onClick: () => setScreen('title'),
   }, t('← 뒤로'));
 }

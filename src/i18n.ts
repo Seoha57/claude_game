@@ -417,14 +417,14 @@ const EN: Record<string, string> = {
   '확정': 'Confirm',
   '포기하고 나가기': 'Give Up',
   '이번 턴 받을 피해': 'Incoming damage this turn',
-  '같은 직업으로 다시': 'Play again (same class)',
+  '같은 직업으로 다시': 'Same class again',
   '강화하면': 'Upgraded',
   '비용': 'Cost',
   '방어도로 막고 남는 피해': 'Damage left after Block',
   '이 런을 포기하고 나갈까요? 되돌릴 수 없습니다.': 'Give up this run and leave? This cannot be undone.',
 
   // ── 패배 화면 ──
-  '에게 쓰러졌다': 'defeated you',
+  '{names}에게 쓰러졌다': '{names} defeated you',
   '유물': 'Relics',
   '최종 덱': 'Final Deck',
 
@@ -2485,7 +2485,10 @@ export function tTarget(name: string): string {
 
 /** 저장해 둔 "적1 · 적2" 같은 한국어 이름 묶음을 화면 언어로. (런 기록의 사망 원인) */
 export function tNames(joined: string): string {
-  return joined.split(' · ').map((n) => t(n)).join(' · ');
+  return joined.split(' · ').map((n) => { // "감시 석상 ×2"는 이름만 옮긴다 (combat/foes.ts killerNames)
+    const [, name, times = ''] = /^(.*?)( ×\d+)?$/.exec(n)!;
+    return t(name) + times;
+  }).join(' · ');
 }
 
 export function t(korean: string): string {

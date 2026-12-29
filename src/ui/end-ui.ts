@@ -1,4 +1,5 @@
-import { el } from './dom';
+import { el, actionBar } from './dom';
+import { killerNames } from '../combat/foes';
 import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen, startNewRun } from '../state';
 import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
@@ -348,12 +349,7 @@ export function renderLose(): HTMLElement {
     start: t('시작'),
   };
 
-  // Try to identify the enemy that killed them
-  // 보물 고블린은 치지 않는다 — "X에게 쓰러졌다"에서 뺀다
-  const enemyIds = (run.combatEnemyDefIds ?? []).filter((id) => id !== 'treasure_goblin');
-  const enemyNames = enemyIds
-    .map(enemyName)
-    .filter(Boolean) as string[];
+  const killers = killerNames(run.combatEnemyDefIds ?? [], enemyName);
 
   // Death location
   const locLabel = curNode
@@ -369,8 +365,8 @@ export function renderLose(): HTMLElement {
     ...(run.unlockedAscension
       ? [(() => { const d = el('div', { style: { color: 'var(--good)', marginTop: '8px' } }); d.innerHTML = `${ic('unlock')} ${t('등반')} A${run.unlockedAscension} ${t('해금!')}`; return d; })()]
       : []),
-    enemyNames.length > 0
-      ? el('div', { class: 'lose-killer' }, `${enemyNames.join(' · ')} ${t('에게 쓰러졌다')}`)
+    killers
+      ? el('div', { class: 'lose-killer' }, t('{names}에게 쓰러졌다').replace('{names}', killers))
       : el('div'),
     // Run summary
     el(
@@ -390,8 +386,8 @@ export function renderLose(): HTMLElement {
       onClick: () => shareRun(run, false),
     }, t('결과 공유')),
     saveDeckButton(run),
-    againButton(run),
-    el('button', { onClick: () => endRun() }, t('제목 화면으로')),
+    // 기록·유물·덱 목록 아래에 있어 작은 폰에서는 내려야 보였다 — 화면 아래에 붙인다 (2026-12-29)
+    actionBar(el('button', { class: 'action-secondary', onClick: () => endRun() }, t('제목 화면으로')), againButton(run)),
   );
 }
 

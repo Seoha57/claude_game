@@ -252,6 +252,8 @@ async function gotoAndInspect(screen) {
     const st = JSON.parse(localStorage.getItem('dod_stats') ?? 'null') ?? { version: 1, perCharacter: {} }; window.__stats = localStorage.getItem('dod_stats');
     localStorage.setItem('dod_stats', JSON.stringify({ ...st, totalWins: 1, totalRuns: 3, totalLosses: 2 })); localStorage.removeItem('dod_rate_asked');
   } else if (window.__stats !== undefined) { if (window.__stats === null) localStorage.removeItem('dod_stats'); else localStorage.setItem('dod_stats', window.__stats); delete window.__stats; }
+  // 패배: 이름이 긴 적 여럿과 물체, 가장 긴 버튼 글자(A10)
+  if (screen === 'lose') { run.ascension = 10; run.combatEnemyDefIds = ['sentinel', 'sentinel', 'fungi_beast', 'powder_keg']; }
   if (screen === 'shop_ad') { stand('shop'); run.seed = 7777; run.player.gold = 60; }
   if (screen === 'combat_revive') {
     stand('combat');
@@ -364,7 +366,13 @@ async function gotoAndInspect(screen) {
     if (hit.closest('.relic-list-overlay') && !el.closest('.relic-list-overlay')) continue;
     if (hit.closest('.exit-confirm-overlay') && !el.closest('.exit-confirm-overlay')) continue;
     if (hit.closest('.potion-panel') && el.closest('.hand-cards')) continue;
+    if (hit.closest('.action-bar') && !el.closest('.action-bar')) continue; // 아래에 붙은 버튼 줄 밑으로 스크롤되는 내용
     add(`가림: ${label(el)} ← ${label(hit)}`);
+  }
+  // 아래에 붙은 버튼 줄은 스크롤하지 않아도 통째로 보여야 한다 (dom.ts actionBar)
+  for (const el of document.querySelectorAll('.action-bar > *')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.bottom > vh + 1 || r.top < 0 || r.left < 0 || r.right > vw + 1)) add(`버튼 줄이 화면 밖: ${label(el)}`);
   }
   // 스크롤도 안 되는데 아래로 밀린 버튼·카드 — 손이 닿지 않는다.
   const scrollsY = document.documentElement.scrollHeight > vh + 2 || [...document.querySelectorAll('#app *, body > .relic-list-overlay *')].some((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
