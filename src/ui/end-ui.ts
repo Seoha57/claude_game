@@ -53,6 +53,7 @@ import { shareRun } from './share-run';
 import { chapterClearHeal, bossRelicChoices, applyBossRelicOnPickup as applyRelicPickup } from '../run/rules';
 import { t } from '../i18n';
 import { isModeReleased } from '../release';
+import { goalsPanel } from './goals-ui';
 
 export function renderChapterClear(): HTMLElement {
   const run = getRunOrNull();
@@ -368,6 +369,7 @@ export function renderLose(): HTMLElement {
       ? el('div', { class: 'lose-killer' }, t('{names}에게 쓰러졌다').replace('{names}', killers))
       : el('div'),
     ...(tip ? [(() => { const d = el('div', { class: 'lose-tip' }); d.innerHTML = ic('tip'); d.appendChild(el('span', {}, tip)); return d; })()] : []),
+    ...goalsPanel(run),
     // Run summary
     el(
       'div',

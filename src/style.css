@@ -5851,3 +5851,26 @@ button.relic-summary-btn {
 .shop-service .ss-desc { color: var(--muted); font-size: 13px; }
 .shop-service .ss-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .shop-transform-from { color: var(--muted); font-size: 13px; margin-bottom: 8px; text-align: center; }
+
+/* 첫 모험 과제(제목)·다음 목표(패배 화면) — ui/goals-ui.ts */
+.quest-panel { width: min(340px, 100%); box-sizing: border-box; margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(0,0,0,0.2); font-size: 13px; }
+.quest-panel summary { list-style: none; cursor: pointer; padding: 9px 12px; }
+.quest-panel summary::-webkit-details-marker { display: none; }
+.quest-head { display: flex; justify-content: space-between; gap: 8px; color: var(--accent); font-weight: bold; }
+.quest-head > span:last-child::after { content: ' ▸'; }
+.quest-panel[open] .quest-head > span:last-child::after { content: ' ▾'; }
+.quest-next { margin-top: 5px; font-size: 12px; text-align: left; }
+.quest-panel ul { list-style: none; margin: 0; padding: 0 12px 8px; text-align: left; line-height: 1.8; }
+.quest-panel li.done { color: var(--good); }
+.quest-note { padding: 0 12px 10px; color: var(--muted); font-size: 11px; text-align: left; word-break: keep-all; }
+.goal-bar { height: 4px; margin-top: 5px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden; }
+.goal-bar > div { height: 100%; background: var(--accent); }
+.next-goals { width: min(440px, 100%); box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: rgba(0,0,0,0.2); font-size: 13px; }
+.next-goals-title { color: var(--accent); font-weight: bold; margin-bottom: 4px; }
+.next-goal { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.next-goal-icon { width: 30px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.next-goal-icon.back { width: 25px; margin: 0 2.5px; background-size: cover; background-position: center; border-radius: 3px; }
+.next-goal-body { flex: 1; min-width: 0; }
+.next-goal-top { display: flex; justify-content: space-between; gap: 8px; }
+.next-goal-top > span:last-child { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.next-goal-how { color: var(--muted); font-size: 11px; word-break: keep-all; }

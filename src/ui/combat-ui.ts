@@ -3,7 +3,8 @@ import { ELITE_AFFIXES } from '../content/elite-affixes';
 import { el, holdTaps, isTouchOnly } from './dom';
 import { cardArt, noteLabel } from './art-cards';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
-import { getCombat, setScreen, rerender } from '../state';
+import { getCombat, setScreen, rerender, showQuestToast } from '../state';
+import { markQuest } from '../first-quests';
 import { getEffectiveDef } from '../content/cards';
 import { openDeckOverlay } from './deck-overlay';
 import { ENEMY_DEFS, enemyName, TREASURE_GOBLIN } from '../content/enemies';
@@ -1061,14 +1062,22 @@ function renderTargetHint(state: CombatState): HTMLElement | null {
   return d;
 }
 
+/** 첫 모험 과제 "물약 쓰기" (first-quests.ts) */
+function noteQuestPotion(): void {
+  const q = markQuest('potion');
+  if (q) showQuestToast(q);
+}
+
 function applyPotionSelf(state: CombatState, potionId: string): void {
   if (!usePotion(state, getRunOrNull()!, potionId, null)) return;
   playSfx('potion');
+  noteQuestPotion();
 }
 
 function applyPotionEnemy(state: CombatState, potionId: string, enemy: Enemy): void {
   if (!usePotion(state, getRunOrNull()!, potionId, enemy)) return;
   playSfx('potion');
+  noteQuestPotion();
   checkCombatEnd(state);
 }
 

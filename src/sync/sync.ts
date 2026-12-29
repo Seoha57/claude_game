@@ -35,6 +35,8 @@ const SYNC_KEYS = [
   // 시련의 탑 (src/tower.ts) — 저장한 덱과 깬 단계
   'dod_saved_decks',
   'dod_tower_best',
+  // 이룬 첫 모험 과제 (src/first-quests.ts)
+  'dod_first_quests',
   // 한 번 본 안내. 예전엔 기기마다 따로 남아서 기종을 바꿔 접속할 때마다 튜토리얼이 다시 떴다.
   ...SEEN_FLAGS,
 ];
@@ -158,6 +160,8 @@ function mergeKey(key: string, local: unknown, remote: unknown): unknown {
       return mergeDaily(local, remote);
     case 'dod_history':
       return mergeHistory(local, remote);
+    case 'dod_first_quests':
+      return Array.isArray(local) && Array.isArray(remote) ? [...new Set([...local, ...remote])] : local;
     case 'dod_audio':
     default:
       // Last-write-wins for prefs — both are recent snapshots, pick remote if

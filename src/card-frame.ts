@@ -5,12 +5,13 @@ import { getAllDailyResults } from './daily';
 import { getAttendance } from './daily-attendance';
 import { CARD_DEFS } from './content/cards';
 import { RELIC_LIST } from './content/relics';
+import { FIRST_QUESTS, doneQuests } from './first-quests';
 import { isRelicReleased, isCardReleased, isModeReleased, releasedMaxAscension } from './release';
 
 const STORAGE_KEY = 'dod_card_frame';
 
 export type CardFrame =
-  | 'default' | 'bronze' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'sapphire' | 'dawn' | 'emerald'
+  | 'default' | 'pathfinder' | 'bronze' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'sapphire' | 'dawn' | 'emerald'
   | 'amethyst' | 'obsidian' | 'crimson' | 'abyss' | 'spire' | 'zenith' | 'celestial' | 'crown' | 'prism' | 'mythic';
 
 export interface FrameDef {
@@ -71,6 +72,8 @@ function codexFull(): [number, number] {
 
 export const FRAMES: FrameDef[] = [
   { id: 'default', get name() { return t('기본'); }, emoji: '🃏', unlockLabel: '', check: () => true },
+  { id: 'pathfinder', get name() { return t('길잡이'); }, emoji: '🧭', get unlockLabel() { return tn('첫 모험 과제 {n}개 또는 첫 클리어', FIRST_QUESTS.length); },
+    check: () => doneQuests().size >= FIRST_QUESTS.length, progress: () => [doneQuests().size, FIRST_QUESTS.length] },
   { id: 'bronze', get name() { return t('청동'); }, emoji: '🥉', get unlockLabel() { return tn('출석 {n}일', N.bronzeDays); },
     check: () => getAttendance().totalDays >= N.bronzeDays, progress: () => [getAttendance().totalDays, N.bronzeDays] },
   { id: 'silver', get name() { return t('은빛'); }, emoji: '🥈', get unlockLabel() { return tn('{n}승 달성', N.silverWins); },

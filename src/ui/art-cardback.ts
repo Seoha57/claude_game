@@ -32,6 +32,7 @@ const P: Record<CardFrame, BackPalette> = {
   obsidian:  { bg: '#08060c', bg2: '#1a1620', metal: '#5a5068', metalD: '#2a2432', metalL: '#c8c0d8', gem: '#ff7a20', glow: '#ff5010' },
   crimson:   { bg: '#120406', bg2: '#2a0a0e', metal: '#a03030', metalD: '#4a1010', metalL: '#e07070', gem: '#ff2a30', glow: '#d01828' },
   celestial: { bg: '#080a20', bg2: '#1c1a4a', metal: '#e8c870', metalD: '#8a7030', metalL: '#fff8d0', gem: '#ffffff', glow: '#ffe080' },
+  pathfinder: { bg: '#0f1c1a', bg2: '#28463e', metal: '#8fb8a0', metalD: '#456a58', metalL: '#dcf0e0', gem: '#e8a040', glow: '#a0d0a0' },
   bronze:    { bg: '#241810', bg2: '#45301c', metal: '#c88850', metalD: '#7a4a24', metalL: '#f0c090', gem: '#40a090', glow: '#e09050' },
   dawn:      { bg: '#1a1030', bg2: '#6a3050', metal: '#ffc878', metalD: '#b06838', metalL: '#fff0d0', gem: '#ff8a50', glow: '#ffb070' },
   abyss:     { bg: '#020a10', bg2: '#0a3440', metal: '#4ab8b0', metalD: '#165a5a', metalL: '#a8fff0', gem: '#40ffe0', glow: '#20c0b0' },
@@ -572,6 +573,7 @@ export function drawTrail(frame: CardFrame, from: { x: number; y: number }, to: 
 const FACE_TILE_OPACITY: Partial<Record<CardFrame, number>> = { celestial: 0.45 };
 
 const NEW_FRAME_SHADOW: Partial<Record<CardFrame, string>> = {
+  pathfinder: '0 0 8px rgba(143,184,160,.35)',
   bronze: '0 0 8px rgba(200,136,80,.35)',
   dawn: '0 0 14px rgba(255,160,100,.45)',
   abyss: '0 0 16px rgba(32,192,176,.45),inset 0 0 8px rgba(64,255,224,.08)',
@@ -596,7 +598,7 @@ export function installFrameStyles(): void {
   }
   // 2026-12-01에 새로 넣은 프레임은 style.css에 테두리 규칙이 없어서 여기서 만든다.
   for (const [f, shadow] of Object.entries(NEW_FRAME_SHADOW)) {
-    rules.push(`.card.frame-${f}{border-width:${f === 'bronze' ? 2.5 : 3}px;border-color:${P[f as CardFrame].metal}!important;box-shadow:${shadow};}`);
+    rules.push(`.card.frame-${f}{border-width:${f === 'bronze' || f === 'pathfinder' ? 2.5 : 3}px;border-color:${P[f as CardFrame].metal}!important;box-shadow:${shadow};}`);
     rules.push(`.deck-pile.frame-${f} .deck-pile-card{border-color:${P[f as CardFrame].metal};}`);
   }
   const style = document.createElement('style');

@@ -11,6 +11,7 @@ import type { GameMode } from './mode-unlocks';
 import type { SavedDeck } from './tower';
 import { recordRunStart, recordWin, recordTrueWin, recordLoss, recordDeckResult } from './stats';
 import { checkWin, checkTrueWin, getUnlockedCount } from './achievements';
+import { updateFirstQuests, doneQuests, FIRST_QUESTS, QUEST_TITLE_AT, type markQuest } from './first-quests';
 import { recordCards, recordRelic, getCodexCounts, recordPotions } from './codex';
 import { playBgm, stopBgm } from './audio';
 import type { BgmTrack } from './audio';
@@ -190,6 +191,7 @@ export function setScreen(s: Screen): void {
     const opened = recordTowerClear(tw.level, tw.deckId);
     if (opened) tw.unlocked = opened;
   }
+  for (const q of updateFirstQuests(runState)) showQuestToast(q);
   // Clear save on terminal screens.
   // 'title'은 넣지 않는다. 제목 → 도감·설정·통계 → "← 제목으로"가 모두 setScreen('title')이라
   // 진행 중인 런이 지워졌다. 런을 버리는 길(endRun, 데일리 포기)은 저마다 지운다.
@@ -202,6 +204,18 @@ export function setScreen(s: Screen): void {
 function snapshotWins(): { wins: number; trueWins: number } {
   const s = loadStats();
   return { wins: s.totalWins + s.totalTrueWins, trueWins: s.totalTrueWins };
+}
+
+/** 첫 모험 과제를 이뤘다 (first-quests.ts). 칭호·카드 프레임을 받는 순간이면 그것도 */
+export function showQuestToast(q: NonNullable<ReturnType<typeof markQuest>>): void {
+  const n = doneQuests().size;
+  const gift = n === FIRST_QUESTS.length ? t('카드 프레임 "길잡이" 획득') : n === QUEST_TITLE_AT ? t('새 칭호 획득') : '';
+  try {
+    showAchievementToast({
+      id: 'first_quest_toast', emoji: '🧭', title: `${t('첫 모험 과제')} ${n}/${FIRST_QUESTS.length}`,
+      description: gift ? `${q.name} · ${gift}` : q.name, category: 'progression',
+    }, true);
+  } catch { /* ignore */ }
 }
 
 /** 이번 런으로 새로 열린 직업(class-unlocks.ts)을 알린다. 이름은 캐릭터 정의에서 읽는다. */

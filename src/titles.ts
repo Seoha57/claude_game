@@ -5,6 +5,7 @@ import { t } from './i18n';
 import { totalEnemies, isUnlocked, allClassesReleased } from './achievements';
 import { isClassReleased, isModeReleased, releasedMaxAscension } from './release';
 import { getMastery } from './stats';
+import { doneQuests, QUEST_TITLE_AT } from './first-quests';
 import type { CharacterClass } from './types';
 
 const STORAGE_KEY = 'dod_title';
@@ -87,6 +88,7 @@ const CLASS_TITLE_DEFS: TitleDef[] = CLASS_TITLES.map((c) => ({
 }));
 
 export const TITLES: TitleDef[] = [
+  { id: 'pathfinder', get name() { return t('길이 보이기 시작했어'); }, emoji: '🧭', get condition() { return t('첫 모험 과제 {n}개').replace('{n}', String(QUEST_TITLE_AT)); }, check: () => doneQuests().size >= QUEST_TITLE_AT },
   { id: 'beginner',   get name() { return t('이제 좀 알겠어'); },  emoji: '🌱', get condition() { return t('업적 3개'); },        check: () => readAchCount() >= 3 },
   { id: 'veteran',    get name() { return t('몇 번 죽어봤지'); },  emoji: '⚔️', get condition() { return t('업적 8개'); },        check: () => readAchCount() >= 8 },
   { id: 'conqueror',  get name() { return t('여긴 내 앞마당이야'); },  emoji: '🔥', get condition() { return t('업적 15개'); },       check: () => readAchCount() >= 15 },

@@ -33,6 +33,7 @@ import { playSfx } from '../audio';
 import { checkAttendance } from '../daily-attendance';
 import { openFeedback } from './feedback';
 import { seasonTitleBits } from './season-ui';
+import { questPanel } from './goals-ui';
 
 let pendingSeed = 0;
 let pendingAscension = 0;
@@ -337,6 +338,9 @@ export function renderTitle(): HTMLElement {
         selectedAscension > 0 ? `${t('새 게임 시작')} (A${selectedAscension})` : t('새 게임 시작'),
       ),
     );
+
+    // 던전을 처음 깰 때까지 (first-quests.ts)
+    wrapper.append(...questPanel());
 
     const menuBtn = (label: string, screen: string) => {
       const b = el('button', {
