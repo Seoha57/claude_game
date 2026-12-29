@@ -141,6 +141,51 @@ describe('계정 화면', () => {
   });
 
   // 2026-12-03: 정하기를 눌러야만 겹치는지 알 수 있었다
+  it('닉네임을 저장하지 못하면 그때만 나가는 버튼이 생기고, 뒤로 가기도 풀린다', async () => {
+    fake.state.user = { uid: 'g5', isAnonymous: true, kind: 'anonymous' };
+    const { refreshAccount, accountSeen } = await import('../account');
+    const { openAccount } = await import('./account-ui');
+    const { getScreen } = await import('../state');
+    const { handleBack } = await import('./back-nav');
+    await refreshAccount();
+    const normal = fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>;
+    // 정하기(쓰기)만 실패 = KV 하루 쓰기를 다 쓴 날 / 확인부터 실패 = 연결이 끊김 / 서버에는 이미 닉네임이 있음
+    const html = () => new Response('<!doctype html>1101', { status: 500 });
+    const broken: Record<string, (u: string, i?: RequestInit) => Promise<Response>> = {
+      쓰기: async (u, i) => (u === '/api/profile' && i?.method === 'POST' ? html() : normal(u, i)),
+      연결: async (u, i) => { if (u.startsWith('/api/profile')) throw new TypeError('Failed to fetch'); return normal(u, i); },
+      이미: async (u, i) => (u === '/api/profile/check' ? new Response('{"error":"already_set"}') : normal(u, i)),
+    };
+    const claim = async (name: string) => {
+      const root = await screen();
+      const input = root.querySelector<HTMLInputElement>('.account-input')!;
+      input.value = name; input.dispatchEvent(new Event('input'));
+      btn(root, '닉네임 정하기').click();
+      for (let i = 0; i < 8; i++) await flush();
+      return screen();
+    };
+    for (const [why, f] of Object.entries(broken)) {
+      localStorage.removeItem('dod_account_seen');
+      openAccount('title');
+      expect((await screen()).querySelector('.account-back'), why).toBeNull();
+      vi.stubGlobal('fetch', f);
+      const after = await claim('탑꾼');
+      expect(btn(after, '나중에 정하고 계속하기'), why).toBeTruthy();
+      expect(after.querySelectorAll('.account-msg'), why).toHaveLength(1);
+      expect(btn(after, '닉네임 정하기').disabled, why).toBe(false); // 다시 눌러 볼 수 있다
+      if (why === '쓰기') btn(after, '나중에 정하고 계속하기').click(); else handleBack();
+      expect(getScreen(), why).toBe('title');
+      expect(accountSeen(), why).toBe(true);
+      vi.stubGlobal('fetch', normal);
+    }
+    // 다른 이름을 고르면 되는 경우에는 나가는 버튼이 없다. 다시 되면 그대로 정해진다
+    server.nick.set('someone', '용사');
+    openAccount('title');
+    expect((await claim('용사')).querySelector('.account-back')).toBeNull();
+    await claim('탑꾼');
+    expect(server.nick.get('g5')).toBe('탑꾼');
+  });
+
   it('적는 동안 잠깐 뒤에 쓸 수 있는지 보여 준다', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {

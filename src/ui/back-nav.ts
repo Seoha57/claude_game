@@ -97,7 +97,8 @@ export function handleBack(): 'handled' {
   // 계정 화면: 닉네임 없이는 못 나가고, 처음 켜서 뜬 거면 제목 화면처럼 두 번 눌러 종료
   if (screen === 'account') {
     const acc = cachedAccount();
-    if (acc && !acc.nickname) { toast(t('닉네임을 먼저 정해 주세요')); return 'handled'; }
+    // 저장이 안 돼서 못 정했으면 "나중에 정하고 계속하기"(.account-back)가 있다 — 그걸 누른다
+    if (acc && !acc.nickname && !document.querySelector('#app .account-back')) { toast(t('닉네임을 먼저 정해 주세요')); return 'handled'; }
     if (!acc && !accountSeen()) return askExit();
     // 로그인 안 한 계정 화면의 닫기는 "← …"가 아니라 "나중에"라 아래 2번에 안 걸린다
     const later = document.querySelector<HTMLButtonElement>('#app .account-back');

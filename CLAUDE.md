@@ -47,7 +47,7 @@
 
 ## 계정
 
-- 로그인은 Firebase Auth(게스트=익명·구글·이메일, src/sync/firebase.ts), 화면은 src/ui/account-ui.ts, 얇은 층은 src/account.ts. 닉네임·리더보드는 Cloudflare 함수가 Firebase 토큰을 직접 검증한다(functions/_lib/auth.ts, profile.ts). 콘솔 설정은 SYNC_SETUP.md "계정 로그인".
+- 로그인은 Firebase Auth(게스트=익명·구글·이메일, src/sync/firebase.ts), 화면은 src/ui/account-ui.ts, 얇은 층은 src/account.ts. 닉네임·리더보드는 Cloudflare 함수가 Firebase 토큰을 직접 검증한다(functions/_lib/auth.ts, profile.ts). 콘솔 설정은 SYNC_SETUP.md "계정 로그인". 닉네임을 정하기 전에는 계정 화면에서 못 나가지만, 저장이 안 될 때(서버 쓰기 한도·끊긴 연결)는 "나중에 정하고 계속하기"가 나온다 — 처음 온 사람이 갇히지 않게.
 - 테스트에서 진짜 Firebase에 로그인하지 않는다(운영 프로젝트에 계정이 생긴다). 단위 테스트는 firebase 모듈을 가짜로 바꾼다(src/ui/account-ui.test.ts).
 - 처음 실행이면 계정 화면이 먼저 뜬다. e2e는 e2e/storage-state.json, 봇·휴대폰 점검은 init 스크립트에서 `dod_account_seen`을 세워 건너뛴다. 새 자동 점검을 만들면 같이 세운다.
 - 리더보드 서버(KV)는 판 전체를 읽고 다시 써서 거의 동시에 올리면 한 명이 빠질 수 있다. 올린 최고 기록을 기기에 적어 두고 리더보드를 열 때 없으면 다시 올린다(src/lb-mine.ts). 서버가 붐비거나 연결이 끊겨 아예 못 올린 기록도 기기에 두었다가(`dod_lb_pending`) 리더보드를 열 때 올린다.

@@ -35,6 +35,15 @@ let nickDraft = '';
 let nickStatus: { name: string; result: 'checking' | 'ok' | NicknameError } | null = null;
 let nickTimer: ReturnType<typeof setTimeout> | null = null;
 const NICK_CHECK_DELAY = 400;
+/** 이름을 바꿔도 풀리지 않는 까닭으로 닉네임을 못 정했다 — 이때만 닉네임 없이 나가는 버튼을 준다 (2026-12-30).
+ *  서버 쓰기 한도(KV 하루 1000번)를 다 쓴 날이나 연결이 끊긴 때, 나갈 길이 없어 처음 온 사람이 게임을 시작하지 못했다. */
+let nickStuck = false;
+/** 다른 이름을 고르면 되는 것들 */
+const NICK_RETRY: readonly NicknameError[] = ['length', 'chars', 'reserved', 'banned', 'taken'];
+function nickFailed(error: NicknameError): void {
+  nickStuck = !NICK_RETRY.includes(error);
+  message = error === 'network' ? t('지금은 닉네임을 저장하지 못했습니다. 나중에 제목 화면에서 정할 수 있습니다.') : nicknameErrorText(error);
+}
 
 // 닉네임 관리 칸 (관리자 계정에만, 2026-12-03)
 let adminOpen = false;
@@ -50,6 +59,7 @@ export function openAccount(from: Screen = getScreen(), opts: { deleteOpen?: boo
   deleteOpen = !!opts.deleteOpen;
   nickDraft = '';
   nickStatus = null;
+  nickStuck = false;
   setScreen('account');
 }
 
@@ -228,17 +238,22 @@ export function renderAccount(): HTMLElement {
         // 미리 확인이 아직이거나 다른 이름이면 지금 묻는다
         if (nickStatus?.name !== name || nickStatus.result !== 'ok') {
           await checkNick(name);
-          if (nickStatus?.name !== name || nickStatus.result !== 'ok') return;
+          if (nickStatus?.name !== name) return;
+          const r = nickStatus.result;
+          if (r !== 'ok') {
+            if (r !== 'checking' && !NICK_RETRY.includes(r)) { nickFailed(r); nickStatus = null; rerender(); }
+            return;
+          }
         }
         if (!confirm(t('"{n}"(으)로 정할까요? 나중에 바꿀 수 없습니다.').replace('{n}', name))) return;
         busy = true; message = ''; rerender();
         void claimNickname(name).then((r) => {
           busy = false;
           if ('error' in r) {
-            message = nicknameErrorText(r.error);
-            nickStatus = { name, result: r.error };
+            nickFailed(r.error);
+            nickStatus = nickStuck ? null : { name, result: r.error };
           } else {
-            message = ''; nickDraft = ''; nickStatus = null; playSfx('upgrade');
+            message = ''; nickDraft = ''; nickStatus = null; nickStuck = false; playSfx('upgrade');
             // 정했으면 할 일은 끝났다 — 돌아가기를 한 번 더 누르게 하지 않는다 (2026-12-07 테스터)
             if (getScreen() === 'account') { close(); return; }
           }
@@ -276,11 +291,16 @@ export function renderAccount(): HTMLElement {
     box.appendChild(input);
     box.appendChild(status);
     box.appendChild(claimBtn);
+    if (nickStuck) {
+      box.appendChild(msg); // 왜 못 정했는지는 나가는 버튼 바로 위에
+      box.appendChild(el('button', { class: 'account-btn account-back', onClick: close }, t('나중에 정하고 계속하기')));
+    }
     wrapper.appendChild(box);
   }
 
+  const showMsg = () => { if (!msg.parentNode) wrapper.appendChild(msg); };
   if (pendingCredential) {
-    wrapper.appendChild(msg);
+    showMsg();
     wrapper.appendChild(disable(el('button', {
       class: 'account-btn',
       onClick: () => { const c = pendingCredential; pendingCredential = null; void run(async () => (await fb()).signInWithExisting(c as never)); },
@@ -296,9 +316,9 @@ export function renderAccount(): HTMLElement {
     link.appendChild(disable(el('button', { class: 'account-btn', onClick: () => { emailOpen = !emailOpen; rerender(); } }, t('이메일 계정에 잇기'))));
     if (emailOpen) link.appendChild(emailForm('link'));
     wrapper.appendChild(link);
-    wrapper.appendChild(msg);
+    showMsg();
   } else {
-    wrapper.appendChild(msg);
+    showMsg();
   }
 
   // 계정 삭제 (플레이 정책: 앱에서 가입하면 앱에서 지울 수 있어야 한다)
@@ -338,7 +358,8 @@ export function renderAccount(): HTMLElement {
     },
   }, t('로그아웃')));
   if (!deleteOpen) wrapper.appendChild(el('button', { class: 'account-link-btn danger', onClick: () => { deleteOpen = true; rerender(); } }, t('계정 삭제')));
-  // 닉네임을 정하기 전에는 돌아가지 않는다 — 정하거나 로그아웃한다 (2026-12-07 테스터: 게스트로 시작하고 닉네임 없이 넘어갔다)
+  // 닉네임을 정하기 전에는 돌아가지 않는다 — 정하거나 로그아웃한다 (2026-12-07 테스터: 게스트로 시작하고 닉네임 없이 넘어갔다).
+  // 저장이 안 될 때만 위의 "나중에 정하고 계속하기"로 나간다 (nickStuck)
   if (acc.nickname) wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
   return wrapper;
 }

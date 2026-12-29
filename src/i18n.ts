@@ -92,6 +92,8 @@ const EN: Record<string, string> = {
   '별점 남기기': 'Rate the game',
   '지금은 올리지 못했습니다. 기록을 저장해 두었으니 리더보드를 열면 다시 올립니다.': "Couldn't submit right now. Your record is saved and will be sent when you open the leaderboard.",
   '저장해 둔 기록을 올렸습니다': 'Your saved record has been submitted',
+  '지금은 닉네임을 저장하지 못했습니다. 나중에 제목 화면에서 정할 수 있습니다.': "Couldn't save your nickname right now. You can set it later from the title screen.",
+  '나중에 정하고 계속하기': 'Set it later and continue',
   '빠져 있던 내 기록을 다시 올렸습니다': 'Your missing record has been restored',
   '앱 새 버전이 나왔습니다': 'A new app version is available',
   '플레이 스토어에서 업데이트해 주세요. 새 기능과 고친 것들이 들어 있습니다.': 'Update from the Play Store to get new features and fixes.',
