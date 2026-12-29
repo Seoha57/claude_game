@@ -50,7 +50,7 @@
 - 로그인은 Firebase Auth(게스트=익명·구글·이메일, src/sync/firebase.ts), 화면은 src/ui/account-ui.ts, 얇은 층은 src/account.ts. 닉네임·리더보드는 Cloudflare 함수가 Firebase 토큰을 직접 검증한다(functions/_lib/auth.ts, profile.ts). 콘솔 설정은 SYNC_SETUP.md "계정 로그인".
 - 테스트에서 진짜 Firebase에 로그인하지 않는다(운영 프로젝트에 계정이 생긴다). 단위 테스트는 firebase 모듈을 가짜로 바꾼다(src/ui/account-ui.test.ts).
 - 처음 실행이면 계정 화면이 먼저 뜬다. e2e는 e2e/storage-state.json, 봇·휴대폰 점검은 init 스크립트에서 `dod_account_seen`을 세워 건너뛴다. 새 자동 점검을 만들면 같이 세운다.
-- 리더보드 서버(KV)는 판 전체를 읽고 다시 써서 거의 동시에 올리면 한 명이 빠질 수 있다. 올린 최고 기록을 기기에 적어 두고 리더보드를 열 때 없으면 다시 올린다(src/lb-mine.ts).
+- 리더보드 서버(KV)는 판 전체를 읽고 다시 써서 거의 동시에 올리면 한 명이 빠질 수 있다. 올린 최고 기록을 기기에 적어 두고 리더보드를 열 때 없으면 다시 올린다(src/lb-mine.ts). 서버가 붐비거나 연결이 끊겨 아예 못 올린 기록도 기기에 두었다가(`dod_lb_pending`) 리더보드를 열 때 올린다.
 - 별점 부탁(src/rate-app.ts)은 앱에서 정식 출시 뒤 처음 던전을 깬 다음 제목 화면에 한 번. 보상을 걸거나 "재미있었나요?"로 거르지 않는다(구글 정책).
 - 아직 한 번도 못 깬 사람(`isBeginner`)에게는 캐릭터 선택이 추천 직업(`RECOMMENDED_CLASS`, 지금은 성직자)을 맨 앞에 골라 두고 "추천"을 붙인다. 휴대폰 목록은 한 번에 둘 반만 보이므로 순서까지 바꿔야 보인다. 시작 HP를 바꾸면 `sim:novice`로 다시 재서 정한다.
 - 같은 사람에게 패배 화면은 한 줄 조언을 띄운다(src/lose-tips.ts, 남은 물약·진 곳·덱 장수로 하나). 모닥불 자리·물약 규칙을 바꾸면 그 문장도 맞는지 본다.

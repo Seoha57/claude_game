@@ -29,7 +29,7 @@ import { loadSavedDecks, TOWER_LEVELS } from '../tower';
 import { startTowerRun } from '../state';
 import { renderGrowthPanel } from './tower-ui';
 import { cachedAccount, submitLeaderboard } from '../account';
-import { missingMine } from '../lb-mine';
+import { missingMine, pendingSubmissions, type LbBoard } from '../lb-mine';
 import { isDevChannel } from '../release';
 import { openAccount } from './account-ui';
 import { getScreen } from '../state';
@@ -417,7 +417,7 @@ function leaderboardSubmit(body: () => Record<string, unknown>): HTMLElement {
     return box;
   }
   const acc = cachedAccount();
-  const statusEl = el('div', { style: { color: 'var(--muted)', fontSize: '13px', minHeight: '20px' } });
+  const statusEl = el('div', { style: { color: 'var(--muted)', fontSize: '13px', minHeight: '20px', textAlign: 'center' } });
   if (!acc?.nickname) {
     box.appendChild(el('div', { class: 'lb-submit-note' }, t('리더보드는 계정 닉네임으로 올라갑니다.')));
     box.appendChild(el('button', { class: 'lb-submit-btn', onClick: () => openAccount(getScreen()) },
@@ -438,6 +438,7 @@ function leaderboardSubmit(body: () => Record<string, unknown>): HTMLElement {
       if ('error' in res) {
         submitted = false;
         if (res.error === 'no_nickname' || res.error === 'unauthorized') { openAccount(getScreen()); return; }
+        if (res.kept) { statusEl.textContent = t('지금은 올리지 못했습니다. 기록을 저장해 두었으니 리더보드를 열면 다시 올립니다.'); return; }
         statusEl.textContent = res.error === 'network' ? t('네트워크 오류') : t('등록 실패');
         return;
       }
@@ -529,6 +530,21 @@ function relativeTime(ts: number): string {
   return `${Math.floor(diff / 86400)}${t('일')} ${t('전')}`;
 }
 
+/** 올리는 중인 판 — 탭을 빨리 바꾸면 화면이 다시 그려져 같은 기록이 겹쳐 올라간다 */
+const resendingBoards = new Set<LbBoard>();
+function resendPending(tell: (text: string) => void): LbBoard[] {
+  for (const { board, body } of pendingSubmissions(cachedAccount())) {
+    if (resendingBoards.has(board)) continue;
+    resendingBoards.add(board);
+    void submitLeaderboard(body).then((res) => {
+      if ('error' in res) return;
+      const name = board === 'tower' ? t('시련의 탑') : t('무한 던전');
+      tell(`${t('저장해 둔 기록을 올렸습니다')} · ${name}${res.rank ? ` #${res.rank}` : ''}`);
+    }).finally(() => resendingBoards.delete(board));
+  }
+  return [...resendingBoards];
+}
+
 export function renderLeaderboard(): HTMLElement {
   const wrapper = el('div', { class: 'end-screen' });
   const lbTitle = el('h1', { style: { color: 'var(--accent)' } });
@@ -548,13 +564,15 @@ export function renderLeaderboard(): HTMLElement {
   listEl.textContent = t('로딩 중...');
 
   const board = lbBoard;
+  // 그때 올리지 못한 기록을 다시 올린다 (lb-mine.ts). 이 판 것을 올리는 중이면 아래 "빠진 기록"은 건너뛴다 — 같은 판에 둘을 잇달아 쓰면 하나가 막힌다
+  const resending = resendPending((text) => wrapper.insertBefore(el('div', { class: 'lb-restored' }, text), listEl));
   fetch(board === 'tower' ? '/api/leaderboard/top?board=tower' : '/api/leaderboard/top')
     .then((r) => r.json())
     .then((data: any) => {
       listEl.textContent = '';
       const entries: any[] = data.entries ?? [];
       // 거의 동시에 올린 사람이 있어 내 기록이 빠졌으면 다시 올린다 (lb-mine.ts)
-      const lost = missingMine(board, entries, cachedAccount());
+      const lost = resending.includes(board) ? null : missingMine(board, entries, cachedAccount());
       if (lost) void submitLeaderboard(lost).then((res) => {
         if ('error' in res) return;
         wrapper.insertBefore(el('div', { class: 'lb-restored' }, `${t('빠져 있던 내 기록을 다시 올렸습니다')}${res.rank ? ` · #${res.rank}` : ''}`), listEl);

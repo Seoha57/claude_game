@@ -19,13 +19,59 @@ function save(m: Partial<Record<LbBoard, Mine>>): void {
   try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* ignore */ }
 }
 
+// 올리지 못한 기록 (2026-12-30). 서버가 받지 못하면(무료 요금제 KV 하루 쓰기 1000번을 다 썼거나, 같은 판에 1초 안에 둘이
+// 썼거나, 연결이 끊겼거나) 결과 화면을 나가는 순간 그 기록은 다시 올릴 길이 없었다. 기기에 두었다가 리더보드를 열 때 올린다.
+const PENDING_KEY = 'dod_lb_pending';
+const BOARDS: readonly LbBoard[] = ['endless', 'tower'];
+
+function loadPending(): Partial<Record<LbBoard, Mine>> {
+  try { return JSON.parse(localStorage.getItem(PENDING_KEY) ?? '{}') ?? {}; } catch { return {}; }
+}
+function savePending(m: Partial<Record<LbBoard, Mine>>): boolean {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(m)); return true; } catch { return false; }
+}
+const boardOf = (body: Record<string, unknown>): LbBoard => (body.board === 'tower' ? 'tower' : 'endless');
+// 탑 점수는 서버 계산(functions/_lib/leaderboard.ts towerScore)과 같다
+const scoreOf = (body: Record<string, unknown>): number =>
+  boardOf(body) === 'tower' ? Number(body.level) * 100 + Number(body.wave) : Number(body.score);
+
+/** 올리지 못한 기록을 둔다. 판마다 가장 좋은 것 하나(서버도 하나만 남긴다). 기기에 적혔으면 true */
+export function keepPending(uid: string, body: Record<string, unknown>, now = Date.now()): boolean {
+  const all = loadPending();
+  const board = boardOf(body);
+  const prev = all[board];
+  if (prev && prev.uid === uid && prev.score >= scoreOf(body)) return true;
+  all[board] = { uid, body, score: scoreOf(body), at: now };
+  return savePending(all);
+}
+
+/** 서버가 받았거나 받지 않을 기록(점수가 이 아래)이면 치운다 */
+export function dropPending(uid: string, body: Record<string, unknown>): void {
+  const all = loadPending();
+  const board = boardOf(body);
+  const p = all[board];
+  if (!p || p.uid !== uid || p.score > scoreOf(body)) return;
+  delete all[board];
+  savePending(all);
+}
+
+/** 다시 올릴 기록들 — 지금 계정 것만. 비공개 테스트 때 것은 정식 출시 뒤 새 판에 넣지 않는다 */
+export function pendingSubmissions(acc: { uid: string; nickname?: string | null } | null, now = Date.now()): { board: LbBoard; body: Record<string, unknown> }[] {
+  if (!acc?.nickname || isDevChannel()) return [];
+  const all = loadPending();
+  return BOARDS.flatMap((board) => {
+    const p = all[board];
+    if (!p || p.uid !== acc.uid || (p.at < OFFICIAL_LAUNCH_AT && now >= OFFICIAL_LAUNCH_AT)) return [];
+    return [{ board, body: p.body }];
+  });
+}
+
 /** 서버가 받은 기록을 적어 둔다 — 더 좋은 기록이 이미 판에 있어서 안 바뀌었으면(improved: false) 그대로 둔다 */
 export function rememberSubmission(uid: string, body: Record<string, unknown>, improved: boolean, now = Date.now()): void {
-  const board: LbBoard = body.board === 'tower' ? 'tower' : 'endless';
+  const board = boardOf(body);
   const all = load();
   const prev = all[board];
-  // 탑 점수는 서버 계산(functions/_lib/leaderboard.ts towerScore)과 같다
-  const score = board === 'tower' ? Number(body.level) * 100 + Number(body.wave) : Number(body.score);
+  const score = scoreOf(body);
   if (improved) all[board] = { uid, body, score, at: now };
   else if (prev && prev.uid === uid) prev.at = now; // 판에 있다는 걸 방금 확인했다
   save(all);

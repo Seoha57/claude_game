@@ -90,6 +90,8 @@ const EN: Record<string, string> = {
   '플레이 스토어에 별점과 한마디를 남겨 주시면 다음 업데이트를 만드는 데 큰 도움이 됩니다.': 'A rating and a few words on the Play Store help a lot in shaping the next updates.',
   '괜찮아요': 'No thanks',
   '별점 남기기': 'Rate the game',
+  '지금은 올리지 못했습니다. 기록을 저장해 두었으니 리더보드를 열면 다시 올립니다.': "Couldn't submit right now. Your record is saved and will be sent when you open the leaderboard.",
+  '저장해 둔 기록을 올렸습니다': 'Your saved record has been submitted',
   '빠져 있던 내 기록을 다시 올렸습니다': 'Your missing record has been restored',
   '앱 새 버전이 나왔습니다': 'A new app version is available',
   '플레이 스토어에서 업데이트해 주세요. 새 기능과 고친 것들이 들어 있습니다.': 'Update from the Play Store to get new features and fixes.',

@@ -6,7 +6,7 @@
 //   - 서버 호출에 로그인 토큰을 붙인다
 // 로그인 없이도 게임은 다 된다(오프라인). 리더보드 등록에만 계정과 닉네임이 필요하다.
 
-import { rememberSubmission } from './lb-mine';
+import { rememberSubmission, keepPending, dropPending } from './lb-mine';
 
 export type AccountKind = 'anonymous' | 'google.com' | 'password' | 'unknown';
 
@@ -142,17 +142,27 @@ export async function signOutAccount(): Promise<void> {
   writeCache(null);
 }
 
-/** 리더보드 등록 — 닉네임은 서버가 계정에서 붙인다 */
-export async function submitLeaderboard(body: Record<string, unknown>): Promise<{ rank?: number; nickname?: string } | { error: string }> {
+/**
+ * 리더보드 등록 — 닉네임은 서버가 계정에서 붙인다.
+ * 서버가 붐비거나(5xx·429, KV 한도를 넘으면 JSON이 아닌 오류 화면이 온다) 연결이 끊겨 못 올렸으면 기록을 기기에 두고
+ * kept: true를 준다. 리더보드를 열 때 다시 올린다(lb-mine.ts).
+ */
+export async function submitLeaderboard(body: Record<string, unknown>): Promise<{ rank?: number; nickname?: string } | { error: string; kept?: boolean }> {
+  const uid = cachedAccount()?.uid;
+  const failed = (error: string) => ({ error, kept: !!uid && keepPending(uid, body) });
   try {
     const res = await authedFetch('/api/leaderboard/submit', { method: 'POST', body: JSON.stringify(body) });
     const data = await res.json() as { rank?: number; nickname?: string; improved?: boolean; error?: string };
-    if (!res.ok) return { error: data.error ?? `http ${res.status}` };
-    const uid = cachedAccount()?.uid;
-    if (uid) rememberSubmission(uid, body, data.improved !== false);
+    if (!res.ok) {
+      const error = data.error ?? `http ${res.status}`;
+      if (res.status >= 500 || res.status === 429) return failed(error);
+      if (uid && res.status === 400) dropPending(uid, body); // 서버가 받지 않는 값 — 다시 올려도 같다
+      return { error };
+    }
+    if (uid) { rememberSubmission(uid, body, data.improved !== false); dropPending(uid, body); }
     return data;
   } catch {
-    return { error: 'network' };
+    return failed('network');
   }
 }
 
