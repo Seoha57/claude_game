@@ -146,8 +146,8 @@ export function renderHelp(): HTMLElement {
     t('75% (93개) — 시작 에너지 +1'),
   ]));
 
-  wrapper.appendChild(section(`${ic('medal')} ${t('업적 보상')}`, [
-    t('업적을 달성할수록 칭호와 시작 보너스를 얻습니다.'),
+  wrapper.appendChild(section(`${ic('medal')} ${t('도전과제 보상')}`, [
+    t('도전과제를 달성할수록 칭호와 시작 보너스를 얻습니다.'),
     `${t('3개 —')} ${ic('star')} ${t('이제 좀 알겠어 (시작 골드 +20)')}`,
     `${t('8개 —')} ${ic('sword')} ${t('몇 번 죽어봤지 (시작 최대HP +3)')}`,
     `${t('15개 —')} ${ic('fire')} ${t('여긴 내 앞마당이야 (시작 골드 +30)')}`,

@@ -85,7 +85,7 @@ export function reqLabel(req: UnlockReq): string {
   if (req === 'true_win') return `🔒 ${t('진엔딩 클리어 시 해제')}`;
   if (req.startsWith('ach:')) {
     const ach = ACHIEVEMENTS.find((a) => a.id === req.slice(4));
-    return ach ? `🔒 '${ach.title}' ${t('업적 달성 시 해제')}` : `🔒 ${t('업적 달성 시 해제')}`;
+    return ach ? `🔒 '${ach.title}' ${t('도전과제 달성 시 해제')}` : `🔒 ${t('도전과제 달성 시 해제')}`;
   }
   return '';
 }

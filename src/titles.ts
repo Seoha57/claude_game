@@ -89,10 +89,10 @@ const CLASS_TITLE_DEFS: TitleDef[] = CLASS_TITLES.map((c) => ({
 
 export const TITLES: TitleDef[] = [
   { id: 'pathfinder', get name() { return t('길이 보이기 시작했어'); }, emoji: '🧭', get condition() { return t('첫 모험 과제 {n}개').replace('{n}', String(QUEST_TITLE_AT)); }, check: () => doneQuests().size >= QUEST_TITLE_AT },
-  { id: 'beginner',   get name() { return t('이제 좀 알겠어'); },  emoji: '🌱', get condition() { return t('업적 3개'); },        check: () => readAchCount() >= 3 },
-  { id: 'veteran',    get name() { return t('몇 번 죽어봤지'); },  emoji: '⚔️', get condition() { return t('업적 8개'); },        check: () => readAchCount() >= 8 },
-  { id: 'conqueror',  get name() { return t('여긴 내 앞마당이야'); },  emoji: '🔥', get condition() { return t('업적 15개'); },       check: () => readAchCount() >= 15 },
-  { id: 'legend',     get name() { return t('이름은 남는다'); },  emoji: '👑', get condition() { return t('업적 22개'); },       check: () => readAchCount() >= 22 },
+  { id: 'beginner',   get name() { return t('이제 좀 알겠어'); },  emoji: '🌱', get condition() { return t('도전과제 3개'); },        check: () => readAchCount() >= 3 },
+  { id: 'veteran',    get name() { return t('몇 번 죽어봤지'); },  emoji: '⚔️', get condition() { return t('도전과제 8개'); },        check: () => readAchCount() >= 8 },
+  { id: 'conqueror',  get name() { return t('여긴 내 앞마당이야'); },  emoji: '🔥', get condition() { return t('도전과제 15개'); },       check: () => readAchCount() >= 15 },
+  { id: 'legend',     get name() { return t('이름은 남는다'); },  emoji: '👑', get condition() { return t('도전과제 22개'); },       check: () => readAchCount() >= 22 },
   { id: 'hunter',     get name() { return t('다음은 누구지?'); },       emoji: '🏹', get condition() { return t('적 30종 처치'); },    check: () => readCodex().enemies >= 30 },
   { id: 'naturalist', get name() { return t('안 만나본 놈이 없다'); },     emoji: '📕', get condition() { return t('적 {n}종 처치').replace('{n}', String(totalEnemies())); },
     // 새 주차에 적이 늘어도 이미 단 칭호는 빼앗지 않는다

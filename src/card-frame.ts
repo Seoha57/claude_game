@@ -80,7 +80,7 @@ export const FRAMES: FrameDef[] = [
     check: () => wins() >= N.silverWins, progress: () => [wins(), N.silverWins] },
   { id: 'gold', get name() { return t('황금'); }, emoji: '🥇', get unlockLabel() { return tn('카드·유물 {n}종 발견', N.goldCodex); },
     check: () => codexAny() >= N.goldCodex, progress: () => [codexAny(), N.goldCodex] },
-  { id: 'diamond', get name() { return t('다이아'); }, emoji: '💎', get unlockLabel() { return tn('업적 {n}개', N.diamondAch); },
+  { id: 'diamond', get name() { return t('다이아'); }, emoji: '💎', get unlockLabel() { return tn('도전과제 {n}개', N.diamondAch); },
     check: () => achCount() >= N.diamondAch, progress: () => [achCount(), N.diamondAch] },
   { id: 'ruby', get name() { return t('루비'); }, emoji: '🔴', get unlockLabel() { return t('진엔딩 달성'); },
     check: () => (loadStats().totalTrueWins ?? 0) >= 1 },
@@ -92,7 +92,7 @@ export const FRAMES: FrameDef[] = [
     check: () => hasAch('all_classes_win'), progress: () => [classCount('perCharClear'), ALL_CLASSES.length] },
   { id: 'amethyst', get name() { return t('자수정'); }, emoji: '🟣', get unlockLabel() { return t('등반 A5 클리어'); },
     check: () => hasAch('asc5') },
-  { id: 'obsidian', get name() { return t('흑요석'); }, emoji: '⚫', get unlockLabel() { return tn('업적 {n}개', N.obsidianAch); },
+  { id: 'obsidian', get name() { return t('흑요석'); }, emoji: '⚫', get unlockLabel() { return tn('도전과제 {n}개', N.obsidianAch); },
     check: () => achCount() >= N.obsidianAch, progress: () => [achCount(), N.obsidianAch] },
   { id: 'crimson', released: () => releasedMaxAscension() >= 7, get name() { return t('진홍'); }, emoji: '🩸', get unlockLabel() { return t('등반 A7 클리어'); },
     check: () => bestAsc() >= N.crimsonAsc },
@@ -108,7 +108,7 @@ export const FRAMES: FrameDef[] = [
     check: () => hasAch('all_classes_true'), progress: () => [classCount('perCharTrue'), ALL_CLASSES.length] },
   { id: 'prism', get name() { return t('프리즘'); }, emoji: '🌈', get unlockLabel() { return t('카드·유물 도감 완성'); },
     check: () => { const [a, b] = codexFull(); return a >= b; }, progress: codexFull },
-  { id: 'mythic', get name() { return t('신화'); }, emoji: '🪽', get unlockLabel() { return t('업적 모두 달성'); },
+  { id: 'mythic', get name() { return t('신화'); }, emoji: '🪽', get unlockLabel() { return t('도전과제 모두 달성'); },
     check: () => achCount() >= releasedAchievements().length, progress: () => [Math.min(achCount(), releasedAchievements().length), releasedAchievements().length] },
 ];
 
