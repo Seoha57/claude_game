@@ -91,7 +91,23 @@ describe('출시 일정', () => {
       expect(scheduledStage(at - 1)).toBe(5);
       expect(scheduledStage(at)).toBe(6);
       setReleaseOverride(5);
-      expect(classReleaseLabel('blood_mage', at - 86_400_000)).toBe('곧 추가'); // 8주차는 아직 날짜 없음
+      expect(classReleaseLabel('blood_mage', at - 86_400_000)).toBe('1월 21일 추가');
+    }
+    // 8~10주차(혈술사 · 방패기사 · 새 적)는 2027-01-21 · 01-28 · 02-04 0시 (2026-12-30)
+    for (const [stage, at] of [[7, '2027-01-21'], [8, '2027-01-28'], [9, '2027-02-04']] as const) {
+      expect(PRELAUNCH_OPENS).toContainEqual({ stage, at: `${at}T00:00:00+09:00` });
+      if (LAUNCH_AT !== null) continue;
+      const ms = Date.parse(`${at}T00:00:00+09:00`);
+      expect(scheduledStage(ms - 1)).toBe(stage - 1);
+      expect(scheduledStage(ms)).toBe(stage);
+    }
+    expect(RELEASES[7].classes).toContain('blood_mage');
+    expect(RELEASES[8].classes).toContain('knight');
+    expect(RELEASES[9].enemies).toContain('clockwork_warden');
+    if (LAUNCH_AT === null) {
+      const at = Date.parse('2027-01-28T00:00:00+09:00');
+      setReleaseOverride(8);
+      expect(classReleaseLabel('bard', at)).toBe('곧 추가'); // 11주차부터는 아직 날짜 없음
     }
   });
 

@@ -137,7 +137,8 @@ async function main() {
       await page.waitForSelector('.character-select-screen');
       const cs = await readSelect(page);
       if ([...cs.released].sort().join() !== [...classesAt(stage)].sort().join()) bad(where, `나온 직업 ${cs.released.join(',')} ≠ 일정 ${classesAt(stage).join(',')}`);
-      const nextDate = prelaunchOpens.find((x) => x.stage === stage + 1);
+      // 새 적만 여는 주(10주차)는 날짜를 붙일 직업이 없다
+      const nextDate = releases[stage + 1]?.classes?.length ? prelaunchOpens.find((x) => x.stage === stage + 1) : null;
       const date = nextDate && kstDate(Date.parse(nextDate.at));
       if (date && !cs.unreleasedLabels.some((l) => l.includes(date))) bad(where, `안 나온 직업에 다음 날짜(${date})가 없다`);
       if (errors.length) bad(where, `페이지 오류: ${errors.join(' | ')}`);
