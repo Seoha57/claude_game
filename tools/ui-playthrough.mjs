@@ -6,6 +6,7 @@
 //   npm run check:playthrough -- --random --seed 7  # 화면마다 누를 수 있는 것 중 무작위로 (상점 구매·대장간·물약·리롤·일반 엔딩 등)
 //   npm run check:playthrough -- --tower      # 런을 깨고 덱 저장 → 제목 → 시련의 탑 2단계까지(15층·층 규칙·보스 층, 성장 보상 고르기 포함)
 //   npm run check:playthrough -- --endless    # 3챕터 갈림길(열쇠가 없으면 엔딩 화면)에서 무한 던전으로 들어가 웨이브 21까지 (보상·단련 고르기·휴식·보스 웨이브)
+//   npm run check:playthrough -- --alt        # 두 번째 시작을 골라 시작하고, 깬 뒤 두 번째 시작·지역 업적이 열렸는지까지
 //
 // 시뮬(tools/*-sim.ts)은 게임 규칙만 돌리고 화면은 안 거친다. 이건 그 반대로, 화면 버튼을 눌러서만 진행한다.
 // "어떤 순서로 누르면 멈춘다", "이 화면에서 누를 게 없다", "페이지 오류" 같은 걸 잡으려고 2026-12-01에 만들었다.
@@ -36,6 +37,8 @@ const ENDLESS_TO = args.includes('--endless-to') ? Number(args[args.indexOf('--e
 // 매번 성장 보상을 다른 종류로 고른다(카드 추가 → 강화 → 제거 …, 5의 배수면 유물).
 const TOWER = args.includes('--tower');
 const TOWER_TO = 2;
+// 두 번째 시작(src/content/alt-starts.ts)을 골라 시작한다. 정말 그 덱으로 시작했는지, 깬 뒤 업적이 열렸는지도 본다 (2026-12-30)
+const ALT = args.includes('--alt');
 const GROWTH_ORDER = [['카드 추가', 'Add a card'], ['카드 강화', 'Upgrade a card'], ['카드 제거', 'Remove a card'], ['최대 HP', 'Max HP']];
 const SEED = args.includes('--seed') ? Number(args[args.indexOf('--seed') + 1]) : 1;
 const classes = args.filter((a, i) => !a.startsWith('--') && !['--lang', '--seed', '--endless-to'].includes(args[i - 1]));
@@ -273,13 +276,30 @@ async function botRun(browser, cls) {
       if (r === 'acted') { actions++; await page.waitForTimeout(300); continue; }
     }
     if (['true_win', 'win', 'lose', 'endless_result'].includes(st.screen)) {
-      ended = st.screen; break;
+      ended = st.screen;
+      if (ALT && ['true_win', 'win'].includes(st.screen)) {
+        const miss = await page.evaluate(async () => {
+          const run = (await import('/src/state.ts')).getRun(); const { isUnlocked } = await import('/src/achievements.ts');
+          return ['alt_win', `${run.region}_win`].filter((id) => !isUnlocked(id));
+        });
+        if (miss.length) issues.push(`깼는데 안 열린 업적: ${miss.join(', ')}`);
+      }
+      break;
     }
     // HP를 크게 올려 둬서, 무작위로 소멸 카드를 다 써 덱이 바닥나면 이길 수도 질 수도 없는 전투가 끝없이 간다
     // (실제 플레이라면 HP가 깎여 진다). 게임 버그가 아니라 따로 적고 끝낸다 — 2026-12-01 갬블러 영어 시드 2.
     if (st.screen === 'combat' && st.turn > 60) { ended = 'long_combat'; break; }
     // 한 번만: 런이 시작되면 HP를 크게, 3챕터에서 열쇠 셋
     if (st.screen === 'map' && !godDone) {
+      const got = await page.evaluate(async () => (await import('/src/state.ts')).getRun().characterClass);
+      if (got !== cls) issues.push(`다른 직업으로 시작함: ${got}`);
+      if (ALT) {
+        const bad = await page.evaluate(async (c) => {
+          const run = (await import('/src/state.ts')).getRun(); const { ALT_STARTS } = await import('/src/content/alt-starts.ts');
+          return run.start === 'alt' && run.characterClass === c && run.player.relics.some((r) => (r.defId ?? r) === ALT_STARTS[c].relic) ? '' : `start=${run.start} class=${run.characterClass} 유물=${run.player.relics.map((r) => r.defId ?? r)}`;
+        }, cls);
+        if (bad) issues.push(`두 번째 시작이 아님: ${bad}`);
+      }
       await page.evaluate(async () => { const s = await import('/src/state.ts'); const p = s.getRun().player; p.maxHp = 5000; p.hp = 5000; });
       godDone = true;
     }
@@ -295,8 +315,16 @@ async function botRun(browser, cls) {
         break;
       case 'character_select': {
         const idx = ALL.indexOf(cls);
-        await page.locator('.cs-item').nth(idx).click({ timeout: 3000 }).catch(() => {});
-        await page.waitForTimeout(150);
+        // 화면이 바뀐 직후 0.3초는 탭을 버린다(dom.ts holdTaps). 봇이 그 안에 누르면 직업이 안 바뀌어, 골라 달라는
+        // 직업 대신 검사로 끝까지 가고도 통과로 나왔다 (2026-12-30, 열둘 중 셋) — 골라졌는지 보고 다시 누른다.
+        const picked = page.locator('.cs-item').nth(idx);
+        for (let i = 0; i < 4; i++) {
+          await picked.click({ timeout: 3000 }).catch(() => {});
+          await page.waitForTimeout(150);
+          if (/cs-item--active/.test(await picked.getAttribute('class').catch(() => '') ?? '')) break;
+          await page.waitForTimeout(250);
+        }
+        if (ALT && !(await tapFirst('.cs-start-pick:nth-child(2):not(.on)')) && !(await page.locator('.cs-start-pick:nth-child(2).on').count())) issues.push('두 번째 시작 칸을 못 누름');
         did = await tapFirst('.cs-start-btn');
         break;
       }
@@ -363,7 +391,7 @@ async function botRun(browser, cls) {
         if (!(await page.locator('.boss-relic-choice[style*="128,192,96"]').count())) await tapPick('.boss-relic-choice');
         await page.waitForTimeout(120);
         // 1챕터 뒤에는 갈림길도 고른다 (run/regions.ts)
-        if (await page.locator('.region-pick').count() && !(await page.locator('.region-pick.on').count())) { await tapPick('.region-pick'); await page.waitForTimeout(120); }
+        if (await page.locator('.region-pick').count() && !(await page.locator('.region-pick.on').count())) { await page.locator('.region-pick').nth(ALT ? ALL.indexOf(cls) % 2 : 0).click({ timeout: 3000 }).catch(() => {}); if (!(await page.locator('.region-pick.on').count())) await tapPick('.region-pick'); await page.waitForTimeout(120); }
         did = await tapText(['시작', 'Start']);
         break;
       case 'endless_wave_clear':
