@@ -371,6 +371,8 @@ async function botRun(browser, cls) {
         did = (await tapFirst('.reward-cards .card:not(.disabled)')) || (await tapText(L.skip));
         break;
       case 'rest':
+        // 대장간은 같은 카드를 두 번 눌러야 확정된다 — 아무거나 고르면 매번 다른 카드의 미리보기만 바꾸며 맴돈다 (2026-12-30)
+        if (RANDOM && await page.locator('.smith-card.upgrading').count()) { await page.waitForTimeout(320); did = await tapFirst('.smith-card.upgrading'); break; }
         if (RANDOM) { did = await tapPick(`#app button:not(${SKIP_SELECTOR}), #app .rest-card-row .card, #app .card-list-overlay .card`); break; }
         did = await tapText(L.rest);
         if (!did) did = await tapAnyButton();

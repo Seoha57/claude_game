@@ -15,6 +15,7 @@
     "test:e2e:ci": "playwright test --grep-invert @slow",
     "sim:endless": "vite-node tools/endless-sim.ts",
     "sim:level": "vite-node tools/level-sim.ts",
+    "sim:fuzz": "vite-node tools/fuzz-combat.ts",
     "sim:class": "vite-node tools/class-sim.ts",
     "sim:power": "vite-node tools/power-sim.ts",
     "sim:boss": "vite-node tools/boss-sim.ts",
