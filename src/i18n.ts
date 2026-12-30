@@ -1851,7 +1851,7 @@ const EN: Record<string, string> = {
   '심연의 군림! (금속화 +5, 가시 +3, 힘 +2)': 'The Abyss reigns! (Plating +5, Thorns +3, Strength +2)',
   '차원이 비명을 지른다! 모든 디버프 정화 + 광폭화': 'The dimension screams! All debuffs cleansed + Berserk',
   '시간이 가속한다! (힘 +6, 의식 +2)': 'Time accelerates! (Strength +6, Ritual +2)',
-  '공허가 응답한다! 모든 디버프 정화 + 힘 +10, 가시 +1, 플레이어 쇠약 +3': 'The Void answers! All debuffs cleansed + Strength +10, Thorns +1, player Frail +3',
+  '공허가 응답한다! 모든 디버프 정화 + 힘 +12, 플레이어 쇠약 +3': 'The Void answers! All debuffs cleansed + Strength +12, player Frail +3',
   '차원 술사: 카드 1장 강제 버림': 'Dimension Caster: forced you to discard 1 card',
   '광기의 속삭임: 카드 1장 강제 버림': 'Whisper of Madness: forced you to discard 1 card',
   '흡혈 박쥐: HP +3 회복': 'Vampire Bat: healed 3 HP',

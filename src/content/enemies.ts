@@ -122,19 +122,19 @@ function goblinBlock(): number {
 
 /** 진엔딩 보스 숫자 — 예고 문구와 실제 효과가 같이 읽는다 (반피 대사의 숫자는 번역 키라 손으로 고친다)
  *
- * 2026-12-30 넷의 난이도를 맞췄다. 봇(CH4=1)이 지는 비율, 처음 보는 시드 310000000, 고치기 전 → 뒤:
- *   A0 (직업당 500판)  차원의 지배자 98.6 → 44.8 · 별을 삼키는 자 22.3 → 49.1 · 공허의 화신 97.0 → 48.8 · 시간의 군주 56.3 그대로(기준)
- *   A5 (직업당 700판)  99.8 → 59.6 · 32.0 → 64.2 · 98.2 → 57.7 · 70.9
+ * 2026-12-30 넷의 난이도를 맞췄다. 봇(CH4=1)이 지는 비율, 처음 보는 시드 410000000, 고치기 전 → 뒤:
+ *   A0 (직업당 500판)  차원의 지배자 98.7 → 45.8 · 별을 삼키는 자 18.2 → 51.3 · 공허의 화신 96.4 → 46.7 · 시간의 군주 56.9 그대로(기준)
+ *   A5 (직업당 700판)  차원의 지배자 99.8 → 56.9 · 별을 삼키는 자 28.6 → 60.9 · 공허의 화신 98.4 → 54.9 · 시간의 군주 69.2
  *   3챕터 보스는 A0에서 30~41%다.
- * 가시가 문제였다. 공허의 화신에서 가시만 없애도 97 → 0.5%. 가시 2로 두고 힘으로 맞추면 평균은 맞지만 여러 번 때리는
- * 도적만 98% 진다. 그래서 가시는 1로 두고 쌓이지 않게 하고, 금속화와 힘으로 채웠다.
- * 공허의 화신은 반피에 힘 18을 한꺼번에 주는 안(52.6%)도 됐지만 한 턴에 터져서, 주기마다 힘 6 + 반피 10으로 나눴다.
- * 남은 차이: 도적은 두 보스에게 아직 82·94% 진다(별 48·시간 55). 봇은 가시를 보고 카드를 가리지 않는다.
+ * 가시가 문제였다. 가시만 없애도 공허의 화신이 97 → 0.5%. 가시 2로 두고 힘으로 맞추면 평균은 맞지만 여러 번 때리는 도적만
+ * 98% 지고, 가시 1에서도 총잡이 56~69%·격투가 55~58%·도적 82~94%였다. 그래서 가시를 빼고 체력·힘으로 채웠다(총잡이 40~42·격투가 45~47).
+ * 남은 차이: 도적은 두 보스에게 81·87% 진다(별 54·시간 49). 힘을 줄이고 체력을 1.7배까지 늘려도(평균 30%로 쉬워질 때 도적 75%)
+ * 평균과의 차이 35~40%p는 그대로였다 — 보스 숫자가 아니라 도적이 긴 보스전에 약한 것이다.
  */
 export const TRUE_BOSS_TUNING = {
-  abyssStr: 3, abyssThorns: 1, abyssMetal: 3, abyssCycleStr: 3, abyssDebuff: 2,
-  abyssHalfStr: 3, abyssHalfThorns: 1, abyssHalfMetal: 2, abyssHalfDebuff: 2,
-  voidThorns: 1, voidMetal: 6, voidCycleStr: 6, voidCycleMetal: 2, voidHalfStr: 10, voidHalfThorns: 1,
+  abyssStr: 4, abyssMetal: 3, abyssCycleStr: 3, abyssDebuff: 1,
+  abyssHalfStr: 6, abyssHalfMetal: 2, abyssHalfDebuff: 1,
+  voidMetal: 6, voidCycleStr: 6, voidCycleMetal: 2, voidHalfStr: 12,
   starStr: 4, starCycleStr: 5, starHalfStr: 8,
 };
 
@@ -778,21 +778,20 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   abyss_lord: {
     id: 'abyss_lord',
     name: '차원의 지배자',
-    hpRange: [420, 440],
+    hpRange: [500, 520],
     isBoss: true,
     onHalfHp(state, self) {
       for (const k of ['vulnerable', 'weak', 'frail', 'burn', 'freeze', 'poison'] as const) {
         delete self.statuses[k];
       }
       applyStatus(self, 'strength', TRUE_BOSS_TUNING.abyssHalfStr);
-      applyStatus(self, 'thorns', TRUE_BOSS_TUNING.abyssHalfThorns);
       applyStatus(self, 'metallicize', TRUE_BOSS_TUNING.abyssHalfMetal);
       applyStatus(state.player, 'vulnerable', TRUE_BOSS_TUNING.abyssHalfDebuff);
       applyStatus(state.player, 'weak', TRUE_BOSS_TUNING.abyssHalfDebuff);
       return '차원이 비명을 지른다! 모든 디버프 정화 + 광폭화';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: `힘+${TRUE_BOSS_TUNING.abyssStr}, 가시+${TRUE_BOSS_TUNING.abyssThorns}, 금속화+${TRUE_BOSS_TUNING.abyssMetal}` };
+      if (turn === 0) return { kind: 'buff', label: `힘+${TRUE_BOSS_TUNING.abyssStr}, 금속화+${TRUE_BOSS_TUNING.abyssMetal}` };
       const cycle = (turn - 1) % 6;
       if (cycle === 0) return { kind: 'attack', damage: 24, hits: 1, label: '24' };
       if (cycle === 1) return { kind: 'debuff', label: `취약+${TRUE_BOSS_TUNING.abyssDebuff}, 약화+${TRUE_BOSS_TUNING.abyssDebuff}, 쇠약+1` };
@@ -806,7 +805,6 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       if (it.kind === 'buff') {
         if (self.turn === 0) {
           applyStatus(self, 'strength', TRUE_BOSS_TUNING.abyssStr);
-          applyStatus(self, 'thorns', TRUE_BOSS_TUNING.abyssThorns);
           applyStatus(self, 'metallicize', TRUE_BOSS_TUNING.abyssMetal);
         } else {
           applyStatus(self, 'strength', TRUE_BOSS_TUNING.abyssCycleStr);
@@ -1475,7 +1473,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   void_avatar: {
     id: 'void_avatar',
     name: '공허의 화신',
-    hpRange: [440, 460],
+    hpRange: [500, 520],
     isBoss: true,
     onHalfHp(state, self) {
       // Clear own debuffs and rage
@@ -1483,12 +1481,11 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
         delete self.statuses[k];
       }
       applyStatus(self, 'strength', TRUE_BOSS_TUNING.voidHalfStr);
-      applyStatus(self, 'thorns', TRUE_BOSS_TUNING.voidHalfThorns);
       applyStatus(state.player, 'frail', 3);
-      return '공허가 응답한다! 모든 디버프 정화 + 힘 +10, 가시 +1, 플레이어 쇠약 +3';
+      return '공허가 응답한다! 모든 디버프 정화 + 힘 +12, 플레이어 쇠약 +3';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: `시작: 가시+${TRUE_BOSS_TUNING.voidThorns}, 금속화+${TRUE_BOSS_TUNING.voidMetal}` };
+      if (turn === 0) return { kind: 'buff', label: `시작: 금속화+${TRUE_BOSS_TUNING.voidMetal}` };
       const cycle = (turn - 1) % 5;
       if (cycle === 0) return { kind: 'attack', damage: 20, hits: 1, label: '20' };
       if (cycle === 1) return { kind: 'buff', label: `힘+${TRUE_BOSS_TUNING.voidCycleStr}, 금속화+${TRUE_BOSS_TUNING.voidCycleMetal}` };
@@ -1500,7 +1497,6 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       const it = self.intent;
       if (it.kind === 'buff') {
         if (self.turn === 0) {
-          applyStatus(self, 'thorns', TRUE_BOSS_TUNING.voidThorns);
           applyStatus(self, 'metallicize', TRUE_BOSS_TUNING.voidMetal);
         } else {
           applyStatus(self, 'strength', TRUE_BOSS_TUNING.voidCycleStr);
