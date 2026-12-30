@@ -687,11 +687,42 @@ describe('새 보스 셋 (2026-11-30)', () => {
     expect(getStatus(s.player.statuses, 'poison')).toBe(15);
   });
 
-  it('별을 삼키는 자: 방어 턴마다 힘 +3이 쌓인다', async () => {
+  it('별을 삼키는 자: 방어 턴마다 힘이 쌓인다', async () => {
     const s = fightAgainst(['star_devourer']);
     await actAt(s, 4);
     await actAt(s, 8);
-    expect(getStatus(s.enemies[0].statuses, 'strength')).toBe(6);
+    const { TRUE_BOSS_TUNING } = await import('../content/enemies');
+    expect(getStatus(s.enemies[0].statuses, 'strength')).toBe(TRUE_BOSS_TUNING.starCycleStr * 2);
+  });
+
+  it('진엔딩 보스: 예고와 반피 대사에 적힌 숫자가 실제로 붙는 숫자와 같다', async () => {
+    const { ENEMY_DEFS, CH4_BOSS_ENCOUNTERS } = await import('../content/enemies');
+    const KEY: Record<string, string> = { 힘: 'strength', 가시: 'thorns', 금속화: 'metallicize', 의식: 'ritual', 취약: 'vulnerable', 약화: 'weak', 쇠약: 'frail' };
+    const nums = (text: string) => [...text.matchAll(/(힘|가시|금속화|의식|취약|약화|쇠약) ?\+(\d+)/g)].map((m) => [KEY[m[1]], Number(m[2])] as const);
+    for (const [id] of CH4_BOSS_ENCOUNTERS) {
+      const def = ENEMY_DEFS[id];
+      for (let turn = 0; turn < 7; turn++) {
+        const s = fightAgainst([id]);
+        const e = s.enemies[0];
+        e.turn = turn;
+        e.statuses = {};
+        s.player.statuses = {};
+        e.intent = def.decideIntent(s, e, turn);
+        if (!('label' in e.intent) || e.intent.kind === 'attack' || e.intent.kind === 'attack_block') continue;
+        const target = e.intent.kind === 'debuff' ? s.player : e;
+        const want = nums(e.intent.label ?? '');
+        expect(want.length, `${id} ${turn}`).toBeGreaterThan(0);
+        def.act(s, e);
+        for (const [k, v] of want) expect(getStatus(target.statuses, k as never), `${id} ${turn} ${k}`).toBe(v);
+      }
+      const s = fightAgainst([id]);
+      const e = s.enemies[0];
+      e.statuses = {};
+      s.player.statuses = {};
+      const [own, mine = ''] = def.onHalfHp!(s, e).split('플레이어');
+      for (const [k, v] of nums(own)) expect(getStatus(e.statuses, k as never), `${id} 반피 ${k}`).toBe(v);
+      for (const [k, v] of nums(mine)) expect(getStatus(s.player.statuses, k as never), `${id} 반피 ${k}`).toBe(v);
+    }
   });
 
   it('반피 대사와 효과', async () => {
@@ -699,7 +730,7 @@ describe('새 보스 셋 (2026-11-30)', () => {
     for (const [id, check] of [
       ['goblin_king', (s: CombatState) => getStatus(s.enemies[0].statuses, 'strength') === 5],
       ['plague_doctor', (s: CombatState) => getStatus(s.player.statuses, 'poison') === 6 && getStatus(s.enemies[0].statuses, 'regen') >= 4],
-      ['star_devourer', (s: CombatState) => getStatus(s.enemies[0].statuses, 'strength') === 5 && s.enemies[0].block >= 30],
+      ['star_devourer', (s: CombatState) => getStatus(s.enemies[0].statuses, 'strength') === 8 && s.enemies[0].block >= 30],
     ] as const) {
       const s = fightAgainst([id]);
       s.enemies[0].block = 0;

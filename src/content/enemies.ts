@@ -120,6 +120,24 @@ function goblinBlock(): number {
   return TREASURE_GOBLIN.block + TREASURE_GOBLIN.blockPerCh * ((getRunOrNull()?.chapter ?? 1) - 1);
 }
 
+/** 진엔딩 보스 숫자 — 예고 문구와 실제 효과가 같이 읽는다 (반피 대사의 숫자는 번역 키라 손으로 고친다)
+ *
+ * 2026-12-30 넷의 난이도를 맞췄다. 봇(CH4=1)이 지는 비율, 처음 보는 시드 310000000, 고치기 전 → 뒤:
+ *   A0 (직업당 500판)  차원의 지배자 98.6 → 44.8 · 별을 삼키는 자 22.3 → 49.1 · 공허의 화신 97.0 → 48.8 · 시간의 군주 56.3 그대로(기준)
+ *   A5 (직업당 700판)  99.8 → 59.6 · 32.0 → 64.2 · 98.2 → 57.7 · 70.9
+ *   3챕터 보스는 A0에서 30~41%다.
+ * 가시가 문제였다. 공허의 화신에서 가시만 없애도 97 → 0.5%. 가시 2로 두고 힘으로 맞추면 평균은 맞지만 여러 번 때리는
+ * 도적만 98% 진다. 그래서 가시는 1로 두고 쌓이지 않게 하고, 금속화와 힘으로 채웠다.
+ * 공허의 화신은 반피에 힘 18을 한꺼번에 주는 안(52.6%)도 됐지만 한 턴에 터져서, 주기마다 힘 6 + 반피 10으로 나눴다.
+ * 남은 차이: 도적은 두 보스에게 아직 82·94% 진다(별 48·시간 55). 봇은 가시를 보고 카드를 가리지 않는다.
+ */
+export const TRUE_BOSS_TUNING = {
+  abyssStr: 3, abyssThorns: 1, abyssMetal: 3, abyssCycleStr: 3, abyssDebuff: 2,
+  abyssHalfStr: 3, abyssHalfThorns: 1, abyssHalfMetal: 2, abyssHalfDebuff: 2,
+  voidThorns: 1, voidMetal: 6, voidCycleStr: 6, voidCycleMetal: 2, voidHalfStr: 10, voidHalfThorns: 1,
+  starStr: 4, starCycleStr: 5, starHalfStr: 8,
+};
+
 export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ── Easy ──
   jaw_worm: {
@@ -760,43 +778,42 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   abyss_lord: {
     id: 'abyss_lord',
     name: '차원의 지배자',
-    hpRange: [440, 460],
+    hpRange: [420, 440],
     isBoss: true,
     onHalfHp(state, self) {
       for (const k of ['vulnerable', 'weak', 'frail', 'burn', 'freeze', 'poison'] as const) {
         delete self.statuses[k];
       }
-      applyStatus(self, 'strength', 6);
-      applyStatus(self, 'thorns', 8);
-      applyStatus(self, 'metallicize', 4);
-      applyStatus(state.player, 'vulnerable', 3);
-      applyStatus(state.player, 'weak', 3);
+      applyStatus(self, 'strength', TRUE_BOSS_TUNING.abyssHalfStr);
+      applyStatus(self, 'thorns', TRUE_BOSS_TUNING.abyssHalfThorns);
+      applyStatus(self, 'metallicize', TRUE_BOSS_TUNING.abyssHalfMetal);
+      applyStatus(state.player, 'vulnerable', TRUE_BOSS_TUNING.abyssHalfDebuff);
+      applyStatus(state.player, 'weak', TRUE_BOSS_TUNING.abyssHalfDebuff);
       return '차원이 비명을 지른다! 모든 디버프 정화 + 광폭화';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: '힘+5, 가시+8, 금속화+5' };
+      if (turn === 0) return { kind: 'buff', label: `힘+${TRUE_BOSS_TUNING.abyssStr}, 가시+${TRUE_BOSS_TUNING.abyssThorns}, 금속화+${TRUE_BOSS_TUNING.abyssMetal}` };
       const cycle = (turn - 1) % 6;
       if (cycle === 0) return { kind: 'attack', damage: 24, hits: 1, label: '24' };
-      if (cycle === 1) return { kind: 'debuff', label: '취약+3, 약화+3, 약함+1' };
+      if (cycle === 1) return { kind: 'debuff', label: `취약+${TRUE_BOSS_TUNING.abyssDebuff}, 약화+${TRUE_BOSS_TUNING.abyssDebuff}, 쇠약+1` };
       if (cycle === 2) return { kind: 'attack', damage: 11, hits: 3, label: '11×3' };
       if (cycle === 3) return { kind: 'attack_block', damage: 18, block: 20, label: '18 / 방어 20' };
-      if (cycle === 4) return { kind: 'buff', label: '힘+3, 가시+4' };
+      if (cycle === 4) return { kind: 'buff', label: `힘+${TRUE_BOSS_TUNING.abyssCycleStr}` };
       return { kind: 'attack', damage: 8, hits: 5, label: '8×5' };
     },
     act(state, self) {
       const it = self.intent;
       if (it.kind === 'buff') {
         if (self.turn === 0) {
-          applyStatus(self, 'strength', 5);
-          applyStatus(self, 'thorns', 8);
-          applyStatus(self, 'metallicize', 5);
+          applyStatus(self, 'strength', TRUE_BOSS_TUNING.abyssStr);
+          applyStatus(self, 'thorns', TRUE_BOSS_TUNING.abyssThorns);
+          applyStatus(self, 'metallicize', TRUE_BOSS_TUNING.abyssMetal);
         } else {
-          applyStatus(self, 'strength', 3);
-          applyStatus(self, 'thorns', 4);
+          applyStatus(self, 'strength', TRUE_BOSS_TUNING.abyssCycleStr);
         }
       } else if (it.kind === 'debuff') {
-        applyStatus(state.player, 'vulnerable', 3);
-        applyStatus(state.player, 'weak', 3);
+        applyStatus(state.player, 'vulnerable', TRUE_BOSS_TUNING.abyssDebuff);
+        applyStatus(state.player, 'weak', TRUE_BOSS_TUNING.abyssDebuff);
         applyStatus(state.player, 'frail', 1);
       } else if (it.kind === 'attack_block' && it.damage) {
         dealDamage(state, self, state.player, it.damage, true);
@@ -1458,23 +1475,23 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   void_avatar: {
     id: 'void_avatar',
     name: '공허의 화신',
-    hpRange: [430, 450],
+    hpRange: [440, 460],
     isBoss: true,
     onHalfHp(state, self) {
       // Clear own debuffs and rage
       for (const k of ['vulnerable', 'weak', 'frail', 'burn', 'freeze', 'poison'] as const) {
         delete self.statuses[k];
       }
-      applyStatus(self, 'strength', 5);
-      applyStatus(self, 'thorns', 10);
+      applyStatus(self, 'strength', TRUE_BOSS_TUNING.voidHalfStr);
+      applyStatus(self, 'thorns', TRUE_BOSS_TUNING.voidHalfThorns);
       applyStatus(state.player, 'frail', 3);
-      return '공허가 응답한다! 모든 디버프 정화 + 가시+10, 플레이어 쇠약+3';
+      return '공허가 응답한다! 모든 디버프 정화 + 힘 +10, 가시 +1, 플레이어 쇠약 +3';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: '시작: 가시+8, 금속화+5' };
+      if (turn === 0) return { kind: 'buff', label: `시작: 가시+${TRUE_BOSS_TUNING.voidThorns}, 금속화+${TRUE_BOSS_TUNING.voidMetal}` };
       const cycle = (turn - 1) % 5;
       if (cycle === 0) return { kind: 'attack', damage: 20, hits: 1, label: '20' };
-      if (cycle === 1) return { kind: 'buff', label: '가시+4, 금속화+2' };
+      if (cycle === 1) return { kind: 'buff', label: `힘+${TRUE_BOSS_TUNING.voidCycleStr}, 금속화+${TRUE_BOSS_TUNING.voidCycleMetal}` };
       if (cycle === 2) return { kind: 'attack', damage: 7, hits: 4, label: '7×4' };
       if (cycle === 3) return { kind: 'debuff', label: '쇠약+3 약화+3' };
       return { kind: 'attack_block', damage: 16, block: 18, label: '16 / 방어 18' };
@@ -1483,11 +1500,11 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       const it = self.intent;
       if (it.kind === 'buff') {
         if (self.turn === 0) {
-          applyStatus(self, 'thorns', 8);
-          applyStatus(self, 'metallicize', 5);
+          applyStatus(self, 'thorns', TRUE_BOSS_TUNING.voidThorns);
+          applyStatus(self, 'metallicize', TRUE_BOSS_TUNING.voidMetal);
         } else {
-          applyStatus(self, 'thorns', 4);
-          applyStatus(self, 'metallicize', 2);
+          applyStatus(self, 'strength', TRUE_BOSS_TUNING.voidCycleStr);
+          applyStatus(self, 'metallicize', TRUE_BOSS_TUNING.voidCycleMetal);
         }
       } else if (it.kind === 'debuff') {
         applyStatus(state.player, 'frail', 3);
@@ -1805,26 +1822,26 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   star_devourer: {
     id: 'star_devourer',
     name: '별을 삼키는 자',
-    hpRange: [500, 520],
+    hpRange: [560, 580],
     isBoss: true,
     onHalfHp(_state, self) {
-      applyStatus(self, 'strength', 5);
+      applyStatus(self, 'strength', TRUE_BOSS_TUNING.starHalfStr);
       gainBlock(self, 30);
-      return '별빛을 삼켜 몸집이 불어난다! (힘 +5, 방어 30)';
+      return '별빛을 삼켜 몸집이 불어난다! (힘 +8, 방어 30)';
     },
     decideIntent(_state, _self, turn) {
-      if (turn === 0) return { kind: 'buff', label: '힘 +3' };
+      if (turn === 0) return { kind: 'buff', label: `힘 +${TRUE_BOSS_TUNING.starStr}` };
       const i = (turn - 1) % 4;
       if (i === 0) return attack(40, 1);
       if (i === 1) return attack(11, 4);
       if (i === 2) return { kind: 'debuff', label: '약화+2 쇠약+2' };
-      return { kind: 'block', label: '방어 28 + 힘+3' };
+      return { kind: 'block', label: `방어 28 + 힘+${TRUE_BOSS_TUNING.starCycleStr}` };
     },
     act(state, self) {
       const it = self.intent;
-      if (it.kind === 'buff') { applyStatus(self, 'strength', 3); return; }
+      if (it.kind === 'buff') { applyStatus(self, 'strength', TRUE_BOSS_TUNING.starStr); return; }
       if (it.kind === 'debuff') { applyStatus(state.player, 'weak', 2); applyStatus(state.player, 'frail', 2); return; }
-      if (it.kind === 'block') { gainBlock(self, 28); applyStatus(self, 'strength', 3); return; }
+      if (it.kind === 'block') { gainBlock(self, 28); applyStatus(self, 'strength', TRUE_BOSS_TUNING.starCycleStr); return; }
       if (it.damage) for (let h = 0; h < (it.hits ?? 1); h++) dealDamage(state, self, state.player, it.damage, true);
     },
   },
