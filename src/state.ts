@@ -160,7 +160,7 @@ export function setScreen(s: Screen): void {
         maybeShowModeToast(modesBefore);
         maybeShowClassToast(classesBefore);
         if (!altBefore && isAltStartUnlocked(runState.characterClass)) showAltStartToast(runState.characterClass);
-        checkWin(runState.characterClass, runState.ascension);
+        checkWin(runState.characterClass, runState.ascension, runState);
         maybeRecordDaily(runState, 'won');
         maybeShowUnlockToast(prev);
       }
@@ -168,7 +168,7 @@ export function setScreen(s: Screen): void {
     } else if (s === 'true_win') {
       const prev = snapshotWins();
       recordTrueWin(runState.characterClass, runState.ascension);
-      checkTrueWin(runState.characterClass, runState.ascension);
+      checkTrueWin(runState.characterClass, runState.ascension, runState);
       maybeRecordDaily(runState, 'true_won');
       maybeShowUnlockToast(prev);
       recordHistory(runState, 'true_won');
@@ -826,7 +826,7 @@ export function startNextChapter(region?: RegionId): void {
   const next = runState.chapter + 1;
   const map = nextChapterMap(runState);
   runState.chapter = next;
-  runState.region = next === 2 ? region : undefined;
+  if (next === 2) runState.region = region; // 3챕터부터도 남긴다 — 어느 길로 깼는지 업적이 본다. 지금 있는 지역은 activeRegion()으로
   runState.map = map;
   runState.currentNodeId = startNode(map).id;
   runState.floor = 0;

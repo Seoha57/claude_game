@@ -1,18 +1,20 @@
 import { t } from './i18n';
-import { releasedAchievements, ALL_CLASSES, allClassesReleased } from './achievements';
+import { releasedAchievements, ALL_CLASSES, allClassesReleased, altClearCount, regionClearCount, trueBossCount, ALT_CLASSES_GOAL, TRUE_BOSSES } from './achievements';
+import { REGION_IDS } from './run/regions';
 import { loadStats } from './stats';
 import { getAllDailyResults } from './daily';
 import { getAttendance } from './daily-attendance';
 import { CARD_DEFS } from './content/cards';
 import { RELIC_LIST } from './content/relics';
 import { FIRST_QUESTS, doneQuests } from './first-quests';
-import { isRelicReleased, isCardReleased, isModeReleased, releasedMaxAscension } from './release';
+import { isRelicReleased, isCardReleased, isModeReleased, releasedMaxAscension, isAltStartReleased, isRegionReleased } from './release';
 
 const STORAGE_KEY = 'dod_card_frame';
 
 export type CardFrame =
   | 'default' | 'pathfinder' | 'bronze' | 'silver' | 'gold' | 'diamond' | 'ruby' | 'sapphire' | 'dawn' | 'emerald'
-  | 'amethyst' | 'obsidian' | 'crimson' | 'abyss' | 'spire' | 'zenith' | 'celestial' | 'crown' | 'prism' | 'mythic';
+  | 'amethyst' | 'obsidian' | 'crimson' | 'abyss' | 'spire' | 'zenith' | 'celestial' | 'crown' | 'prism' | 'mythic'
+  | 'twin' | 'crossroads' | 'finale';
 
 export interface FrameDef {
   id: CardFrame;
@@ -96,6 +98,12 @@ export const FRAMES: FrameDef[] = [
     check: () => achCount() >= N.obsidianAch, progress: () => [achCount(), N.obsidianAch] },
   { id: 'crimson', released: () => releasedMaxAscension() >= 7, get name() { return t('진홍'); }, emoji: '🩸', get unlockLabel() { return t('등반 A7 클리어'); },
     check: () => bestAsc() >= N.crimsonAsc },
+  { id: 'twin', released: () => isAltStartReleased(), get name() { return t('양면'); }, emoji: '🎭', get unlockLabel() { return tn('두 번째 시작으로 {n}직업 클리어', ALT_CLASSES_GOAL); },
+    check: () => altClearCount() >= ALT_CLASSES_GOAL, progress: () => [Math.min(altClearCount(), ALT_CLASSES_GOAL), ALT_CLASSES_GOAL] },
+  { id: 'crossroads', released: () => isRegionReleased(), get name() { return t('두 갈래'); }, emoji: '🔀', get unlockLabel() { return t('제련소와 기록고를 모두 지나 클리어'); },
+    check: () => regionClearCount() >= REGION_IDS.length, progress: () => [regionClearCount(), REGION_IDS.length] },
+  { id: 'finale', get name() { return t('종막'); }, emoji: '🌌', get unlockLabel() { return tn('진엔딩 보스 {n}종 처치', TRUE_BOSSES.length); },
+    check: () => trueBossCount() >= TRUE_BOSSES.length, progress: () => [trueBossCount(), TRUE_BOSSES.length] },
   { id: 'abyss', released: () => isModeReleased('endless'), get name() { return t('심연'); }, emoji: '🐙', get unlockLabel() { return tn('무한 웨이브 {n}', N.abyssWave); },
     check: () => readEndless() >= N.abyssWave, progress: () => [readEndless(), N.abyssWave] },
   { id: 'spire', released: () => isModeReleased('tower'), get name() { return t('첨탑'); }, emoji: '🗼', get unlockLabel() { return tn('시련의 탑 {n}단계', N.spireLevel); },

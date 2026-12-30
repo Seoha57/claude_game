@@ -259,7 +259,7 @@ function mergeCodex(local: any, remote: any): any {
   };
 }
 
-// Achievements: { version, unlocked: string[], perCharClear: {}, perCharTrue: {} }
+// Achievements: { version, unlocked: string[], perCharClear: {}, perCharTrue: {}, perAltClear: {}, regionClear: {} }
 // unlocked는 합집합, perChar*는 캐릭별 OR.
 function mergeAchievements(local: any, remote: any): any {
   if (!local) return remote;
@@ -277,6 +277,8 @@ function mergeAchievements(local: any, remote: any): any {
     unlocked: [...unlocked],
     perCharClear: orMerge(local.perCharClear, remote.perCharClear),
     perCharTrue: orMerge(local.perCharTrue, remote.perCharTrue),
+    perAltClear: orMerge(local.perAltClear, remote.perAltClear),
+    regionClear: orMerge(local.regionClear, remote.regionClear),
   };
 }
 

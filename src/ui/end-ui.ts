@@ -338,7 +338,7 @@ export function renderTrueWin(): HTMLElement {
     el(
       'div',
       { style: { color: 'var(--accent)', fontSize: '15px', maxWidth: '500px', textAlign: 'center', lineHeight: '1.8' } },
-      t('차원의 지배자를 쓰러뜨렸다. 모든 균열이 닫히고, 세상은 평화를 되찾았다. 진정한 영웅으로서 그대의 이름이 영원히 기록될 것이다.'),
+      t('균열의 주인을 쓰러뜨렸다. 모든 균열이 닫히고, 세상은 평화를 되찾았다. 진정한 영웅으로서 그대의 이름이 영원히 기록될 것이다.'),
     ),
     ...epilogueBlock(run, 'true'),
     ...(didUnlock && newMax > 0

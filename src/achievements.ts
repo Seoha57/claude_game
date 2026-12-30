@@ -1,9 +1,9 @@
-import type { CharacterClass } from './types';
+import type { CharacterClass, RunState } from './types';
 import { markDirty } from './sync/sync';
 import { loadStats } from './stats';
 import { t } from './i18n';
 import { releasedSynergies } from './content/relics';
-import { releasedScheduledEnemies, isEnemyReleased, isRelicReleased, isClassReleased, isModeReleased, releasedMaxAscension } from './release';
+import { releasedScheduledEnemies, isAltStartReleased, isRegionReleased, isEnemyReleased, isRelicReleased, isClassReleased, isModeReleased, releasedMaxAscension } from './release';
 import type { GameMode } from './mode-unlocks';
 
 export const ALL_CLASSES: CharacterClass[] = ['swordmaster', 'gunner', 'fighter', 'magician', 'priest', 'thief', 'summoner', 'engineer', 'gambler', 'blood_mage', 'knight', 'bard'];
@@ -20,6 +20,11 @@ const BASE_ENEMIES = 66; // 2026-12-24 전장 물체 넷
 export function totalEnemies(): number { return BASE_ENEMIES + releasedScheduledEnemies().length; }
 /** 시너지 세트 수 (relics.ts는 순환이 없어 바로 센다). 출시 일정으로 아직 안 나온 시너지는 뺀다. */
 export function totalSynergies(): number { return releasedSynergies().length; }
+
+/** 진엔딩 보스 넷 — 순환 import라 content/enemies의 CH4_BOSS_ENCOUNTERS 대신 적는다. 같은지는 replay-goals.test가 본다. */
+export const TRUE_BOSSES = ['abyss_lord', 'star_devourer', 'time_sovereign', 'void_avatar'];
+/** 두 번째 시작으로 몇 직업을 깨면 "두 번째 얼굴"·양면 프레임인가 */
+export const ALT_CLASSES_GOAL = 6;
 
 /** "{n}"을 숫자로 바꾼 번역문. 화면 숫자를 손으로 적지 않기 위해. */
 const tn = (korean: string, n: number) => t(korean).replace('{n}', String(n));
@@ -38,9 +43,15 @@ export interface AchievementDef {
 export const ACHIEVEMENTS: AchievementDef[] = [
   // ── Progression ──
   { id: 'first_win',    get title() { return t('첫 영웅'); },   get description() { return t('일반 엔딩(챕터 3 클리어)을 한 번 달성.'); },     emoji: '🏆', category: 'progression' },
-  { id: 'true_win',     get title() { return t('진정한 영웅'); }, get description() { return t('진엔딩(차원의 지배자 처치)을 달성.'); },        emoji: '✨', category: 'progression' },
+  { id: 'true_win',     get title() { return t('진정한 영웅'); }, get description() { return t('진엔딩(챕터 4 클리어)을 한 번 달성.'); },        emoji: '✨', category: 'progression' },
   { id: 'all_classes_win',  get title() { return t('만능 모험가'); },  get description() { return tn('{n} 캐릭터 모두로 일반 엔딩 달성.', ALL_CLASSES.length); },     emoji: '🎭', category: 'progression' },
   { id: 'all_classes_true', get title() { return t('경지에 오르다'); }, get description() { return tn('{n} 캐릭터 모두로 진엔딩 달성.', ALL_CLASSES.length); },         emoji: '👑', category: 'progression' },
+
+  // 다시 할 이유 (2026-12-30) — 두 번째 시작(alt-starts.ts)과 2챕터 갈림길(run/regions.ts). 그 주차 전에는 숨긴다.
+  { id: 'alt_win',     get title() { return t('다른 길로'); },     get description() { return t('두 번째 시작으로 일반 엔딩 달성.'); },   emoji: '🔀', category: 'progression' },
+  { id: 'alt_six',     get title() { return t('두 번째 얼굴'); },  get description() { return tn('{n} 캐릭터를 두 번째 시작으로 클리어.', ALT_CLASSES_GOAL); }, emoji: '🎭', category: 'progression' },
+  { id: 'foundry_win', get title() { return t('쇳물을 건너'); },   get description() { return t('녹슨 제련소를 지나 일반 엔딩 달성.'); },  emoji: '🏭', category: 'progression' },
+  { id: 'archive_win', get title() { return t('봉인을 풀고'); },   get description() { return t('잠긴 기록고를 지나 일반 엔딩 달성.'); },  emoji: '📜', category: 'progression' },
 
   // ── Character ──
   { id: 'sword_clear',  get title() { return t('검사 클리어'); },    get description() { return t('검사로 일반 엔딩 달성.'); },    emoji: '⚔️', category: 'character' },
@@ -59,6 +70,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   // ── Difficulty ──
   { id: 'asc5',  get title() { return t('등반자'); },  get description() { return t('등반 A5 이상에서 일반 엔딩 달성.'); },  emoji: '⛰', category: 'difficulty' },
   { id: 'asc10', get title() { return t('정상 정복'); }, get description() { return t('등반 A10에서 일반 엔딩 달성.'); },     emoji: '🏔', category: 'difficulty' },
+  { id: 'alt_asc5', get title() { return t('낯선 손으로'); }, get description() { return t('두 번째 시작으로 등반 A5 이상에서 일반 엔딩 달성.'); }, emoji: '🧗', category: 'difficulty' },
   // 시련의 탑 (2026-12-02, src/tower.ts)
   { id: 'tower_1',    get title() { return t('탑의 문턱'); },   get description() { return t('시련의 탑 1단계 클리어.'); },          emoji: '🗼', category: 'difficulty' },
   { id: 'tower_5',    get title() { return t('탑을 오르다'); }, get description() { return t('시련의 탑 5단계 클리어.'); },          emoji: '🗼', category: 'difficulty' },
@@ -82,6 +94,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'moon_hunter', get title() { return t('혈월 사냥'); },   get description() { return t('혈월 사냥꾼 처치.'); }, emoji: '🌕', category: 'combat' },
   { id: 'defuse',      get title() { return t('불발'); },        get description() { return t('화약 고블린이 터지기 전에 처치.'); }, emoji: '🧨', category: 'combat' },
   { id: 'phoenix_rise', get title() { return t('재에서 일어서다'); }, get description() { return t('불사조의 재로 다시 일어선 전투에서 승리.'); }, emoji: '🪶', category: 'combat' },
+  { id: 'nameless',    get title() { return t('잃어버린 이름'); }, get description() { return t('이름 잃은 왕 처치.'); }, emoji: '👤', category: 'combat' },
+  { id: 'true_bosses', get title() { return t('네 개의 끝'); },    get description() { return tn('진엔딩 보스 {n}종 모두 처치.', TRUE_BOSSES.length); }, emoji: '🌌', category: 'combat' },
   { id: 'soul_eater',    get title() { return t('영혼 포식자'); }, get description() { return t('한 전투에서 카드 10장 이상 소멸.'); }, emoji: '🌀', category: 'combat' },
 
   // ── Collection ──
@@ -104,10 +118,15 @@ interface AchData {
   unlocked: string[];
   perCharClear: Partial<Record<CharacterClass, boolean>>;
   perCharTrue:  Partial<Record<CharacterClass, boolean>>;
+  /** 두 번째 시작으로 깬 직업 */
+  perAltClear: Partial<Record<CharacterClass, boolean>>;
+  /** 지나서 깬 2챕터 지역 */
+  regionClear: Partial<Record<Region, boolean>>;
 }
+type Region = NonNullable<RunState['region']>;
 
 function emptyData(): AchData {
-  return { version: STORAGE_VERSION, unlocked: [], perCharClear: {}, perCharTrue: {} };
+  return { version: STORAGE_VERSION, unlocked: [], perCharClear: {}, perCharTrue: {}, perAltClear: {}, regionClear: {} };
 }
 
 function load(): AchData {
@@ -121,6 +140,8 @@ function load(): AchData {
       unlocked: Array.isArray(data.unlocked) ? data.unlocked : [],
       perCharClear: data.perCharClear ?? {},
       perCharTrue: data.perCharTrue ?? {},
+      perAltClear: data.perAltClear ?? {},
+      regionClear: data.regionClear ?? {},
     };
   } catch {
     return emptyData();
@@ -196,15 +217,37 @@ function unlockId(id: string): boolean {
 
 // ── Public trigger functions ──
 
-export function checkWin(cls: CharacterClass, ascension: number): void {
+/** 어떻게 깼나 — 두 번째 시작이었는지, 2챕터에서 어느 길로 갔는지 */
+export type WinPath = Pick<RunState, 'start' | 'region'>;
+
+export function checkWin(cls: CharacterClass, ascension: number, path: WinPath = {}): void {
   unlockId('first_win');
   unlockId(charClearId(cls));
   if (ascension >= 5) unlockId('asc5');
   if (ascension >= 10) unlockId('asc10');
   const d = load();
   d.perCharClear[cls] = true;
+  const alt = path.start === 'alt';
+  if (alt) d.perAltClear[cls] = true;
+  if (path.region) d.regionClear[path.region] = true;
   persist(d);
   if (ALL_CLASSES.every((c) => d.perCharClear[c])) unlockId('all_classes_win');
+  if (alt) unlockId('alt_win');
+  if (alt && ascension >= 5) unlockId('alt_asc5');
+  if (altClearCount() >= ALT_CLASSES_GOAL) unlockId('alt_six');
+  if (path.region) unlockId(`${path.region}_win`);
+}
+
+/** 두 번째 시작으로 깬 직업 수 */
+export function altClearCount(): number { const d = load(); return ALL_CLASSES.filter((c) => d.perAltClear[c]).length; }
+/** 지나서 깬 2챕터 지역 수 */
+export function regionClearCount(): number { return Object.values(load().regionClear).filter(Boolean).length; }
+/** 잡아 본 진엔딩 보스 수 (도감 기록) */
+export function trueBossCount(): number {
+  try {
+    const kills = JSON.parse(localStorage.getItem('dod_codex') ?? '{}').enemies ?? {};
+    return TRUE_BOSSES.filter((id) => kills[id] > 0).length;
+  } catch { return 0; }
 }
 
 /** 시련의 탑 N단계를 깼다 */
@@ -218,10 +261,10 @@ export function checkTowerDecks(maxGrowth: number, slotsFilled: number, slots: n
   if (slotsFilled >= slots) unlockId('tower_full');
 }
 
-export function checkTrueWin(cls: CharacterClass, ascension: number): void {
+export function checkTrueWin(cls: CharacterClass, ascension: number, path: WinPath = {}): void {
   unlockId('true_win');
   // True win also counts as regular clear
-  checkWin(cls, ascension);
+  checkWin(cls, ascension, path);
   const d = load();
   d.perCharTrue[cls] = true;
   persist(d);
@@ -285,6 +328,7 @@ export function reconcileAchievements(): void {
   if (codex.enemies >= 15 && !d.unlocked.includes('enemies_15')) { d.unlocked.push('enemies_15'); changed = true; }
   if (codex.enemies >= 30 && !d.unlocked.includes('enemies_30')) { d.unlocked.push('enemies_30'); changed = true; }
   if (codex.enemies >= totalEnemies() && !d.unlocked.includes('enemies_all')) { d.unlocked.push('enemies_all'); changed = true; }
+  if (trueBossCount() >= TRUE_BOSSES.length && !d.unlocked.includes('true_bosses')) { d.unlocked.push('true_bosses'); changed = true; }
   if (codex.synergies >= 1 && !d.unlocked.includes('synergy_1')) { d.unlocked.push('synergy_1'); changed = true; }
   if (codex.synergies >= 6 && !d.unlocked.includes('synergy_6')) { d.unlocked.push('synergy_6'); changed = true; }
   if (codex.synergies >= totalSynergies() && !d.unlocked.includes('synergy_all')) { d.unlocked.push('synergy_all'); changed = true; }
@@ -357,6 +401,7 @@ export function checkGlassCannon(hp: number): void {
 export function checkVictoryFoes(enemyIds: string[], opts: { goblinBlasts: number; phoenixUsed: boolean }): void {
   if (enemyIds.includes('blood_moon_hunter')) unlockId('moon_hunter');
   if (enemyIds.includes('powder_goblin') && opts.goblinBlasts === 0) unlockId('defuse');
+  if (enemyIds.includes('nameless_king')) unlockId('nameless');
   if (opts.phoenixUsed) unlockId('phoenix_rise');
 }
 
@@ -364,7 +409,9 @@ export function checkVictoryFoes(enemyIds: string[], opts: { goblinBlasts: numbe
 /** 직업이 다 나왔나 — "모든 직업" 업적·칭호·프레임은 그때부터 보인다 (2026-12-11: 1주차에 "12 캐릭터"·안 나온 직업 칭호가 보였다) */
 export function allClassesReleased(): boolean { return ALL_CLASSES.every((c) => isClassReleased(c)); }
 
-const SCHEDULED_ACHIEVEMENTS: Record<string, { enemy?: string; relic?: string; cls?: CharacterClass; allClasses?: boolean; asc?: number; mode?: GameMode }> = {
+const SCHEDULED_ACHIEVEMENTS: Record<string, { enemy?: string; relic?: string; cls?: CharacterClass; allClasses?: boolean; asc?: number; mode?: GameMode; alt?: boolean; region?: boolean }> = {
+  alt_win: { alt: true }, alt_six: { alt: true }, alt_asc5: { alt: true, asc: 5 },
+  foundry_win: { region: true }, archive_win: { region: true }, nameless: { enemy: 'nameless_king' },
   all_classes_win: { allClasses: true }, all_classes_true: { allClasses: true },
   sword_clear: { cls: 'swordmaster' }, gun_clear: { cls: 'gunner' }, fight_clear: { cls: 'fighter' }, mage_clear: { cls: 'magician' },
   priest_clear: { cls: 'priest' }, thief_clear: { cls: 'thief' }, summoner_clear: { cls: 'summoner' }, engineer_clear: { cls: 'engineer' },
@@ -383,6 +430,8 @@ export function isAchievementReleased(id: string): boolean {
   if (!s) return true;
   if (s.enemy && !isEnemyReleased(s.enemy)) return false;
   if (s.relic && !isRelicReleased(s.relic)) return false;
+  if (s.alt && !isAltStartReleased()) return false;
+  if (s.region && !isRegionReleased()) return false;
   if (s.cls && !isClassReleased(s.cls)) return false;
   if (s.allClasses && !allClassesReleased()) return false;
   if (s.asc !== undefined && releasedMaxAscension() < s.asc) return false;
@@ -409,6 +458,7 @@ export function checkCodexEnemies(count: number): void {
   if (count >= 15) unlockId('enemies_15');
   if (count >= 30) unlockId('enemies_30');
   if (count >= totalEnemies()) unlockId('enemies_all');
+  if (trueBossCount() >= TRUE_BOSSES.length) unlockId('true_bosses');
 }
 
 export function checkCodexSynergies(count: number): void {

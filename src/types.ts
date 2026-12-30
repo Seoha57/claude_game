@@ -325,7 +325,7 @@ export interface RunState {
   current?: { ch: number; id: import('./run/currents').CurrentId };
   /** 동행 용병 (content/companions.ts) — left는 남은 전투 수 */
   companion?: { id: import('./content/companions').CompanionId; left: number };
-  /** 2챕터 갈림길에서 고른 지역 (run/regions.ts) */
+  /** 2챕터 갈림길에서 고른 지역 (run/regions.ts) — 끝까지 남는다. 지금 지역인지는 activeRegion()으로 본다 */
   region?: import('./run/regions').RegionId;
   /** 챕터 도전 과제 (run/chapter-goals.ts) */
   goal?: import('./run/chapter-goals').ChapterGoal;

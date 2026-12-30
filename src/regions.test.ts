@@ -36,7 +36,7 @@ describe('갈림길 규칙', () => {
     expect(regionChoiceFor(run)).toBe(false);
   });
 
-  it('고른 지역의 적만 나오고, 3챕터로 가면 지역이 사라진다', () => {
+  it('고른 지역의 적만 나오고, 3챕터로 가면 그 지역을 벗어난다', () => {
     for (const region of REGION_IDS) for (let seed = 1; seed < 60; seed++) {
       startNewRun(seed, 0, 'swordmaster');
       startNextChapter(region);
@@ -48,7 +48,7 @@ describe('갈림길 규칙', () => {
       }
       startNextChapter();
       expect(activeRegion(getRun())).toBeNull();
-      expect(getRun().region).toBeUndefined();
+      expect(getRun().region).toBe(region); // 어느 길로 깼는지는 남는다 (업적)
     }
   });
 

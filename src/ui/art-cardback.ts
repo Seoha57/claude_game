@@ -41,10 +41,13 @@ const P: Record<CardFrame, BackPalette> = {
   crown:     { bg: '#141014', bg2: '#33282c', metal: '#f0c850', metalD: '#8a6a20', metalL: '#fff4c0', gem: '#e83040', glow: '#ffd860' },
   prism:     { bg: '#0c0c14', bg2: '#26263e', metal: '#e8e8f8', metalD: '#7878a0', metalL: '#ffffff', gem: '#ffffff', glow: '#c8c8ff' },
   mythic:    { bg: '#0a0814', bg2: '#2a1c40', metal: '#f4e0a0', metalD: '#a08840', metalL: '#ffffff', gem: '#80f0ff', glow: '#fff0c0' },
+  twin:      { bg: '#101226', bg2: '#2c2a4a', metal: '#e8c060', metalD: '#4a60a8', metalL: '#f4f0ff', gem: '#5a8aff', glow: '#a098ff' },
+  crossroads: { bg: '#141210', bg2: '#33302e', metal: '#c8b8a0', metalD: '#6a5c50', metalL: '#fff0d8', gem: '#ff8a30', glow: '#d0a080' },
+  finale:    { bg: '#07040f', bg2: '#22123a', metal: '#b8a0e8', metalD: '#4c3880', metalL: '#f6ecff', gem: '#ff5078', glow: '#9060ff' },
 };
 
 /** 어렵게 얻는 프레임 — 고유 그림·앞면 장식·드로우 이펙트가 있다. */
-export const FANCY_FRAMES = ['diamond', 'ruby', 'sapphire', 'dawn', 'emerald', 'amethyst', 'obsidian', 'crimson', 'abyss', 'spire', 'zenith', 'celestial', 'crown', 'prism', 'mythic'] as const;
+export const FANCY_FRAMES = ['diamond', 'ruby', 'sapphire', 'dawn', 'emerald', 'amethyst', 'obsidian', 'crimson', 'abyss', 'spire', 'zenith', 'celestial', 'crown', 'prism', 'mythic', 'twin', 'crossroads', 'finale'] as const;
 const RAINBOW = ['#ff4848', '#ff9a30', '#ffe040', '#40d060', '#4088ff', '#a058ff'];
 type Fancy = typeof FANCY_FRAMES[number];
 const isFancy = (f: CardFrame): f is Fancy => (FANCY_FRAMES as readonly string[]).includes(f);
@@ -84,6 +87,10 @@ const TILES: Record<Fancy, Tile> = {
   crown: { w: 12, h: 14, body: c => `<path d="M3 3 l1 2.6 l-1 1.8 l-1 -1.8z M9 10 l1 2.6 l-1 1.8 l-1 -1.8z" fill="${c.metal}" fill-opacity=".2"/><circle cx="3" cy="1.6" r=".5" fill="${c.metal}" fill-opacity=".2"/><circle cx="9" cy="8.6" r=".5" fill="${c.metal}" fill-opacity=".2"/>` },
   prism: { w: 12, h: 12, body: c => `<path d="M0 12 L6 0 L12 12" fill="none" stroke="${c.metalL}" stroke-opacity=".08" stroke-width=".5"/><circle cx="6" cy="8" r=".5" fill="${RAINBOW[4]}" fill-opacity=".35"/><circle cx="1" cy="2" r=".4" fill="${RAINBOW[0]}" fill-opacity=".35"/><circle cx="11" cy="2" r=".4" fill="${RAINBOW[2]}" fill-opacity=".35"/>` },
   mythic: { w: 12, h: 8, body: c => `<path d="M0 8 Q3 1 6 8 Q9 1 12 8 M-6 4 Q-3 -3 0 4 Q3 -3 6 4 Q9 -3 12 4 Q15 -3 18 4" fill="none" stroke="${c.metal}" stroke-opacity=".13" stroke-width=".5"/>` },
+  // 양면: 반씩 다른 마름모 / 두 갈래: 갈라지는 길 / 종막: 금 간 별
+  twin: { w: 12, h: 12, body: c => `<path d="M6 1 L1 6 L6 11Z" fill="${c.metal}" fill-opacity=".12"/><path d="M6 1 L11 6 L6 11Z" fill="${c.gem}" fill-opacity=".14"/>` },
+  crossroads: { w: 14, h: 14, body: c => `<path d="M7 14 L7 9 Q7 6 2 2 M7 9 Q7 6 12 2" fill="none" stroke="${c.metal}" stroke-opacity=".16" stroke-width=".8" stroke-linecap="round"/>` },
+  finale: { w: 14, h: 14, body: c => `<path d="M7 3 L8 6 L11 7 L8 8 L7 11 L6 8 L3 7 L6 6Z" fill="none" stroke="${c.metal}" stroke-opacity=".18" stroke-width=".5"/><circle cx="1" cy="1" r=".5" fill="${c.metalL}" fill-opacity=".35"/><circle cx="13" cy="12" r=".4" fill="${c.metalL}" fill-opacity=".3"/>` },
 };
 
 // ── 가운데 그림 ──
@@ -394,6 +401,43 @@ ${poly([[35, 26], [36.7, 33], [36.7, 64], [35, 64]], c.metal, ' fill-opacity=".6
 <path d="M35 62.6 l1.8 2.4 l-1.8 2.4 l-1.8 -2.4z" fill="${c.gem}"/>
 ${star4(35, 26, 3.2, '#ffffff')}`;
   },
+  // 양면 (두 번째 시작 여섯 직업) — 해와 달을 등진, 반은 웃고 반은 우는 가면
+  twin: c => {
+    const rays = [150, 170, 190, 210].map(a => `<path d="M${r1(35 + 23 * Math.cos(rad(a)))} ${r1(48 + 23 * Math.sin(rad(a)))} L${r1(35 + 28 * Math.cos(rad(a)))} ${r1(48 + 28 * Math.sin(rad(a)))}" stroke="${c.metal}" stroke-width="1.4" stroke-linecap="round"/>`).join('');
+    return `<circle cx="35" cy="48" r="28" fill="url(#h)"/>
+<path d="M35 27 A21 21 0 0 0 35 69Z" fill="${c.metal}" fill-opacity=".3"/><path d="M35 27 A21 21 0 0 1 35 69Z" fill="${c.metalD}" fill-opacity=".45"/>${rays}
+${star4(60, 38, 2.4, c.metalL)}${star4(59, 58, 1.7, c.metalL, .8)}${star4(55, 28, 1.5, c.metalL, .7)}
+<path d="M35 30 Q27 35 19 32 L20 50 Q23 64 35 69Z" fill="${c.metal}"/><path d="M35 30 Q43 35 51 32 L50 50 Q47 64 35 69Z" fill="${c.gem}"/>
+<path d="M35 30 Q27 35 19 32 L19.4 36 Q28 38.6 35 34Z" fill="#fff0b0" fill-opacity=".8"/><path d="M35 30 Q43 35 51 32 L50.6 36 Q42 38.6 35 34Z" fill="#b8d0ff" fill-opacity=".7"/>
+<path d="M23 46 Q27.4 41 32 46 Q27.4 48.6 23 46Z" fill="${c.bg}"/><path d="M38 45 Q42.6 50 47 45 Q42.6 42.6 38 45Z" fill="${c.bg}"/>
+<path d="M26 56 Q30 61.6 35 61" fill="none" stroke="${c.bg}" stroke-width="1.8" stroke-linecap="round"/><path d="M35 61 Q40 56.6 44.4 59.6" fill="none" stroke="${c.bg}" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M43 49.6 q1.8 3 0 4.4 q-1.8 -1.4 0 -4.4Z" fill="#ffffff" fill-opacity=".85"/>
+<path d="M35 30 L35 69" stroke="${c.bg}" stroke-width=".8"/>`;
+  },
+  // 두 갈래 (제련소와 기록고) — 갈라지는 길, 왼쪽은 불빛 용광로 오른쪽은 푸른 서가, 가운데 이정표
+  crossroads: c => `<circle cx="22" cy="42" r="19" fill="#ff7a20" fill-opacity=".16"/><circle cx="48" cy="42" r="19" fill="#5a80ff" fill-opacity=".18"/>
+<path d="M31 88 L33 66 Q30 56 14 48 L20 45 Q33 50 35 58 Q37 50 50 45 L56 48 Q40 56 37 66 L39 88Z" fill="${c.metal}" fill-opacity=".55"/>
+<path d="M35 88 L35 62" stroke="${c.metalL}" stroke-opacity=".5" stroke-width=".8" stroke-dasharray="2 2"/>
+<path d="M12 46 L12 33 Q12 26 19.5 26 Q27 26 27 33 L27 46Z" fill="#7c5a4a"/><path d="M15.4 46 L15.4 37 Q15.4 32 19.5 32 Q23.6 32 23.6 37 L23.6 46Z" fill="#2a1008"/>
+<path d="M16.4 46 Q15.8 41 18.4 38 Q18.6 41 20 39 Q23 42 22.6 46Z" fill="#ff8a30"/><path d="M18 46 Q18 43.4 19.6 42 Q21.2 44 21 46Z" fill="#ffe080"/><rect x="21.4" y="19" width="3.2" height="8" fill="#5e4238"/>
+<path d="M43 46 L43 31 Q43 25 50.5 25 Q58 25 58 31 L58 46Z" fill="#5a4a70"/><path d="M45.4 46 L45.4 32 Q45.4 27.6 50.5 27.6 Q55.6 27.6 55.6 32 L55.6 46Z" fill="#141430"/>
+<path d="M46.6 33 h1.8 v5 h-1.8z M53 32 h1.6 v6 h-1.6z M47.4 40.4 h2 v5.6 h-2z" fill="#8a5ac0"/><path d="M49.2 31.6 h1.6 v6.4 h-1.6z M52 41 h1.8 v5 h-1.8z" fill="#5a90e0"/><path d="M45.4 38.4 L55.6 38.4" stroke="#8a78a8" stroke-width=".9"/>
+<rect x="34" y="52" width="2" height="18" fill="${c.metalD}"/><path d="M34 53 L25 53 L22.6 55.5 L25 58 L34 58Z" fill="#ff9a50"/><path d="M36 53 L45 53 L47.4 55.5 L45 58 L36 58Z" fill="#7aa0ff"/><circle cx="35" cy="51" r="1.8" fill="${c.metalL}"/>
+<circle cx="14" cy="18" r=".9" fill="#ffb060"/><circle cx="19" cy="14" r=".7" fill="#ffd080"/>${star4(52, 17, 1.9, '#b8ccff')}`,
+  // 종막 (진엔딩 보스 넷) — 걷힌 장막 사이로 네 빛깔로 갈라진 별
+  finale: c => {
+    const shard = (a: number, col: string, dk: string) => `<g transform="rotate(${a} 35 48)">${poly([[35, 47], [30, 37], [35, 22], [40, 37]], col)}${poly([[35, 22], [40, 37], [35, 47]], dk)}</g>`;
+    const mini = (a: number) => `<g transform="rotate(${a} 35 48)">${poly([[35, 46], [33.2, 38], [35, 32], [36.8, 38]], c.metalL, ' fill-opacity=".6"')}</g>`;
+    return `<circle cx="35" cy="48" r="28" fill="url(#h)"/>
+<ellipse cx="35" cy="48" rx="24" ry="24" fill="none" stroke="${c.metal}" stroke-opacity=".5" stroke-width=".7" stroke-dasharray="3 1.6"/>
+${mini(45)}${mini(135)}${mini(225)}${mini(315)}
+${shard(0, '#a868f8', '#7434c4')}${shard(90, '#ffd060', '#d0902a')}${shard(180, '#50d0e0', '#2490a4')}${shard(270, '#ff6078', '#b42844')}
+<circle cx="35" cy="48" r="6" fill="${c.glow}" fill-opacity=".7" filter="url(#b)"/><circle cx="35" cy="48" r="4" fill="#ffffff"/><circle cx="35" cy="48" r="1.8" fill="${c.bg}"/>
+<path d="M4 4 L22 4 Q20 26 9 46 Q12 66 4 90Z" fill="#5a1838"/><path d="M4 4 L14 4 Q14 26 6 44Z M4 90 L4 60 Q9 74 6 90Z" fill="#7e2650"/>
+<path d="M66 4 L48 4 Q50 26 61 46 Q58 66 66 90Z" fill="#5a1838"/><path d="M66 4 L56 4 Q56 26 64 44Z M66 90 L66 60 Q61 74 64 90Z" fill="#7e2650"/>
+<path d="M6 45 Q9 47.6 12 46 M64 45 Q61 47.6 58 46" fill="none" stroke="${c.metal}" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M22 4 Q20 26 9 46 Q12 66 4 90 M48 4 Q50 26 61 46 Q58 66 66 90" fill="none" stroke="${c.metal}" stroke-opacity=".7" stroke-width=".7"/>`;
+  },
 };
 
 /** 모서리 장식 — 왼쪽 위 모서리(0,0) 기준 16×16 */
@@ -413,6 +457,9 @@ const CORNER: Record<Fancy, (c: BackPalette) => string> = {
   crown: c => `<path d="M1 13 L1 1 L13 1" fill="none" stroke="${c.metalD}" stroke-width="1.2"/><path d="M3.4 11 L2.8 4.4 L5.4 6.8 L7.4 3.2 L9.4 6.8 L12 4.4 L11.4 11Z" fill="${c.metal}"/><circle cx="7.4" cy="8.6" r="1" fill="${c.gem}"/>`,
   prism: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/>${poly([[7, 3], [11, 10], [3, 10]], '#ffffff', ` fill-opacity=".15" stroke="${c.metalL}" stroke-width=".8"`)}${RAINBOW.map((col, i) => `<path d="M9.6 ${7 + i * 0.5} L14 ${6 + i * 1.4}" stroke="${col}" stroke-width=".6"/>`).join('')}`,
   mythic: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metalD}" stroke-width="1.2"/><ellipse cx="7" cy="5" rx="4.4" ry="1.4" transform="rotate(-20 7 5)" fill="${c.metalL}"/><ellipse cx="6.4" cy="7.6" rx="3.6" ry="1.3" transform="rotate(-35 6.4 7.6)" fill="${c.metal}"/><ellipse cx="5.4" cy="10" rx="2.8" ry="1.2" transform="rotate(-50 5.4 10)" fill="${c.metalD}"/>`,
+  twin: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/><path d="M7.5 3 Q3.4 5 3.6 8 Q4 11.4 7.5 12.4Z" fill="${c.metal}"/><path d="M7.5 3 Q11.6 5 11.4 8 Q11 11.4 7.5 12.4Z" fill="${c.gem}"/>`,
+  crossroads: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/><path d="M12 12 L8 8 L8 4 M8 8 L4 8" fill="none" stroke="${c.metalL}" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="3.6" r="1.3" fill="#7aa0ff"/><circle cx="3.6" cy="8" r="1.3" fill="${c.gem}"/>`,
+  finale: c => `<path d="M1 12 L1 1 L12 1" fill="none" stroke="${c.metal}" stroke-width="1.2"/>${poly([[8, 8], [6.6, 5.6], [8, 2.6], [9.4, 5.6]], '#a868f8')}${poly([[8, 8], [10.4, 6.6], [13.4, 8], [10.4, 9.4]], '#ffd060')}${poly([[8, 8], [9.4, 10.4], [8, 13.4], [6.6, 10.4]], '#50d0e0')}${poly([[8, 8], [5.6, 9.4], [2.6, 8], [5.6, 6.6]], '#ff6078')}`,
 };
 
 /** 70×96 카드 뒷면 SVG */
@@ -474,6 +521,9 @@ const PARTICLE: Record<Fancy, (c: BackPalette) => string> = {
   crown: c => `<path d="M1.6 10 L1 3 L4 5.6 L6 1.6 L8 5.6 L11 3 L10.4 10Z" fill="${c.metal}" stroke="${c.metalD}" stroke-width=".6"/><circle cx="6" cy="7.6" r="1" fill="${c.gem}"/>`,
   prism: () => poly([[6, 0.5], [11.5, 10], [0.5, 10]], RAINBOW[0], ' stroke="#ffffff" stroke-width=".8"'),
   mythic: c => `<path d="M2 11 Q2 4 10 1 Q9 8 2 11Z" fill="#ffffff" stroke="${c.metal}" stroke-width=".5"/><path d="M2 11 L8 4" stroke="${c.metalD}" stroke-width=".5"/>`,
+  twin: c => `<path d="M6 0.8 L1.4 6 L6 11.2Z" fill="${c.metal}"/><path d="M6 0.8 L10.6 6 L6 11.2Z" fill="${c.gem}"/>`,
+  crossroads: () => `<circle cx="3.8" cy="6" r="2.8" fill="#ff9a40"/><circle cx="8.6" cy="6" r="2.4" fill="#7aa0ff"/>`,
+  finale: () => `${poly([[6, 6], [4.6, 3.6], [6, 0.4], [7.4, 3.6]], '#a868f8')}${poly([[6, 6], [8.4, 4.6], [11.6, 6], [8.4, 7.4]], '#ffd060')}${poly([[6, 6], [7.4, 8.4], [6, 11.6], [4.6, 8.4]], '#50d0e0')}${poly([[6, 6], [3.6, 7.4], [0.4, 6], [3.6, 4.6]], '#ff6078')}`,
 };
 const particleCache = new Map<string, string>();
 /** 프리즘은 무지개 여섯 색 중 하나(variant). 예전엔 조각마다 hue-rotate 필터를 걸었는데, 필터는 조각을
@@ -508,6 +558,9 @@ const DRIFT: Record<Fancy, { dy: [number, number]; spin: number; scale: number; 
   crown:     { dy: [-14, 8], spin: 70,   scale: 0.3, spread: 14 },
   prism:     { dy: [-12, 12], spin: 180, scale: 0,   spread: 16 },
   mythic:    { dy: [16, 30], spin: 200,  scale: 0.8, spread: 20 },
+  twin:      { dy: [-12, 12], spin: 180, scale: 0.2, spread: 16 },
+  crossroads: { dy: [-24, -10], spin: 0, scale: 0.4, spread: 20 },
+  finale:    { dy: [-14, 14], spin: 160, scale: 0,   spread: 20 },
 };
 
 function reducedMotion(): boolean {
@@ -582,6 +635,9 @@ const NEW_FRAME_SHADOW: Partial<Record<CardFrame, string>> = {
   crown: '0 0 16px rgba(240,200,80,.5),0 0 4px rgba(232,48,64,.5)',
   prism: '-3px 0 10px rgba(255,72,72,.55),3px 0 10px rgba(64,136,255,.55),0 -3px 10px rgba(255,224,64,.5),0 3px 10px rgba(64,208,96,.5)',
   mythic: '0 0 18px rgba(255,240,192,.55),0 0 34px rgba(128,240,255,.3)',
+  twin: '-3px 0 12px rgba(232,192,96,.5),3px 0 12px rgba(90,138,255,.55)',
+  crossroads: '-3px 0 12px rgba(255,122,32,.5),3px 0 12px rgba(90,128,255,.5)',
+  finale: '0 0 16px rgba(144,96,255,.55),0 0 5px rgba(255,80,120,.5)',
 };
 
 export function installFrameStyles(): void {

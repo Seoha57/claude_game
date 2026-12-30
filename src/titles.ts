@@ -2,8 +2,9 @@
 // 획득 여부는 기존 기록(업적/도감/전적/등반)에서 파생하므로 저장은 "선택한 칭호" 하나뿐이다.
 
 import { t } from './i18n';
-import { totalEnemies, isUnlocked, allClassesReleased } from './achievements';
-import { isClassReleased, isModeReleased, releasedMaxAscension } from './release';
+import { totalEnemies, isUnlocked, allClassesReleased, regionClearCount, TRUE_BOSSES } from './achievements';
+import { isClassReleased, isModeReleased, releasedMaxAscension, isAltStartReleased, isRegionReleased } from './release';
+import { REGION_IDS } from './run/regions';
 import { getMastery } from './stats';
 import { doneQuests, QUEST_TITLE_AT } from './first-quests';
 import type { CharacterClass } from './types';
@@ -104,6 +105,9 @@ export const TITLES: TitleDef[] = [
   { id: 'climber',    get name() { return t('더 높이'); },       emoji: '🧗', get condition() { return t('등반 A5 해금'); },    check: () => readAscension() >= 5 },
   { id: 'unbroken',   get name() { return t('아직 안 끝났어'); },         emoji: '🛡️', get condition() { return t('등반 A10 해금'); },   released: () => releasedMaxAscension() >= 10, check: () => readAscension() >= 10 },
   { id: 'endless',    get name() { return t('끝이 없잖아'); },    emoji: '♾️', get condition() { return t('무한 웨이브 20'); },  released: () => isModeReleased('endless'), check: () => readEndlessBest() >= 20 },
+  { id: 'second_face', get name() { return t('이번엔 다르게 간다'); }, emoji: '🎭', get condition() { return t('두 번째 시작으로 클리어'); }, released: () => isAltStartReleased(), check: () => isUnlocked('alt_win') },
+  { id: 'both_roads',  get name() { return t('둘 다 가 봤어'); },     emoji: '🔀', get condition() { return t('제련소와 기록고를 모두 지나 클리어'); }, released: () => isRegionReleased(), check: () => regionClearCount() >= REGION_IDS.length },
+  { id: 'four_ends',   get name() { return t('끝은 하나가 아니더라'); }, emoji: '🌌', get condition() { return t('진엔딩 보스 {n}종 처치').replace('{n}', String(TRUE_BOSSES.length)); }, check: () => isUnlocked('true_bosses') },
   ...CLASS_TITLE_DEFS,
 ];
 
