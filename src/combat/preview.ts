@@ -11,6 +11,8 @@
 // 진보스 2,934턴 어긋남 0, 전 챕터 보스·엘리트·일반 3,197턴 어긋남 0.
 // 나머지 여섯 직업(기사·음유시인·정령술사·공학자·갬블러·혈술사) 4,449턴에서 2턴이 남았다 — 앞 적이 공격하며 건
 // 취약으로 뒤 적이 1.5배로 쳤다. 아래 givesVulnerable로 고친 뒤 0.
+// 2026-12-30 아무 덱·유물·적으로 12만 판을 돌려 셋을 더 찾았다: 퇴마 사냥꾼의 '정화 + 데미지'가 공격이 아니라 버프로 적혀
+// 합계에서 빠짐, 앞 적이 올린 힘으로 뒤 적이 더 세게 침, 내 턴 끝 방패 광휘에 죽거나 약해질 적까지 셈.
 import type { CombatState, Combatant, Enemy } from '../types';
 import { ENEMY_DEFS } from '../content/enemies';
 import { getRunOrNull } from '../state';
@@ -62,15 +64,30 @@ export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
   const block = player.block;
 
   // onHalfHp가 state.player에 거는 것(취약 등)이 사본에 가도록
-  const sim: CombatState = { ...state, player, enemies: state.enemies.map(stubOf) };
+  // 난수는 가짜로 — 점액 군주의 분열처럼 난수를 쓰는 페이즈가 미리 보기만으로 실제 전투의 난수를 밀지 않게
+  const sim: CombatState = { ...state, player, enemies: state.enemies.map(stubOf), rng: () => 0.5 };
   const byEnemy = new Map<Enemy, EnemyPreview>();
   let mirror = relics.includes('mirror_shard') && !state.flags.mirrorShardUsed;
   let total = 0;
 
-  state.enemies.forEach((real, i) => {
-    const e = sim.enemies[i] as Stub & Enemy;
+  const stubs = sim.enemies.slice() as (Stub & Enemy)[]; // 분열로 sim.enemies가 늘어도 원래 적만 센다
+  const outs = state.enemies.map((real): EnemyPreview => {
     const out: EnemyPreview = { hits: [], phase: false };
     byEnemy.set(real, out);
+    return out;
+  });
+  // 방패 광휘 — 적이 움직이기 전에 남은 방어도의 N%로 모두를 친다
+  const radiant = Math.floor((block * getStatus(player.statuses, 'radiant_shield')) / 100);
+  if (radiant > 0) {
+    stubs.forEach((e, i) => {
+      if (e.hp <= 0) return;
+      e.hp = Math.max(0, e.hp - Math.max(0, radiant - e.block));
+      maybePhase(sim, e, outs[i]);
+    });
+  }
+
+  stubs.forEach((e, i) => {
+    const out = outs[i];
     if (e.hp <= 0) return;
     e.block = 0;
     const poison = getStatus(e.statuses, 'poison');
@@ -81,6 +98,11 @@ export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
     // 적 행동(act)은 예고 문구와 같이 쓰여 있어 문구의 '취약'으로 본다 — 실제로 거는 양은 상관없다(있기만 하면 1.5배)
     const givesVulnerable = /취약/.test(it.label ?? '');
     const isAttack = it.kind === 'attack' || it.kind === 'attack_block' || it.kind === 'attack_buff';
+    // 모든 적의 힘을 올리는 적 (전투 깃발) — 뒤에 치는 적부터 더 아프다
+    const allStr = /적 힘 \+(\d+)/.exec(it.label ?? '');
+    if (allStr) for (const o of stubs) if (o.hp > 0) applyStatus(o, 'strength', Number(allStr[1]));
+    // 정화하며 치는 적은 약화를 풀고 친다 (퇴마 사냥꾼)
+    if (isAttack && /정화/.test(it.label ?? '')) delete e.statuses.weak;
     if (!isAttack || it.damage === undefined) {
       if (givesVulnerable && getStatus(player.statuses, 'vulnerable') <= 0) applyStatus(player, 'vulnerable', 1);
       return;

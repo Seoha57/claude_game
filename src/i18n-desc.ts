@@ -213,7 +213,7 @@ const FRAGMENTS: Record<string, string> = {
   'HP를 잃는 카드 사용 시 방어도 +{n} (턴당 {n}회).': 'Whenever you play a card that costs HP, gain {n} Block ({n}× per turn).',
   '소멸 불가.': 'Cannot be Exhausted.',
   '전투 승리 시 골드 +{n}.': 'On combat victory, gain {n} Gold.',
-  '전투 시작 시 주사위 최솟값 {n} (첫 전투 턴).': 'At combat start, dice minimum {n} (first combat turn).',
+  '전투 시작 시 주사위 최솟값 {n}.': 'At combat start, dice minimum {n}.',
   '최대 HP +{n}.': 'Max HP +{n}.',
   'HP를 잃는 카드 사용 시 방어도 +N, 힘 +{n}.': 'Whenever you play a card that costs HP, gain N Block and {n} Strength.',
   '전투 시작 시 방어도 +{n}, 가시 +{n}.': 'At combat start, gain {n} Block and {n} Thorns.',

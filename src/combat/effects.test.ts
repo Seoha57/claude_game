@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { startNewRun, getRun, makeCard } from '../state';
 import { startCombat, endPlayerTurn } from './combat';
-import { applyEffect, playCard } from './effects';
+import { applyEffect, playCard, PHOENIX_ASH_HP } from './effects';
 import { applyStatus, getStatus } from './statuses';
 import type { CharacterClass, CombatState, Effect } from '../types';
 
@@ -242,5 +242,50 @@ describe('무한 던전의 흡혈 상한', () => {
     s.player.hp = 10;
     apply(s, { kind: 'lifesteal_all', amount: 4 });
     expect(s.player.hp - 10).toBe(8);
+  });
+});
+
+// 2026-12-30 버그 사냥에서 찾은 것들
+describe('설명과 실제가 다르던 것', () => {
+  it("의심: 손에 들고 턴을 끝내면 다음 내 턴에 약화가 걸려 있다", () => {
+    const s = fight();
+    s.player.hp = s.player.maxHp = 500;
+    s.player.hand = [makeCard('doubt')];
+    s.enemies[0].intent = { kind: 'block', block: 1 };
+    s.player.statuses = {};
+    endPlayerTurn(s);
+    expect(getStatus(s.player.statuses, 'weak')).toBe(1);
+    // 다음 턴 끝에 풀린다
+    s.player.hand = [];
+    endPlayerTurn(s);
+    expect(getStatus(s.player.statuses, 'weak')).toBe(0);
+  });
+
+  it('불사조의 재: HP를 내는 카드·적의 가시로 쓰러져도 일어선다', () => {
+    const s = fight('blood_mage');
+    getRun().player.relics.push('phoenix_ash');
+    s.player.hp = 3;
+    apply(s, { kind: 'lose_hp', amount: 5 });
+    expect(s.player.hp).toBe(PHOENIX_ASH_HP);
+    // 전투마다 한 번
+    apply(s, { kind: 'lose_hp', amount: 99 });
+    expect(s.player.hp).toBe(0);
+
+    const s2 = fight('swordmaster');
+    getRun().player.relics.push('phoenix_ash');
+    s2.player.hp = 2; s2.player.block = 0;
+    applyStatus(s2.enemies[0], 'thorns', 5);
+    apply(s2, { kind: 'damage', amount: 1 });
+    expect(s2.player.hp).toBe(PHOENIX_ASH_HP);
+  });
+
+  it('방어도 로그는 민첩·쇠약까지 셈한 실제 값을 적는다', () => {
+    const s = fight();
+    s.player.block = 0;
+    applyStatus(s.player, 'dexterity', 3);
+    const lines: string[] = [];
+    applyEffect(s, { kind: 'block', amount: 5 }, s.player, null, (make) => lines.push(make()));
+    expect(s.player.block).toBe(8);
+    expect(lines.join()).toContain('+8');
   });
 });

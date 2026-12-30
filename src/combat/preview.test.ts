@@ -4,6 +4,7 @@ import { startNewRun, getRun } from '../state';
 import { startCombat, endPlayerTurn } from './combat';
 import { applyStatus, getStatus } from './statuses';
 import { previewEnemyTurn } from './preview';
+import { ENEMY_DEFS } from '../content/enemies';
 import type { CombatState } from '../types';
 
 function fight(boss: string): CombatState {
@@ -96,5 +97,55 @@ describe('적 턴 미리 보기', () => {
     previewEnemyTurn(s);
     expect(JSON.stringify({ p: s.player.statuses, b: b.statuses, hp: b.hp, blk: s.player.block })).toBe(snap);
     expect(b.phaseTriggered).toBeFalsy();
+  });
+});
+
+// 2026-12-30: 아무 덱·유물·적으로 12만 판을 돌려 찾은 어긋남
+describe('적 턴 미리 보기 — 다른 적과 얽힐 때', () => {
+  function group(ids: string[]): CombatState {
+    startNewRun(1, 0, 'priest');
+    const p = getRun().player; p.maxHp = 500; p.hp = 500;
+    const s = startCombat(p, ids, 1);
+    s.player.hand = []; s.player.energy = 0; s.player.statuses = {};
+    return s;
+  }
+
+  it('퇴마 사냥꾼의 정화 + 데미지도 받을 피해에 세고, 약화를 풀고 친다', () => {
+    const s = group(['exorcist_hunter']);
+    const e = s.enemies[0];
+    e.turn = 1;
+    e.intent = ENEMY_DEFS.exorcist_hunter.decideIntent(s, e, 1);
+    applyStatus(e, 'weak', 2);
+    const pv = previewEnemyTurn(s);
+    expect(pv.total).toBe(8);
+    expect(realLoss(s)).toBe(8);
+  });
+
+  it('방패 광휘로 적이 움직이기 전에 쓰러지면 그 공격은 세지 않는다', () => {
+    const s = group(['jaw_worm', 'jaw_worm']);
+    for (const e of s.enemies) { e.intent = { kind: 'attack', damage: 10, hits: 1 }; e.block = 0; }
+    s.enemies[0].hp = 3;
+    s.player.block = 10;
+    applyStatus(s.player, 'radiant_shield', 50);
+    const pv = previewEnemyTurn(s);
+    expect(pv.total).toBe(10);
+    expect(realLoss(s)).toBe(pv.after);
+  });
+
+  it('점액 군주가 적 턴에 갈라져도 새끼는 다음 턴부터 친다. 미리 보기는 전투의 난수를 쓰지 않는다', () => {
+    const s = group(['slime_lord']);
+    const e = s.enemies[0];
+    e.intent = { kind: 'attack', damage: 13, hits: 1 };
+    e.hp = Math.floor(e.maxHp / 2) + 3;
+    applyStatus(e, 'poison', 5);
+    let used = 0; const rng = s.rng; s.rng = () => { used++; return rng(); };
+    const pv = previewEnemyTurn(s);
+    expect(used).toBe(0);
+    expect(s.enemies).toHaveLength(1);
+    expect(realLoss(s)).toBe(pv.after);
+    expect(s.enemies).toHaveLength(3);
+    // 다음 턴 예고가 떠 있고, 그 턴에는 친다
+    const pv2 = previewEnemyTurn(s);
+    expect(pv2.byEnemy.get(s.enemies[1])!.hits).toHaveLength(1);
   });
 });

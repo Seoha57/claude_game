@@ -74,6 +74,7 @@ export function dealDamage(
       const ab = Math.min(a.block ?? 0, thorns);
       if (a.block !== undefined) a.block -= ab;
       if (a.hp !== undefined) a.hp = Math.max(0, a.hp - (thorns - ab));
+      if (a === state.player) cheatDeath(state);
     }
   }
 
@@ -84,7 +85,7 @@ export function dealDamage(
 
 /** 불사조의 재 — 전투마다 한 번, 플레이어 HP가 0이 되면 이만큼으로 일어선다 */
 export const PHOENIX_ASH_HP = 10;
-/** 플레이어 HP가 0이 된 자리마다 부른다 (데미지·중독·부식). 살려 냈으면 true */
+/** 플레이어 HP가 0이 된 자리마다 부른다 (데미지·적의 가시·HP를 내는 카드·중독·부식). 살려 냈으면 true */
 export function cheatDeath(state: CombatState): boolean {
   const p = state.player;
   if (p.hp > 0 || state.flags.phoenixUsed || !getRunOrNull()?.player.relics.includes('phoenix_ash')) return false;
@@ -118,8 +119,11 @@ export function maybeTriggerPhase(state: CombatState, target: Partial<Enemy>): v
   }
 }
 
-export function gainBlock(c: { block: number; statuses: any }, base: number): void {
-  c.block += modifiedBlockGain(base, c as any);
+/** 실제로 얻은 양(민첩·쇠약까지)을 돌려준다 — 로그는 이 값을 적는다 */
+export function gainBlock(c: { block: number; statuses: any }, base: number): number {
+  const gain = modifiedBlockGain(base, c as any);
+  c.block += gain;
+  return gain;
 }
 
 /**
@@ -200,8 +204,8 @@ export function applyEffect(
       return;
     }
     case 'block': {
-      gainBlock(source as any, effect.amount);
-      log(() => `${nameOf(source, state)} ${t('방어도')} +${effect.amount}`);
+      const gain = gainBlock(source as any, effect.amount);
+      log(() => `${nameOf(source, state)} ${t('방어도')} +${gain}`);
       return;
     }
     case 'draw': {
@@ -249,10 +253,10 @@ export function applyEffect(
     case 'lose_hp': {
       player.hp = Math.max(0, player.hp - effect.amount);
       log(() => `HP -${effect.amount}`);
+      cheatDeath(state);
       const ba = getStatus(player.statuses, 'blood_armor');
       if (ba > 0) {
-        const blockGain = effect.amount * ba;
-        gainBlock(player, blockGain);
+        const blockGain = gainBlock(player, effect.amount * ba);
         log(() => `${t('피의 방벽')} → ${t('방어도')} +${blockGain}`);
       }
       const bp = getStatus(player.statuses, 'blood_power');
@@ -265,8 +269,8 @@ export function applyEffect(
       // 매 턴 공짜 카드가 긴 전투에서 복리로 불어나 혈술사 혼자 전환율을 끌어올렸다.
       if (run?.player.relics.includes('hemomancy_core') && !state.flags.hemocoreUsedThisTurn) {
         state.flags.hemocoreUsedThisTurn = true;
-        gainBlock(player, 3);
-        log(() => `${t('혈술의 핵')} → ${t('방어도')} +3`);
+        const gain = gainBlock(player, 3);
+        log(() => `${t('혈술의 핵')} → ${t('방어도')} +${gain}`);
       }
       return;
     }
@@ -483,8 +487,8 @@ function stepMelody(state: CombatState, log: Log): boolean {
   state.flags.melody = chord ? 0 : m;
   const rhythm = getStatus(p.statuses, 'rhythm');
   if (rhythm > 0) {
-    gainBlock(p, rhythm);
-    log(() => `${t('박자 타기')} → ${t('방어도')} +${rhythm}`);
+    const gain = gainBlock(p, rhythm);
+    log(() => `${t('박자 타기')} → ${t('방어도')} +${gain}`);
   }
   const strike = getStatus(p.statuses, 'melody_strike');
   if (strike > 0) {
@@ -529,8 +533,8 @@ export function fireChord(state: CombatState, log: Log): void {
   if (dmg > 0) damageAllEnemies(state, dmg, () => t('울림'), log);
   const block = getStatus(p.statuses, 'chord_block');
   if (block > 0) {
-    gainBlock(p, block);
-    log(() => `${t('화음 방벽')} → ${t('방어도')} +${block}`);
+    const gain = gainBlock(p, block);
+    log(() => `${t('화음 방벽')} → ${t('방어도')} +${gain}`);
   }
   const str = getStatus(p.statuses, 'chord_strength');
   if (str > 0) {
@@ -834,8 +838,8 @@ function triggerOnExhaust(state: CombatState, log: Log): void {
   }
   const block = getStatus(p.statuses, 'on_exhaust_block');
   if (block > 0) {
-    gainBlock(p, block);
-    log(() => `${t('소멸 방어')} → ${t('방어도')} +${block}`);
+    const gain = gainBlock(p, block);
+    log(() => `${t('소멸 방어')} → ${t('방어도')} +${gain}`);
   }
   const energy = getStatus(p.statuses, 'on_exhaust_energy');
   if (energy > 0) {

@@ -1110,7 +1110,8 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     decideIntent(_state, _self, turn) {
       const i = turn % 3;
       if (i === 0) return attack(14, 1);
-      if (i === 1) return { kind: 'buff', label: '정화 + 8 데미지' };
+      // 'buff'였을 때는 이 8이 받을 피해 합계에서 빠졌다 (2026-12-30)
+      if (i === 1) return { kind: 'attack_buff', damage: 8, hits: 1, label: '8 + 정화' };
       return attack(17, 1);
     },
     act(state, self) {
@@ -1121,7 +1122,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
         for (const k of ['vulnerable', 'weak', 'frail', 'burn', 'freeze', 'poison'] as const) {
           delete self.statuses[k];
         }
-        dealDamage(state, self, state.player, 8, true);
+        dealDamage(state, self, state.player, it.damage ?? 8, true);
       } else if (it.damage) {
         dealDamage(state, self, state.player, it.damage, true);
       }

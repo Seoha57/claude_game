@@ -449,6 +449,8 @@ function companionStrike(state: CombatState, id: 'spearman' | 'archer', n: numbe
 
 export function endPlayerTurn(state: CombatState): void {
   const p = state.player;
+  // 턴을 끝낸 뒤에 태어난 적(점액 새끼)은 다음 턴부터 움직인다 — 예고도 못 보고 바로 맞았다 (2026-12-30)
+  const acting = state.enemies.slice();
 
   // 창병 — 내 턴이 끝날 때 맨 앞 적에게 (적이 치기 전)
   if (activeCompanion(getRunOrNull()) === 'spearman') companionStrike(state, 'spearman', COMPANION_TUNING.spearDmg, false);
@@ -461,14 +463,14 @@ export function endPlayerTurn(state: CombatState): void {
   }
 
   // 저주 카드 턴 종료 효과 (손에 있을 때)
+  let doubts = 0;
   for (const c of p.hand) {
     if (c.defId === 'decay') {
       p.hp = Math.max(0, p.hp - 2);
       state.log.push(logLine(() => `${t('부식')} → HP -2`));
       cheatDeath(state);
     } else if (c.defId === 'doubt') {
-      applyStatus(p, 'weak', 1);
-      state.log.push(logLine(() => `${t('의심')} → ${t('약화')} +1`));
+      doubts += 1;
     }
   }
   if (p.hp <= 0) { state.phase = 'lost'; return; }
@@ -489,6 +491,11 @@ export function endPlayerTurn(state: CombatState): void {
 
   // Player end-of-turn statuses
   endOfTurnStatuses(p, state, () => t('플레이어'));
+  // 의심의 약화는 약화가 하나 줄어든 뒤에 건다 — 먼저 걸면 바로 줄어 아무 일도 안 했다 (2026-12-30)
+  if (doubts > 0) {
+    applyStatus(p, 'weak', doubts);
+    state.log.push(logLine(() => `${t('의심')} → ${t('약화')} +${doubts}`));
+  }
   cheatDeath(state);
   if (p.hp <= 0) {
     state.phase = 'lost';
@@ -497,7 +504,7 @@ export function endPlayerTurn(state: CombatState): void {
 
   state.phase = 'enemy_act';
   state.log.push(logLine(() => `── ${t('턴')} ${state.turn} ${t('적 행동')} ──`));
-  for (const e of state.enemies) {
+  for (const e of acting) {
     if (e.hp <= 0) continue;
     e.block = 0;
     // 로그 줄을 두 언어로 만들므로 이름도 그때그때 읽는다 (src/combat/log.ts)

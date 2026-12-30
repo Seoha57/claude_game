@@ -660,7 +660,7 @@ export const SYNERGY_SETS: SynergySet[] = [
     id: 'gamblers_fortune',
     name: '도박꾼의 행운',
     relics: ['lucky_die', 'golden_chip'],
-    description: '전투 시작 시 주사위 최솟값 2 (첫 전투 턴).',
+    description: '전투 시작 시 주사위 최솟값 2.',
     timing: 'combat_start',
   },
   // ── 2026-11-30 추가: 새 유물과 기존 유물을 잇는다 ──
