@@ -94,6 +94,7 @@ const EN: Record<string, string> = {
   '저장해 둔 기록을 올렸습니다': 'Your saved record has been submitted',
   '지금은 닉네임을 저장하지 못했습니다. 나중에 제목 화면에서 정할 수 있습니다.': "Couldn't save your nickname right now. You can set it later from the title screen.",
   '나중에 정하고 계속하기': 'Set it later and continue',
+  '{name} 행동 보기': "{name}'s moves",
   '첫 모험 과제': 'First Adventure',
   '첫 전투에서 이기기': 'Win your first battle',
   '카드 강화하기': 'Upgrade a card',

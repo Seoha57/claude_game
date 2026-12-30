@@ -3666,6 +3666,8 @@ body:has(.action-bar) .achievement-toast.at-bottom { bottom: calc(84px + var(--s
   font-size: 15px;
   font-style: italic;
 }
+.lose-foes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lose-foe { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 36px; font-size: 13px; background: var(--panel); border: 1px solid var(--border); }
 .lose-summary {
   display: flex;
   gap: 14px;

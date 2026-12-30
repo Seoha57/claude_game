@@ -19,6 +19,8 @@ export interface NextGoal {
 }
 
 export const MAX_GOALS = 3;
+/** 이만큼도 못 채운 프레임은 "곧 얻을 것"이 아니다 — 프리즘 5/562가 패배 화면에 떴다 */
+const NEAR = 0.1;
 
 export function nextGoals(run: RunState): NextGoal[] {
   const out: NextGoal[] = [];
@@ -41,7 +43,7 @@ export function nextGoals(run: RunState): NextGoal[] {
   const frames = visibleFrames()
     .filter((f) => f.progress && !(quest && f.id === 'pathfinder') && !f.check())
     .map((f) => { const [have, need] = f.progress!(); return { kind: 'frame' as const, frame: f.id, how: f.unlockLabel, have, need }; })
-    .filter((g) => g.have > 0 && g.have < g.need)
+    .filter((g) => g.have / g.need >= NEAR && g.have < g.need)
     .sort((a, b) => b.have / b.need - a.have / a.need);
   return [...out, ...frames].slice(0, MAX_GOALS);
 }

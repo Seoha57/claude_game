@@ -1,13 +1,15 @@
 import { el, actionBar } from './dom';
-import { killerNames } from '../combat/foes';
+import { killerNames, killerKinds } from '../combat/foes';
+import { openEnemyDetail } from './codex-ui';
+import { enemySvg } from './season-ui';
 import { loseTip } from '../lose-tips';
 import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen, startNewRun } from '../state';
 import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
-import { recordRelics, recordEpilogue } from '../codex';
+import { recordRelics, recordEpilogue, getEnemyKills } from '../codex';
 import { epilogueText } from '../content/epilogues';
 import type { EpilogueKind } from '../content/epilogues';
-import { enemyName } from '../content/enemies';
+import { enemyName, ENEMY_DEFS } from '../content/enemies';
 import { relicDef } from '../content/relics';
 import { synergyHintEl, announceNewSynergies } from './synergy-hint';
 import { rarityTag } from './rarity';
@@ -325,6 +327,17 @@ export function renderTrueWin(): HTMLElement {
   );
 }
 
+/** 나를 쓰러뜨린 적의 행동 보기 (2026-12-30) — 도감의 적 상세 창을 그대로 연다. 도감에서는 잡은 적만 열리는데,
+ *  다음 판에 도움이 되는 건 못 잡은 그 적이다. 처음 온 사람은 대개 1챕터 보스에서 진다 (tools/novice-sim.ts) */
+function killerMoves(run: RunState): HTMLElement[] {
+  const ids = killerKinds(run.combatEnemyDefIds ?? []);
+  if (!ids.length) return [];
+  return [el('div', { class: 'lose-foes' }, ...ids.map((id) => el('button', {
+    class: 'lose-foe',
+    onClick: () => { playSfx('click'); openEnemyDetail(ENEMY_DEFS[id], getEnemyKills()[id] ?? 0); },
+  }, artEl(enemySvg(id), 22), el('span', {}, t('{name} 행동 보기').replace('{name}', enemyName(id))))))];
+}
+
 export function renderLose(): HTMLElement {
   const run = getRunOrNull();
   if (!run) {
@@ -368,6 +381,7 @@ export function renderLose(): HTMLElement {
     killers
       ? el('div', { class: 'lose-killer' }, t('{names}에게 쓰러졌다').replace('{names}', killers))
       : el('div'),
+    ...killerMoves(run),
     ...(tip ? [(() => { const d = el('div', { class: 'lose-tip' }); d.innerHTML = ic('tip'); d.appendChild(el('span', {}, tip)); return d; })()] : []),
     ...goalsPanel(run),
     // Run summary

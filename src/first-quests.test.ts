@@ -108,6 +108,10 @@ describe('다음 목표', () => {
     expect(goals.some((g) => g.kind === 'quest')).toBe(false);
     expect(goals.find((g) => g.kind === 'ascension')!.how).toContain('A2');
     expect(goals.find((g) => g.kind === 'frame')!.frame).toBe('gold'); // 60/62가 1승/5승보다 가깝다
+    localStorage.removeItem('dod_codex'); // 도감 몇 종뿐이면 프리즘(수백 종)은 아직 말하지 않는다
+    expect(nextGoals(getRun()).some((g) => g.frame === 'prism')).toBe(false);
+    localStorage.setItem('dod_codex', JSON.stringify({ version: 1, cards: ['strike', 'defend'], relics: [], enemies: {} }));
+    expect(nextGoals(getRun()).some((g) => g.frame === 'prism')).toBe(false);
     getRun().ascension = 0; // 이미 깬 단계에서 지면 다음 등반 이야기는 하지 않는다
     expect(nextGoals(getRun()).some((g) => g.kind === 'ascension')).toBe(false);
   });

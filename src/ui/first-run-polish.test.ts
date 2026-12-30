@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderCharacterSelect } from './character-select-ui';
 import { renderLose } from './end-ui';
 import { renderTitle } from './title-ui';
-import { startNewRun, getRun } from '../state';
+import { startNewRun, getRun, setScreen, getScreen } from '../state';
+import { handleBack } from './back-nav';
 import { killerNames } from '../combat/foes';
 import { enemyName } from '../content/enemies';
 import { setLang, tNames } from '../i18n';
@@ -46,6 +47,32 @@ describe('패배 문구', () => {
     setLang('en');
     expect(lose(['jaw_worm', 'jaw_worm'])).toBe(`${enemyName('jaw_worm')} ×2 defeated you`);
     expect(tNames(saved)).toBe(`${enemyName('jaw_worm')} ×2 · ${enemyName('cultist')}`);
+  });
+});
+
+describe('나를 쓰러뜨린 적의 행동 보기', () => {
+  afterEach(() => { setLang('ko'); document.body.innerHTML = ''; });
+  it('적 종류마다 하나씩, 누르면 아직 못 잡은 적이라도 행동이 나오고 뒤로 가기는 창만 닫는다', () => {
+    localStorage.clear();
+    startNewRun(9, 0, 'priest');
+    getRun().combatEnemyDefIds = ['jaw_worm', 'jaw_worm', 'cultist', 'powder_keg', 'treasure_goblin'];
+    setScreen('lose');
+    const app = document.body.appendChild(document.createElement('div'));
+    app.id = 'app';
+    app.appendChild(renderLose());
+    const btns = document.querySelectorAll<HTMLElement>('.lose-foe');
+    expect([...btns].map((b) => b.textContent)).toEqual([`${enemyName('jaw_worm')} 행동 보기`, `${enemyName('cultist')} 행동 보기`]);
+    btns[1].click();
+    expect(document.querySelector('.enemy-detail-name')!.textContent).toBe(enemyName('cultist'));
+    expect(document.querySelectorAll('.edm-row').length).toBeGreaterThan(0);
+    handleBack();
+    expect(document.querySelector('.enemy-detail-overlay')).toBeNull();
+    expect(getScreen()).toBe('lose');
+  });
+  it('적을 모르는 패배에는 버튼이 없다', () => {
+    startNewRun(9, 0, 'priest');
+    getRun().combatEnemyDefIds = [];
+    expect(renderLose().querySelector('.lose-foes')).toBeNull();
   });
 });
 
