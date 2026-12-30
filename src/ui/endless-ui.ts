@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { cardName } from './card-name';
 import { renderChronicle } from './end-ui';
 import { ic, CHARACTER_SVG, artEl } from './art';
 import { getRun, getRunOrNull, setScreen, setCombat, endRun, rerender } from '../state';
@@ -365,7 +366,7 @@ export function renderEndlessWaveClear(): HTMLElement {
           onClick: () => { if (pickedRewardKey !== rewardKey) finish('temper', card.uid); },
         },
         el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-        el('div', { class: 'card-name' }, def.name),
+        cardName(def.name),
         cardArt(def.id),
         el('div', { class: 'card-desc' }, kwDesc(def.description)),
         ));

@@ -1986,7 +1986,7 @@ const EN: Record<string, string> = {
   '직접 눌러 보세요!': 'Try it — tap now!',
   '카드를 다 사용했으면 턴 종료를 눌러보세요!': 'Done playing cards? Try tapping End Turn!',
   '보상 카드': 'Card Rewards',
-  '3장 중 1장을 선택해 덱에 추가하세요. 필요 없다면 건너뛰기도 전략입니다!': 'Pick 1 of 3 cards to add to your deck. Skipping is also a valid strategy!',
+  '마음에 드는 카드 1장을 덱에 추가하세요. 필요 없다면 건너뛰기도 전략입니다!': 'Pick one card to add to your deck. Skipping is also a valid strategy!',
   '모닥불 선택': 'Campfire Choice',
   '휴식으로 HP를 회복하거나, 대장간에서 카드를 영구 강화하세요. 강화가 장기적으로 더 유리합니다!': 'Rest to recover HP, or visit the Smithy to permanently upgrade a card. Upgrading pays off in the long run!',
   '카드를 사용하려면 에너지가 필요합니다. 매 턴 시작 시 회복됩니다.': 'Cards require energy to play. It refills at the start of each turn.',

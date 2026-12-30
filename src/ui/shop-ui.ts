@@ -1,4 +1,5 @@
 import { el, holdTaps, actionBar } from './dom';
+import { cardName } from './card-name';
 import { rarityTag } from './rarity';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
@@ -295,7 +296,7 @@ function renderCardItem(item: ShopItem, run: ReturnType<typeof getRun>, rebuild:
         },
       },
       el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-      el('div', { class: 'card-name' }, def.name),
+      cardName(def.name),
       cardArt(def.id),
       el('div', { class: 'card-desc' }, kwDesc(def.description)),
       el('div', { class: 'card-type' }, typeLabel(def.type)),
@@ -502,7 +503,7 @@ function pickCardEl(card: CardInstance, onClick: () => void): HTMLElement {
       onClick,
     },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-    el('div', { class: 'card-name' }, def.name),
+    cardName(def.name),
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),

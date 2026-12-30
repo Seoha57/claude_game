@@ -1,4 +1,5 @@
 import { el, isTouchOnly } from './dom';
+import { cardName } from './card-name';
 import { cardArt } from './art-cards';
 import { getEffectiveDef } from '../content/cards';
 import { cardFlavor } from '../content/lore';
@@ -246,7 +247,7 @@ export function openDeckOverlay(deck: CardInstance[], options: CardListOptions =
             style: { cursor: 'default', outline },
           },
           el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-          el('div', { class: 'card-name' }, def.name),
+          cardName(def.name),
           cardArt(def.id),
           el('div', { class: 'card-desc' }, kwDesc(def.description)),
           ...(flavor ? [el('div', { class: 'card-flavor' }, flavor)] : []),

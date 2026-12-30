@@ -1,6 +1,7 @@
 // 누를 수 없는 카드 한 장 — 이벤트 결과처럼 "이 카드를 얻었다"를 카드 모양으로 보여 줄 때 (2026-12-11).
 // 이벤트 결과가 이름과 설명 글만 줄줄이 늘어놔서 무슨 카드인지 한눈에 안 들어왔다.
 import { el } from './dom';
+import { cardName } from './card-name';
 import { t } from '../i18n';
 import { cardArt } from './art-cards';
 import { kwDesc } from './keywords';
@@ -20,7 +21,7 @@ export function cardFace(card: CardInstance): HTMLElement {
     class: `card card-face ${def.type} rarity-${def.rarity} ${curse ? 'curse' : ''} ${lvl >= 2 ? 'upgraded upgraded-plus' : lvl === 1 ? 'upgraded' : ''} ${card.shiny ? 'shiny' : ''}`,
   },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-    el('div', { class: 'card-name' }, def.name),
+    cardName(def.name),
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, type),

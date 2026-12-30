@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { cardName, nameParts } from './card-name';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
 import { showMiniTutorial } from './tutorial-overlay';
@@ -249,7 +250,7 @@ function renderCardChoice(card: CardInstance, onClick: () => void): HTMLElement 
       onClick,
     },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-    el('div', { class: 'card-name' }, def.name),
+    cardName(def.name),
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)),
     el('div', { class: 'card-type' }, curse ? t('저주') : typeLabel(def.type)),
@@ -264,7 +265,7 @@ function buildSmithCard(card: CardInstance): HTMLElement {
   const isDouble = nextLevel === 2;
 
   const costEl = el('div', { class: 'card-cost' }, baseDef.cost < 0 ? 'X' : String(baseDef.cost));
-  const nameEl = el('div', { class: 'card-name' }, baseDef.name);
+  const nameEl = cardName(baseDef.name);
   const descEl = el('div', { class: 'card-desc' }, kwDesc(baseDef.description));
   const typeEl = el('div', { class: 'card-type' }, typeLabel(baseDef.type));
   const previewBadge = el(
@@ -283,7 +284,7 @@ function buildSmithCard(card: CardInstance): HTMLElement {
     if (previewing) return;
     previewing = true;
     costEl.textContent = upgradedView.cost < 0 ? 'X' : String(upgradedView.cost);
-    nameEl.textContent = upgradedView.name;
+    nameEl.replaceChildren(...nameParts(upgradedView.name));
     replaceDesc(upgradedView.description);
     typeEl.textContent = typeLabel(upgradedView.type);
     cardEl.classList.add('upgrading');
@@ -293,7 +294,7 @@ function buildSmithCard(card: CardInstance): HTMLElement {
     if (!previewing) return;
     previewing = false;
     costEl.textContent = baseDef.cost < 0 ? 'X' : String(baseDef.cost);
-    nameEl.textContent = baseDef.name;
+    nameEl.replaceChildren(...nameParts(baseDef.name));
     replaceDesc(baseDef.description);
     typeEl.textContent = typeLabel(baseDef.type);
     cardEl.classList.remove('upgrading');

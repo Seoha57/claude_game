@@ -1,6 +1,7 @@
 import { enemySvg } from './season-ui';
 import { ELITE_AFFIXES } from '../content/elite-affixes';
 import { el, holdTaps, isTouchOnly } from './dom';
+import { cardName } from './card-name';
 import { cardArt, noteLabel } from './art-cards';
 import { getRunOrNull, getScreen, getCombatOrNull } from '../state';
 import { getCombat, setScreen, rerender, showQuestToast } from '../state';
@@ -957,7 +958,7 @@ function renderCard(state: CombatState, c: CardInstance, idx: number): HTMLEleme
     // 예전엔 폭 600px 이하에서만 CSS로 숨겨 큰 폰·태블릿·가로 화면에는 떴다)
     hotkey && !isTouchOnly() ? el('div', { class: 'card-hotkey' }, hotkey) : el('div'),
     el('div', { class: 'card-cost' }, cost < 0 ? 'X' : String(cost)),
-    el('div', { class: 'card-name' }, def.name),
+    cardName(def.name),
     cardArt(def.id),
     el('div', { class: 'card-desc' }, live.node),
     // 합계 "↦"는 여러 번 치거나 적 취약·조건 보너스로 설명 숫자와 달라질 때만 — 같으면 설명 숫자로 충분하다

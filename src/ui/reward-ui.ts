@@ -1,4 +1,5 @@
 import { el, holdTaps } from './dom';
+import { cardName } from './card-name';
 import { rarityTag } from './rarity';
 import { cardArt } from './art-cards';
 import { t } from '../i18n';
@@ -116,7 +117,7 @@ export function renderReward(): HTMLElement {
         },
       },
       el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-      el('div', { class: 'card-name' }, def.name),
+      cardName(def.name),
       cardArt(def.id),
       el('div', { class: 'card-desc' }, kwDesc(def.description)),
       el('div', { class: 'card-type' }, typeLabel(def.type)),
@@ -162,7 +163,7 @@ export function renderReward(): HTMLElement {
       {
         target: '.reward-cards',
         title: t('보상 카드'),
-        text: t('3장 중 1장을 선택해 덱에 추가하세요. 필요 없다면 건너뛰기도 전략입니다!'),
+        text: t('마음에 드는 카드 1장을 덱에 추가하세요. 필요 없다면 건너뛰기도 전략입니다!'),
         position: 'top',
       },
     ]);

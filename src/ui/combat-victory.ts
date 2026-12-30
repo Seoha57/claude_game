@@ -169,11 +169,6 @@ export function renderCombatVictory(_state: CombatState): HTMLElement {
             },
           }, defeatFlavor)]
         : []),
-      el(
-        'div',
-        { style: { color: 'var(--muted)' } },
-        `HP ${run.player.hp}/${run.player.maxHp}`,
-      ),
       ...(droppedKey
         ? [(() => { const d = el('div', { style: { color: 'var(--accent)', fontWeight: 'bold' } }); d.innerHTML = `${ic('key')} ${droppedKey} ${t('획득!')}`; return d; })()]
         : []),

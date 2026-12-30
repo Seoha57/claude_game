@@ -1,6 +1,7 @@
 // 시련의 탑 화면 (src/tower.ts) — 저장한 덱 고르기·난이도 고르기, 그리고 엔딩 화면의 "덱 저장" 버튼.
 // 캐릭터 선택은 없다. 덱이 곧 빌드라서 덱을 고르면 그 덱의 직업으로 들어간다.
 import { el } from './dom';
+import { cardName } from './card-name';
 import { CHARACTER_SVG, CHAR_NAMES, artEl, ic } from './art';
 import { RELIC_SVG } from './art-relics';
 import { relicDef } from '../content/relics';
@@ -222,7 +223,7 @@ function cardEl(c: CardInstance, onClick: () => void): HTMLElement {
   const def = getEffectiveDef(c);
   return el('div', { class: `card ${def.type} rarity-${def.rarity}`, style: { cursor: 'pointer' }, onClick },
     el('div', { class: 'card-cost' }, def.cost < 0 ? 'X' : String(def.cost)),
-    el('div', { class: 'card-name' }, def.name),
+    cardName(def.name),
     cardArt(def.id),
     el('div', { class: 'card-desc' }, kwDesc(def.description)));
 }

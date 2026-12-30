@@ -342,6 +342,8 @@ button:disabled {
 .character-select-screen:has(> .action-bar), .end-screen:has(> .action-bar), .reward-screen:has(> .action-bar) { padding-bottom: 0; }
 /* 첫 패배 때 뜨는 해금·도전과제 알림이 버튼을 덮지 않게 그 위로 */
 body:has(.action-bar) .achievement-toast.at-bottom { bottom: calc(84px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--stack, 0px)); }
+/* 지도에서는 위에 — 아래에는 칸 설명의 "들어가기"와 처음 안내의 "확인"이 있다. 첫 판의 축복·첫 승리 알림이 둘 다 덮었다 (2026-12-31) */
+body:has(.map-screen) .achievement-toast.at-bottom { bottom: auto; top: calc(max(10px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) + var(--stack, 0px)); }
 .cs-start-btn { font-size: 18px; padding: 14px 40px; border-radius: 10px; font-weight: bold; color: #fff; border: 2px solid; }
 
 /* ── Map ── */
@@ -3965,6 +3967,7 @@ body:has(.action-bar) .achievement-toast.at-bottom { bottom: calc(84px + var(--s
     flex-shrink: 0;
   }
   .card-name { font-size: 12px; padding-bottom: 3px; margin-bottom: 5px; }
+  .name-cut.longest::after { content: '-'; } /* 줄이 바뀌는 폭에서만 하이픈 (card-name.ts) */
   .card-desc { font-size: 11px; line-height: 1.35; }
   .card-type { font-size: 10px; }
   .card-art { flex-basis: 40px; margin-bottom: 4px; }
@@ -4226,6 +4229,7 @@ body:has(.action-bar) .achievement-toast.at-bottom { bottom: calc(84px + var(--s
 /* Very small phones — stack vertically */
 @media (max-width: 380px) {
   .card { width: 92px; height: 132px; }
+  .name-cut::after { content: '-'; }
   .card-art { flex-basis: 28px; }
   .card-name { font-size: 10px; }
   .card-desc { font-size: 9px; }
