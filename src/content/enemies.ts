@@ -5,6 +5,8 @@ import { dealDamage, gainBlock } from '../combat/effects';
 import { applyStatus, getStatus } from '../combat/statuses';
 import { logLine } from '../combat/log';
 import { getRunOrNull } from '../state';
+import { DEEP_ENEMIES } from './enemies-deep';
+import type { RegionId } from '../run/regions';
 import { FIELD_TUNING, kegDamage, springHeal, totemHeal } from './field-objects';
 
 /**
@@ -2113,6 +2115,9 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       return '혈월이 떠오른다 — 힘 +3';
     },
   },
+
+  // 2챕터 갈림길·4챕터 새 적 (2026-12-30)
+  ...DEEP_ENEMIES,
 };
 
 // ── Encounter tables ──
@@ -2201,6 +2206,51 @@ export const CH2_ELITE_ENCOUNTERS: string[][] = [
 
 export const CH2_BOSS_ENCOUNTERS: string[][] = [['the_collector'], ['karnak_runemaster'], ['sirocco_phantom'], ['mirror_queen'], ['clockwork_warden']];
 
+// 2챕터 갈림길 (run/regions.ts) — 고른 지역이 있으면 위 세 표 대신 이 표를 쓴다. 예전 적은 어울리는 쪽에 나눠 두었다.
+export const REGION_ENCOUNTERS: Record<RegionId, { normal: string[][]; elite: string[][]; boss: string[][] }> = {
+  foundry: {
+    normal: [
+      ['blue_slaver'],
+      ['blue_slaver', 'shield_gremlin'],
+      ['red_slaver'],
+      ['red_slaver', 'fungi_beast'],
+      ['shield_gremlin', 'shield_gremlin'],
+      ['black_butcher'],
+      ['mech_scout'],
+      ['mech_scout', 'shield_gremlin'],
+      ['chain_jailer'],
+      ['chain_jailer', 'shield_gremlin'],
+      ['smelter'],
+      ['smelter', 'shield_gremlin'],
+      ['smelter', 'mech_scout'],
+      ['tunnel_borer'],
+      ['tunnel_borer', 'blue_slaver'],
+      ['tunnel_borer', 'tunnel_borer'],
+    ],
+    elite: [['iron_warden'], ['taskmaster'], ['taskmaster', 'shield_gremlin'], ['heavy_armored'], ['press_golem']],
+    boss: [['the_collector'], ['clockwork_warden'], ['furnace_lord']],
+  },
+  archive: {
+    normal: [
+      ['bone_archer'],
+      ['arcane_scholar'],
+      ['arcane_scholar', 'curse_priest'],
+      ['curse_priest'],
+      ['vampiric_bat'],
+      ['vampiric_bat', 'curse_priest'],
+      ['mimic_chest'],
+      ['mimic_chest', 'curse_priest'],
+      ['ink_tendril'],
+      ['ink_tendril', 'arcane_scholar'],
+      ['ink_tendril', 'candle_scribe'],
+      ['candle_scribe', 'bone_archer'],
+      ['candle_scribe', 'vampiric_bat'],
+    ],
+    elite: [['book_of_stabbing'], ['dimension_sorcerer'], ['slime_lord'], ['sealed_librarian']],
+    boss: [['karnak_runemaster'], ['sirocco_phantom'], ['mirror_queen']],
+  },
+};
+
 // Chapter 3
 export const CH3_NORMAL_ENCOUNTERS: string[][] = [
   ['soul_leech'],
@@ -2249,6 +2299,13 @@ export const CH4_NORMAL_ENCOUNTERS: string[][] = [
   ['dimensional_warden', 'void_echo'],
   ['entropy_wraith', 'paradox_shade'],
   ['null_sentinel', 'entropy_wraith'],
+  // 2026-12-30 새 적 셋
+  ['memory_eater'],
+  ['memory_eater', 'void_echo'],
+  ['gravity_shard', 'paradox_shade'],
+  ['gravity_shard', 'gravity_shard'],
+  ['inverted_pilgrim'],
+  ['inverted_pilgrim', 'whispering_madness'],
 ];
 
 export const CH4_ELITE_ENCOUNTERS: string[][] = [
@@ -2257,6 +2314,11 @@ export const CH4_ELITE_ENCOUNTERS: string[][] = [
   ['rift_titan', 'void_echo'],
   ['null_sentinel', 'paradox_shade'],
   ['rift_titan', 'entropy_wraith'],
+  // 2026-12-30 새 엘리트 둘
+  ['grave_star_sentry'],
+  ['grave_star_sentry', 'gravity_shard'],
+  ['nameless_king'],
+  ['nameless_king', 'inverted_pilgrim'],
 ];
 
 export const CH4_BOSS_ENCOUNTERS: string[][] = [
@@ -2289,6 +2351,7 @@ export const ENEMY_INDEX: Record<string, { chapter: number; kind: EnemyKind }> =
     { chapter: 2, kind: 'normal', table: CH2_NORMAL_ENCOUNTERS },
     { chapter: 2, kind: 'elite',  table: CH2_ELITE_ENCOUNTERS },
     { chapter: 2, kind: 'boss',   table: CH2_BOSS_ENCOUNTERS },
+    ...Object.values(REGION_ENCOUNTERS).flatMap((r) => (['normal', 'elite', 'boss'] as const).map((kind) => ({ chapter: 2, kind, table: r[kind] }))),
     { chapter: 3, kind: 'normal', table: CH3_NORMAL_ENCOUNTERS },
     { chapter: 3, kind: 'elite',  table: CH3_ELITE_ENCOUNTERS },
     { chapter: 3, kind: 'boss',   table: CH3_BOSS_ENCOUNTERS },

@@ -1,3 +1,5 @@
+import { REGION_DEFS, REGION_IDS } from '../run/regions';
+import { ALT_RELIC_CLASS } from '../content/alt-starts';
 import { el } from './dom';
 import type { CharacterClass } from '../types';
 import { loadAppBuild, needsAppUpdate, dismissAppUpdate, openStore } from '../app-update';
@@ -99,6 +101,15 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
     card.appendChild(el('div', { class: 'update-news-row' },
       el('span', { class: 'update-news-label' }, `${t('등반 난이도')} `, el('b', {}, from === to ? `A${from}` : `A${from}~A${to}`))));
   }
+  if (news.altStarts) {
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('새 시작')} `, el('b', {}, t('직업마다 두 번째 시작'))),
+      el('span', { class: 'update-news-sub' }, t('그 직업으로 던전을 깨면 열림'))));
+  }
+  if (news.regions) {
+    card.appendChild(el('div', { class: 'update-news-row' },
+      el('span', { class: 'update-news-label' }, `${t('2챕터 갈림길')} `, el('b', {}, REGION_IDS.map((r) => REGION_DEFS[r].name).join(' · ')))));
+  }
   // 새 적은 조우 표에 나오는 것만 센다 (점액 새끼처럼 불려 나오는 것은 뺀다)
   const foes = news.enemies.filter((id) => !SUMMONED_BY[id]);
   if (foes.length) {
@@ -111,12 +122,14 @@ function updateNewsCard(news: UpdateNews, onClose: () => void): HTMLElement {
       el('span', { class: 'update-news-sub' }, [elites ? `${t('엘리트')} ${elites}` : '', bosses ? `${t('보스')} ${bosses}` : ''].filter(Boolean).join(' · '))));
     card.appendChild(art);
   }
-  if (news.relics.length) {
-    const syn = releasedSynergies().filter((x) => x.relics.some((r) => news.relics.includes(r))).length;
+  // 두 번째 시작의 유물은 "새 시작" 줄이 이미 말했다 — 다른 유물처럼 주울 수 없어서 새 유물로 세지 않는다
+  const newRelics = news.relics.filter((r) => !ALT_RELIC_CLASS[r]);
+  if (newRelics.length) {
+    const syn = releasedSynergies().filter((x) => x.relics.some((r) => newRelics.includes(r))).length;
     const art = el('span', { class: 'update-news-foes' });
-    art.innerHTML = news.relics.map((id) => RELIC_SVG[id] ?? '').join('');
+    art.innerHTML = newRelics.map((id) => RELIC_SVG[id] ?? '').join('');
     card.appendChild(el('div', { class: 'update-news-row' },
-      el('span', { class: 'update-news-label' }, `${t('새 유물')} `, el('b', {}, String(news.relics.length))),
+      el('span', { class: 'update-news-label' }, `${t('새 유물')} `, el('b', {}, String(newRelics.length))),
       el('span', { class: 'update-news-sub' }, syn ? `${t('시너지')} ${syn}` : '')));
     card.appendChild(art);
   }

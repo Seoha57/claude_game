@@ -1,9 +1,10 @@
+import { REGION_DEFS, REGION_IDS, regionChoiceFor, type RegionId } from '../run/regions';
 import { el, actionBar } from './dom';
 import { killerNames, killerKinds } from '../combat/foes';
 import { openEnemyDetail } from './codex-ui';
 import { enemySvg } from './season-ui';
 import { loseTip } from '../lose-tips';
-import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen, startNewRun } from '../state';
+import { endRun, getRun, getRunOrNull, setScreen, startNextChapter, startEndless, makeCard, getScreen, startNewRun, nextChapterMap } from '../state';
 import { showChapterIntro } from './splash-overlay';
 import { playSfx } from '../audio';
 import { recordRelics, recordEpilogue, getEnemyKills } from '../codex';
@@ -20,7 +21,7 @@ import { ENEMY_SVG } from './art-enemies';
 import { chronicleSummary } from '../run-chronicle';
 import { isCurseLike } from './deck-overlay';
 import type { RunState } from '../types';
-import { CHARACTER_SVG, CHAR_NAMES, RELIC_SVG, artEl, ic } from './art';
+import { CHARACTER_SVG, CHAR_NAMES, RELIC_SVG, REGION_SVG, artEl, ic } from './art';
 import { saveDeckButton } from './tower-ui';
 import { isModeUnlocked, modeLockText } from '../mode-unlocks';
 import type { GameMode } from '../mode-unlocks';
@@ -52,10 +53,35 @@ function endlessButton(style: Record<string, string>): HTMLElement {
   return el('button', { style, onClick: () => startEndless() }, t('무한 던전 도전'));
 }
 import { shareRun } from './share-run';
-import { chapterClearHeal, bossRelicChoices, applyBossRelicOnPickup as applyRelicPickup } from '../run/rules';
+import { encounterFor, chapterClearHeal, bossRelicChoices, applyBossRelicOnPickup as applyRelicPickup } from '../run/rules';
 import { t } from '../i18n';
 import { isModeReleased } from '../release';
 import { goalsPanel } from './goals-ui';
+
+/** 2챕터 갈림길 (run/regions.ts) — 두 지역의 특징과 기다리는 보스를 보고 하나를 고른다 */
+function regionPicker(run: RunState, picked: RegionId | null, onPick: (id: RegionId) => void): HTMLElement {
+  const bossNode = nextChapterMap(run).find((n) => n.kind === 'boss');
+  return el('div', { class: 'region-fork' },
+    el('div', { class: 'region-fork-title' }, t('갈림길 — 어느 쪽으로 갈까?')),
+    el('div', { class: 'region-picks', role: 'radiogroup' }, ...REGION_IDS.map((id) => {
+      const def = REGION_DEFS[id];
+      const boss = bossNode && encounterFor({ ...run, chapter: run.chapter + 1, region: id }, bossNode)[0];
+      const art = el('span', { class: 'region-art' });
+      art.innerHTML = REGION_SVG[id];
+      const bossArt = el('span', { class: 'region-boss-art' });
+      if (boss) bossArt.innerHTML = ENEMY_SVG[boss] ?? '';
+      return el('button', {
+        class: `region-pick${picked === id ? ' on' : ''}`, role: 'radio', 'aria-checked': String(picked === id),
+        'data-region': id,
+        onClick: () => { playSfx('click'); onPick(id); },
+      },
+        art,
+        el('span', { class: 'region-body' },
+          el('b', {}, def.name),
+          el('span', {}, def.desc),
+          ...(boss ? [el('span', { class: 'region-boss' }, bossArt, `${t('보스')}: ${enemyName(boss)}`)] : [])));
+    })));
+}
 
 export function renderChapterClear(): HTMLElement {
   const run = getRunOrNull();
@@ -90,7 +116,10 @@ export function renderChapterClear(): HTMLElement {
     const healAmt = chapterClearHeal(run);
     const tentativeId: string | null = (run as any)._tentativeBossRelicId ?? null;
     const noChoices = choices.length === 0;
-    const canConfirm = alreadyConfirmed || noChoices || tentativeId !== null;
+    const fork = regionChoiceFor(run);
+    const region: RegionId | null = fork ? (run as any)._tentativeRegion ?? null : null;
+    const relicDone = alreadyConfirmed || noChoices || tentativeId !== null;
+    const canConfirm = relicDone && (!fork || region !== null);
 
     wrapper.appendChild(el('h1', { style: { color: 'var(--accent)' } }, `${t('챕터')} ${cleared} ${t('클리어!')}`));
     const healEl = el('div', { style: { color: 'var(--good)', marginBottom: '4px' } });
@@ -149,37 +178,8 @@ export function renderChapterClear(): HTMLElement {
     }
 
     wrapper.appendChild(relicRow);
+    if (fork) wrapper.appendChild(regionPicker(run, region, (id) => { (run as any)._tentativeRegion = id; rebuild(); }));
 
-    wrapper.appendChild(
-      el(
-        'button',
-        {
-          disabled: !canConfirm ? true : undefined,
-          onClick: () => {
-            // 더블클릭 방어: 이미 챕터 클리어 화면을 떠났으면 무시
-            // (유물 중복 획득 + 챕터 이중 증가 방지)
-            if (getScreen() !== 'chapter_clear') return;
-            // Finalize tentative pick (if any) before moving on
-            if (!alreadyConfirmed && tentativeId) {
-              const before = run.player.relics.slice();
-              run.player.relics.push(tentativeId);
-              announceNewSynergies(before, run.player.relics);
-              applyBossRelicOnPickup(tentativeId);
-              playSfx('relic');
-              const list: number[] = (run as any)._bossRelicPickedChapters ?? [];
-              list.push(cleared);
-              (run as any)._bossRelicPickedChapters = list;
-            }
-            (run as any)._tentativeBossRelicId = null;
-            (run as any)._tentativeBossRelicChapter = null;
-            (run as any)._chapterHealApplied = false;
-            startNextChapter();
-            showChapterIntro(next);
-          },
-        },
-        alreadyConfirmed ? `${t('챕터')} ${next} ${t('시작')}` : (tentativeId ? `${t('챕터')} ${next} ${t('시작')} (${t('확정')})` : `${t('챕터')} ${next} ${t('시작')}`),
-      ),
-    );
     wrapper.appendChild(
       el('button', { style: { marginTop: '8px', background: 'transparent', color: 'var(--muted)', border: '1px solid var(--border)' }, onClick: () => {
         // 보스 유물을 고르기 전엔 바로 위 "챕터 N 시작"이 꺼져 있어서, 휴대폰에서 시작을 누르려다 이걸 누르면
@@ -188,6 +188,38 @@ export function renderChapterClear(): HTMLElement {
         endRun();
       } }, t('포기하고 나가기')),
     );
+    const startBtn = el(
+      'button',
+      {
+        class: 'chapter-start', disabled: !canConfirm ? true : undefined,
+        onClick: () => {
+          // 더블클릭 방어: 이미 챕터 클리어 화면을 떠났으면 무시
+          // (유물 중복 획득 + 챕터 이중 증가 방지)
+          if (getScreen() !== 'chapter_clear') return;
+          // Finalize tentative pick (if any) before moving on
+          if (!alreadyConfirmed && tentativeId) {
+            const before = run.player.relics.slice();
+            run.player.relics.push(tentativeId);
+            announceNewSynergies(before, run.player.relics);
+            applyBossRelicOnPickup(tentativeId);
+            playSfx('relic');
+            const list: number[] = (run as any)._bossRelicPickedChapters ?? [];
+            list.push(cleared);
+            (run as any)._bossRelicPickedChapters = list;
+          }
+          (run as any)._tentativeBossRelicId = null;
+          (run as any)._tentativeBossRelicChapter = null;
+          (run as any)._chapterHealApplied = false;
+          (run as any)._tentativeRegion = null;
+          startNextChapter(region ?? undefined);
+          showChapterIntro(next);
+        },
+      },
+      !relicDone ? t('보스 유물을 고르세요') : fork && !region ? t('갈림길을 고르세요')
+        : `${t('챕터')} ${next} ${t('시작')}${tentativeId && !alreadyConfirmed ? ` (${t('확정')})` : ''}`,
+    );
+    // 고를 것이 둘(유물·갈림길)이라 작은 폰에서는 시작이 한참 아래로 밀린다 — 화면 아래에 붙이고, 덜 고른 것을 버튼에 적는다
+    wrapper.appendChild(actionBar(startBtn));
   };
 
   appendContent();
@@ -582,12 +614,13 @@ function againButton(run: ReturnType<typeof getRunOrNull>): HTMLElement {
   if (!run || run.dailyConfig || run.endless) return el('span');
   const cls = run.characterClass;
   const asc = run.ascension;
+  const start = run.start;
   return el('button', {
     class: 'again-btn',
     onClick: () => {
       playSfx('click');
       endRun();
-      startNewRun(Math.floor(Math.random() * 1e9), asc, cls, { goToScreen: 'neow_blessing' });
+      startNewRun(Math.floor(Math.random() * 1e9), asc, cls, { goToScreen: 'neow_blessing', start });
     },
   }, asc > 0 ? `${t('같은 직업으로 다시')} (A${asc})` : t('같은 직업으로 다시'));
 }

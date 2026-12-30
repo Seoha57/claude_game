@@ -76,10 +76,11 @@ describe('가장 어려운 프레임도 열 수 있다', () => {
     expect(missing).toEqual([]);
   });
 
-  it('프리즘: 모든 유물이 시작·시그니처·상점/이벤트·엘리트·보스 중 하나로 나온다', async () => {
+  it('프리즘: 모든 유물이 시작·시그니처·두 번째 시작·상점/이벤트·엘리트·보스 중 하나로 나온다', async () => {
     const { PICKABLE_RELICS, ELITE_RELICS, BOSS_RELICS } = await import('./content/relics');
     const { STARTING_RELICS, SIGNATURE_RELICS } = await import('./state');
-    const sources = new Set([...Object.values(STARTING_RELICS), ...Object.values(SIGNATURE_RELICS),
+    const { ALT_STARTS } = await import('./content/alt-starts');
+    const sources = new Set([...Object.values(STARTING_RELICS), ...Object.values(SIGNATURE_RELICS), ...Object.values(ALT_STARTS).map((a) => a.relic),
       ...[...PICKABLE_RELICS, ...ELITE_RELICS, ...BOSS_RELICS].map((r) => r.id)]);
     expect(RELIC_LIST.filter((r) => !sources.has(r.id)).map((r) => r.id)).toEqual([]);
   });
@@ -97,10 +98,11 @@ describe('가장 어려운 프레임도 열 수 있다', () => {
   it('신화: 모든 적이 어느 전투 조우표에 있다 (도감 완성 업적)', async () => {
     const { ENEMY_DEFS, ENEMY_INDEX, SUMMONED_BY, SPECIAL_SPAWNS, EASY_ENCOUNTERS, NORMAL_ENCOUNTERS, ELITE_ENCOUNTERS, BOSS_ENCOUNTERS,
       CH2_NORMAL_ENCOUNTERS, CH2_ELITE_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_NORMAL_ENCOUNTERS, CH3_ELITE_ENCOUNTERS,
-      CH3_BOSS_ENCOUNTERS, CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS } = await import('./content/enemies');
+      CH3_BOSS_ENCOUNTERS, CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS, REGION_ENCOUNTERS } = await import('./content/enemies');
     const inTables = new Set([EASY_ENCOUNTERS, NORMAL_ENCOUNTERS, ELITE_ENCOUNTERS, BOSS_ENCOUNTERS, CH2_NORMAL_ENCOUNTERS,
       CH2_ELITE_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_NORMAL_ENCOUNTERS, CH3_ELITE_ENCOUNTERS, CH3_BOSS_ENCOUNTERS,
-      CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS].flat(2));
+      CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS,
+      ...Object.values(REGION_ENCOUNTERS).flatMap((r) => [r.normal, r.elite, r.boss])].flat(2));
     // 조우 표에 있거나, 표에 있는 적이 불러내거나, 일반 전투에 끼어든다(보물 고블린)
     expect(Object.keys(ENEMY_DEFS).filter((id) => !inTables.has(id) && !inTables.has(SUMMONED_BY[id]) && !SPECIAL_SPAWNS.includes(id))).toEqual([]);
     expect(Object.keys(ENEMY_DEFS).filter((id) => ENEMY_INDEX[id].chapter === 0)).toEqual([]);

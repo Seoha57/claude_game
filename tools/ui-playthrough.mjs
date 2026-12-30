@@ -362,6 +362,8 @@ async function botRun(browser, cls) {
         // 보스 유물을 하나 고르고(이미 다 가졌으면 없다) 다음 챕터를 시작한다. "포기하고 나가기"는 누르지 않는다.
         if (!(await page.locator('.boss-relic-choice[style*="128,192,96"]').count())) await tapPick('.boss-relic-choice');
         await page.waitForTimeout(120);
+        // 1챕터 뒤에는 갈림길도 고른다 (run/regions.ts)
+        if (await page.locator('.region-pick').count() && !(await page.locator('.region-pick.on').count())) { await tapPick('.region-pick'); await page.waitForTimeout(120); }
         did = await tapText(['시작', 'Start']);
         break;
       case 'endless_wave_clear':

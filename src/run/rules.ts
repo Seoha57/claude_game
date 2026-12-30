@@ -7,6 +7,7 @@
 //
 // 규칙만 둔다. 도감 기록·효과음·리렌더 같은 부수효과는 UI 쪽에 남겨둔다.
 
+import { activeRegion } from './regions';
 import { releasedEncounters, isEventReleased, isCardReleased } from '../release';
 import {
   COMMON_CARDS, UNCOMMON_CARDS, RARE_CARDS,
@@ -30,7 +31,7 @@ import { getModifiers } from '../ascension';
 import { makeRng, pick, shuffle } from '../rng';
 import {
   EASY_ENCOUNTERS, NORMAL_ENCOUNTERS, ELITE_ENCOUNTERS, BOSS_ENCOUNTERS,
-  CH2_NORMAL_ENCOUNTERS, CH2_ELITE_ENCOUNTERS, CH2_BOSS_ENCOUNTERS,
+  CH2_NORMAL_ENCOUNTERS, CH2_ELITE_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, REGION_ENCOUNTERS,
   CH3_NORMAL_ENCOUNTERS, CH3_ELITE_ENCOUNTERS, CH3_BOSS_ENCOUNTERS,
   CH4_NORMAL_ENCOUNTERS, CH4_ELITE_ENCOUNTERS, CH4_BOSS_ENCOUNTERS,
   pickEncounter,
@@ -420,6 +421,9 @@ export function encounterFor(run: RunState, node: MapNode): string[] {
   else if (node.kind === 'boss')
     table = ch === 4 ? CH4_BOSS_ENCOUNTERS : ch === 3 ? CH3_BOSS_ENCOUNTERS : ch === 2 ? CH2_BOSS_ENCOUNTERS : BOSS_ENCOUNTERS;
   else if (ch === 1 && node.y <= 3) table = EASY_ENCOUNTERS;
+  // 2챕터 갈림길에서 고른 지역이면 그 지역의 표 (run/regions.ts)
+  const region = activeRegion(run);
+  if (region) table = REGION_ENCOUNTERS[region][node.kind === 'elite' || node.kind === 'boss' ? node.kind : 'normal'];
   const enc = pickEncounter(rng, releasedEncounters(table));
   // 전장 물체 (content/field-objects.ts) — 적 고르기와 다른 난수라 물체가 없는 전투는 예전과 같다
   const obj = fieldObjectFor(run, node.kind, node.x, node.y);
@@ -574,16 +578,33 @@ export function eventFor(run: RunState): EventDef {
   if (follow) return follow;
   const gift = seasonEventFor(run);
   if (gift) return gift;
+  const local = localEventFor(run);
+  if (local) return local;
   const rng = makeRng(run.seed * 53 + run.floor * 17 + chapterSalt(run));
   // 아직 안 나온 이벤트(release.ts의 events)는 뺀다. 새 이벤트는 목록 끝에 붙여서, 출시 전 단계에서는
   // 같은 시드가 예전과 같은 이벤트를 낸다.
   const pool = EVENT_DEFS.filter((e) =>
-    isEventReleased(e.id) && !e.thread && !e.season &&
+    isEventReleased(e.id) && !e.thread && !e.season && !e.region && !e.chapter &&
     (e.id !== 'mercenary_camp' || companionsApply(run)) &&
     (!e.forClass || e.forClass === run.characterClass) &&
     (!e.minKeys || run.player.keys.length >= e.minKeys),
   );
   return pick(rng, pool);
+}
+
+/** 그 자리에서만 나오는 이벤트(지역·4챕터)가 나올 확률 — 이벤트 칸마다 */
+export const LOCAL_EVENT_CHANCE = 0.5;
+
+/** 2챕터 지역 이벤트·4챕터 이벤트. 다른 이벤트 뽑기와 다른 난수라, 안 나온 칸은 예전과 같은 이벤트다.
+ *  같은 챕터에서 되도록 겹치지 않게 층으로 돌려 고른다. */
+function localEventFor(run: RunState): EventDef | null {
+  if (run.endless || run.dailyConfig) return null;
+  const region = activeRegion(run);
+  const pool = EVENT_DEFS.filter((e) => isEventReleased(e.id)
+    && ((e.region && e.region === region) || (e.chapter && e.chapter === run.chapter)));
+  if (pool.length === 0) return null;
+  if (makeRng(run.seed * 71 + run.floor * 29 + chapterSalt(run) + 5)() >= LOCAL_EVENT_CHANCE) return null;
+  return pool[(run.seed + run.floor) % pool.length];
 }
 
 /**

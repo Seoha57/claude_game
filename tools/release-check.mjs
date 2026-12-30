@@ -174,7 +174,10 @@ async function main() {
         for (const m of step.modes ?? []) if (ti.news && !ti.news.includes(modeNames[m])) bad(where, `알림에 ${modeNames[m]}가 없다`);
         // 새 적만 여는 주(10주차~)
         if (step.enemies?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New enemies' : '새 적')) bad(where, '알림에 새 적이 없다');
-        if (step.relics?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New relics' : '새 유물')) bad(where, '알림에 새 유물이 없다');
+        // 두 번째 시작의 유물은 "새 시작" 줄로 알린다 (title-ui.ts)
+        if (step.altStarts && ti.news && !ti.news.includes(LANG === 'en' ? 'New start' : '새 시작')) bad(where, '알림에 두 번째 시작이 없다');
+        if (step.regions && ti.news && !ti.news.includes(LANG === 'en' ? 'Chapter 2 fork' : '2챕터 갈림길')) bad(where, '알림에 갈림길이 없다');
+        if (step.relics?.length && !step.altStarts && ti.news && !ti.news.includes(LANG === 'en' ? 'New relics' : '새 유물')) bad(where, '알림에 새 유물이 없다');
         if (step.events?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New events' : '새 이벤트')) bad(where, '알림에 새 이벤트가 없다');
         if (step.cards?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New cards' : '새 카드')) bad(where, '알림에 새 카드가 없다');
         if (step.dailyRules?.length && ti.news && !ti.news.includes(LANG === 'en' ? 'New Daily Challenge rules' : '오늘의 도전 새 규칙')) bad(where, '알림에 오늘의 도전 새 규칙이 없다');

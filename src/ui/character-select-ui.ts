@@ -1,5 +1,6 @@
 import { el, actionBar } from './dom';
-import { startNewRun, setScreen, startingHp, starterDeck, STARTING_RELICS, SIGNATURE_RELICS } from '../state';
+import { startNewRun, setScreen, startingHp, starterDeck, startRelics } from '../state';
+import { ALT_STARTS, isAltStartUnlocked, type StartId } from '../content/alt-starts';
 import { getEffectiveDef } from '../content/cards';
 import type { CharacterClass } from '../types';
 import { CHARACTER_SVG, CARD_TYPE_SVG, ic } from './art';
@@ -12,7 +13,7 @@ import { storeLink } from './store-link';
 import { t } from '../i18n';
 import { getMastery, MASTERY_TIERS, loadStats, type Mastery } from '../stats';
 import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS, RECOMMENDED_CLASS, isBeginner } from '../class-unlocks';
-import { isClassReleased, classReleaseLabel, RELEASES, isAllContent, classReleaseStage } from '../release';
+import { isClassReleased, classReleaseLabel, RELEASES, isAllContent, classReleaseStage, isAltStartReleased } from '../release';
 
 /** 숙련 점수를 어떻게 얻는지 — 테스터가 "레벨은 뭐람" 하고 물었다(2026-12-04). 점수 셈은 stats.ts getMastery와
  *  같고, 지금 이 직업의 내역(엔딩 몇 번, 최고 등반)을 옆에 붙인다. 숫자는 손으로 적지 않고 정의에서 읽는다. */
@@ -57,9 +58,9 @@ interface CharacterInfo {
  * 그대로, 공학자·갬블러는 10번째 카드가 없고 방어 카드가 5장으로,
  * 혈술사는 4/1이 3/2로).
  */
-function starterCardCounts(cls: CharacterClass): { name: string; type: 'attack' | 'skill' | 'power'; count: number }[] {
+function starterCardCounts(cls: CharacterClass, start?: StartId): { name: string; type: 'attack' | 'skill' | 'power'; count: number }[] {
   const out: { name: string; type: 'attack' | 'skill' | 'power'; count: number }[] = [];
-  for (const card of starterDeck(cls)) {
+  for (const card of starterDeck(cls, start)) {
     const def = getEffectiveDef(card);
     const hit = out.find((o) => o.name === def.name);
     if (hit) hit.count++;
@@ -219,6 +220,39 @@ function lastClass(): CharacterClass {
   return isBeginner() ? RECOMMENDED_CLASS : 'swordmaster';
 }
 
+// 직업마다 마지막으로 고른 시작 — 두 번째 시작(content/alt-starts.ts)을 골랐던 직업만 적는다
+const LAST_START_KEY = 'dod_last_start';
+function lastStarts(): Partial<Record<CharacterClass, StartId>> {
+  try { return JSON.parse(localStorage.getItem(LAST_START_KEY) ?? '{}') ?? {}; } catch { return {}; }
+}
+function chosenStart(cls: CharacterClass): StartId | undefined {
+  return isAltStartUnlocked(cls) && lastStarts()[cls] === 'alt' ? 'alt' : undefined;
+}
+function chooseStart(cls: CharacterClass, start: StartId | undefined): void {
+  const all = lastStarts();
+  if (start) all[cls] = start; else delete all[cls];
+  try { localStorage.setItem(LAST_START_KEY, JSON.stringify(all)); } catch { /* ignore */ }
+}
+
+/** 시작 고르기 — 기본과 두 번째 시작 두 칸. 아직 못 깬 직업은 여는 조건이 적힌 잠긴 칸 */
+function startPicker(cls: CharacterClass, onPick: () => void): HTMLElement {
+  const alt = ALT_STARTS[cls];
+  const cur = chosenStart(cls);
+  const open = isAltStartUnlocked(cls);
+  const cell = (id: StartId | undefined, name: string, sub: string, locked = false) => {
+    const b = el('button', {
+      class: `cs-start-pick${cur === id && !locked ? ' on' : ''}${locked ? ' locked' : ''}`,
+      onClick: () => { if (locked || cur === id) return; playSfx('click'); chooseStart(cls, id); onPick(); },
+    }, el('b', {}, name), el('span', {}, sub));
+    if (locked) { b.setAttribute('aria-disabled', 'true'); b.querySelector('b')!.innerHTML = `${ic('lock')} ${name}`; }
+    b.setAttribute('data-start', id ?? 'base');
+    return b;
+  };
+  return el('div', { class: 'cs-start-picks' },
+    cell(undefined, t('기본 시작'), t('이 직업의 원래 덱과 유물')),
+    open ? cell('alt', alt.name, alt.desc) : cell('alt', t('두 번째 시작'), t('이 직업으로 던전을 한 번 깨면 열립니다'), true));
+}
+
 /** 주간 업데이트로 나온 직업인데 아직 한 판도 안 해 봤으면 NEW (출시 때부터 있던 셋·잠긴 직업·전부 연 상태는 빼고) */
 function isNewClass(cls: CharacterClass, locked: boolean): boolean {
   if (locked || isAllContent() || classReleaseStage(cls) === 0) return false;
@@ -361,14 +395,17 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     headerText.appendChild(masteryHow(mastery));
     header.appendChild(headerText);
     detail.appendChild(header);
+    if (isAltStartReleased() && isClassUnlocked(ch.id)) detail.appendChild(startPicker(ch.id, rebuild));
+    const start0 = chosenStart(ch.id);
+    const [relic1, relic2] = startRelics(ch.id, start0);
 
     // Stats row
     const stats = el('div', { class: 'cs-stats' });
     // HP·유물 수치를 여기 따로 적어두면 어긋난다. 실제로 열 직업 전부 틀려
     // 있었고(검사 75 ↔ 72, 공학자 68 ↔ 61), 시그니처 설명 다섯 개도 옛 효과를
     // 그대로 보여주고 있었다. 전부 정의에서 읽는다.
-    stats.appendChild(makeStatBox(ic('heart'), `${startingHp(ch.id, ascension)}`, 'HP'));
-    const startRelic = relicDef(STARTING_RELICS[ch.id]);
+    stats.appendChild(makeStatBox(ic('heart'), `${startingHp(ch.id, ascension, start0)}`, 'HP'));
+    const startRelic = relicDef(relic1);
     const relicBox = makeStatBox(ic('gem'), startRelic.name, t('시작 유물 1'));
     relicBox.setAttribute('data-tooltip', `${startRelic.name}\n${startRelic.description}`);
     stats.appendChild(relicBox);
@@ -381,7 +418,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     // Signature relic
     const sig = el('div', { class: 'cs-signature', style: { borderColor: `${ch.color}50`, background: `${ch.color}10` } });
     const sigTitle = el('div', { class: 'cs-sig-title', style: { color: ch.textColor ?? ch.color } });
-    const sigRelic = relicDef(SIGNATURE_RELICS[ch.id]);
+    const sigRelic = relicDef(relic2);
     sigTitle.innerHTML = `${ic('star')} ${sigRelic.name}`;
     // 2026-12-11 "시작 화면에서는 유물 하나 있는 것처럼 보이는데 시작하면 두 개" — 이 칸이 유물이라는 말이 없었다.
     // 위 칸(시작 유물)과 이 칸, 둘 다 들고 시작한다고 적는다.
@@ -394,7 +431,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     const deckSection = el('div', { class: 'cs-deck-section' });
     deckSection.appendChild(el('div', { class: 'cs-deck-title' }, t('시작 덱 (10장)')));
     const deckRow = el('div', { class: 'cs-deck-row' });
-    for (const card of starterCardCounts(ch.id)) {
+    for (const card of starterCardCounts(ch.id, start0)) {
       const typeColor = CARD_TYPE_COLOR[card.type];
       const cardIconEl = el('div', { class: 'cs-card-icon', style: { color: typeColor } });
       const csvg = CARD_TYPE_SVG[card.type];
@@ -451,7 +488,7 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
         onClick: () => {
           playSfx('click');
           try { localStorage.setItem(LAST_CLASS_KEY, selected); } catch { /* ignore */ }
-          startNewRun(seed, ascension, selected, { goToScreen: 'neow_blessing' });
+          startNewRun(seed, ascension, selected, { goToScreen: 'neow_blessing', start: chosenStart(selected) });
         },
       }, `${ch.name} ${t('시작')}`);
     }

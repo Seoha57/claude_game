@@ -66,6 +66,10 @@ export interface ReleaseStep {
   cards?: string[];
   /** 이 주차부터 오늘의 도전에 나오는 제약 (daily.ts CONSTRAINTS의 id) */
   dailyRules?: string[];
+  /** 이 주차부터 직업마다 두 번째 시작 (content/alt-starts.ts) */
+  altStarts?: boolean;
+  /** 이 주차부터 2챕터 갈림길 (run/regions.ts) */
+  regions?: boolean;
 }
 
 /** RELEASES[0]이 출시(1주차). 뒤로 갈수록 앞의 것에 더해진다. */
@@ -99,6 +103,15 @@ export const RELEASES: ReleaseStep[] = [
   { dailyRules: ['gold_rush', 'treasure_hunt', 'alchemist', 'iron_legion', 'second_wind'] },
   // 다음 주(2026-12-10 추가): 12번째 직업 음유시인 — 일정이 비어 매주 열리는 흐름이 끊기던 자리.
   { classes: ['bard'] },
+  // 그 뒤(2026-12-30 추가, 날짜는 아직 안 정함): 직업마다 두 번째 시작 — 덱과 유물이 다른 시작 열둘
+  { altStarts: true, relics: ['riposte_hilt', 'snipers_scope', 'bramble_band', 'undying_ember', 'verdict_scripture', 'shuriken_pouch',
+    'offering_altar', 'manual_controller', 'roulette_ball', 'blood_bell', 'cavalry_lance', 'wind_chime'] },
+  // 2챕터 갈림길 — 지역 둘, 새 적 일곱(보스 하나), 지역 이벤트 넷
+  { regions: true, enemies: ['smelter', 'tunnel_borer', 'press_golem', 'furnace_lord', 'ink_tendril', 'candle_scribe', 'sealed_librarian'],
+    events: ['cooling_forge', 'chained_miners', 'forbidden_shelf', 'blank_page'] },
+  // 진엔딩 챕터 채우기 — 4챕터 새 적 다섯과 그곳에만 나오는 이벤트 셋
+  { enemies: ['memory_eater', 'gravity_shard', 'inverted_pilgrim', 'grave_star_sentry', 'nameless_king'],
+    events: ['starlight_well', 'echo_of_self', 'last_campfire'] },
 ];
 
 export const ALL_CONTENT_KEY = 'dod_all_content';
@@ -211,6 +224,18 @@ export function isCardReleased(id: string, now = Date.now()): boolean {
   return i < 0 || currentStage(now) >= i;
 }
 
+/** 직업마다 두 번째 시작이 나왔나 */
+export function isAltStartReleased(now = Date.now()): boolean {
+  const i = RELEASES.findIndex((r) => r.altStarts);
+  return i < 0 || currentStage(now) >= i;
+}
+
+/** 2챕터 갈림길이 나왔나 */
+export function isRegionReleased(now = Date.now()): boolean {
+  const i = RELEASES.findIndex((r) => r.regions);
+  return i < 0 || currentStage(now) >= i;
+}
+
 /** 일정에 없는 이벤트는 처음부터 나온다 */
 export function isEventReleased(id: string, now = Date.now()): boolean {
   const i = RELEASES.findIndex((r) => r.events?.includes(id));
@@ -299,6 +324,10 @@ export interface UpdateNews {
   events: string[];
   cards: string[];
   dailyRules: string[];
+  /** 두 번째 시작이 새로 열렸나 */
+  altStarts: boolean;
+  /** 2챕터 갈림길이 새로 열렸나 */
+  regions: boolean;
   /** 지난번에 본 뒤로 바뀐 카드·유물 숫자 (content/patch-notes.ts) */
   balance: BalanceChange[];
 }
@@ -336,6 +365,8 @@ export function pendingUpdateNews(now = Date.now()): UpdateNews | null {
     events: added.flatMap((r) => r.events ?? []),
     cards: added.flatMap((r) => r.cards ?? []),
     dailyRules: added.flatMap((r) => r.dailyRules ?? []),
+    altStarts: added.some((r) => r.altStarts),
+    regions: added.some((r) => r.regions),
     balance,
   };
 }

@@ -183,6 +183,16 @@
 //     AD_REVIVE=1 58.9 · 34.9 · 8.2   (직업별 A0 +1.7~+2.8 · A5 +1.3~+2.9 · A10 +0.5~+1.3)
 //   한 판에 한 번 HP 절반이라 승률은 2%p쯤만 오른다. 직업 쏠림도 없어 손잡이는 그대로 두었다.
 
+// 갈림길·4챕터 새 적 (2026-12-30)
+// 2챕터를 두 지역으로 나누고 새 적 일곱·지역 이벤트 넷을 넣었다. 목표는 어느 길이든 예전 2챕터(REGION=off)와 같은 난이도.
+//   첫 안(시드 1000, 600판) A0 예전 57.0 / 제련소 54.5 / 기록고 53.8, A5 33.4 / 30.9 / 30.5 — 둘 다 2.5~3%p 어려웠다.
+//   조합마다 만난 수로 나눈 사망률(A3, 250판, 시드 5000): 봉인된 사서+촛대 필경사 11.9%, 압착기+방패 그렘린 9.8%(다른 엘리트는
+//   0~4%), 용광로 군주 18.1%(파수꾼 7.8 · 수장고 군주 10.5). 엘리트 두 조합을 빼고 용광로 군주 HP 285~297 → 266~278,
+//   사서 126~136 → 122~132.
+//   고친 뒤, 처음 보는 시드 170000000, 1000판: A0 57.4 / 56.7 / 57.2, A5 33.8 / 32.9 / 33.1 (A0 직업별로도 ±3.5%p 안).
+// 4챕터(CH4=1, A0, 300판, 시드 5000): 새 일반·엘리트는 예전 적처럼 봇이 거의 안 죽는다(사망 0%, 예전은 타이탄 0.6%) — 그대로 두었다.
+//   같이 드러난 것: 진엔딩 보스 넷의 차이가 크다. 차원의 지배자 99.0% · 공허의 화신 97.5% · 시간의 군주 60.8% ·
+//   별을 삼키는 자 20.7%가 봇을 죽인다. 이번에는 안 건드렸다.
 import { pad, pct, CLASS_NAME } from './shim';
 
 const { reportRuns, SIM_MAP_NODES, SIM_EVENTS } = await import('../src/sim/run-sim');
@@ -322,6 +332,21 @@ if (process.env.NEW_POTIONS === 'off') {
   const { SIM_ADS } = await import('../src/sim/run-sim');
   if (process.env.AD_REVIVE) SIM_ADS.revive = true;
   if (process.env.AD_SHOP) SIM_ADS.shop = true;
+}
+{ // 2챕터 갈림길 REGION=off|foundry|archive (기본은 시드마다 번갈아)
+  const { SIM_REGION, SIM_CHAPTERS } = await import('../src/sim/run-sim');
+  if (process.env.REGION) SIM_REGION.pick = process.env.REGION as never;
+  if (process.env.CH4) SIM_CHAPTERS.last = 4; // 진엔딩 챕터까지 — 승률이 "진엔딩까지 깬 비율"이 된다
+}
+{ // 두 번째 시작 (content/alt-starts.ts): ALT_START=1, 효과 값 ALT_riposte=5, 시작 HP 차이 ALT_HP=-4 (모든 단계에 더한다)
+  const { SIM_START } = await import('../src/sim/run-sim');
+  const { ALT_TUNING, ALT_STARTS } = await import('../src/content/alt-starts');
+  if (process.env.ALT_START) SIM_START.alt = true;
+  for (const k of Object.keys(ALT_TUNING)) {
+    const v = process.env[`ALT_${k}`];
+    if (v !== undefined) (ALT_TUNING as Record<string, number>)[k] = Number(v);
+  }
+  if (process.env.ALT_HP) for (const s of Object.values(ALT_STARTS)) s.hp = s.hp.map((h) => h + Number(process.env.ALT_HP)) as typeof s.hp;
 }
 const { ALL_CLASSES } = await import('../src/sim/simulator');
 

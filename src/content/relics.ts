@@ -1,6 +1,7 @@
 import { tName } from '../i18n';
 import { tDesc } from '../i18n-desc';
 import { isRelicReleased } from '../release';
+import { ALT_TUNING as ALT } from './alt-starts';
 import type { RelicDef } from '../types';
 
 export const RELIC_DEFS: Record<string, RelicDef> = {
@@ -175,6 +176,79 @@ export const RELIC_DEFS: Record<string, RelicDef> = {
     id: 'tuning_fork',
     name: '조율 소리굽쇠',
     description: '화음을 완성하면 에너지 +1 (턴마다 한 번).',
+    rarity: 'starter',
+  },
+  // ── 두 번째 시작 유물 열둘 (2026-12-30, content/alt-starts.ts) — 숫자는 ALT_TUNING ──
+  riposte_hilt: {
+    id: 'riposte_hilt',
+    name: '응수의 칼자루',
+    get description() { return `직전이 방어 카드면 공격 데미지 +${ALT.riposte}.`; },
+    rarity: 'starter',
+  },
+  snipers_scope: {
+    id: 'snipers_scope',
+    name: '저격 조준경',
+    get description() { return `매 턴 첫 공격 카드 데미지 +${ALT.sniper}. 매 턴 시작 시 HP 2 회복.`; },
+    rarity: 'starter',
+  },
+  bramble_band: {
+    id: 'bramble_band',
+    name: '가시나무 띠',
+    get description() { return `방어 카드를 사용할 때마다 가시 +${ALT.bramble}.`; },
+    rarity: 'starter',
+  },
+  undying_ember: {
+    id: 'undying_ember',
+    name: '꺼지지 않는 잉걸',
+    get description() { return `매 턴 첫 공격이 맞힌 적에게 화상 +${ALT.ember}.`; },
+    rarity: 'starter',
+  },
+  verdict_scripture: {
+    id: 'verdict_scripture',
+    name: '징벌의 성구',
+    get description() { return `회복/재생이 발동할 때마다 무작위 적에게 ${ALT.verdict} 데미지.`; },
+    rarity: 'starter',
+  },
+  shuriken_pouch: {
+    id: 'shuriken_pouch',
+    name: '표창 주머니',
+    get description() { return `한 턴에 카드를 3장째 사용하면 무작위 적에게 ${ALT.shuriken} 데미지, 카드 1장 드로우. 매 턴 시작 시 HP 2 회복.`; },
+    rarity: 'starter',
+  },
+  offering_altar: {
+    id: 'offering_altar',
+    name: '공물 제단',
+    get description() { return `카드가 소멸할 때마다 방어도 +${ALT.altarBlock}, 무작위 적에게 ${ALT.altarDmg} 데미지.`; },
+    rarity: 'starter',
+  },
+  manual_controller: {
+    id: 'manual_controller',
+    name: '수동 조종기',
+    get description() { return '매 턴 첫 공격 카드를 사용하면 배치된 모든 드론 즉시 1회 발사.'; },
+    rarity: 'starter',
+  },
+  roulette_ball: {
+    id: 'roulette_ball',
+    name: '룰렛 구슬',
+    get description() { return `🎲 ${ALT.rouletteAt} 이상이 나온 턴에는 에너지 +1.`; },
+    rarity: 'starter',
+  },
+  blood_bell: {
+    id: 'blood_bell',
+    name: '핏방울 종',
+    get description() { return `HP를 잃는 카드를 사용할 때마다 모든 적에게 ${ALT.bell} 데미지.`; },
+    rarity: 'starter',
+  },
+  cavalry_lance: {
+    id: 'cavalry_lance',
+    name: '기병창',
+    get description() { return `방어도가 ${ALT.lanceAt} 이상이면 공격 데미지 +${ALT.lance}.`; },
+    rarity: 'starter',
+  },
+  wind_chime: {
+    id: 'wind_chime',
+    name: '작은 풍경',
+    get description() { return `선율을 이을 때마다 무작위 적에게 ${ALT.chime} 데미지.`; },
     rarity: 'starter',
   },
 

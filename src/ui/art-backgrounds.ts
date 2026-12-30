@@ -122,9 +122,64 @@ function beyond(w: number): string {
   ]);
 }
 
+/** 2 녹슨 제련소 — 쇳물이 흐르는 용광로와 매달린 도가니 (2챕터 갈림길) */
+function foundry(w: number): string {
+  const m = w / 2, wide = w >= 600;
+  const oL = wide ? 60 : -6, oR = w - (wide ? 170 : 84);
+  const furnace = (x: number, s: number) =>
+    p(`M${x} ${H} L${x} ${n1(200)} Q${x} 130 ${n1(x + 55 * s)} 130 Q${n1(x + 110 * s)} 130 ${n1(x + 110 * s)} 200 L${n1(x + 110 * s)} ${H}Z`, '#2c1e1c')
+    + r(x + 34 * s, 60, 42 * s, 76, '#261a19') + r(x + 28 * s, 54, 54 * s, 10, '#32221f')
+    + p(`M${n1(x + 28 * s)} 286 L${n1(x + 28 * s)} 226 Q${n1(x + 28 * s)} 196 ${n1(x + 55 * s)} 196 Q${n1(x + 82 * s)} 196 ${n1(x + 82 * s)} 226 L${n1(x + 82 * s)} 286Z`, '#120a09')
+    + e(x + 55 * s, 274, 24 * s, 18, '#c0501844') + e(x + 55 * s, 280, 15 * s, 10, '#ff9a4055');
+  return S(w, [
+    ridge(w, [[0, 170], [120, 170], [120, 150], [260, 150], [260, 176], [540, 176], [540, 150], [680, 150], [680, 170], [800, 170]], '#1e1516'),
+    r(0, 26, w, 8, '#2a1d1c'), l(`M${m - 96} 34 L${m - 96} 74 M${m + 100} 34 L${m + 100} 60`, '#3a2a28', 4),
+    p(`M${m - 118} 74 L${m - 74} 74 L${m - 80} 104 L${m - 112} 104Z`, '#30221f'), e(m - 96, 75, 21, 4, '#d0602055'),
+    furnace(oL, wide ? 1 : 0.82), furnace(oR, wide ? 1.05 : 0.82),
+    gear(wide ? 250 : m - 40, 316, 40, 10, 13, '#2a1e1d', '#1a1213'), gear(w - (wide ? 250 : 130), 320, 30, 9, 11, '#2e201f', '#1a1213', 0.2),
+    r(0, 304, w, 16, '#170f10'), p(`M${m - 150} 304 L${m + 150} 304 L${m + 130} 311 L${m - 130} 311Z`, '#b0481c55'), p(`M${m - 110} 305 L${m + 110} 305 L${m + 96} 308 L${m - 96} 308Z`, '#ffa04055'),
+    dots(Math.round(w / 26), 7, w * 0.05, w * 0.95, 60, 290, 1.4, '#ff9a4044'),
+  ]);
+}
+
+/** 2 잠긴 기록고 — 끝없이 높은 책장과 아치 창, 떨어지는 책장 (2챕터 갈림길) */
+function archive(w: number): string {
+  const m = w / 2, wide = w >= 600;
+  const shelf = (x: number, sw: number) => {
+    let out = r(x, 30, sw, 290, '#1f1c2c');
+    let s = Math.abs(Math.round(x)) + 7; // 휴대폰용은 책장이 화면 밖(음수)에서 시작한다
+    for (let y = 44; y < 300; y += 44) {
+      out += r(x + 6, y, sw - 12, 36, '#12101a');
+      for (let bx = x + 9; bx < x + sw - 14; bx += 9) {
+        s = (s * 16807 + 11) % 2147483647;
+        if (s % 6 === 0) continue;
+        const h = 20 + (s % 13);
+        out += r(n1(bx), y + 36 - h, 7, h, ['#2a2a44', '#33283c', '#26343c', '#3a2c30', '#2c3040'][s % 5]);
+      }
+    }
+    return out;
+  };
+  const candle = (x: number, y: number) => r(x - 3, y, 6, 18, '#5a5468') + e(x, y - 6, 3, 6, '#ffc87088') + c(x, y - 4, 18, '#ffb85014');
+  return S(w, [
+    p(`M${m - 74} ${H} L${m - 74} 120 Q${m} 24 ${m + 74} 120 L${m + 74} ${H}Z`, '#1c2036'), p(`M${m - 58} 290 L${m - 58} 128 Q${m} 52 ${m + 58} 128 L${m + 58} 290Z`, '#262c4a'),
+    l(`M${m} 90 L${m} 290 M${m - 58} 170 L${m + 58} 170 M${m - 58} 230 L${m + 58} 230`, '#1c2036', 5), p(`M${m - 40} 290 L${m + 40} 290 L${m + 110} ${H} L${m - 110} ${H}Z`, '#5a70b016'),
+    shelf(wide ? 20 : -26, wide ? 130 : 88), shelf(w - (wide ? 150 : 62), wide ? 130 : 88),
+    wide ? shelf(170, 96) + shelf(w - 266, 96) : '',
+    l(`M0 70 Q${m * 0.5} 130 ${m - 70} 96 M${w} 70 Q${w - m * 0.5} 130 ${m + 70} 96`, '#3c405a', 4),
+    r(0, 304, w, 16, '#15131e'), candle(wide ? 160 : 74, 286), candle(w - (wide ? 160 : 76), 286),
+    ...[[0.36, 120, 12], [0.63, 92, -14], [0.58, 214, 20], [0.41, 246, -8]].map(([fx, y, a]) => `<rect x="${n1(w * fx)}" y="${y}" width="11" height="14" fill="#8a86a044" transform="rotate(${a} ${n1(w * fx)} ${y})"/>`),
+    dots(Math.round(w / 40), 13, w * 0.25, w * 0.75, 70, 290, 1.1, '#c8d0ff33'),
+  ]);
+}
+
+const REGION_SCENES = { foundry, archive };
 const SCENES: Record<number, (w: number) => string> = { 1: temple, 2: ruins, 3: abyss, 4: beyond };
 
 /** 넓은 화면용 (800×320) */
 export const COMBAT_BG: Record<number, string> = Object.fromEntries(Object.entries(SCENES).map(([k, f]) => [k, f(800)]));
 /** 휴대폰용 (380×320) — 같은 장면을 좁은 폭에 맞춰 다시 배치 */
 export const COMBAT_BG_NARROW: Record<number, string> = Object.fromEntries(Object.entries(SCENES).map(([k, f]) => [k, f(380)]));
+
+/** 2챕터 갈림길의 지역 배경 (run/regions.ts) */
+export const REGION_BG = { foundry: REGION_SCENES.foundry(800), archive: REGION_SCENES.archive(800) };
+export const REGION_BG_NARROW = { foundry: REGION_SCENES.foundry(380), archive: REGION_SCENES.archive(380) };

@@ -10,6 +10,7 @@ import { modifiedAttackDamage, modifiedBlockGain, applyStatus, getStatus, STATUS
 import { fireDrones } from './combat';
 import { getEffectiveDef, cardDef } from '../content/cards';
 import { countPlay } from '../content/mastery';
+import { ALT_TUNING } from '../content/alt-starts';
 import { ENEMY_DEFS, enemyName, clockworkCardPlayed } from '../content/enemies';
 import { getRunOrNull } from '../state';
 import { playSfx } from '../audio';
@@ -135,8 +136,22 @@ const VENOM_FANG_POISON = 5;
 export const CHAIN_LINK_BLOCK = 6;
 export const VAMPIRE_FANG_HEAL = 6;
 
+/** 두 번째 시작 유물의 한 대 — 공격이 아니라 힘·취약이 안 붙고, 방어도는 깎는다 */
+export function relicStrike(state: CombatState, amount: number, label: () => string, log: Log): void {
+  const alive = state.enemies.filter((e) => e.hp > 0);
+  if (alive.length === 0 || state.player.hp <= 0) return;
+  const tgt = alive[Math.floor(state.rng() * alive.length)];
+  const dmg = dealDamage(state, state.player, tgt, amount, false);
+  log(() => `${label()} → ${tTarget(enemyName(tgt.defId))} ${dmg} ${t('데미지')}`);
+}
+
 function applyVenomFang(isFirstAttack: boolean | undefined, target: Enemy, log: Log): void {
   if (!isFirstAttack) return;
+  // 꺼지지 않는 잉걸(마법사 두 번째 시작) — 독니와 같은 자리에서 화상
+  if (getRunOrNull()?.player.relics.includes('undying_ember')) {
+    applyStatus(target, 'burn', ALT_TUNING.ember);
+    log(() => `${t('꺼지지 않는 잉걸')} → ${t('화상')} +${ALT_TUNING.ember}`);
+  }
   if (!getRunOrNull()?.player.relics.includes('venom_fang')) return;
   applyStatus(target, 'poison', VENOM_FANG_POISON);
   log(() => `${t('독니')} → ${t('중독')} +${VENOM_FANG_POISON}`);
@@ -272,6 +287,7 @@ export function applyEffect(
         const gain = gainBlock(player, 3);
         log(() => `${t('혈술의 핵')} → ${t('방어도')} +${gain}`);
       }
+      if (run?.player.relics.includes('blood_bell') && player.hp > 0) damageAllEnemies(state, ALT_TUNING.bell, () => t('핏방울 종'), log);
       return;
     }
     case 'exhaust_random_hand': {
@@ -485,6 +501,7 @@ function stepMelody(state: CombatState, log: Log): boolean {
   const m = (state.flags.melody ?? 0) + 1;
   const chord = m >= MELODY_NOTES.length;
   state.flags.melody = chord ? 0 : m;
+  if (getRunOrNull()?.player.relics.includes('wind_chime')) relicStrike(state, ALT_TUNING.chime, () => t('작은 풍경'), log);
   const rhythm = getStatus(p.statuses, 'rhythm');
   if (rhythm > 0) {
     const gain = gainBlock(p, rhythm);
@@ -719,8 +736,19 @@ function playCardInner(
     log(() => `${t('단단한 장갑')} → ${t('방어도')} +2`);
   }
 
+  // 가시나무 띠 (격투가 두 번째 시작) — 방어 카드마다 가시
+  if (run?.player.relics.includes('bramble_band') && def.type === 'skill') {
+    applyStatus(p, 'thorns', ALT_TUNING.bramble);
+    log(() => `${t('가시나무 띠')} → ${t('가시')} +${ALT_TUNING.bramble}`);
+  }
+
   // Track cards played this turn for 일심
   state.flags.cardsPlayedThisTurn = (state.flags.cardsPlayedThisTurn ?? 0) + 1;
+  // 표창 주머니 (도적 두 번째 시작) — 한 턴의 세 번째 카드
+  if (run?.player.relics.includes('shuriken_pouch') && state.flags.cardsPlayedThisTurn === 3) {
+    relicStrike(state, ALT_TUNING.shuriken, () => t('표창 주머니'), log);
+    drawCards(state, 1);
+  }
   clockworkCardPlayed(state);
   // 박자기 — 한 턴의 5번째 카드에 에너지 +1 (턴마다 한 번). 4번째였을 때 언커먼 평균 +9.2%p 중 +16.3 (2026-12-16)
   if (run?.player.relics.includes('metronome') && state.flags.cardsPlayedThisTurn === 5) {
@@ -743,6 +771,11 @@ function playCardInner(
     if (run?.player.relics.includes('pen_nib') && ac % 10 === 0) log(() => `${t('열 번째 매듭')} → ${t('데미지 2배!')}`);
     // 사슬 고리: 이번 턴 세 번째 공격 카드에 방어도 +6
     state.flags.attacksThisTurn = (state.flags.attacksThisTurn ?? 0) + 1;
+    // 수동 조종기 (공학자 두 번째 시작) — 매 턴 첫 공격 카드에 드론이 함께 쏜다
+    if (run?.player.relics.includes('manual_controller') && state.flags.attacksThisTurn === 1) {
+      log(() => t('일제 발사!'));
+      fireDrones(state);
+    }
     if (run?.player.relics.includes('chain_link') && state.flags.attacksThisTurn === 3) {
       p.block += CHAIN_LINK_BLOCK;
       log(() => `${t('사슬 고리')} → ${t('방어도')} +${CHAIN_LINK_BLOCK}`);
@@ -826,6 +859,12 @@ function playCardInner(
 // Fire on-exhaust passive effects (powers like 속박 해방, 확산탄, 용의 분노, 인형의 숲)
 function triggerOnExhaust(state: CombatState, log: Log): void {
   const p = state.player;
+  // 공물 제단 (정령술사 두 번째 시작)
+  if (getRunOrNull()?.player.relics.includes('offering_altar')) {
+    p.block += ALT_TUNING.altarBlock;
+    log(() => `${t('공물 제단')} → ${t('방어도')} +${ALT_TUNING.altarBlock}`);
+    relicStrike(state, ALT_TUNING.altarDmg, () => t('공물 제단'), log);
+  }
   const str = getStatus(p.statuses, 'on_exhaust_str');
   if (str > 0) {
     applyStatus(p, 'strength', str);
@@ -863,6 +902,14 @@ export function modifyAttackAmount(state: CombatState, base: number, attackCount
   let amount = base;
   // 숫돌: 전투의 첫 공격 카드 +8
   if (ac === 1 && run.player.relics.includes('whetstone')) amount += WHETSTONE_BONUS;
+  // 두 번째 시작 유물 셋 — 응수의 칼자루(직전이 방어 카드) · 저격 조준경(이번 턴 첫 공격 카드) · 기병창(방어도가 서 있으면)
+  if (state.flags.lastPlayedType === 'skill' && run.player.relics.includes('riposte_hilt')) amount += ALT_TUNING.riposte;
+  if (run.player.relics.includes('snipers_scope')) {
+    // 미리보기는 카드를 내기 전이라 공격 카드면 이번 턴 공격 수가 아직 하나 적다
+    const nth = (state.flags.attacksThisTurn ?? 0) + (ac > (state.flags.attackCount ?? 0) ? 1 : 0);
+    if (nth === 1) amount += ALT_TUNING.sniper;
+  }
+  if (state.player.block >= ALT_TUNING.lanceAt && run.player.relics.includes('cavalry_lance')) amount += ALT_TUNING.lance;
   // 검혼: 5번째 공격마다 +6
   if (run.player.relics.includes('gwihon_charm') && ac % 5 === 0) {
     amount += 6;
@@ -886,5 +933,7 @@ export function onHealTrigger(state: CombatState, log: Log): void {
     state.player.block += 2;
     log(() => `${t('신성한 인장')} → ${t('방어도')} +2`);
   }
+  // 징벌의 성구 (성직자 두 번째 시작)
+  if (run.player.relics.includes('verdict_scripture')) relicStrike(state, ALT_TUNING.verdict, () => t('징벌의 성구'), log);
 }
 

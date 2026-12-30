@@ -2,7 +2,7 @@ import { t } from '../i18n';
 // 네오·카드 종류·챕터·칭호 그림은 misc-art/ (2026-12-01에 다시 그림)
 import { NEOW_ART } from './misc-art/neow';
 import { CARDTYPES_ART } from './misc-art/cardtypes';
-import { CHAPTERS_ART } from './misc-art/chapters';
+import { CHAPTERS_ART, REGIONS_ART } from './misc-art/chapters';
 import { TITLES_ART } from './misc-art/titles';
 
 // 덩치 큰 데이터는 따로 둔다 — 불러 쓰는 쪽은 예전처럼 './art' 하나만 본다.
@@ -58,6 +58,7 @@ export const CARD_TYPE_SVG: Record<string, string> = CARDTYPES_ART;
 // ─── CHAPTER ICONS ───────────────────────────────────────────
 
 export const CHAPTER_SVG: Record<number, string> = CHAPTERS_ART;
+export const REGION_SVG: Record<string, string> = REGIONS_ART;
 
 export const TITLE_SVG: Record<string, string> = TITLES_ART;
 

@@ -312,6 +312,8 @@ export interface RunState {
   chapter: number;
   ascension: number;
   characterClass: CharacterClass;
+  /** 두 번째 시작으로 떠난 런 (content/alt-starts.ts). 없으면 기본 시작 */
+  start?: import('./content/alt-starts').StartId;
   combatEnemyDefIds?: string[];
   /** 런 기록 — 층마다 덱이 어떻게 바뀌었나, 가장 많이 낸 카드, 가장 아팠던 적 (src/run-chronicle.ts, 2026-12-18) */
   chronicle?: RunChronicle;
@@ -323,6 +325,8 @@ export interface RunState {
   current?: { ch: number; id: import('./run/currents').CurrentId };
   /** 동행 용병 (content/companions.ts) — left는 남은 전투 수 */
   companion?: { id: import('./content/companions').CompanionId; left: number };
+  /** 2챕터 갈림길에서 고른 지역 (run/regions.ts) */
+  region?: import('./run/regions').RegionId;
   /** 챕터 도전 과제 (run/chapter-goals.ts) */
   goal?: import('./run/chapter-goals').ChapterGoal;
   /** 이 런에서 이룬 챕터 과제 수 — 결과 화면 */

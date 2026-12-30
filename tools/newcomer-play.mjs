@@ -162,7 +162,7 @@ async function play(browser, p) {
         await shoot('event');
         if (!(await tap(p.lang === 'en' ? 'button:has-text("Return to Map")' : 'button:has-text("지도로 돌아가기")'))) await tap('.event-choices > *:not(.disabled)');
         break;
-      case 'chapter_clear': await shoot('chapter_clear'); await tap('.boss-relic-choice'); await tap(p.lang === 'en' ? 'button:has-text("Start")' : 'button:has-text("시작")'); break;
+      case 'chapter_clear': await shoot('chapter_clear'); await tap('.boss-relic-choice'); await tap('.region-pick'); await tap(p.lang === 'en' ? 'button:has-text("Start")' : 'button:has-text("시작")'); break;
       case 'lose': losses++; await page.waitForTimeout(600); await shoot(`lose-${losses}`);
         for (let i = 0; i < 6 && (await read()).screen === 'lose'; i++) { await tap(`button:has-text("${N.home}")`); await page.waitForTimeout(500); }
         break;

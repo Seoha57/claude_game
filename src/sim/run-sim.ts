@@ -8,6 +8,7 @@
 // 사람보다 못 두는 것: 선택지 하나하나의 판단(아래 정책 함수들). 모든 캐릭터에
 // 같은 기준을 쓰므로 직업 간 비교와 변경 전후 비교에는 쓸 만하다.
 
+import { REGION_IDS, regionChoiceFor, type RegionId } from '../run/regions';
 import { startNewRun, getRun, makeCard, startNextChapter, canAddCard, enterEndless, startTowerRun } from '../state';
 import { TOWER_FLOORS } from '../tower';
 import { towerHasBranch } from '../tower-floors';
@@ -34,12 +35,13 @@ import { canSeal, type SealId } from '../content/seals';
 import { hireCompanion, type CompanionId } from '../content/companions';
 import type { CardDef, CardInstance, CharacterClass, CombatState, MapNode, RunState } from '../types';
 
-const LAST_CHAPTER = 3;
+/** 몇 챕터까지 도나 — 3이면 본편, 4면 진엔딩 챕터까지(열쇠 없이 늘 들어간다, tools/level-sim.ts CH4=1) */
+export const SIM_CHAPTERS = { last: 3 };
 const RARITY_RANK: Record<string, number> = { common: 1, uncommon: 2, rare: 3 };
 
 export interface RunOutcome {
   result: 'won' | 'lost' | 'timeout';
-  /** 쓰러진 챕터 (이겼으면 LAST_CHAPTER) */
+  /** 쓰러진 챕터 (이겼으면 SIM_CHAPTERS.last) */
   chapter: number;
   /** 밟은 노드 수 — 같은 패배라도 얼마나 갔는지 */
   nodesCleared: number;
@@ -139,6 +141,10 @@ function takeReward(run: RunState, isElite: boolean, strong = false, affix = fal
 
 /** 시뮬 손잡이: 새 상점 물건(인장·카드 바꾸기·저주 상인)을 봇이 쓰나 — 끄면 안 산다 */
 /** 앱의 광고 보상을 봇이 늘 쓴다고 치고 재는 손잡이 (tools/level-sim.ts AD_REVIVE·AD_SHOP). 기본은 끔 = 웹과 같은 런 */
+/** 두 번째 시작으로 잰다 (content/alt-starts.ts) */
+export const SIM_START = { alt: false };
+/** 2챕터 갈림길 — 'off'면 예전 표, 지역 이름이면 늘 그쪽, 없으면 시드마다 번갈아 */
+export const SIM_REGION: { pick?: 'off' | RegionId } = {};
 export const SIM_ADS = { revive: false, shop: false };
 export const SIM_SHOP = { seal: true, transform: true, cursed: true, companion: true };
 
@@ -309,7 +315,7 @@ export interface RunExtras { cards?: string[]; relics?: string[] }
 export const RUN_SIM_HOOKS: { onFight?: (enemyIds: string[], kind: MapNode['kind']) => void } = {};
 
 export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, extras?: RunExtras): RunOutcome {
-  startNewRun(seed, ascension, cls);
+  startNewRun(seed, ascension, cls, { start: SIM_START.alt ? 'alt' : undefined });
   const run = getRun();
   takeNeowBlessing(run);
   for (const id of extras?.cards ?? []) run.player.deck.push(makeCard(id));
@@ -332,7 +338,7 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
     gold: run.player.gold,
   });
 
-  for (let chapter = 1; chapter <= LAST_CHAPTER; chapter++) {
+  for (let chapter = 1; chapter <= SIM_CHAPTERS.last; chapter++) {
     let node = startNode(run.map);
     run.currentNodeId = node.id;
     ensureGoal(run);
@@ -385,9 +391,12 @@ export function simulateRun(cls: CharacterClass, seed: number, ascension = 0, ex
       if (node.kind === 'boss') break;
     }
 
-    if (chapter < LAST_CHAPTER) {
+    if (chapter < SIM_CHAPTERS.last) {
       clearChapter(run, chapter);
-      startNextChapter();
+      // 갈림길은 시드로 반반 — 봇은 보스를 보고 고르지 않으므로 두 지역의 평균이 나온다
+      const region = regionChoiceFor(run) && SIM_REGION.pick !== 'off'
+        ? SIM_REGION.pick ?? REGION_IDS[Math.floor(seed / 7) % 2] : undefined;
+      startNextChapter(region);
     }
   }
 

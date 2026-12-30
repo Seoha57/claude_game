@@ -1,6 +1,6 @@
 import type { CombatState, Enemy, Player } from '../types';
 import { ENEMY_DEFS, ENEMY_INDEX, enemyName, clockworkTurnStart } from '../content/enemies';
-import { drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus, dealDamage, cheatDeath } from './effects';
+import { relicStrike, drawCards, shuffle, maybeTriggerPhase, applyEnemyStatus, dealDamage, cheatDeath } from './effects';
 import { applyStatus, getStatus, BULWARK_MAX } from './statuses';
 import { makeRng, randInt, uid } from '../rng';
 import { getModifiers } from '../ascension';
@@ -14,6 +14,7 @@ import { logLine } from './log';
 import { towerFloorRule } from '../tower-floors';
 import { activeCurrent, currentEnemyHpMult, CURRENT_DEFS, CURRENT_TUNING } from '../run/currents';
 import { foesDown } from './foes';
+import { ALT_TUNING } from '../content/alt-starts';
 import { activeCompanion, COMPANION_DEFS, COMPANION_TUNING } from '../content/companions';
 
 const PLAYER_DRAW = 5;
@@ -35,6 +36,9 @@ const TURN_HEAL_RELICS: Record<string, number> = {
   spirit_contract: 2,
   eternal_flame: 2,
   knight_crest: 2,
+  // 두 번째 시작 (content/alt-starts.ts) — 시그니처 유물이 회복까지 맡던 직업은 바뀐 유물도 맡는다. 공물 제단은 회복까지 주면 81%라 뺐다
+  snipers_scope: 2,
+  shuriken_pouch: 2,
 };
 
 /** 탑 방패가 주는 견고(%). 방패기사의 정체성이자 가장 큰 손잡이. */
@@ -322,6 +326,11 @@ export function beginPlayerTurn(state: CombatState): void {
       state.flags.diceRoll = (state.flags.diceRoll ?? 1) + bonus;
       state.log.push(logLine(() => `🎲 +${bonus} → ${state.flags.diceRoll}`));
     }
+    // 룰렛 구슬 (갬블러 두 번째 시작)
+    if (run.player.relics.includes('roulette_ball') && (state.flags.diceRoll ?? 1) >= ALT_TUNING.rouletteAt) {
+      p.energy += 1;
+      state.log.push(logLine(() => `${t('룰렛 구슬')} → ${t('에너지')} +1`));
+    }
   }
 
   // ── 드론 화력 ──
@@ -564,6 +573,9 @@ function endOfTurnStatuses(c: any, state: CombatState, name: () => string): void
         if (run?.player.relics.includes('holy_seal')) {
           c.block += 2;
           state.log.push(logLine(() => `${t('신성한 인장')} → ${t('방어도')} +2`));
+        }
+        if (run?.player.relics.includes('verdict_scripture')) {
+          relicStrike(state, ALT_TUNING.verdict, () => t('징벌의 성구'), (make) => state.log.push(logLine(make)));
         }
       }
     }

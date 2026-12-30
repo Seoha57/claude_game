@@ -6,7 +6,8 @@ import { encounterFor } from '../run/rules';
 import type { RunState } from '../types';
 import { ENEMY_ART } from './combat-ui';
 import { chapterLore } from '../content/lore';
-import { CHAPTER_SVG } from './art';
+import { CHAPTER_SVG, REGION_SVG } from './art';
+import { activeRegion, REGION_DEFS } from '../run/regions';
 
 export interface NextBossInfo {
   name: string;
@@ -115,8 +116,11 @@ export function bossPreviewFor(run: RunState): NextBossInfo | null {
 }
 
 export function showChapterIntro(chapter: number, onDismiss?: () => void): void {
-  const info = CHAPTER_INFO[chapter] ?? { title: `Chapter ${chapter}`, subtitle: '', emoji: '🗺' };
   const run = getRunOrNull();
+  const region = activeRegion(run);
+  const info = chapter === 2 && region
+    ? { title: REGION_DEFS[region].name, subtitle: 'Chapter 2', emoji: REGION_SVG[region], flavor: REGION_DEFS[region].lore }
+    : CHAPTER_INFO[chapter] ?? { title: `Chapter ${chapter}`, subtitle: '', emoji: '🗺' };
   showSplash({
     variant: 'chapter',
     title: info.title,

@@ -1,3 +1,5 @@
+import type { RegionId } from './run/regions';
+import { ALT_STARTS, altHpDelta, isAltStartUnlocked, type StartId } from './content/alt-starts';
 import type { CardInstance, CharacterClass, CombatState, Player, RunState, Screen } from './types';
 import { ensureChronicle, recordCombat, recordDeckChanges } from './run-chronicle';
 import { CARD_DEFS } from './content/cards';
@@ -153,9 +155,11 @@ export function setScreen(s: Screen): void {
         if (opened > 0) runState.unlockedAscension = opened;
         const modesBefore = unlockedModes();
         const classesBefore = unlockedClasses();
+        const altBefore = isAltStartUnlocked(runState.characterClass);
         recordWin(runState.characterClass, runState.ascension);
         maybeShowModeToast(modesBefore);
         maybeShowClassToast(classesBefore);
+        if (!altBefore && isAltStartUnlocked(runState.characterClass)) showAltStartToast(runState.characterClass);
         checkWin(runState.characterClass, runState.ascension);
         maybeRecordDaily(runState, 'won');
         maybeShowUnlockToast(prev);
@@ -230,6 +234,16 @@ function maybeShowClassToast(before: CharacterClass[]): void {
       }, true);
     } catch { /* ignore */ }
   });
+}
+
+/** 이 직업으로 처음 깨서 두 번째 시작(content/alt-starts.ts)이 열렸다 */
+function showAltStartToast(cls: CharacterClass): void {
+  try {
+    showAchievementToast({
+      id: 'alt_start_toast', emoji: '🔓', title: t('두 번째 시작이 열렸습니다'),
+      description: `${ALT_STARTS[cls].name} — ${ALT_STARTS[cls].desc}`, category: 'progression',
+    }, true);
+  } catch { /* ignore */ }
 }
 
 /** 이번 승리로 새로 열린 모드(mode-unlocks.ts)를 알린다 */
@@ -466,9 +480,10 @@ function ascHpAdj(characterClass: CharacterClass, l: number): number {
 }
 
 /** 이 직업이 이 등반 단계에서 들고 시작하는 최대 HP (데일리 제약은 별도). */
-export function startingHp(characterClass: CharacterClass, ascension = 0): number {
+export function startingHp(characterClass: CharacterClass, ascension = 0, start?: StartId): number {
   const l = Math.max(0, Math.min(10, ascension));
-  return Math.max(1, BASE_HP[characterClass] - getModifiers(l).startingHpPenalty + ascHpAdj(characterClass, l));
+  return Math.max(1, BASE_HP[characterClass] - getModifiers(l).startingHpPenalty + ascHpAdj(characterClass, l)
+    + (start === 'alt' ? altHpDelta(characterClass, l) : 0));
 }
 
 export const STARTING_RELICS: Record<CharacterClass, string> = {
@@ -502,8 +517,16 @@ export const SIGNATURE_RELICS: Record<CharacterClass, string> = {
   bard: 'tuning_fork',
 };
 
+/** 들고 시작하는 유물 둘 — 두 번째 시작이면 시그니처 자리가 바뀐다 */
+export function startRelics(characterClass: CharacterClass, start?: StartId): [string, string] {
+  return [STARTING_RELICS[characterClass], start === 'alt' ? ALT_STARTS[characterClass].relic : SIGNATURE_RELICS[characterClass]];
+}
+
 /** 이 직업의 시작 덱 10장. 화면의 미리보기도 이걸 봐야 한다. */
-export function starterDeck(characterClass: CharacterClass): CardInstance[] {
+export function starterDeck(characterClass: CharacterClass, start?: StartId): CardInstance[] {
+  if (start === 'alt') {
+    return Object.entries(ALT_STARTS[characterClass].deck).flatMap(([id, n]) => Array.from({ length: n }, () => makeCard(id)));
+  }
   switch (characterClass) {
     case 'gunner': return makeGunnerStarterDeck();
     case 'fighter': return makeFighterStarterDeck();
@@ -524,22 +547,21 @@ export function startNewRun(
   seed: number,
   ascension = 0,
   characterClass: CharacterClass = 'swordmaster',
-  options: { goToScreen?: Screen; daily?: { date: string; constraint: DailyConstraint } } = {},
+  options: { goToScreen?: Screen; start?: StartId; daily?: { date: string; constraint: DailyConstraint } } = {},
 ): void {
   const mods = getModifiers(ascension);
-  let baseHp = startingHp(characterClass, ascension);
+  let baseHp = startingHp(characterClass, ascension, options.start);
   // 데일리 제약: HP 배율
   if (options.daily?.constraint.hpMult !== undefined) {
     baseHp = Math.max(1, Math.floor(baseHp * options.daily.constraint.hpMult));
   }
-  const deck = starterDeck(characterClass);
+  const deck = starterDeck(characterClass, options.start);
   for (let i = 0; i < mods.cursesInDeck; i++) deck.push(makeCard('wound'));
   // 데일리 제약: 시작 저주
   if (options.daily?.constraint.startCurses) {
     for (let i = 0; i < options.daily.constraint.startCurses; i++) deck.push(makeCard('wound'));
   }
-  const startingRelic = STARTING_RELICS[characterClass];
-  const signatureRelic = SIGNATURE_RELICS[characterClass];
+  const [startingRelic, signatureRelic] = startRelics(characterClass, options.start);
 
   // 데일리: 최대 에너지 조정
   const baseMaxEnergy = 3 + (options.daily?.constraint.bonusMaxEnergy ?? 0);
@@ -609,6 +631,7 @@ export function startNewRun(
     chapter: 1,
     ascension,
     characterClass,
+    ...(options.start && { start: options.start }),
     ...(options.daily && {
       dailyConfig: {
         date: options.daily.date,
@@ -792,11 +815,18 @@ function makeSeedRng(seed: number): () => number {
   };
 }
 
-export function startNextChapter(): void {
+/** 다음 챕터 지도 — 시드로 정해져 있어서 갈림길 화면이 보스를 미리 볼 수 있다 */
+export function nextChapterMap(run: RunState): RunState['map'] {
+  const next = run.chapter + 1;
+  return generateMap(makeSeedRng(run.seed + next * 9999), next);
+}
+
+export function startNextChapter(region?: RegionId): void {
   if (!runState) return;
   const next = runState.chapter + 1;
+  const map = nextChapterMap(runState);
   runState.chapter = next;
-  const map = generateMap(makeSeedRng(runState.seed + next * 9999), next);
+  runState.region = next === 2 ? region : undefined;
   runState.map = map;
   runState.currentNodeId = startNode(map).id;
   runState.floor = 0;

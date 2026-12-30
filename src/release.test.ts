@@ -230,7 +230,7 @@ describe('새 업데이트 알림', () => {
     expect(pendingUpdateNews()).toBeNull();
     expect(localStorage.getItem(SEEN_STAGE_KEY)).toBe('0');
     setReleaseOverride(1);
-    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [], events: [], cards: [], dailyRules: [], balance: [] });
+    expect(pendingUpdateNews()).toEqual({ classes: ['gunner'], modes: [], ascension: { from: 6, to: 7 }, enemies: [], relics: [], events: [], cards: [], dailyRules: [], altStarts: false, regions: false, balance: [] });
     markUpdateSeen();
     expect(pendingUpdateNews()).toBeNull();
   });
@@ -418,7 +418,7 @@ describe('6주차 새 유물·시너지 (2026-12-08)', () => {
 
 describe('7주차 새 이벤트 (2026-12-08)', () => {
   const stageOf = () => RELEASES.findIndex((r) => r.events?.includes('slime_pool'));
-  const scheduled = () => RELEASES.flatMap((r) => r.events ?? []);
+  const scheduled = () => RELEASES[stageOf()].events ?? []; // 뒤 주차의 지역·4챕터 이벤트는 src/regions.test.ts
 
   it('나오기 전에는 지도 ? 칸에서 같은 시드가 예전 이벤트를 낸다', async () => {
     const { eventFor } = await import('./run/rules');

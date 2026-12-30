@@ -1,3 +1,4 @@
+import { activeRegion, REGION_DEFS, type RegionId } from '../run/regions';
 import { ELITE_AFFIXES, ELITE_AFFIX_TUNING, type EliteAffix } from '../content/elite-affixes';
 import { el, isTouchOnly } from './dom';
 import { t } from '../i18n';
@@ -10,7 +11,7 @@ import { activeCompanion, COMPANION_DEFS } from '../content/companions';
 import { ensureGoal, goalOnEnter, goalProgressText, GOAL_DEFS, GOAL_TUNING } from '../run/chapter-goals';
 import { nodeById } from '../map/map';
 import { startCombat } from '../combat/combat';
-import { BOSS_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_BOSS_ENCOUNTERS, CH4_BOSS_ENCOUNTERS, enemyName } from '../content/enemies';
+import { BOSS_ENCOUNTERS, CH2_BOSS_ENCOUNTERS, CH3_BOSS_ENCOUNTERS, CH4_BOSS_ENCOUNTERS, REGION_ENCOUNTERS, enemyName } from '../content/enemies';
 import type { MapNode, RunState } from '../types';
 import { relicSummaryButton } from './relic-overlay';
 import { ENEMY_DEFS } from '../content/enemies';
@@ -127,6 +128,7 @@ export function renderMap(): HTMLElement {
       'div',
       { class: 'info' },
       el('span', {}, `${t('챕터')} ${run.chapter}`),
+      ...(activeRegion(run) ? [el('span', { class: 'map-region' }, REGION_DEFS[activeRegion(run)!].name)] : []),
       el('span', {}, `${t('층')}: ${run.floor}`),
       run.dailyConfig
         ? (() => { const s = el('span', { style: { color: 'var(--accent)' }, title: t('오늘의 도전') }); s.innerHTML = `${ic('daily')} ${t('데일리')}`; return s; })()
@@ -275,7 +277,7 @@ export function renderMap(): HTMLElement {
     const toggleMark = () => { pinAt(n.id); };
     const shopBlocked = n.kind === 'shop' && !!run.dailyConfig?.noShop;
     let longPressed = false;
-    const label = shopBlocked ? `${t('상점 폐쇄')}\n${t('오늘의 도전')}: ${t('상점 이용 불가')}` : nodeLabel(n, run.chapter);
+    const label = shopBlocked ? `${t('상점 폐쇄')}\n${t('오늘의 도전')}: ${t('상점 이용 불가')}` : nodeLabel(n, run.chapter, activeRegion(run));
     const nodeEl = el(
       'div',
       {
@@ -473,7 +475,7 @@ function nodePos(n: MapNode, totalHeight: number): [number, number] {
   return [x, y];
 }
 
-function nodeLabel(n: MapNode, chapter?: number): string {
+function nodeLabel(n: MapNode, chapter?: number, region?: RegionId | null): string {
   switch (n.kind) {
     case 'start':   return t('시작 지점');
     case 'combat':  return `${t('전투')}\n${t('몬스터와 싸워 골드와 카드 보상을 획득합니다.')}`;
@@ -491,7 +493,7 @@ function nodeLabel(n: MapNode, chapter?: number): string {
       const table =
         chapter === 4 ? CH4_BOSS_ENCOUNTERS :
         chapter === 3 ? CH3_BOSS_ENCOUNTERS :
-        chapter === 2 ? CH2_BOSS_ENCOUNTERS : BOSS_ENCOUNTERS;
+        chapter === 2 ? (region ? REGION_ENCOUNTERS[region].boss : CH2_BOSS_ENCOUNTERS) : BOSS_ENCOUNTERS;
       const names = table.map((ids) => ids.map(enemyName).join(' & ')).join(' / ');
       return `${t('보스')}\n${t('후보')}: ${names}`;
     }
@@ -551,7 +553,7 @@ function enterNode(n: MapNode): void {
         const avgHp = Math.floor((bossDef.hpRange[0] + bossDef.hpRange[1]) / 2);
         showBossIntro(
           {
-            name: bossDef.name,
+            name: enemyName(bossId),
             emoji: ENEMY_ART[bossId] ?? '👑',
             hp: avgHp,
             flavor: bossIntroFlavor(bossId, ch),

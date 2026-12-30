@@ -29,6 +29,18 @@ const FRAGMENTS: Record<string, string> = {
   '음표 카드는 어떤 음이든 선율을 잇는다.': 'Note cards continue the Melody with any note.',
   '화음을 완성할 때마다 HP {n} 회복, 모든 적에게 {n} 데미지.': 'Whenever you complete a Chord, heal {n} HP and deal {n} damage to ALL enemies.',
   '화음을 완성하면 에너지 +{n} (턴마다 한 번).': 'When you complete a Chord, gain {n} Energy (once per turn).',
+  // 두 번째 시작 유물 (2026-12-30)
+  '직전이 방어 카드면 공격 데미지 +{n}.': 'If your last card was a Skill, Attacks deal +{n} damage.',
+  '매 턴 첫 공격 카드 데미지 +{n}.': 'Your first Attack each turn deals +{n} damage.',
+  '방어 카드를 사용할 때마다 가시 +{n}.': 'Whenever you play a Skill, gain {n} Thorns.',
+  '매 턴 첫 공격이 맞힌 적에게 화상 +{n}.': 'Your first Attack each turn applies {n} Burn to enemies it hits.',
+  '회복/재생이 발동할 때마다 무작위 적에게 {n} 데미지.': 'Whenever you heal or Regen triggers, deal {n} damage to a random enemy.',
+  '한 턴에 카드를 {n}장째 사용하면 무작위 적에게 {n} 데미지, 카드 {n}장 드로우.': 'When you play your {n}rd card in a turn, deal {n} damage to a random enemy and draw {n}.',
+  '카드가 소멸할 때마다 방어도 +{n}, 무작위 적에게 {n} 데미지.': 'Whenever a card is Exhausted, gain {n} Block and deal {n} damage to a random enemy.',
+  '매 턴 첫 공격 카드를 사용하면 배치된 모든 드론 즉시 {n}회 발사.': 'Your first Attack each turn fires all deployed drones {n} time(s).',
+  '🎲 {n} 이상이 나온 턴에는 에너지 +{n}.': 'On turns you roll 🎲 {n} or higher, gain {n} Energy.',
+  'HP를 잃는 카드를 사용할 때마다 모든 적에게 {n} 데미지.': 'Whenever you play a card that costs HP, deal {n} damage to ALL enemies.',
+  '방어도가 {n} 이상이면 공격 데미지 +{n}.': 'While you have {n} or more Block, Attacks deal +{n} damage.',
   // 2026-11-30 공용 유물
   '전투 시작 시 물약 칸이 비어 있으면 무작위 물약 {n}개.': 'At combat start, gain {n} random potion if you have a free slot.',
   '전투 시작 시 카드 {n}장 드로우.': 'At combat start, draw {n}.',
@@ -339,6 +351,7 @@ const INTENT_PHRASES: [RegExp, string][] = [
   [/\(매 턴 힘 누적\)/g, '(Strength each turn)'],
   [/상처 (\d+)장/g, 'Wound ×$1'],
   [/부식 (\d+)장/g, 'Decay ×$1'],
+  [/카드 (\d+)장/g, 'card ×$1'],
 ];
 
 const INTENT_WORDS: Record<string, string> = {
@@ -382,6 +395,8 @@ const INTENT_WORDS: Record<string, string> = {
   '처형': 'Execute',
   '저주': 'Curse',
   // 전장 물체 (2026-12-24)
+  // 갈림길·4챕터 (2026-12-30)
+  '압착': 'Press', '침묵': 'Silence', '낙하': 'Drop', '모든 적 힘': 'All enemies Strength', '회복': 'Heal',
   '부수면 폭발': 'Explodes when broken',
   '부수면 회복': 'Heals you when broken',
   '적 회복': 'Heal allies',

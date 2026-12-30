@@ -73,6 +73,10 @@ export interface EventDef {
   thread?: string;
   /** 계절 이벤트 (season.ts) — 평소 뽑기에는 안 나오고, 그 기간에 런마다 첫 이벤트 칸에 한 번 나온다 */
   season?: import('../season').SeasonId;
+  /** 2챕터 갈림길의 그 지역에서만 (run/regions.ts) */
+  region?: import('../run/regions').RegionId;
+  /** 그 챕터에서만 */
+  chapter?: number;
   choices: EventChoice[];
 }
 
@@ -982,6 +986,98 @@ export const EVENT_DEFS: EventDef[] = [
       { label: '궁수를 고용한다 (골드 45)', result: '궁수가 활시위를 한 번 튕겨 보고는 고개를 끄덕였다.', condition: { kind: 'min_gold', amount: 45 }, effects: [{ kind: 'lose_gold', amount: 45 }, { kind: 'hire', companion: 'archer' }] },
       { label: '약초꾼을 고용한다 (HP -5)', result: '약초꾼이 상처를 보더니 혀를 찼다. "피로 값을 치르겠다고? 별난 사람이군."', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'hire', companion: 'herbalist' }] },
       { label: '혼자 간다', result: '대장이 어깨를 으쓱하고 다시 불가에 앉았다.', effects: [] },
+    ],
+  },
+  // 2챕터 갈림길의 지역 이벤트 (2026-12-30, run/regions.ts) — 그 지역에서만 나온다 (rules.ts localEventFor)
+  {
+    id: 'cooling_forge',
+    region: 'foundry',
+    title: '식어 가는 화로',
+    emoji: '⚒️',
+    mood: 'danger',
+    description: '아무도 없는 대장간에서 화로가 마지막 숨을 쉰다. 모루 위에는 벼리다 만 칼날이 아직 벌겋다.',
+    choices: [
+      { label: '맨손으로 칼날을 마저 벼린다 (HP -7)', result: '손바닥이 익었지만 공격 카드 두 장이 새로 벼려졌다.', effects: [{ kind: 'lose_hp', amount: 7 }, { kind: 'upgrade_type', type: 'attack', count: 2 }] },
+      { label: '낡은 카드를 화로에 던진다', result: '불길이 한 번 솟더니 낡은 카드 한 장이 재가 되었다.', effects: [{ kind: 'remove_starter', count: 1 }] },
+      { label: '남은 쇳조각을 주워 판다', result: '묵직한 자루를 챙겼다.', effects: [{ kind: 'gold', amount: 40 }] },
+    ],
+  },
+  {
+    id: 'chained_miners',
+    region: 'foundry',
+    title: '사슬에 묶인 광부들',
+    emoji: '⛓️',
+    mood: 'dark',
+    description: '갱도 기둥에 광부 둘이 묶여 있다. "감독관이 돌아오기 전에… 제발." 열쇠는 보이지 않는다.',
+    choices: [
+      { label: '사슬을 끊는다 (HP -9)', result: '사슬이 끊어졌다. 광부들이 숨겨 둔 보물을 내밀었다. "이건 당신 거요."', effects: [{ kind: 'lose_hp', amount: 9 }, { kind: 'add_random_relic' }] },
+      { label: '감독관에게 몸값을 치른다 (골드 50)', result: '감독관이 혀를 차며 사슬을 풀었다. 광부가 도시락과 약병을 나눠 주었다.', condition: { kind: 'min_gold', amount: 50 }, effects: [{ kind: 'lose_gold', amount: 50 }, { kind: 'heal', amount: 12 }, { kind: 'add_potion' }] },
+      { label: '못 본 척 지나친다', result: '등 뒤에서 사슬 소리가 오래 따라왔다.', effects: [] },
+    ],
+  },
+  {
+    id: 'forbidden_shelf',
+    region: 'archive',
+    title: '금서 서가',
+    emoji: '📕',
+    mood: 'dark',
+    description: '사슬을 친 책장에서 책 한 권이 눈을 뜨고 이쪽을 본다. 책장 아래에는 "읽지 말 것"이라고 적혀 있다.',
+    choices: [
+      { label: '눈 뜬 책을 읽는다', result: '금지된 지식이 머리에 새겨졌다. 지워지지 않는 글자도 함께.', effects: [{ kind: 'add_card', rarity: 'rare' }, { kind: 'add_curse', count: 1 }] },
+      { label: '옆에 꽂힌 평범한 책을 읽는다', result: '방패 쓰는 법이 꼼꼼히 적혀 있었다. 스킬 카드 한 장이 강해졌다.', effects: [{ kind: 'upgrade_type', type: 'skill', count: 1 }] },
+      { label: '책에 저주를 옮겨 적는다', result: '책이 저주를 맛있게 삼키고 눈을 감았다.', condition: { kind: 'curse' }, effects: [{ kind: 'remove_curse', count: 1 }, { kind: 'max_hp', amount: 5 }] },
+    ],
+  },
+  {
+    id: 'blank_page',
+    region: 'archive',
+    title: '빈 책',
+    emoji: '🪶',
+    mood: 'mystic',
+    description: '독서대 위에 빈 책이 펼쳐져 있다. 깃펜이 저절로 떠올라 내 이름을 쓰고는 다음 문장을 기다린다.',
+    choices: [
+      { label: '"나는 다치지 않았다"고 쓴다', result: '글자가 마르자 상처가 옅어졌다.', effects: [{ kind: 'heal', amount: 14 }] },
+      { label: '"나는 더 잘 싸운다"고 쓴다', result: '낡은 카드 두 장이 새로 쓰였다.', effects: [{ kind: 'transform_starter', count: 2 }] },
+      { label: '피로 인장을 그린다 (HP -5)', result: '그림이 책장에서 떨어져 나와 카드에 붙었다.', effects: [{ kind: 'lose_hp', amount: 5 }, { kind: 'seal_random', seal: 'guard' }] },
+    ],
+  },
+  // 4챕터에만 나오는 이벤트 (2026-12-30)
+  {
+    id: 'starlight_well',
+    chapter: 4,
+    title: '별빛 우물',
+    emoji: '🌟',
+    mood: 'mystic',
+    description: '허공에 뜬 섬 한가운데 우물이 있다. 물 대신 별빛이 차 있고, 들여다보면 지나온 길이 비친다.',
+    choices: [
+      { label: '별빛을 마신다', result: '차가운 빛이 상처를 메웠다.', effects: [{ kind: 'heal', amount: 20 }] },
+      { label: '가진 물약을 별빛으로 채운다', result: '물약이 하나 더 늘었다. 병 속에서 별이 돈다.', effects: [{ kind: 'heal', amount: 6 }, { kind: 'add_potion' }] },
+      { label: '골드 80을 던져 넣는다', result: '동전이 별이 되어 떠올랐다. 몸속 깊은 곳이 단단해진다.', condition: { kind: 'min_gold', amount: 80 }, effects: [{ kind: 'lose_gold', amount: 80 }, { kind: 'max_hp', amount: 14 }] },
+    ],
+  },
+  {
+    id: 'echo_of_self',
+    chapter: 4,
+    title: '또 다른 나',
+    emoji: '👥',
+    mood: 'dark',
+    description: '갈라진 틈 건너편에 내가 서 있다. 이 문까지 오지 못한 나다. 그가 말없이 칼을 뽑는다.',
+    choices: [
+      { label: '칼을 맞댄다 (HP -10)', result: '같은 검로가 열 번 부딪쳤다. 그가 웃으며 흩어지고, 카드 세 장이 강해졌다.', effects: [{ kind: 'lose_hp', amount: 10 }, { kind: 'upgrade_random', count: 3 }] },
+      { label: '칼을 내리고 이야기를 듣는다', result: '그가 어디서 쓰러졌는지 들려주었다. 같은 실수는 하지 않을 것이다.', effects: [{ kind: 'remove_starter', count: 1 }, { kind: 'upgrade_random', count: 1 }] },
+    ],
+  },
+  {
+    id: 'last_campfire',
+    chapter: 4,
+    title: '마지막 모닥불',
+    emoji: '🔥',
+    mood: 'warm',
+    description: '끊어진 다리 끝에 누군가 피워 둔 모닥불이 아직 탄다. 둘레에는 주인 없는 검이 몇 자루 꽂혀 있다.',
+    choices: [
+      { label: '불가에 앉아 쉰다', result: '먼저 간 이들의 온기가 남아 있었다.', effects: [{ kind: 'heal', amount: 16 }] },
+      { label: '꽂힌 검에 이름을 새겨 준다', result: '이름을 새길 때마다 어깨가 가벼워졌다. 축복이 깃들었다.', effects: [{ kind: 'add_blessing', count: 1 }] },
+      { label: '남은 짐을 뒤진다', result: '오래된 유물 하나와 떨쳐지지 않는 죄책감을 얻었다.', effects: [{ kind: 'add_random_relic' }, { kind: 'add_curse', count: 1 }] },
     ],
   },
 ];

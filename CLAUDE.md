@@ -109,6 +109,14 @@
 - 동행 용병(src/content/companions.ts)은 `run.companion = { id, left }`. 전투를 이길 때마다 `applyVictoryRewards`가 하나 줄인다. 얻는 곳은 이벤트 `mercenary_camp`(효과 `hire`)와 보통 상점의 용병 칸. 용병 피해는 공격이 아니고 물체를 노리지 않는다.
 - 카드 숙련(src/content/mastery.ts)은 `CardInstance.plays`를 세고(덱 카드만, 기본 카드 제외), 다 차면 `getEffectiveDef`가 인장 다음에 덧씌운다. 카드 모서리 ★는 `sealBits`가 같이 그린다(덱 보기는 `{ progress: true }`로 ☆n/8).
 - 셋 다 test-setup.ts가 끄고 src/field-companion-mastery.test.ts가 켜서 본다. 시뮬 손잡이 `FIELD=off`·`FIELD_ONLY=<id>`·`COMPANION=off`·`COMPANION_ONLY=<id>`·`MASTERY=off`(tools/level-sim.ts). 셋 다 끄면 그 전과 같은 런이다.
+## 두 번째 시작·2챕터 갈림길·4챕터
+
+- 직업마다 두 번째 시작 덱·유물(src/content/alt-starts.ts). 그 직업으로 던전을 한 번 깨면 캐릭터 선택에 열린다. `run.start = 'alt'`이고 시작 HP 차이는 등반 구간(A0·A5·A10)마다 `hp`에 적는다. 유물 숫자는 `ALT_TUNING` 하나를 설명과 전투가 같이 읽는다. 시작 HP·시작 덱(state.ts)을 바꾸면 두 번째 시작도 같이 잰다(`ALT_START=1`).
+- 2챕터 갈림길(src/run/regions.ts)은 1챕터 클리어 화면에서 고르고 `run.region`에 남는다. 조우 표는 enemies.ts `REGION_ENCOUNTERS`. 지역이 없으면(출시 전·오늘의 도전·챌린지·예전 저장) 나누기 전 `CH2_*` 표를 쓰므로 **2챕터 적을 더하면 두 표에 다 넣는다**(src/regions.test.ts가 빠진 적을 잡는다). 무한 던전·탑도 `CH2_*`를 쓴다.
+- 이벤트에 `region`·`chapter`를 적으면 그곳에서만 나온다(rules.ts `localEventFor`, 이벤트 칸의 절반). 새 적 열둘은 src/content/enemies-deep.ts, 그림은 src/ui/enemy-art/deep.ts.
+- 셋 다 일정(`RELEASES`)에 날짜 없이 들어 있다. 순서가 되면 `PRELAUNCH_OPENS`에 날짜를 적는다.
+- 시뮬 손잡이 `ALT_START=1`·`REGION=off|foundry|archive`(기본은 시드마다 번갈아)·`CH4=1`(진엔딩 챕터까지 — 이때 승률은 진엔딩까지 깬 비율)(tools/level-sim.ts). 셋 다 안 쓴 숫자를 예전 기록과 견주려면 `REGION=off`.
+
 ## 번역
 
 - 한국어 문자열이 원본이자 키다. `t()`, `tName()`은 한국어 문장을 그대로 키로 영어 표(src/i18n.ts, src/i18n-events.ts)를 찾는다. 키가 없으면 에러 없이 한국어를 그대로 보여준다.

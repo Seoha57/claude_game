@@ -1,3 +1,4 @@
+import { CH4_BOSS_ENCOUNTERS, enemyName } from '../content/enemies';
 import { el, isTouchOnly } from './dom';
 import { setScreen, getRunOrNull, getCombatOrNull } from '../state';
 import { ic } from './art';
@@ -94,7 +95,7 @@ export function renderHelp(): HTMLElement {
     t('  • 챕터 2 → 감정의 열쇠'),
     t('  • 챕터 3 → 육체의 열쇠'),
     t('키 3개 모두 모은 채로 챕터 3 보스 클리어 → 진엔딩 도전 가능.'),
-    t('진엔딩(챕터 4)은 짧지만 강력한 보스(차원의 지배자 / 시간의 군주 / 공허의 화신 중 하나)가 기다림. 빌드 잘 짜고 가기.'),
+    t('진엔딩(챕터 4)은 짧지만 강력한 보스({bosses} 중 하나)가 기다림. 빌드 잘 짜고 가기.').replace('{bosses}', CH4_BOSS_ENCOUNTERS.map((e) => enemyName(e[0])).join(' / ')),
   ]));
 
   // 모드와 해금 (2026-12-02) — 숫자는 정의(mode-unlocks.ts, tower.ts, tower-growth.ts)에서 읽는다

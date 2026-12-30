@@ -281,6 +281,22 @@ button:disabled {
 .cs-char-sub { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .cs-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .cs-tag { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+/* 두 번째 시작 고르기 (content/alt-starts.ts) */
+.cs-start-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.character-select-screen .cs-start-pick {
+  display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; min-width: 0;
+  padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted);
+  font-size: 12px; line-height: 1.4; word-break: keep-all;
+}
+.cs-start-pick b { font-size: 13px; color: var(--text); }
+.character-select-screen .cs-start-pick.on { border-color: var(--accent); background: rgba(212,160,91,0.13); box-shadow: inset 0 0 0 1px var(--accent); }
+.cs-start-pick.on b { color: var(--accent); }
+.character-select-screen .cs-start-pick.locked { border-style: dashed; cursor: default; }
+.cs-start-pick.locked b { color: var(--muted); }
+@media (max-width: 600px) {
+  /* 두 칸을 나란히 두면 영어 설명이 한 단어씩 꺾인다 — 위아래로 (2026-12-30) */
+  .cs-start-picks { grid-template-columns: 1fr; }
+}
 .cs-stats { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .cs-stat-box { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); flex: 1; min-width: 80px; position: relative; }
 .cs-stat-box[data-tooltip] { cursor: help; }
@@ -336,7 +352,7 @@ button:disabled {
 .action-bar > .action-secondary { background: var(--bg); color: var(--muted); border: 1px solid var(--border); font-size: 14px; padding: 10px 16px; flex-shrink: 0; }
 .action-bar > .cs-start-locked { display: flex; align-items: center; justify-content: center; gap: 6px; }
 @media (max-width: 600px) {
-  .action-bar > .shop-leave, .action-bar > .cs-start-btn, .action-bar > .again-btn { flex: 1 1 auto; padding: 12px 10px; }
+  .action-bar > .shop-leave, .action-bar > .cs-start-btn, .action-bar > .again-btn, .action-bar > .chapter-start { flex: 1 1 auto; padding: 12px 10px; }
   .action-bar { margin-top: auto; } /* 내용이 짧아도 늘 같은 자리(화면 맨 아래) */
 }
 .character-select-screen:has(> .action-bar), .end-screen:has(> .action-bar), .reward-screen:has(> .action-bar) { padding-bottom: 0; }
@@ -5103,6 +5119,27 @@ button.frame-tile.locked:hover:not(:disabled) { background: rgba(255,255,255,0.0
 
 /* 보스 유물 고르기 — 유물 그림 (end-ui.ts). 2026-12-03까지 글자 상자뿐이었다.
    넓은 화면은 그림이 위, 휴대폰은 한 줄에 하나씩이라 그림을 왼쪽에 두고 상자를 넓힌다. */
+/* 2챕터 갈림길 (2026-12-30) — 두 길 중 하나를 고른다 */
+.region-fork { width: min(620px, 100%); margin-bottom: 24px; }
+.region-fork-title { text-align: center; font-weight: bold; color: var(--accent); margin-bottom: 10px; }
+.region-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.region-pick {
+  display: flex; gap: 12px; align-items: flex-start; text-align: left; min-width: 0; padding: 12px 14px;
+  border-radius: 12px; border: 2px solid var(--border); background: var(--card-bg); color: var(--muted); font-size: 12px; line-height: 1.5; word-break: keep-all;
+}
+.region-pick b { display: block; font-size: 15px; color: var(--text); }
+.region-pick.on { border-color: var(--good); background: rgba(128,192,96,0.12); }
+.region-art { flex: 0 0 56px; width: 56px; height: 56px; }
+.region-art svg, .region-boss-art svg { width: 100%; height: 100%; display: block; }
+.region-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.region-boss { display: flex; align-items: center; gap: 6px; color: var(--text); }
+.region-boss-art { flex: 0 0 28px; width: 28px; height: 28px; }
+.map-region { color: var(--accent); }
+@media (max-width: 600px) {
+  .region-picks { grid-template-columns: 1fr; gap: 8px; width: min(320px, 100%); margin: 0 auto; }
+  .region-pick { padding: 10px 12px; }
+  .region-art { flex-basis: 44px; width: 44px; height: 44px; }
+}
 .boss-relic-choice .brc-icon { width: 44px; height: 44px; margin: 0 auto 10px; }
 .boss-relic-choice .brc-icon svg { width: 100%; height: 100%; }
 @media (max-width: 600px) {

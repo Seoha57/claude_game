@@ -1,3 +1,4 @@
+import { activeRegion } from '../run/regions';
 import { enemySvg } from './season-ui';
 import { ELITE_AFFIXES } from '../content/elite-affixes';
 import { el, holdTaps, isTouchOnly } from './dom';
@@ -18,7 +19,7 @@ import { STATUS_ICON } from './keywords';
 import { noteStatusSeen } from './status-intro';
 import { ENEMY_SVG, POTION_SVG, ic } from './art';
 import { renderRelicBar } from './relic-bar';
-import { COMBAT_BG, COMBAT_BG_NARROW } from './art-backgrounds';
+import { COMBAT_BG, COMBAT_BG_NARROW, REGION_BG, REGION_BG_NARROW } from './art-backgrounds';
 import { cardBackUrl, drawTrail, installFrameStyles } from './art-cardback';
 import { buildIntentDisplay } from '../combat/intent';
 import { previewEnemyTurn } from '../combat/preview';
@@ -343,8 +344,7 @@ function renderIncoming(state: CombatState): HTMLElement {
 
 /** 챕터 배경을 CSS url()로 — 한 번 만들어 둔다 */
 const bgUrlCache = new Map<string, string>();
-function combatBgUrl(set: Record<number, string>, chapter: number): string | undefined {
-  const svg = set[chapter];
+function combatBgUrl(svg: string | undefined): string | undefined {
   if (!svg) return undefined;
   let url = bgUrlCache.get(svg);
   if (!url) { url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`; bgUrlCache.set(svg, url); }
@@ -387,8 +387,9 @@ function renderTop(state: CombatState): HTMLElement {
   // 휴대폰에서는 적이 많으면 이 칸만 세로로 스크롤된다. 다시 그릴 때마다(카드 한 장마다) 맨 위로
   // 돌아가서 아래 적의 상태를 보려면 매번 다시 내려야 했다. 같은 전투 안에서는 자리를 지킨다.
   const top = el('div', { class: `combat-top${state.enemies.length >= 3 ? ' crowded' : ''}` }, enemiesEl, log);
-  const ch = getRunOrNull()?.chapter ?? 1;
-  const bg = combatBgUrl(COMBAT_BG, ch), bgNarrow = combatBgUrl(COMBAT_BG_NARROW, ch);
+  const ch = getRunOrNull()?.chapter ?? 1, region = activeRegion(getRunOrNull());
+  const bg = combatBgUrl(region ? REGION_BG[region] : COMBAT_BG[ch]);
+  const bgNarrow = combatBgUrl(region ? REGION_BG_NARROW[region] : COMBAT_BG_NARROW[ch]);
   if (bg) top.style.setProperty('--combat-bg', bg);
   if (bgNarrow) top.style.setProperty('--combat-bg-narrow', bgNarrow);
   top.addEventListener('scroll', () => { savedTopScroll = { state, y: top.scrollTop }; }, { passive: true });
