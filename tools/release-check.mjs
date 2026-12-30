@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, '.release-check');
-const PORT = 5178;
+const PORT = process.argv.includes('en') ? 5179 : 5178; // 두 언어를 동시에 돌릴 수 있게
 const URL = `http://127.0.0.1:${PORT}/`;
 const LANG = process.argv.includes('--lang') ? process.argv[process.argv.indexOf('--lang') + 1] : 'ko';
 const WEEK = 7 * 86_400_000;

@@ -44,6 +44,14 @@ export const PRELAUNCH_OPENS: { stage: number; at: string }[] = [
   { stage: 7, at: '2027-01-21T00:00:00+09:00' },
   { stage: 8, at: '2027-01-28T00:00:00+09:00' },
   { stage: 9, at: '2027-02-04T00:00:00+09:00' },
+  // 11~16주차(직업별 새 카드 · 오늘의 도전 새 제약 · 음유시인 · 두 번째 시작 · 2챕터 갈림길 · 4챕터 새 적) — 같은 목요일 흐름
+  // (2026-12-30에 정함). 만들어 둔 것은 16주차가 마지막이다
+  { stage: 10, at: '2027-02-11T00:00:00+09:00' },
+  { stage: 11, at: '2027-02-18T00:00:00+09:00' },
+  { stage: 12, at: '2027-02-25T00:00:00+09:00' },
+  { stage: 13, at: '2027-03-04T00:00:00+09:00' },
+  { stage: 14, at: '2027-03-11T00:00:00+09:00' },
+  { stage: 15, at: '2027-03-18T00:00:00+09:00' },
 ];
 
 /** 출시 전 일정만 본 단계: PRELAUNCH_STAGE와 날짜가 지난 PRELAUNCH_OPENS 중 큰 것 */
@@ -103,7 +111,7 @@ export const RELEASES: ReleaseStep[] = [
   { dailyRules: ['gold_rush', 'treasure_hunt', 'alchemist', 'iron_legion', 'second_wind'] },
   // 다음 주(2026-12-10 추가): 12번째 직업 음유시인 — 일정이 비어 매주 열리는 흐름이 끊기던 자리.
   { classes: ['bard'] },
-  // 그 뒤(2026-12-30 추가, 날짜는 아직 안 정함): 직업마다 두 번째 시작 — 덱과 유물이 다른 시작 열둘
+  // 그 뒤(2026-12-30 추가): 직업마다 두 번째 시작 — 덱과 유물이 다른 시작 열둘
   { altStarts: true, relics: ['riposte_hilt', 'snipers_scope', 'bramble_band', 'undying_ember', 'verdict_scripture', 'shuriken_pouch',
     'offering_altar', 'manual_controller', 'roulette_ball', 'blood_bell', 'cavalry_lance', 'wind_chime'] },
   // 2챕터 갈림길 — 지역 둘, 새 적 일곱(보스 하나), 지역 이벤트 넷

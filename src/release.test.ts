@@ -93,8 +93,9 @@ describe('출시 일정', () => {
       setReleaseOverride(5);
       expect(classReleaseLabel('blood_mage', at - 86_400_000)).toBe('1월 21일 추가');
     }
-    // 8~10주차(혈술사 · 방패기사 · 새 적)는 2027-01-21 · 01-28 · 02-04 0시 (2026-12-30)
-    for (const [stage, at] of [[7, '2027-01-21'], [8, '2027-01-28'], [9, '2027-02-04']] as const) {
+    // 8~16주차도 매주 목요일 0시 (2026-12-30에 정함)
+    for (const [stage, at] of [[7, '2027-01-21'], [8, '2027-01-28'], [9, '2027-02-04'],
+      [10, '2027-02-11'], [11, '2027-02-18'], [12, '2027-02-25'], [13, '2027-03-04'], [14, '2027-03-11'], [15, '2027-03-18']] as const) {
       expect(PRELAUNCH_OPENS).toContainEqual({ stage, at: `${at}T00:00:00+09:00` });
       if (LAUNCH_AT !== null) continue;
       const ms = Date.parse(`${at}T00:00:00+09:00`);
@@ -104,10 +105,17 @@ describe('출시 일정', () => {
     expect(RELEASES[7].classes).toContain('blood_mage');
     expect(RELEASES[8].classes).toContain('knight');
     expect(RELEASES[9].enemies).toContain('clockwork_warden');
+    expect(RELEASES[10].cards).toContain('quick_draw');
+    expect(RELEASES[11].dailyRules).toContain('gold_rush');
+    expect(RELEASES[12].classes).toContain('bard');
+    expect(RELEASES[13].altStarts).toBe(true);
+    expect(RELEASES[14].regions).toBe(true);
+    expect(RELEASES[15].enemies).toContain('nameless_king');
+    expect(PRELAUNCH_OPENS[PRELAUNCH_OPENS.length - 1].stage).toBe(RELEASES.length - 1); // 만들어 둔 것은 모두 날짜가 있다
     if (LAUNCH_AT === null) {
       const at = Date.parse('2027-01-28T00:00:00+09:00');
       setReleaseOverride(8);
-      expect(classReleaseLabel('bard', at)).toBe('곧 추가'); // 11주차부터는 아직 날짜 없음
+      expect(classReleaseLabel('bard', at)).toBe('2월 25일 추가');
     }
   });
 

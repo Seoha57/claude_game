@@ -4,7 +4,7 @@ import { startNewRun, getRun } from '../state';
 import { startCombat, endPlayerTurn } from '../combat/combat';
 import { playCard } from '../combat/effects';
 import { getStatus } from '../combat/statuses';
-import { RELEASES, setReleaseOverride, releasedEncounters } from '../release';
+import { RELEASES, PRELAUNCH_OPENS, setReleaseOverride, releasedEncounters } from '../release';
 import { CH2_BOSS_ENCOUNTERS, CLOCKWORK_JAM_AT } from './enemies';
 import { getDailySetup, type DailyConstraint } from '../daily';
 import type { CombatState } from '../types';
@@ -72,10 +72,18 @@ describe('오늘의 도전 12주차 제약', () => {
   const daily = (c: Partial<DailyConstraint>) =>
     startNewRun(42, 0, 'swordmaster', { daily: { date: '2027-01-01', constraint: { id: 'test', name: '', desc: '', ...c } as DailyConstraint } });
 
-  it('출시 전(LAUNCH_AT 없음)에는 새 제약이 로테이션에 안 나온다 — 예전 날짜 결과가 그대로', () => {
-    const ids = new Set<string>();
-    for (let d = 0; d < 400; d++) ids.add(getDailySetup(new Date(Date.UTC(2027, 0, 1) + d * 86_400_000).toISOString().slice(0, 10)).constraint.id);
-    for (const id of RELEASES.flatMap((r) => r.dailyRules ?? [])) expect(ids.has(id)).toBe(false);
+  it('정한 날짜(PRELAUNCH_OPENS) 전에는 새 제약이 로테이션에 안 나오고, 그날부터 든다', () => {
+    const stage = RELEASES.findIndex((r) => r.dailyRules?.length);
+    const open = Date.parse(PRELAUNCH_OPENS.find((o) => o.stage === stage)!.at) + 9 * 3_600_000; // 한국 날짜의 0시를 UTC로
+    const idOn = (ms: number) => getDailySetup(new Date(ms).toISOString().slice(0, 10)).constraint.id;
+    const before = new Set<string>();
+    const after = new Set<string>();
+    for (let d = 1; d <= 400; d++) before.add(idOn(open - d * 86_400_000));
+    for (let d = 0; d < 60; d++) after.add(idOn(open + d * 86_400_000));
+    for (const id of RELEASES[stage].dailyRules!) {
+      expect(before.has(id), id).toBe(false);
+      expect(after.has(id), id).toBe(true);
+    }
   });
 
   it('12주차가 열린 날부터는 새 제약도 로테이션에 든다', () => {
