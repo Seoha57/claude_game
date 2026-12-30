@@ -150,7 +150,8 @@ function buildDuplicate(onBack: () => void): HTMLElement {
   const cardRow = el('div', { class: 'rest-card-row' });
   for (const card of sortForUpgrade(allCards)) {
     const ok = canAddCard(run.player.deck, card.defId);
-    const cardEl = renderCardChoice(card, ok ? () => {
+    // 새로 생기는 모습 그대로 보여 준다 — 인장·쌓인 영구 데미지는 복제되지 않는데 붙은 채로 보였다 (2026-12-30)
+    const cardEl = renderCardChoice({ uid: card.uid, defId: card.defId, upgraded: card.upgraded }, ok ? () => {
       const copy = makeCard(card.defId);
       if (card.upgraded) copy.upgraded = card.upgraded;
       run.player.deck.push(copy);

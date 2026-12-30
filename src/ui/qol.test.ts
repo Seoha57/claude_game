@@ -185,3 +185,55 @@ describe('적 위 데미지 미리보기', () => {
     expect(document.querySelectorAll('.dmg-preview').length).toBe(0);
   });
 });
+
+describe('전투 단축키 (2026-12-30)', () => {
+  async function combat() {
+    await import('./combat-ui');
+    startNewRun(5, 0, 'swordmaster');
+    const cs = startCombat(getRun().player, ['jaw_worm'], 7);
+    cs.player.hp = cs.player.maxHp = 500;
+    cs.enemies[0].hp = cs.enemies[0].maxHp = 500;
+    setCombat(cs);
+    setScreen('combat');
+    return cs;
+  }
+  const press = (key: string, code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key, code }));
+
+  it('유물·적 상세 창을 연 채로는 턴이 끝나지 않는다', async () => {
+    const cs = await combat();
+    for (const cls of ['relic-list-overlay', 'enemy-detail-overlay']) {
+      const o = document.createElement('div'); o.className = cls; document.body.appendChild(o);
+      const turn = cs.turn;
+      press(' ', 'Space');
+      expect(cs.turn).toBe(turn);
+      o.remove();
+    }
+    const turn = cs.turn;
+    press(' ', 'Space');
+    expect(cs.turn).toBe(turn + 1);
+  });
+
+  it('한글 입력 상태의 E 자리로도 턴을 끝낸다', async () => {
+    const cs = await combat();
+    const turn = cs.turn;
+    press('ㄷ', 'KeyE');
+    expect(cs.turn).toBe(turn + 1);
+  });
+
+  it('자동 턴 종료는 단축키로 카드를 내도 걸린다', async () => {
+    const { setSetting } = await import('../game-settings');
+    setSetting('autoEndTurn', true);
+    vi.useFakeTimers();
+    try {
+      const cs = await combat();
+      cs.player.hand = cs.player.hand.slice(0, 1);
+      cs.player.hand[0] = { uid: 'k1', defId: 'strike' };
+      cs.player.energy = 1;
+      const turn = cs.turn;
+      press('1', 'Digit1');
+      expect(cs.player.hand).toHaveLength(0);
+      vi.advanceTimersByTime(500);
+      expect(cs.turn).toBe(turn + 1);
+    } finally { vi.useRealTimers(); setSetting('autoEndTurn', false); }
+  });
+});

@@ -1209,6 +1209,7 @@ function playCardWithFx(state: CombatState, card: CardInstance, target: Enemy | 
   detectFx(state, before);
   rerender();
   flushFx();
+  maybeAutoEndTurn(state); // 단축키로 낼 때만 빠져 있었다 (2026-12-30)
 }
 
 function selectOrPlayCard(card: CardInstance): void {
@@ -1281,9 +1282,9 @@ function isTypingInInput(): boolean {
 function handleKeydown(e: KeyboardEvent): void {
   if (isTypingInInput()) return;
   if (getScreen() !== 'combat') return;
-  // 덱/카드 목록 오버레이나 스플래시가 떠 있으면 핫키 무시
-  // (오버레이 뒤의 손패가 실수로 플레이되는 것 방지)
-  if (document.querySelector('.card-list-overlay, .splash-overlay, .tutorial-overlay:not(.tutorial-passthrough)')) return;
+  // 창(덱·카드 목록·유물·적 상세·종료 확인)이나 스플래시가 떠 있으면 핫키 무시
+  // (오버레이 뒤의 손패가 실수로 플레이되는 것 방지 — 유물 창을 연 채 스페이스를 누르면 턴이 끝났다)
+  if (document.querySelector('.card-list-overlay, .relic-list-overlay, .enemy-detail-overlay, .exit-confirm-overlay, .splash-overlay, .tutorial-overlay:not(.tutorial-passthrough)')) return;
   // 키를 누르고 있으면 자동 반복으로 턴이 연달아 끝났다(E·스페이스). 처음 눌린 것만 받는다.
   if (e.repeat) { if (e.key === ' ') e.preventDefault(); return; }
   const state = getCombatOrNull();
@@ -1300,7 +1301,8 @@ function handleKeydown(e: KeyboardEvent): void {
     return;
   }
 
-  switch (e.key) {
+  // 한글 입력 상태에서는 E 자리가 'ㄷ'·'Process'로 온다 — 글쇠 자리(code)로 본다
+  switch (e.code === 'KeyE' ? 'e' : e.key) {
     case 'e':
     case 'E':
     case ' ':
