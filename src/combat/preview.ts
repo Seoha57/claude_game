@@ -12,12 +12,13 @@
 // 나머지 여섯 직업(기사·음유시인·정령술사·공학자·갬블러·혈술사) 4,449턴에서 2턴이 남았다 — 앞 적이 공격하며 건
 // 취약으로 뒤 적이 1.5배로 쳤다. 아래 givesVulnerable로 고친 뒤 0.
 // 2026-12-30 아무 덱·유물·적으로 12만 판을 돌려 셋을 더 찾았다: 퇴마 사냥꾼의 '정화 + 데미지'가 공격이 아니라 버프로 적혀
-// 합계에서 빠짐, 앞 적이 올린 힘으로 뒤 적이 더 세게 침, 내 턴 끝 방패 광휘에 죽거나 약해질 적까지 셈.
+// 합계에서 빠짐, 촛불 필경사가 올린 힘으로 뒤 적이 더 세게 침, 내 턴 끝 방패 광휘에 죽거나 약해질 적까지 셈.
 import type { CombatState, Combatant, Enemy } from '../types';
 import { ENEMY_DEFS } from '../content/enemies';
 import { getRunOrNull } from '../state';
 import { modifiedAttackDamage, getStatus, applyStatus } from './statuses';
 import { TEMPERANCE_BLOCK } from './combat';
+import { ALT_TUNING } from '../content/alt-starts';
 
 export interface EnemyPreview {
   /** 한 대씩 들어올 피해 (방어도로 막기 전). 공격이 아니거나 빙결이면 빈 배열 */
@@ -76,6 +77,15 @@ export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
     byEnemy.set(real, out);
     return out;
   });
+  // 징벌의 성구(성직자 두 번째 시작) — 재생이 발동하면 무작위 적을 친다. 적이 하나일 때만 누가 맞을지 안다
+  const alive = stubs.filter((e) => e.hp > 0);
+  if (getStatus(player.statuses, 'regen') > 0 && relics.includes('verdict_scripture') && alive.length === 1) {
+    const e = alive[0];
+    const absorbed = Math.min(e.block, ALT_TUNING.verdict);
+    e.block -= absorbed;
+    e.hp = Math.max(0, e.hp - (ALT_TUNING.verdict - absorbed));
+    maybePhase(sim, e, outs[stubs.indexOf(e)]);
+  }
   // 방패 광휘 — 적이 움직이기 전에 남은 방어도의 N%로 모두를 친다
   const radiant = Math.floor((block * getStatus(player.statuses, 'radiant_shield')) / 100);
   if (radiant > 0) {
@@ -98,7 +108,7 @@ export function previewEnemyTurn(state: CombatState): EnemyTurnPreview {
     // 적 행동(act)은 예고 문구와 같이 쓰여 있어 문구의 '취약'으로 본다 — 실제로 거는 양은 상관없다(있기만 하면 1.5배)
     const givesVulnerable = /취약/.test(it.label ?? '');
     const isAttack = it.kind === 'attack' || it.kind === 'attack_block' || it.kind === 'attack_buff';
-    // 모든 적의 힘을 올리는 적 (전투 깃발) — 뒤에 치는 적부터 더 아프다
+    // 모든 적의 힘을 올리는 적 (촛불 필경사, 전투 깃발) — 뒤에 치는 적부터 더 아프다
     const allStr = /적 힘 \+(\d+)/.exec(it.label ?? '');
     if (allStr) for (const o of stubs) if (o.hp > 0) applyStatus(o, 'strength', Number(allStr[1]));
     // 정화하며 치는 적은 약화를 풀고 친다 (퇴마 사냥꾼)

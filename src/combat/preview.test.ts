@@ -121,6 +121,15 @@ describe('적 턴 미리 보기 — 다른 적과 얽힐 때', () => {
     expect(realLoss(s)).toBe(8);
   });
 
+  it('앞 적이 모두의 힘을 올리면 뒤 적은 오른 힘으로 센다', () => {
+    const s = group(['candle_scribe', 'bone_archer']);
+    s.enemies[1].intent = { kind: 'attack', damage: 4, hits: 3 };
+    s.enemies[1].statuses = {};
+    const pv = previewEnemyTurn(s);
+    expect(pv.total).toBe(18);
+    expect(realLoss(s)).toBe(pv.after);
+  });
+
   it('방패 광휘로 적이 움직이기 전에 쓰러지면 그 공격은 세지 않는다', () => {
     const s = group(['jaw_worm', 'jaw_worm']);
     for (const e of s.enemies) { e.intent = { kind: 'attack', damage: 10, hits: 1 }; e.block = 0; }
