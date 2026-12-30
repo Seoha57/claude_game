@@ -30,14 +30,17 @@ const PERSONAS = [
 ];
 
 async function play(browser, p) {
-  const ctx = await browser.newContext({ viewport: { width: p.size[0], height: p.size[1] }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: p.lang === 'ko' ? 'ko-KR' : 'en-US' });
+  const ctx = await browser.newContext({ viewport: { width: p.size[0], height: p.size[1] }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: p.lang === 'ko' ? 'ko-KR' : 'en-US', timezoneId: 'Asia/Seoul',
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
   // 로그인 서버에는 닿지 않게 한다
   await ctx.route(/googleapis\.com|firebaseapp\.com|firebaseio\.com/, (r) => r.abort());
   if (p.app) await ctx.route('**/src/ads.ts*', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_ADS }));
-  if (p.app) await ctx.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true }; });
+  // androidBridge까지 있어야 앱이다 — 없으면 @capacitor/core가 불려 오는 순간 isNativePlatform을 '웹'으로 바꿔 버린다 (2026-12-31)
+  if (p.app) await ctx.addInitScript(() => { window.androidBridge = { postMessage() {} }; window.Capacitor = { isNativePlatform: () => true }; });
   const page = await ctx.newPage();
   const issues = [], path = [];
-  page.on('pageerror', (e) => issues.push(`페이지 오류: ${e.message.slice(0, 200)}`));
+  // 앱인 척할 뿐 네이티브 쪽은 없다 — 플러그인이 없다는 오류만 빼고 적는다
+  page.on('pageerror', (e) => { if (!/plugin is not implemented on android/.test(e.message)) issues.push(`페이지 오류: ${e.message.slice(0, 200)}`); });
   await page.clock.install({ time: Date.parse(AT) });
   await page.goto(URL);
   await page.waitForSelector('#app > *');
@@ -94,6 +97,8 @@ async function play(browser, p) {
       case 'account': await shoot('account'); await tap(`button:has-text("${N.later}")`); break;
       case 'title':
         await shoot(`title-${losses}패`);
+        // 스토어 버튼은 안드로이드 브라우저에서만 — 앱 안에서 보이면 안 된다 (store-link.ts)
+        if (!!(await page.locator('.store-link-btn').count()) === p.app) issues.push(p.app ? '앱인데 스토어 버튼이 보인다' : '안드로이드 웹인데 스토어 버튼이 없다');
         if (losses >= 2) break;
         await tap(`button:has-text("${N.neu}")`); break;
       case 'character_select': {
