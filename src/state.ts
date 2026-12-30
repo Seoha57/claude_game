@@ -867,7 +867,7 @@ export function startTowerRun(deck: SavedDeck, level: number, seed: number): voi
   abandonSavedDaily();
   const player: Player = {
     hp: deck.maxHp, maxHp: deck.maxHp, block: 0, energy: 0, maxEnergy: deck.maxEnergy, gold: 0, statuses: {},
-    deck: deck.cards.map((c) => ({ ...makeCard(c.defId), ...(c.upgraded ? { upgraded: c.upgraded } : {}), ...(c.bonusDamage ? { bonusDamage: c.bonusDamage } : {}) })),
+    deck: deck.cards.map((c) => ({ ...makeCard(c.defId), ...(c.upgraded ? { upgraded: c.upgraded } : {}), ...(c.bonusDamage ? { bonusDamage: c.bonusDamage } : {}), ...(c.seal ? { seal: c.seal } : {}), ...(c.shiny ? { shiny: c.shiny } : {}) })),
     draw: [], hand: [], discard: [], exhaust: [], relics: deck.relics.slice(), potions: [], keys: [],
   };
   const map = generateMap(makeSeedRng(seed), 3);

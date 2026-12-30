@@ -77,9 +77,13 @@ export function loadSavedDecks(): (SavedDeck | null)[] {
   });
 }
 
-export function writeSavedDecks(decks: (SavedDeck | null)[]): void {
+/** deletedSlot: 지운 칸 — 언제 지웠는지 남겨야 다른 기기의 옛 덱이 되살아나지 않는다 (sync.ts mergeSavedDecks) */
+export function writeSavedDecks(decks: (SavedDeck | null)[], deletedSlot = -1): void {
   try {
-    localStorage.setItem(SAVED_DECKS_KEY, JSON.stringify(decks));
+    const old = readJson<unknown>(SAVED_DECKS_KEY, []);
+    const prev = (Array.isArray(old) ? old : []) as ({ deletedAt?: number } | null)[];
+    const out = decks.map((d, i) => d ?? (i === deletedSlot ? { deletedAt: Date.now() } : prev[i]?.deletedAt ? { deletedAt: prev[i]!.deletedAt } : null));
+    localStorage.setItem(SAVED_DECKS_KEY, JSON.stringify(out));
   } catch {
     // ignore storage errors
   }
@@ -91,8 +95,9 @@ export function deckFromRun(run: RunState): SavedDeck {
   return {
     id: `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
     cls: run.characterClass,
-    cards: p.deck.map(({ defId, upgraded, bonusDamage }) => ({
-      defId, ...(upgraded ? { upgraded } : {}), ...(bonusDamage ? { bonusDamage } : {}),
+    // 인장은 "영구"라 따라간다. 숙련(plays)은 "이 런에서 낸 횟수"라 두고 간다 (2026-12-30, 전엔 인장도 사라졌다)
+    cards: p.deck.map(({ defId, upgraded, bonusDamage, seal, shiny }) => ({
+      defId, ...(upgraded ? { upgraded } : {}), ...(bonusDamage ? { bonusDamage } : {}), ...(seal ? { seal } : {}), ...(shiny ? { shiny } : {}),
     })),
     relics: p.relics.slice(),
     maxHp: p.maxHp,
@@ -121,7 +126,7 @@ export function saveRunDeck(run: RunState, slot: number): SavedDeck {
 export function deleteSavedDeck(slot: number): void {
   const decks = loadSavedDecks();
   decks[slot] = null;
-  writeSavedDecks(decks);
+  writeSavedDecks(decks, slot);
 }
 
 export function getTowerBest(): number {

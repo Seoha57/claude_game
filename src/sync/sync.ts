@@ -35,6 +35,8 @@ const SYNC_KEYS = [
   // 시련의 탑 (src/tower.ts) — 저장한 덱과 깬 단계
   'dod_saved_decks',
   'dod_tower_best',
+  // 무한 던전 최고 웨이브 — 칭호·카드 프레임이 본다 (2026-12-30, 전엔 기기를 바꾸면 사라졌다)
+  'dod_endless_best',
   // 이룬 첫 모험 과제 (src/first-quests.ts)
   'dod_first_quests',
   // 한 번 본 안내. 예전엔 기기마다 따로 남아서 기종을 바꿔 접속할 때마다 튜토리얼이 다시 떴다.
@@ -151,8 +153,12 @@ function mergeKey(key: string, local: unknown, remote: unknown): unknown {
       return mergeAchievements(local, remote);
     case 'dod_stats':
       return mergeStats(local, remote);
+    case 'dod_saved_decks':
+      return mergeSavedDecks(local, remote);
+    case 'dod_tower_best':
+    case 'dod_endless_best':
     case 'dod_ascension':
-      // Ascension is the highest unlocked level — take max
+      // 가장 높이 간 기록 — 큰 쪽. 탑은 2026-12-30까지 클라우드 쪽이 늘 이겨서, 끊긴 채 깬 단계가 되돌아갔다
       return Math.max(Number(local) || 0, Number(remote) || 0);
     case 'dod_save':
       return mergeSave(local, remote);
@@ -168,6 +174,26 @@ function mergeKey(key: string, local: unknown, remote: unknown): unknown {
       // it appears newer (we don't track per-key timestamps; this is fine).
       return remote;
   }
+}
+
+/**
+ * 시련의 탑 저장 덱 — 칸마다 따로 (2026-12-30). 전에는 클라우드 쪽이 통째로 이겨서, 연결이 끊긴 채 저장한 덱이
+ * 다시 연결되면 사라졌다. 같은 덱이면 더 자란 쪽, 다른 덱이면 나중에 저장한(지운) 쪽을 남긴다.
+ */
+function mergeSavedDecks(local: any, remote: any): any {
+  if (!Array.isArray(local)) return remote;
+  if (!Array.isArray(remote)) return local;
+  const at = (d: any) => Number(d?.savedAt ?? d?.deletedAt ?? 0);
+  return Array.from({ length: Math.max(local.length, remote.length) }, (_, i) => {
+    const l = local[i], r = remote[i];
+    if (!l || !r) return l ?? r ?? null;
+    if (l.id && l.id === r.id) {
+      const more = (r.grown?.length ?? 0) > (l.grown?.length ?? 0) ? r : l;
+      const best = Math.max(l.best ?? 0, r.best ?? 0);
+      return best > 0 ? { ...more, best } : more;
+    }
+    return at(r) > at(l) ? r : l;
+  });
 }
 
 // Run history: union by entry id, sort by timestamp desc, cap at 30
@@ -303,6 +329,7 @@ function mergeStats(local: any, remote: any): any {
 
 // Save: prefer the more-progressed run. 챕터를 먼저 비교하고(더 깊은 챕터
 // 우선), 같은 챕터면 floor로 비교. 동률이면 local 유지.
+// 무한 던전·탑은 챕터·층이 안 바뀌므로 같은 런이면 웨이브로 비교한다 (2026-12-30 — 다른 기기의 옛 웨이브가 이겼다).
 function mergeSave(local: any, remote: any): any {
   if (!local) return remote;
   if (!remote) return local;
@@ -313,6 +340,11 @@ function mergeSave(local: any, remote: any): any {
   const lc = local?.runState?.chapter ?? 1;
   const rc = remote?.runState?.chapter ?? 1;
   if (lc !== rc) return rc > lc ? remote : local;
+  if (local?.runState?.seed === remote?.runState?.seed) {
+    const lw = local?.runState?.endless?.wave ?? -1;
+    const rw = remote?.runState?.endless?.wave ?? -1;
+    if (lw !== rw) return rw > lw ? remote : local;
+  }
   const lf = local?.runState?.floor ?? 0;
   const rf = remote?.runState?.floor ?? 0;
   return rf > lf ? remote : local;

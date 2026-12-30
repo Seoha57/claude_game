@@ -36,6 +36,8 @@ describe('덱 저장', () => {
     const run = wonRun('gunner');
     run.player.deck[0].upgraded = 1;
     run.player.deck[1].bonusDamage = 7;
+    run.player.deck[2].seal = 'guard';
+    run.player.deck[2].plays = 99; // 숙련은 그 런의 것이라 두고 간다
     run.player.maxHp = 91;
     run.player.maxEnergy = 4;
     run.player.relics.push('anchor');
@@ -46,6 +48,8 @@ describe('덱 저장', () => {
     expect(back.cards).toHaveLength(run.player.deck.length);
     expect(back.cards[0].upgraded).toBe(1);
     expect(back.cards[1].bonusDamage).toBe(7);
+    expect(back.cards[2].seal).toBe('guard');
+    expect(back.cards[2].plays).toBeUndefined();
     expect(back.relics).toContain('anchor');
     expect(back.maxHp).toBe(91);
     expect(back.maxEnergy).toBe(4);
