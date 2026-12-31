@@ -63,7 +63,7 @@ const CONSTRAINTS: DailyConstraint[] = [
   { id: 'gold_rush',     get name() { return t('황금광 시대'); },  get desc() { return tn2('시작 골드 +{a}, 강화 불가', 200); },        startGold: 200, disableUpgrade: true },
   { id: 'treasure_hunt', get name() { return t('보물 사냥'); },    get desc() { return tn2('무작위 유물 {a}개로 시작, 적 HP +{b}%', 2, 25); }, startRelics: 2, enemyHpMult: 1.25 },
   { id: 'alchemist',     get name() { return t('연금술사'); },     get desc() { return tn2('물약 {a}개로 시작, HP -{b}%', 3, 20); },          startPotions: 3, hpMult: 0.8 },
-  { id: 'iron_legion',   get name() { return t('강철 군단'); },    get desc() { return tn2('적 금속화 +{a}, 힘 +{b}', 3, 2); },               enemyStartStatus: { status: 'metallicize', amount: 3 }, startStr: 2 },
+  { id: 'iron_legion',   get name() { return t('강철 군단'); },    get desc() { return tn2('적 금속화 +{a}, 내 힘 +{b}', 3, 2); },               enemyStartStatus: { status: 'metallicize', amount: 3 }, startStr: 2 },
   { id: 'second_wind',   get name() { return t('끈질긴 생명'); },  get desc() { return tn2('매 전투 재생 +{a}, 손패 -{b}', 3, 1); },          combatStartStatus: { status: 'regen', amount: 3 }, handDrawDelta: -1 },
 ];
 

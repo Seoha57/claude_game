@@ -359,7 +359,7 @@ async function gotoAndInspect(screen) {
     const cs = getComputedStyle(el);
     const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
     if (!el.children.length && cs.position !== 'fixed' && (r.right > vw + 2 || r.left < -2) && !inScrollerX(el)) add(`화면 밖: ${label(el)}`);
-    if (ownText && /(hidden|clip)/.test(cs.overflow + cs.overflowX) && el.scrollWidth > el.clientWidth + 2) add(`글자 잘림: ${label(el)}`);
+    if (ownText && !el.classList.contains('card-type') && /(hidden|clip)/.test(cs.overflow + cs.overflowX) && el.scrollWidth > el.clientWidth + 2) add(`글자 잘림: ${label(el)}`);
     if (lang === 'en' && /[가-힣]/.test(ownText) && !['한국어', '🌐 한국어'].includes(ownText.trim())) add(`영어 화면에 한글: ${label(el)}`);
   }
   for (const card of document.querySelectorAll('#app .card')) {
@@ -367,6 +367,11 @@ async function gotoAndInspect(screen) {
     for (const part of card.querySelectorAll('.card-desc, .card-name')) {
       const pr = part.getBoundingClientRect();
       if (pr.bottom > cr.bottom + 1 || pr.right > cr.right + 1) add(`카드 밖으로 넘침: ${label(card.querySelector('.card-name') ?? card)}`);
+    }
+    // 맨 아래 종류 글자("ATTACK")·합계 데미지 — 안 보고 있어서 작은 폰 영어 카드 134장에서 밖으로 나간 걸 몰랐다 (2026-12-31).
+    // 손패는 기울어 있어 화면 좌표 대신 카드 안 자리(offsetTop)로 본다. 자리가 없어 접힌 종류 글자(높이 0 가까이)는 괜찮다.
+    for (const part of card.querySelectorAll('.card-type, .card-dmg')) {
+      if (part.offsetParent === card && part.offsetHeight && part.offsetTop + part.offsetHeight > card.clientHeight + 1) add(`카드 밖으로 넘침(아래 글자): ${label(card.querySelector('.card-name') ?? card)}`);
     }
   }
   // 누를 것의 가운데를 다른 요소가 덮고 있나. 옆으로 넘기는 손패가 카드 더미 밑으로 들어가는 건 정상.

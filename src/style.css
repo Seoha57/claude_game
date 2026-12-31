@@ -4230,9 +4230,18 @@ body:has(.map-screen) .achievement-toast.at-bottom { bottom: auto; top: calc(max
 @media (max-width: 380px) {
   .card { width: 92px; height: 132px; }
   .name-cut::after { content: '-'; }
-  .card-art { flex-basis: 28px; }
-  .card-name { font-size: 10px; }
-  .card-desc { font-size: 9px; }
+  .card-art { flex: 0 10000 28px; margin-bottom: 3px; } /* 그림 칸이 먼저 다 줄고, 그다음 종류 글자 */
+  .card-name { font-size: 10px; padding-bottom: 2px; margin-bottom: 3px; }
+  .card-desc { font-size: 9px; line-height: 1.25; }
+  /* 설명이 긴 영어 카드는 맨 아래 종류 글자("ATTACK")가 카드 밖으로 밀렸다 — 952장 중 134장 (2026-12-31).
+     자리가 모자라면 종류 글자가 통째로 빠진다(종류는 카드 색으로도 보인다). 칸이 한 줄보다 낮아지면 글자가
+     다음 칸(오른쪽 바깥)으로 넘어가 가려지는 식이라, 반쯤 잘린 글자가 남지 않는다. */
+  .card > .card-type {
+    flex: 0 1 14px; min-height: 0; line-height: 13px; overflow: hidden;
+    display: flex; flex-flow: column wrap; align-content: flex-start; align-items: center;
+  }
+  .card > .card-type::before { content: ''; width: 100%; height: 0; }
+  .card:has(.card-note) > .card-type { padding-right: 0; border-right: 22px solid transparent; } /* 안쪽 여백이면 넘어간 글자가 거기 비친다 */
   .splash-title { font-size: 24px; }
   .splash-emoji { font-size: 44px; width: 44px; height: 44px; }
 }
