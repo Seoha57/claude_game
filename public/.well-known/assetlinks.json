@@ -1,0 +1,15 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.deckofdungeon.game",
+      "sha256_cert_fingerprints": [
+        "E4:58:38:77:12:01:57:8F:69:17:FB:53:25:7D:CE:20:73:F2:27:3C:66:FA:E4:E0:9F:7A:AF:CC:56:A6:9A:63",
+        "DE:78:1F:66:8E:FA:49:03:2E:FE:E7:FC:37:29:DD:DA:3A:0D:C2:14:6F:EB:6F:F2:A2:CF:36:03:4D:A8:3A:5C",
+        "BB:AD:CA:6F:B9:DF:0D:B0:0B:36:F6:80:E1:F6:29:F4:BA:15:CA:1F:F9:24:47:1C:C5:48:3B:3F:7D:AD:20:3E",
+        "17:52:D9:44:C0:20:98:2E:DB:10:B0:BF:D1:49:CD:CF:B8:6F:2E:14:E5:95:24:28:91:8D:39:42:9D:64:F0:50"
+      ]
+    }
+  }
+]

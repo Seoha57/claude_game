@@ -92,6 +92,8 @@ const SCREENS = ['title', 'character_select', 'neow_blessing', 'map', 'combat', 
   'character_select_alt', 'chapter_clear_fork', 'map_region', 'combat_foundry', 'combat_archive', 'combat_deep', 'event_forge', 'event_well',
   // 앱에서만 보이는 광고 자리 (2026-12-28): 쓰러졌을 때 다시 일어서기, 상점 카드 새로 뽑기 — 앱인 척하고 찍는다
   'combat_revive', 'shop_ad', 'title_rate', 'character_select_link',
+  // 오늘의 순위 (2026-12-31): 도전 화면(내 줄이 열 줄 아래)·리더보드 탭·진 판의 등록 칸, 관리자 "처음 온 사람" 표. 서버 답은 가짜로 준다
+  'daily_rank', 'leaderboard_daily', 'lose_daily', 'account_newcomers',
   // 2026-12-03 바뀐 흐름: 보상 카드를 고른 상태(받기 버튼), 물약 창(적에게 던지기 — 적 깜빡임·안내 / 마시기),
   // 지도 유물 목록 팝업(#app 밖 body에 붙는다). 팝업이 다음 화면에 남지 않게 맨 끝에 둔다.
   'reward_selected', 'combat_potion', 'combat_potion_self', 'map_relics',
@@ -323,14 +325,34 @@ async function gotoAndInspect(screen) {
   // 도전 링크로 들어온 캐릭터 선택 — 안드로이드에서는 플레이 스토어 버튼이 붙는다 (store-link.ts)
   if (screen === 'character_select_link') sessionStorage.setItem('dod_pending_challenge', '{"seed":1,"asc":0}');
   else sessionStorage.removeItem('dod_pending_challenge');
-  const REAL_SCREEN = { character_select_link: 'character_select', character_select_alt: 'character_select', chapter_clear_fork: 'chapter_clear', map_region: 'map', combat_foundry: 'combat', combat_archive: 'combat', combat_deep: 'combat', event_forge: 'event', event_well: 'event', lose_tip: 'lose', lose_foe: 'lose', title_first: 'title', title_rate: 'title', combat_revive: 'combat', shop_ad: 'shop', combat_field: 'combat', combat_field_totem: 'combat', map_companion: 'map', shop_companion: 'shop', event_camp: 'event', event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
-  if (screen.startsWith('account')) {
+  const REAL_SCREEN = { character_select_link: 'character_select', character_select_alt: 'character_select', chapter_clear_fork: 'chapter_clear', map_region: 'map', combat_foundry: 'combat', combat_archive: 'combat', combat_deep: 'combat', event_forge: 'event', event_well: 'event', lose_tip: 'lose', lose_foe: 'lose', title_first: 'title', title_rate: 'title', combat_revive: 'combat', shop_ad: 'shop', combat_field: 'combat', combat_field_totem: 'combat', map_companion: 'map', shop_companion: 'shop', event_camp: 'event', event_new: 'event', combat_new_foes: 'combat', combat_boss_new: 'combat', daily_new: 'daily', character_select_knight: 'character_select', combat_knight: 'combat', reward_knight: 'reward', character_select_bard: 'character_select', combat_bard: 'combat', reward_bard: 'reward', account_nick: 'account', account_guest: 'account', win_save_full: 'win', combat_crowded: 'combat', combat_potion: 'combat', combat_potion_self: 'combat', reward_selected: 'reward', map_relics: 'map', feedback: 'title', feedback_done: 'title', exit_confirm: 'title', codex_scrolled: 'codex', tower_result: 'endless_result', tower_result_cards: 'endless_result', leaderboard_tower: 'leaderboard', daily_rank: 'daily', leaderboard_daily: 'leaderboard', lose_daily: 'lose', account_newcomers: 'account', tower_plan: 'tower', tower_floor: 'endless_wave_clear', tower_floor_boss: 'endless_wave_clear' };
+  if (window.__fetch) { window.fetch = window.__fetch; delete window.__fetch; }
+  if (['daily_rank', 'leaderboard_daily', 'lose_daily', 'account_newcomers'].includes(screen)) {
+    window.__fetch = window.fetch;
+    const reach = [['true_won', 4, 3], ['won', 3, 15], ['won', 3, 15], ['lost', 3, 12]];
+    const entries = Array.from({ length: 24 }, (_, i) => { const [outcome, chapter, floor] = reach[i] ?? ['lost', 2, 14 - Math.floor(i / 2)];
+      return { nickname: i === 17 ? 'Hero_12345' : i % 2 ? (lang0 === 'ko' ? `가나다라마바사아자차카${i % 10}` : `lllliiiijjj${i % 10}`) : `WWWWWW${i}`, title: i % 3 ? '' : lang0 === 'ko' ? '끝은 하나가 아니더라' : 'More Than One Ending', outcome, chapter, floor, hp: 88 - i, score: 100 - i }; });
+    const days = [{ date: new Date().toISOString().slice(0, 10), web: [120, 96, 80, 71, 52, 31, 24, 9, 18], app: [340, 301, 288, 260, 199, 140, 88, 21, 77] }];
+    window.fetch = (u, i) => (String(u).startsWith('/api/') ? Promise.resolve(new Response(JSON.stringify({ entries, days }))) : window.__fetch(u, i));
+    localStorage.setItem('dod_account', JSON.stringify(screen === 'account_newcomers' ? { uid: 'WsThF2tS1dfjv6LLMl7L5veKfmE3', kind: 'google.com', nickname: 'Admin' } : { uid: 'g', kind: 'anonymous', nickname: 'Hero_12345' }));
+    if (screen === 'lose_daily') {
+      const daily = await import('/src/daily.ts');
+      const date = daily.todayDateString();
+      const setup = daily.getDailySetup(date);
+      state.startNewRun(setup.seed, 0, setup.character, { daily: { date, constraint: setup.constraint } });
+      daily.setDailyResult({ date, characterClass: setup.character, constraintId: setup.constraint.id, outcome: 'lost', chapter: 2, floor: 7, hp: 0, timestamp: Date.now() });
+    }
+  }
+  if (screen.startsWith('account') && screen !== 'account_newcomers') {
     if (screen === 'account') localStorage.removeItem('dod_account');
     else localStorage.setItem('dod_account', JSON.stringify({ uid: 'g', kind: 'anonymous', nickname: screen === 'account_guest' ? 'Hero_12345' : null }));
   }
   state.setScreen(REAL_SCREEN[screen] ?? screen);
   await new Promise((r) => setTimeout(r, 900));
   if (screen === 'account') { [...document.querySelectorAll('.account-btn')].find((b) => /이메일|Email/.test(b.textContent))?.click(); await new Promise((r) => setTimeout(r, 300)); }
+  if (screen === 'account_newcomers') { [...document.querySelectorAll('.account-btn')].find((b) => /처음 온 사람|Newcomers/.test(b.textContent))?.click(); await new Promise((r) => setTimeout(r, 600)); document.querySelector('.admin-funnel')?.scrollIntoView({ block: 'center' }); }
+  if (screen === 'leaderboard_daily') { document.querySelectorAll('.lb-tab')[2]?.click(); await new Promise((r) => setTimeout(r, 500)); }
+  if (screen === 'daily_rank') document.querySelector('.daily-rank')?.scrollIntoView({ block: 'start' });
   if (screen === 'title_first') { const q = document.querySelector('.quest-panel'); q.open = true; q.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 300)); }
   if (screen === 'win_save_full') { document.querySelector('.deck-save-btn')?.click(); await new Promise((r) => setTimeout(r, 300)); }
   // 목록은 안쪽 스크롤 아래에 있어 전체 페이지 사진에 안 잡힌다 — 펼친 목록으로 스크롤

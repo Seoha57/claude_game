@@ -10,6 +10,7 @@ import type { EpilogueKind } from '../content/epilogues';
 import { relicDef } from '../content/relics';
 import { playSfx } from '../audio';
 import { storeLink } from './store-link';
+import { CHALLENGE_KEY, type ChallengeLink } from '../app-link';
 import { t } from '../i18n';
 import { getMastery, MASTERY_TIERS, loadStats, type Mastery } from '../stats';
 import { isClassUnlocked, classLockText, CLASS_UNLOCK_RUNS, RECOMMENDED_CLASS, isBeginner } from '../class-unlocks';
@@ -263,8 +264,8 @@ function isNewClass(cls: CharacterClass, locked: boolean): boolean {
 function isRecommended(cls: CharacterClass): boolean { return cls === RECOMMENDED_CLASS && isBeginner(); }
 
 /** 친구가 보낸 도전 링크로 들어왔는지 (main.ts가 적고, 런을 시작하면 state.ts가 지운다) — 제목 화면을 거치지 않으니 여기서 앱을 알린다 */
-function fromChallengeLink(): boolean {
-  try { return sessionStorage.getItem('dod_pending_challenge') !== null; } catch { return false; }
+function fromChallengeLink(): ChallengeLink | null {
+  try { return JSON.parse(sessionStorage.getItem(CHALLENGE_KEY) ?? 'null') as ChallengeLink | null; } catch { return null; }
 }
 
 export function renderCharacterSelect(seed: number, ascension: number): HTMLElement {
@@ -289,7 +290,8 @@ export function renderCharacterSelect(seed: number, ascension: number): HTMLElem
     wrapper.appendChild(el('h2', { style: { color: 'var(--accent)', marginBottom: '4px' } }, t('캐릭터 선택')));
     wrapper.appendChild(el('div', { style: { color: 'var(--muted)', marginBottom: '20px', fontSize: '13px' } }, t('플레이할 직업을 선택하세요')));
 
-    const store = fromChallengeLink() ? storeLink() : null;
+    const challenge = fromChallengeLink();
+    const store = challenge ? storeLink(challenge) : null;
     if (store) wrapper.appendChild(store);
 
     const layout = el('div', { class: 'cs-layout' });

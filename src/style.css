@@ -5932,3 +5932,25 @@ button.relic-summary-btn {
 .store-link-btn { display: inline-block; padding: 9px 16px; border: 1px solid var(--good); border-radius: 8px; color: var(--good); font-size: 13px; font-weight: bold; text-decoration: none; }
 .store-link-note { color: var(--muted); font-size: 11px; margin-top: 4px; }
 .character-select-screen .store-link { margin: -8px 0 12px; }
+
+/* 오늘의 순위 (daily-rank-ui.ts) */
+.daily-rank { width: 90%; max-width: 480px; margin-top: 20px; }
+.daily-rank-title { color: var(--accent); font-weight: bold; text-align: center; margin-bottom: 8px; }
+.daily-rank-list { font-size: 13px; text-align: center; color: var(--muted); }
+.daily-rank-empty { padding: 12px 0; }
+.daily-rank-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--text); text-align: left; }
+.daily-rank-row.lb-me { background: rgba(212, 160, 91, 0.15); border-radius: 6px; }
+.daily-rank-name { display: flex; flex-direction: column; min-width: 0; }
+.daily-rank-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daily-rank-name > span { color: var(--muted); font-size: 11px; }
+.daily-rank-reach { font-size: 12px; white-space: nowrap; color: var(--muted); }
+.daily-rank-reach.won { color: var(--good); }
+.daily-rank-reach.true_won { color: var(--accent); }
+.daily-rank-list > .lb-tab { margin-top: 10px; }
+.daily-rank-submit { margin: 12px 0; }
+
+/* 관리자 "처음 온 사람" (account-ui.ts) */
+.admin-funnel { font-size: 12px; }
+.admin-funnel-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px 40px 34px 34px; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+.admin-funnel-row > :first-child { text-align: left; }
+.admin-funnel-row.head { color: var(--muted); font-size: 11px; }

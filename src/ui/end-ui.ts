@@ -57,6 +57,7 @@ import { encounterFor, chapterClearHeal, bossRelicChoices, applyBossRelicOnPicku
 import { t } from '../i18n';
 import { isModeReleased } from '../release';
 import { goalsPanel } from './goals-ui';
+import { dailyRankSubmit } from './daily-rank-ui';
 
 /** 2챕터 갈림길 (run/regions.ts) — 두 지역의 특징과 기다리는 보스를 보고 하나를 고른다 */
 function regionPicker(run: RunState, picked: RegionId | null, onPick: (id: RegionId) => void): HTMLElement {
@@ -249,6 +250,7 @@ export function renderWin(): HTMLElement {
     ...(runAscension >= 10
       ? [el('div', { style: { color: 'var(--accent)', marginTop: '8px' } }, t('최고 난이도 클리어! 진정한 승리!'))]
       : []),
+    ...dailyRankSubmit(run),
     ...(run ? [renderRunSummary(run)] : []),
     ...(runAscension > 0
       ? [el('div', { style: { color: 'var(--accent)', fontSize: '13px', marginTop: '4px' } },
@@ -344,6 +346,7 @@ export function renderTrueWin(): HTMLElement {
     ...(didUnlock && newMax > 0
       ? [(() => { const d = el('div', { style: { color: 'var(--good)', marginTop: '12px' } }); d.innerHTML = `${ic('unlock')} ${t('등반')} A${newMax} ${t('해금!')}`; return d; })()]
       : []),
+    ...dailyRankSubmit(run),
     ...(run ? [renderRunSummary(run)] : []),
     ...(runAscension > 0
       ? [el('div', { style: { color: 'var(--accent)', fontSize: '13px', marginTop: '4px' } },
@@ -415,6 +418,7 @@ export function renderLose(): HTMLElement {
       : el('div'),
     ...killerMoves(run),
     ...(tip ? [(() => { const d = el('div', { class: 'lose-tip' }); d.innerHTML = ic('tip'); d.appendChild(el('span', {}, tip)); return d; })()] : []),
+    ...dailyRankSubmit(run),
     ...goalsPanel(run),
     // Run summary
     el(

@@ -155,6 +155,8 @@ export interface DailyResult {
   outcome: DailyOutcome;
   chapter: number;
   floor: number;
+  /** 끝났을 때 HP — 오늘의 순위에서 같은 곳까지 간 사람을 가른다 (2026-12-31부터, 전 기록에는 없다) */
+  hp?: number;
   timestamp: number;
 }
 

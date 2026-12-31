@@ -7,7 +7,7 @@
 // 개발 서버에서 온 글도 받는다(dev 표시) — 테스터 의견은 개발 서버에서도 쓸모 있다.
 
 export const FEEDBACK_TTL_SECONDS = 90 * 86_400;
-export const MAX_FEEDBACK_PER_DAY = 200;
+export const MAX_FEEDBACK_PER_DAY = 100;
 export const MAX_MESSAGE = 2000;
 export const MAX_INFO = 2000;
 

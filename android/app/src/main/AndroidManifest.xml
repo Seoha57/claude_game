@@ -27,6 +27,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- 도전 링크(https://deck-of-dungeon.pages.dev/?seed=…)를 앱으로 연다 (2026-12-31, 1.0.4부터).
+                 첫 화면 주소('/')만 받는다 — 개인정보처리방침·안내서 같은 페이지는 브라우저로 열려야 한다.
+                 사이트가 이 앱을 인정하는 파일은 public/.well-known/assetlinks.json, 받는 코드는 src/app-link.ts. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="deck-of-dungeon.pages.dev" />
+                <data android:path="/" />
+            </intent-filter>
+
         </activity>
 
         <provider

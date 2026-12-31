@@ -1,5 +1,6 @@
 package com.deckofdungeon.game;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,6 +21,11 @@ public class MainActivity extends BridgeActivity {
     // 게임의 어두운 바탕 위에서 시계·배터리가 안 보인다 (capacitor.config.ts SystemBars.style 'DARK'와 같은 뜻).
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // 도전 링크로 켰던 앱을 끄고 최근 앱 목록에서 다시 열면 안드로이드가 그 링크를 또 준다 — 끝난 도전이 다시 뜨지 않게 지운다
+        Intent intent = getIntent();
+        if (intent != null && intent.getData() != null && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            intent.setData(null);
+        }
         super.onCreate(savedInstanceState);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));

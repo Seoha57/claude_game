@@ -31,9 +31,8 @@ import { startTowerRun } from '../state';
 import { renderGrowthPanel } from './tower-ui';
 import { cachedAccount, submitLeaderboard } from '../account';
 import { missingMine, pendingSubmissions, type LbBoard } from '../lb-mine';
-import { isDevChannel } from '../release';
-import { openAccount } from './account-ui';
-import { getScreen } from '../state';
+import { leaderboardSubmit, lastSubmitNickname } from './lb-submit';
+import { dailyRankPanel } from './daily-rank-ui';
 
 
 function saveEndlessBest(wave: number): void {
@@ -402,58 +401,6 @@ export function renderEndlessWaveClear(): HTMLElement {
   return wrapper;
 }
 
-/**
- * 리더보드 등록 — 무한 던전 결과와 시련의 탑 결과가 같이 쓴다 (2026-12-02 계정 리더보드).
- * 닉네임은 계정에 고정된 것을 서버가 붙인다. 로그인·닉네임이 없으면 계정 화면으로 보낸다(돌아오면 이 화면).
- */
-function leaderboardSubmit(body: () => Record<string, unknown>): HTMLElement {
-  const box = el('div', { class: 'lb-submit' });
-  // 광고로 한 번 더 버틴 판은 올리지 않는다 — 웹에는 광고가 없어 앱만 유리해진다 (2026-12-02)
-  if (getRunOrNull()?.endless?.revived) {
-    box.appendChild(el('div', { class: 'lb-submit-note' }, t('되살아난 판은 리더보드에 올라가지 않습니다.')));
-    return box;
-  }
-  if (isDevChannel()) {
-    box.appendChild(el('div', { class: 'lb-submit-note' }, t('개발 서버에서는 리더보드에 올라가지 않습니다.')));
-    return box;
-  }
-  const acc = cachedAccount();
-  const statusEl = el('div', { style: { color: 'var(--muted)', fontSize: '13px', minHeight: '20px', textAlign: 'center' } });
-  if (!acc?.nickname) {
-    box.appendChild(el('div', { class: 'lb-submit-note' }, t('리더보드는 계정 닉네임으로 올라갑니다.')));
-    box.appendChild(el('button', { class: 'lb-submit-btn', onClick: () => openAccount(getScreen()) },
-      acc ? t('닉네임 정하고 등록') : t('로그인하고 등록')));
-    return box;
-  }
-  let submitted = false;
-  const row = el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center', marginBottom: '8px' } });
-  row.appendChild(el('span', { class: 'lb-submit-nick' }, acc.nickname));
-  const submitBtn = el('button', {
-    class: 'lb-submit-btn',
-    style: { fontSize: '14px' },
-    onClick: async () => {
-      if (submitted) return;
-      submitted = true;
-      statusEl.textContent = t('제출 중...');
-      const res = await submitLeaderboard(body());
-      if ('error' in res) {
-        submitted = false;
-        if (res.error === 'no_nickname' || res.error === 'unauthorized') { openAccount(getScreen()); return; }
-        if (res.kept) { statusEl.textContent = t('지금은 올리지 못했습니다. 기록을 저장해 두었으니 리더보드를 열면 다시 올립니다.'); return; }
-        statusEl.textContent = res.error === 'network' ? t('네트워크 오류') : t('등록 실패');
-        return;
-      }
-      lastSubmitNickname = res.nickname ?? acc.nickname ?? '';
-      statusEl.textContent = res.rank ? `${t('등록 완료!')} #${res.rank}` : t('등록 완료!');
-      playSfx('upgrade');
-    },
-  }, t('점수 등록'));
-  row.appendChild(submitBtn);
-  box.appendChild(row);
-  box.appendChild(statusEl);
-  return box;
-}
-
 export function renderEndlessResult(): HTMLElement {
   const run = getRunOrNull();
   const wave = run?.endless?.wave ?? 0;
@@ -485,7 +432,7 @@ export function renderEndlessResult(): HTMLElement {
     characterClass: run?.characterClass ?? 'swordmaster',
     title: getSelectedTitle()?.name ?? getAchievementTitle()?.name ?? '',
     ascension: run?.ascension ?? 0,
-  })));
+  }), { revived: run?.endless?.revived }));
 
   if (run) {
     // 런 기록 — 가장 많이 낸 카드·가장 아팠던 적·웨이브별 덱 변화 (2026-12-18)
@@ -512,9 +459,8 @@ export function renderEndlessResult(): HTMLElement {
   return wrapper;
 }
 
-let lastSubmitNickname = '';
-/** 리더보드 판 — 무한 던전 / 시련의 탑 (2026-12-02) */
-let lbBoard: 'endless' | 'tower' = 'endless';
+/** 리더보드 판 — 무한 던전 / 시련의 탑 (2026-12-02) / 오늘의 도전 (2026-12-31, daily-rank-ui.ts) */
+let lbBoard: LbBoard = 'endless';
 /** 탑 기록은 "N단계 · W웨이브", 무한 던전은 "W웨이브 · A등반" */
 function lbMeta(e: any): string {
   if (lbBoard === 'tower') return `${t('{n}단계').replace('{n}', String(e.level))} · ${t('{n}층').replace('{n}', String(e.wave))}`;
@@ -535,6 +481,7 @@ function relativeTime(ts: number): string {
 const resendingBoards = new Set<LbBoard>();
 function resendPending(tell: (text: string) => void): LbBoard[] {
   for (const { board, body } of pendingSubmissions(cachedAccount())) {
+    if (board === 'daily') continue; // 오늘의 순위는 그 목록이 올린다 (daily-rank-ui.ts)
     if (resendingBoards.has(board)) continue;
     resendingBoards.add(board);
     void submitLeaderboard(body).then((res) => {
@@ -552,13 +499,18 @@ export function renderLeaderboard(): HTMLElement {
   lbTitle.innerHTML = `${ic('trophy')} ${t('리더보드')}`;
   wrapper.appendChild(lbTitle);
   const tabs = el('div', { class: 'lb-tabs' });
-  for (const [board, label] of [['endless', t('무한 던전')], ['tower', t('시련의 탑')]] as const) {
+  for (const [board, label] of [['endless', t('무한 던전')], ['tower', t('시련의 탑')], ['daily', t('오늘의 도전')]] as const) {
     tabs.appendChild(el('button', {
       class: `lb-tab${lbBoard === board ? ' active' : ''}`,
       onClick: () => { if (lbBoard !== board) { lbBoard = board; setScreen('leaderboard'); } },
     }, label));
   }
   wrapper.appendChild(tabs);
+
+  if (lbBoard === 'daily') {
+    wrapper.append(dailyRankPanel(), lbBackButton());
+    return wrapper;
+  }
 
   const listEl = el('div', { class: 'lb-container' });
   wrapper.appendChild(listEl);
@@ -604,7 +556,7 @@ export function renderLeaderboard(): HTMLElement {
           if (e.timestamp) {
             card.appendChild(el('div', { class: 'lb-podium-time' }, relativeTime(e.timestamp)));
           }
-          if (lastSubmitNickname && e.nickname === lastSubmitNickname) {
+          if (lastSubmitNickname() && e.nickname === lastSubmitNickname()) {
             card.classList.add('lb-me');
           }
           podium.appendChild(card);
@@ -628,7 +580,7 @@ export function renderLeaderboard(): HTMLElement {
         const tableStart = entries.length < 3 ? 0 : startIdx;
         for (let i = tableStart; i < entries.length; i++) {
           const e = entries[i];
-          const isMe = lastSubmitNickname && e.nickname === lastSubmitNickname;
+          const isMe = lastSubmitNickname() && e.nickname === lastSubmitNickname();
           const rowCls = `lb-row${i < 3 ? ' lb-top' : ''}${isMe ? ' lb-me' : ''}`;
           const rankText = i < 3 ? MEDAL[i] : `${i + 1}`;
           const classCell = el('span', { class: 'lb-class' });
@@ -657,14 +609,16 @@ export function renderLeaderboard(): HTMLElement {
       listEl.textContent = t('리더보드를 불러올 수 없습니다.');
     });
 
-  const run = getRunOrNull();
-  wrapper.appendChild(
-    el('button', {
-      style: { marginTop: '20px' },
-      onClick: () => run ? setScreen('endless_result') : setScreen('title'),
-    }, t('← 돌아가기')),
-  );
+  wrapper.appendChild(lbBackButton());
   return wrapper;
+}
+
+function lbBackButton(): HTMLElement {
+  const run = getRunOrNull();
+  return el('button', {
+    style: { marginTop: '20px' },
+    onClick: () => run ? setScreen('endless_result') : setScreen('title'),
+  }, t('← 돌아가기'));
 }
 
 /** 시련의 탑 결과 — 무한 던전 기록(최고 웨이브·리더보드)에는 넣지 않는다. 클리어 기록은 state.ts setScreen에서 이미 했다. */
@@ -702,7 +656,7 @@ function renderTowerResult(run: RunState): HTMLElement {
     wrapper.appendChild(leaderboardSubmit(() => ({
       board: 'tower', level: tw.level, wave: Math.min(wave, TOWER_FLOORS),
       characterClass: run.characterClass, title: getSelectedTitle()?.name ?? getAchievementTitle()?.name ?? '',
-    })));
+    }), { revived: run?.endless?.revived }));
   }
   wrapper.appendChild(el('button', { style: { marginTop: '8px' }, onClick: () => { lbBoard = 'tower'; setScreen('leaderboard'); } }, `${t('리더보드')}`));
   wrapper.appendChild(el('button', { style: { marginTop: '8px' }, onClick: () => { endRun(); setScreen('tower'); } }, t('시련의 탑으로')));

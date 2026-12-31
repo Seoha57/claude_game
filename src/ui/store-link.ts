@@ -4,6 +4,7 @@
 import { el } from './dom';
 import { t } from '../i18n';
 import { STORE_URL } from '../app-update';
+import { openInAppUrl, type ChallengeLink } from '../app-link';
 import { isStandalone } from './standalone';
 import { cachedAccount } from '../account';
 import { finishedRuns } from '../class-unlocks';
@@ -23,11 +24,13 @@ function needsLoginToKeep(): boolean {
   return kind !== 'google.com' && kind !== 'password' && (finishedRuns() > 0 || hasSave());
 }
 
-/** "플레이 스토어에서 받기". 보일 자리가 아니면 null. 새 탭으로 열어 하던 화면은 그대로 둔다 */
-export function storeLink(): HTMLElement | null {
+/** "플레이 스토어에서 받기". 보일 자리가 아니면 null. 새 탭으로 열어 하던 화면은 그대로 둔다.
+ *  도전 링크로 들어왔으면 "앱에서 열기" — 앱이 있으면 그 도전으로, 없으면 스토어로 간다 (app-link.ts openInAppUrl) */
+export function storeLink(challenge?: ChallengeLink | null): HTMLElement | null {
   if (!storeOffered()) return null;
   const box = el('div', { class: 'store-link' });
-  box.appendChild(el('a', { class: 'store-link-btn', href: STORE_URL, target: '_blank', rel: 'noopener' }, `▶ ${t('플레이 스토어에서 앱 받기')}`));
+  if (challenge) box.appendChild(el('a', { class: 'store-link-btn', href: openInAppUrl(challenge, STORE_URL) }, `▶ ${t('앱에서 열기')}`));
+  else box.appendChild(el('a', { class: 'store-link-btn', href: STORE_URL, target: '_blank', rel: 'noopener' }, `▶ ${t('플레이 스토어에서 앱 받기')}`));
   if (needsLoginToKeep()) box.appendChild(el('div', { class: 'store-link-note' }, t('구글·이메일로 로그인해 두면 앱에서도 기록이 이어집니다')));
   return box;
 }

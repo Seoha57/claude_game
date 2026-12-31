@@ -53,7 +53,8 @@ export function shortStack(stack: string): string {
 
 function today(): string { return new Date().toISOString().slice(0, 10); }
 
-function shouldSkipHost(): boolean {
+/** 내 컴퓨터·개발 서버·자동 점검이면 서버로 아무것도 보내지 않는다 (funnel.ts도 쓴다) */
+export function shouldSkipHost(): boolean {
   try {
     if (navigator.webdriver) return true;
     const h = location.hostname;

@@ -20,6 +20,7 @@ import type { BgmTrack } from './audio';
 import { markDirty } from './sync/sync';
 import type { DailyConstraint, DailyOutcome } from './daily';
 import { setDailyResult, getDailyResult } from './daily';
+import { funnelScreen } from './funnel';
 import { newUnlocksAfterWin } from './unlocks';
 import { loadStats } from './stats';
 import { recordRunHistory } from './run-history';
@@ -196,6 +197,7 @@ export function setScreen(s: Screen): void {
     if (opened) tw.unlocked = opened;
   }
   for (const q of updateFirstQuests(runState)) showQuestToast(q);
+  funnelScreen(s);
   // Clear save on terminal screens.
   // 'title'은 넣지 않는다. 제목 → 도감·설정·통계 → "← 제목으로"가 모두 setScreen('title')이라
   // 진행 중인 런이 지워졌다. 런을 버리는 길(endRun, 데일리 포기)은 저마다 지운다.
@@ -312,6 +314,7 @@ function maybeRecordDaily(run: RunState, outcome: DailyOutcome): void {
     outcome,
     chapter: run.chapter,
     floor: run.floor,
+    hp: Math.max(0, run.player.hp),
     timestamp: Date.now(),
   });
 }

@@ -1,5 +1,6 @@
 import { Env, jsonResponse, errorResponse, checkKv } from '../../_lib/sync';
 import { validateSubmission, validateTowerSubmission, mergeBest, isDevHost, lbKeys, type LeaderboardEntry, type TowerEntry } from '../../_lib/leaderboard';
+import { validateDailySubmission, mergeDaily, dailyKey, DAILY_TTL_SECONDS, type DailyEntry } from '../../_lib/daily-board';
 import { userFromRequest } from '../../_lib/auth';
 import { getProfile } from '../../_lib/profile';
 
@@ -26,6 +27,18 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return errorResponse('invalid json');
   }
   const signed = { ...body, nickname: profile.nickname };
+
+  // 오늘의 순위 (board: 'daily', 2026-12-31). 날짜마다 판 하나, 하루에 한 번.
+  if (body?.board === 'daily') {
+    const checked = validateDailySubmission(signed, Date.now());
+    if ('error' in checked) return errorResponse(checked.error);
+    const key = dailyKey(checked.date);
+    const raw = await env.SYNC_KV.get(key);
+    const mine = { ...checked.entry, uid: user.uid };
+    const { list, kept } = mergeDaily(raw ? JSON.parse(raw) as DailyEntry[] : [], mine, MAX_ENTRIES);
+    if (list.includes(mine)) await env.SYNC_KV.put(key, JSON.stringify(list), { expirationTtl: DAILY_TTL_SECONDS });
+    return jsonResponse({ ok: true, rank: list.indexOf(kept) + 1, nickname: profile.nickname, improved: kept === mine });
+  }
 
   // 시련의 탑 (board: 'tower'). 점수는 서버가 단계·웨이브로 계산한다.
   if (body?.board === 'tower') {

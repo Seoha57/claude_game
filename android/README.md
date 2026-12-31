@@ -16,6 +16,11 @@
 아래 가장자리를 쓸어 올리면 잠깐 나왔다 다시 숨는다. 위 상태 표시줄은 둔다. 처음 켜면 안드로이드가 "전체 화면 보기" 안내를 한 번 띄운다.
 웹뷰의 `env(safe-area-inset-*)`가 0으로 나오는 기기가 있어 style.css는 Capacitor가 넣는 `--safe-area-inset-*`를 먼저 읽는다.
 
+도전 링크(`https://deck-of-dungeon.pages.dev/?seed=…`)는 1.0.4(versionCode 5)부터 앱으로 열린다. 첫 화면 주소 `/`만 받고 나머지 페이지는 브라우저로 열린다.
+사이트가 앱을 인정하는 파일은 `public/.well-known/assetlinks.json` — **서명 키가 바뀌면 아래 지문 표와 이 파일을 같이 고친다**(src/app-link.test.ts가 맞춰 본다).
+에뮬레이터로 볼 때: `adb shell pm set-app-links-user-selection --user 0 --package com.deckofdungeon.game true deck-of-dungeon.pages.dev` 뒤
+`adb shell "am start -a android.intent.action.VIEW -d 'https://deck-of-dungeon.pages.dev/?seed=7'"`.
+
 ## 도구
 
 - Capacitor CLI는 **Node 22**가 필요하다(게임 빌드는 Node 20 그대로): `export PATH=/data/afk/.nvm/versions/node/v22.23.5/bin:$PATH`

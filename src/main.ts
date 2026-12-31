@@ -4,7 +4,10 @@ import { installErrorReporting, setErrorContext } from './error-report';
 // 오류 자동 수집은 가장 먼저 — 시작 중에 난 오류도 잡는다 (error-report.ts)
 installErrorReporting();
 import { migrateStorage } from './migrate-storage';
+import { initFunnel } from './funnel';
 migrateStorage();
+// 처음 온 사람인지는 다른 코드가 기기에 무언가 적기 전에 가린다 (funnel.ts)
+initFunnel();
 import { setRenderer } from './state';
 import { initSwUpdate, maybeReloadForUpdate, reloadForMissingChunk } from './sw-update';
 import { render } from './ui/router';
@@ -25,6 +28,7 @@ import { initBackNav } from './ui/back-nav';
 import { warmAds } from './ads';
 import { t, getLang } from './i18n';
 import { isDevChannel } from './release';
+import { CHALLENGE_KEY, initAppLinks, parseChallenge, type ChallengeLink } from './app-link';
 
 setErrorContext(() => {
   const r = getRunOrNull();
@@ -77,38 +81,40 @@ if (new URLSearchParams(window.location.search).get('account') === 'delete') {
 // 파라미터를 sessionStorage에도 남긴다. PWA(autoUpdate)가 새 서비스워커를 잡으면
 // 페이지를 한 번 리로드하는데, 그 시점엔 아래 replaceState로 쿼리가 이미 지워져 있어
 // 링크가 통째로 사라지고 제목 화면으로 떨어졌다.
-const CHALLENGE_KEY = 'dod_pending_challenge';
 const urlParams = new URLSearchParams(window.location.search);
-let seedParam = urlParams.get('seed');
-let ascParam = urlParams.get('asc');
-if (!seedParam) {
+const fromUrl = parseChallenge(urlParams);
+if (fromUrl) {
+  if (mayReplaceRun()) openChallenge(fromUrl);
+  history.replaceState(null, '', window.location.pathname);
+} else {
+  // 서비스워커 리로드로 되살린 경우는 이미 물었다
   try {
     const saved = sessionStorage.getItem(CHALLENGE_KEY);
-    if (saved) {
-      const p = JSON.parse(saved) as { seed: number; asc: number };
-      seedParam = String(p.seed);
-      ascParam = String(p.asc);
-    }
+    if (saved) openChallenge(JSON.parse(saved) as ChallengeLink);
   } catch { /* ignore */ }
 }
-// 진행 중인 런이 있으면 도전 링크로 시작하기 전에 묻는다. 묻지 않으면 네오 축복을 고르는 순간
-// 기존 저장을 덮어썼다. (서비스워커 리로드로 sessionStorage에서 되살린 경우는 이미 물었다.)
-if (seedParam && urlParams.get('seed') && hasSave()
-  && !confirm(t('진행 중인 런이 있습니다. 새 게임을 시작하면 기존 진행 상황이 삭제됩니다. 계속할까요?'))) {
-  seedParam = null;
-  history.replaceState(null, '', window.location.pathname);
+
+/** 진행 중인 런이 있으면 도전 링크로 시작하기 전에 묻는다. 묻지 않으면 네오 축복을 고르는 순간 기존 저장을 덮어썼다. */
+function mayReplaceRun(): boolean {
+  return !hasSave() || confirm(t('진행 중인 런이 있습니다. 새 게임을 시작하면 기존 진행 상황이 삭제됩니다. 계속할까요?'));
 }
-if (seedParam) {
-  const seed = parseInt(seedParam, 10);
-  const asc = parseInt(ascParam ?? '0', 10);
-  if (!isNaN(seed)) {
-    try { sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify({ seed, asc })); } catch { /* ignore */ }
-    setPendingRunParams(seed, asc);
-    setScreen('character_select');
-    render();
-    history.replaceState(null, '', window.location.pathname);
-  }
+
+function openChallenge(link: ChallengeLink): void {
+  try { sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify(link)); } catch { /* ignore */ }
+  setPendingRunParams(link.seed, link.asc);
+  setScreen('character_select');
+  render();
 }
+
+// 안드로이드 앱이 링크로 열렸거나, 켜져 있는데 링크를 눌렀을 때 (app-link.ts)
+initAppLinks((link) => {
+  if ('deleteAccount' in link) { openAccount('title', { deleteOpen: true }); render(); return; }
+  if (!mayReplaceRun()) return;
+  if (['title', 'account', 'character_select'].includes(getScreen())) { openChallenge(link.challenge); return; }
+  // 게임 도중이면 적어 두고 새로 연다 — 전투의 남은 연출·창이 새 화면 위에 겹치지 않게. 위의 "되살린 경우"로 이어진다
+  try { sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify(link.challenge)); } catch { return; }
+  window.location.reload();
+});
 
 initPwaInstall();
 initTooltips();

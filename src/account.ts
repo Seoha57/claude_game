@@ -214,6 +214,19 @@ export async function adminListFeedback(days = 30): Promise<AdminFeedback[] | { 
   }
 }
 
+/** 처음 온 사람 (functions/_lib/funnel.ts FunnelDay와 같은 모양) — 단계 순서는 src/funnel.ts FUNNEL_STEPS */
+export interface AdminFunnelDay { date: string; web: number[]; app: number[] }
+
+export async function adminFunnel(days = 30): Promise<AdminFunnelDay[] | { error: string }> {
+  try {
+    const res = await authedFetch(`/api/admin/funnel?days=${days}`);
+    const body = await res.json() as { days?: AdminFunnelDay[]; error?: string };
+    return res.ok && body.days ? body.days : { error: body.error ?? 'network' };
+  } catch {
+    return { error: 'network' };
+  }
+}
+
 export async function adminResetNickname(uid: string, block: boolean): Promise<{ nickname: string; renamed: number } | { error: string }> {
   try {
     const res = await authedFetch('/api/admin/nicknames', { method: 'POST', body: JSON.stringify({ uid, block }) });

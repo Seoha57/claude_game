@@ -10,6 +10,7 @@ import {
 import type { CharacterClass, Screen } from '../types';
 import { CHARACTER_SVG, artEl, ic } from './art';
 import { t } from '../i18n';
+import { dailyRankPanel } from './daily-rank-ui';
 
 const CHAR_INFO: Record<CharacterClass, { name: string }> = {
   swordmaster: { name: '검사' },
@@ -179,6 +180,8 @@ export function renderDaily(): HTMLElement {
     startBtn.innerHTML = `${ic('sword')} ${t('도전 시작')}`;
     wrapper.appendChild(startBtn);
   }
+
+  wrapper.appendChild(dailyRankPanel({ submit: true }));
 
   // 최근 결과 히스토리
   const history = getAllDailyResults().slice(0, 10);

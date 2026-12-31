@@ -2,12 +2,12 @@
 //
 // 키 errors:YYYY-MM-DD 하나에 그날 오류를 같은 표시(fp)끼리 묶어 횟수와 예시 셋만 남긴다.
 // 보고 하나 = KV 읽기 1 + 쓰기 1. KV 무료 한도는 하루 쓰기 1000번이고 닉네임·리더보드가 같이 쓴다 — 오류 폭주가 다 먹지 않게
-// 하루 MAX_REPORTS, 같은 오류는 MAX_PER_GROUP까지만 적는다(2026-12-28, 전에는 하루 1000건이라 한도 전부였다).
+// 하루 MAX_REPORTS, 같은 오류는 MAX_PER_GROUP까지만 적는다(2026-12-28, 전에는 하루 1000건이라 한도 전부였다. 2026-12-31 300 → 200, 처음 온 사람 집계 몫).
 // 30일 뒤 저절로 지워진다.
 // 계정·IP는 적지 않는다(개인정보처리방침 1항). 동시에 들어온 보고는 횟수가 하나쯤 빠질 수 있다 — 대략이면 된다.
 
 export const ERROR_TTL_SECONDS = 30 * 86_400;
-export const MAX_REPORTS = 300;
+export const MAX_REPORTS = 200;
 /** 같은 오류는 이만큼이면 흔한 줄 안다. 나머지 자리는 다른 오류에 남긴다 */
 export const MAX_PER_GROUP = 50;
 export const MAX_GROUPS = 100;

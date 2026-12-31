@@ -7,6 +7,7 @@
 // KV는 트랜잭션이 없어서, 두 사람이 같은 이름을 거의 동시에 잡으면 쓰고 나서 다시 읽어 확인한다.
 
 import { nicknameWordError } from './nickname-words';
+import { isDailyKey, DAILY_TTL_SECONDS } from './daily-board';
 
 export const NICK_MIN = 2;
 export const NICK_MAX = 12;
@@ -20,7 +21,7 @@ export const BLOCKED_NICK = '!blocked';
 
 interface Kv {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
+  put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
   delete(key: string): Promise<void>;
 }
 
@@ -84,6 +85,9 @@ export async function claimNickname(kv: Kv, uid: string, raw: unknown, now: numb
   return { profile };
 }
 
+/** 오늘의 순위는 다시 쓸 때마다 지워질 날을 함께 적어야 한다 — 안 적으면 영영 남는다 */
+const ttlOf = (board: string) => (isDailyKey(board) ? { expirationTtl: DAILY_TTL_SECONDS } : undefined);
+
 /** 리더보드에서 그 계정 기록의 이름을 바꾼다. 바꾼 개수. */
 export async function renameBoardEntries(kv: Kv, uid: string, boards: readonly string[], nickname: string): Promise<number> {
   let n = 0;
@@ -93,7 +97,7 @@ export async function renameBoardEntries(kv: Kv, uid: string, boards: readonly s
     const list = JSON.parse(raw) as { uid?: string; nickname: string }[];
     let changed = false;
     for (const e of list) if (e.uid === uid && e.nickname !== nickname) { e.nickname = nickname; changed = true; n++; }
-    if (changed) await kv.put(board, JSON.stringify(list));
+    if (changed) await kv.put(board, JSON.stringify(list), ttlOf(board));
   }
   return n;
 }
@@ -116,7 +120,7 @@ export async function deleteAccountData(kv: Kv, uid: string, boards: readonly st
     if (!raw) continue;
     const list = JSON.parse(raw) as { uid?: string }[];
     const kept = list.filter((e) => e.uid !== uid);
-    if (kept.length !== list.length) { removed += list.length - kept.length; await kv.put(board, JSON.stringify(kept)); }
+    if (kept.length !== list.length) { removed += list.length - kept.length; await kv.put(board, JSON.stringify(kept), ttlOf(board)); }
   }
   return { nickname: profile?.nickname ?? null, removed };
 }

@@ -10,9 +10,10 @@ import { applyRarityLabels } from './rarity';
 import { playSfx } from '../audio';
 import {
   cachedAccount, refreshAccount, claimNickname, signOutAccount, fb, markAccountSeen, deleteAccount, checkNicknameAvailable,
-  isAdminAccount, adminListNicknames, adminResetNickname, adminListErrors, adminListFeedback,
+  isAdminAccount, adminListNicknames, adminResetNickname, adminListErrors, adminListFeedback, adminFunnel,
 } from '../account';
-import type { NicknameError, AdminProfile, AdminErrorDay, AdminFeedback } from '../account';
+import type { NicknameError, AdminProfile, AdminErrorDay, AdminFeedback, AdminFunnelDay } from '../account';
+import { FUNNEL_STEPS, type FunnelStep } from '../funnel';
 import type { Screen } from '../types';
 
 let returnTo: Screen = 'title';
@@ -345,7 +346,7 @@ export function renderAccount(): HTMLElement {
     wrapper.appendChild(box);
   }
 
-  if (isAdminAccount(acc)) { wrapper.appendChild(adminFeedbackPanel()); wrapper.appendChild(adminPanel()); wrapper.appendChild(adminErrorPanel()); }
+  if (isAdminAccount(acc)) { wrapper.appendChild(adminFunnelPanel()); wrapper.appendChild(adminFeedbackPanel()); wrapper.appendChild(adminPanel()); wrapper.appendChild(adminErrorPanel()); }
 
   wrapper.appendChild(el('button', {
     class: 'account-link-btn danger',
@@ -362,6 +363,67 @@ export function renderAccount(): HTMLElement {
   // 저장이 안 될 때만 위의 "나중에 정하고 계속하기"로 나간다 (nickStuck)
   if (acc.nickname) wrapper.appendChild(el('button', { class: 'account-back', onClick: close }, `← ${t('돌아가기')}`));
   return wrapper;
+}
+
+// 처음 온 사람 (관리자 계정에만, 2026-12-31) — 처음 켠 사람이 어디까지 갔나 (src/funnel.ts)
+let fnOpen = false;
+let fnDays: AdminFunnelDay[] | 'loading' | null = null;
+let fnMsg = '';
+let fnSpan = 7;
+const FN_DAYS = 30;
+const FN_LABELS: Record<FunnelStep, () => string> = {
+  open: () => t('처음 켬'),
+  select: () => t('직업 고르는 화면'),
+  battle: () => t('첫 전투 시작'),
+  battle_win: () => t('첫 전투 승리'),
+  run_end: () => t('첫 판 끝 (승패 모두)'),
+  run2: () => t('둘째 판 전투'),
+  boss1: () => t('1챕터 보스 처치'),
+  clear: () => t('첫 클리어'),
+  day2: () => t('다른 날 다시 옴'),
+};
+
+function adminFunnelPanel(): HTMLElement {
+  const box = el('div', { class: 'account-col account-admin' });
+  box.appendChild(el('button', {
+    class: 'account-btn',
+    onClick: () => {
+      fnOpen = !fnOpen; fnMsg = '';
+      if (!fnOpen) { rerender(); return; }
+      fnDays = 'loading'; rerender();
+      void adminFunnel(FN_DAYS).then((r) => {
+        if (Array.isArray(r)) fnDays = r;
+        else { fnDays = null; fnMsg = r.error === 'forbidden' ? t('관리자 계정이 아닙니다.') : t('네트워크 오류 — 연결을 확인해 주세요.'); }
+        rerender();
+      });
+    },
+  }, fnOpen ? t('처음 온 사람 닫기') : t('처음 온 사람')));
+  if (!fnOpen) return box;
+  if (fnMsg) box.appendChild(el('div', { class: 'account-msg' }, fnMsg));
+  if (fnDays === 'loading') { box.appendChild(el('div', { class: 'account-note' }, t('잠시만요...'))); return box; }
+  if (!fnDays) return box;
+  const tabs = el('div', { class: 'lb-tabs' });
+  for (const n of [1, 7, FN_DAYS]) {
+    tabs.appendChild(el('button', { class: `lb-tab${fnSpan === n ? ' active' : ''}`, onClick: () => { fnSpan = n; rerender(); } },
+      n === 1 ? t('오늘') : t('{n}일').replace('{n}', String(n))));
+  }
+  box.appendChild(tabs);
+  const from = new Date(Date.now() - (fnSpan - 1) * 86_400_000).toISOString().slice(0, 10);
+  const span = fnDays.filter((d) => d.date >= from);
+  const sum = (k: 'web' | 'app', i: number) => span.reduce((n, d) => n + (d[k][i] ?? 0), 0);
+  const total = sum('web', 0) + sum('app', 0);
+  if (!total) { box.appendChild(el('div', { class: 'account-note' }, t('아직 기록이 없습니다.'))); return box; }
+  const table = el('div', { class: 'admin-funnel' },
+    el('div', { class: 'admin-funnel-row head' }, el('span'), el('span', {}, t('모두')), el('span', {}, '%'), el('span', {}, t('앱')), el('span', {}, t('웹'))));
+  FUNNEL_STEPS.forEach((step, i) => {
+    const web = sum('web', i), app = sum('app', i);
+    const pct = Math.round((web + app) / total * 100);
+    table.appendChild(el('div', { class: 'admin-funnel-row', style: { background: `linear-gradient(90deg, rgba(212,160,91,0.2) ${pct}%, transparent ${pct}%)` } },
+      el('span', {}, FN_LABELS[step]()), el('b', {}, String(web + app)), el('span', {}, `${pct}%`), el('span', {}, String(app)), el('span', {}, String(web))));
+  });
+  box.appendChild(table);
+  box.appendChild(el('div', { class: 'account-note' }, t('그 기간에 처음 켠 사람이 지금까지 간 곳입니다. 날짜는 오전 9시에 바뀌고, 하루 60명까지 셉니다.')));
+  return box;
 }
 
 // 의견함 (관리자 계정에만, 2026-12-10) — 게임 안 "의견·버그 보내기"로 온 글(src/ui/feedback.ts), 최근 30일 새것부터

@@ -15,6 +15,8 @@
 // - 그래서 웨이브 외 점수를 5000 + 웨이브 × 200까지 넉넉하게 허용한다. 21웨이브면
 //   9200으로 실제 기록의 두 배를 넘고, 봇 최댓값의 몇 배다. 9조 같은 값만 걸러진다.
 
+import { liveDailyKeys } from './daily-board';
+
 /** 서버가 받는 직업 id. src/sim/simulator.ts의 ALL_CLASSES와 같아야 한다 (유닛 테스트가 본다). */
 export const LB_CLASSES = [
   'swordmaster', 'gunner', 'fighter', 'magician', 'priest',
@@ -33,6 +35,8 @@ export function lbKeys(now: number): { endless: string; tower: string } {
   return now >= LB_LAUNCH_AT ? LB_LAUNCH_KEYS : LB_TEST_KEYS;
 }
 export const ALL_LB_KEYS: string[] = [...Object.values(LB_TEST_KEYS), ...Object.values(LB_LAUNCH_KEYS)];
+/** 닉네임 바꾸기·계정 삭제가 훑는 판 — 위의 판들과 아직 남아 있는 오늘의 순위(daily-board.ts) */
+export const allBoardKeys = (now: number): string[] => [...ALL_LB_KEYS, ...liveDailyKeys(now)];
 
 /** 개발 서버(main 말고 다른 가지의 미리보기 주소, 예: dev.deck-of-dungeon.pages.dev)에서는 리더보드에 못 올린다.
  *  개발 서버는 모든 직업·등반이 열려 있어서 운영 판과 섞이면 안 된다 (src/release.ts isDevChannel과 같은 기준). */
